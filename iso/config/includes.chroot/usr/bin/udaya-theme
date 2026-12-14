@@ -1,0 +1,72 @@
+#!/bin/sh
+# udaya-theme: switch the whole look in one go.
+#   udaya-theme list            show the themes
+#   udaya-theme set <id>        e.g. udaya-theme set tokyo-night
+#   udaya-theme current         print the theme in use
+#   udaya-theme next            cycle to the next theme
+# Changes: living wallpaper + dock (udaya-shell, live), KDE window colours,
+# accent colour, icons (dark/light) and the Konsole terminal colours.
+THEMES=/usr/share/udaya-shell/themes
+CONF="${XDG_CONFIG_HOME:-$HOME/.config}"
+STATE="$CONF/udaya/theme"
+
+die() { echo "udaya-theme: $*" >&2; exit 1; }
+
+field() { # field <id> <key>  (flat string fields of the theme JSON)
+    python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))[sys.argv[2]])' "$THEMES/$1.json" "$2"
+}
+
+list() {
+    current=$(cat "$STATE" 2>/dev/null || echo udaya)
+    python3 - "$THEMES/index.json" "$current" <<'PY'
+import json, sys
+for t in json.load(open(sys.argv[1])):
+    mark = "*" if t["id"] == sys.argv[2] else " "
+    print(f'{mark} {t["id"]:<18} {t["name"]}{"" if t["dark"] else "  (light)"}')
+PY
+}
+
+apply() {
+    id=$1
+    [ -f "$THEMES/$id.json" ] || die "no theme '$id' (see: udaya-theme list)"
+    mkdir -p "$CONF/udaya"
+    printf '%s\n' "$id" > "$STATE"          # udaya-shell picks this up live
+
+    scheme=$(field "$id" kdeScheme)
+    icons=$(field "$id" icons)
+    accent=$(field "$id" accent)
+    command -v plasma-apply-colorscheme >/dev/null && plasma-apply-colorscheme "$scheme" >/dev/null 2>&1
+    if command -v kwriteconfig6 >/dev/null; then
+        rgb=$(printf '%s' "$accent" | sed 's/#//' | sed 's/\(..\)\(..\)\(..\)/\1 \2 \3/' | while read -r r g b; do printf '%d,%d,%d' "0x$r" "0x$g" "0x$b"; done)
+        kwriteconfig6 --file kdeglobals --group General --key AccentColor "$rgb"
+        kwriteconfig6 --file kdeglobals --group General --key accentColorFromWallpaper false
+    fi
+    for d in /usr/lib/x86_64-linux-gnu/libexec /usr/libexec /usr/lib/libexec; do
+        [ -x "$d/plasma-changeicons" ] && { "$d/plasma-changeicons" "$icons" >/dev/null 2>&1; break; }
+    done
+
+    # Konsole: one Udaya profile that follows the theme
+    mkdir -p "$HOME/.local/share/konsole"
+    cat > "$HOME/.local/share/konsole/Udaya.profile" <<EOF
+[Appearance]
+ColorScheme=Udaya-$id
+Font=Monospace,11
+
+[General]
+Name=Udaya
+Parent=FALLBACK/
+EOF
+    command -v kwriteconfig6 >/dev/null && kwriteconfig6 --file konsolerc --group "Desktop Entry" --key DefaultProfile Udaya.profile
+    echo "Theme: $(field "$id" name)"
+}
+
+case "${1:-list}" in
+    list) list ;;
+    current) cat "$STATE" 2>/dev/null || echo udaya ;;
+    set) [ -n "${2:-}" ] || die "usage: udaya-theme set <id>"; apply "$2" ;;
+    next)
+        cur=$(cat "$STATE" 2>/dev/null || echo udaya)
+        nxt=$(python3 -c 'import json,sys; ids=[t["id"] for t in json.load(open(sys.argv[1]))]; c=sys.argv[2]; print(ids[(ids.index(c)+1)%len(ids)] if c in ids else ids[0])' "$THEMES/index.json" "$cur")
+        apply "$nxt" ;;
+    *) die "unknown command '$1' (list, set <id>, current, next)" ;;
+esac

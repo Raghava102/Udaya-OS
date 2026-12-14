@@ -31,6 +31,7 @@ including the old one in the corner that Windows made slow.
 | **Apps you need** | Firefox, LibreOffice, VLC, plus an app store (Discover) with Debian and Flathub apps. |
 | **Safe without thinking about it** | Firewall on, security updates installed automatically in the background. |
 | **A look of its own** | The Udaya theme: sunrise colours in dark and light, a floating dock, Papirus icons, the Inter font and a sunrise boot splash. |
+| **10 themes, one command** | `udaya-theme set tokyo-night`: Udaya, Tokyo Night, Catppuccin, Gruvbox, Nord, Everforest, Rosé Pine, Kanagawa, Charcoal. Each has its own living sky; apps, terminal and icons follow. See [themes](docs/THEMES.md). |
 | **Welcome app** | First login walks you through language, look and app packs (Student, Office, Creator, Gaming, Developer, Chat) in English, Telugu or Hindi. |
 | **Rock-solid base** | Debian 13 "trixie" with the KDE Plasma 6 desktop. |
 

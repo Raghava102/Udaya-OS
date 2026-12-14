@@ -26,8 +26,11 @@ Item {
         onTriggered: sky._clockHour = sky._now()
     }
 
+    // Theme object from themes/<id>.json; its "keys" replace the default sky
+    property var theme: null
+    readonly property var keys: theme && theme.keys ? theme.keys : defaultKeys
     // hour, sky stops (top -> horizon), hills (back -> front), glow, star alpha, cloud
-    readonly property var keys: [
+    readonly property var defaultKeys: [
         [0,    ["#04030c", "#0b0920", "#120e2c", "#16123a", "#241b4f"], ["#1f1840", "#151030", "#0c0920"], "#9fb4ff", 1.0, "#2a2350"],
         [5.4,  ["#07061a", "#151036", "#2a1f55", "#3d2a66", "#4d3370"], ["#2a1f4a", "#1c1538", "#120d26"], "#c9a0ff", 0.9, "#3a2c5e"],
         [6.5,  ["#120d26", "#2b1f55", "#6b3a7a", "#d9667a", "#ffc48a"], ["#4a2c63", "#2e1d47", "#1a1430"], "#ffcf80", 0.15, "#c9809a"],
@@ -132,7 +135,7 @@ Item {
     Rectangle {
         width: 92 * sky.sx; height: width; radius: width / 2
         x: sky.sunX - width / 2; y: sky.sunY - height / 2
-        color: (sky.dayP < 0.1 || sky.dayP > 0.9) ? "#ffe2b3" : "#fffbe9"
+        color: (sky.dayP < 0.1 || sky.dayP > 0.9) ? (sky.theme ? sky.theme.sunLow : "#ffe2b3") : (sky.theme ? sky.theme.sun : "#fffbe9")
         opacity: sky.sunUp ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: 1200 } }
     }

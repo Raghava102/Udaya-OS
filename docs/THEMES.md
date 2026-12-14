@@ -1,0 +1,44 @@
+# Udaya themes
+
+Switch the whole look in one go:
+
+```
+udaya-theme list
+udaya-theme set tokyo-night
+udaya-theme next
+```
+
+A theme changes the living wallpaper (each theme has its own sky through the
+day), the dock, KDE window colours and accent, icons (dark or light) and the
+Konsole terminal colours. The shell switches live, without logging out.
+
+| id | Name | Sky mood |
+|---|---|---|
+| `udaya` | Udaya (default) | Indigo night, rose dawn, warm sunset |
+| `tokyo-night` | Tokyo Night | Neon blue city sky |
+| `catppuccin-mocha` | Catppuccin Mocha | Soft pastel mauve and peach |
+| `catppuccin-latte` | Catppuccin Latte (light) | Bright, saturated pastel |
+| `gruvbox` | Gruvbox | Warm earthy orange and brown |
+| `nord` | Nord | Cool arctic blue |
+| `everforest` | Everforest | Green forest hills |
+| `rose-pine` | Rosé Pine | Dusty rose and iris |
+| `kanagawa` | Kanagawa | Ink blue with a wave of orange |
+| `charcoal` | Charcoal | Matte grey with an amber sun |
+
+## Making a theme
+
+Add a palette (and optionally a mood) to `scripts/make-themes.py`, then run
+`python3 scripts/make-themes.py`. It writes `shell/themes/<id>.json`, the KDE
+`.colors` file and the Konsole `.colorscheme`.
+
+## Credits
+
+Colour palettes come from these MIT-licensed projects; Udaya's skies, hills and
+KDE/Konsole schemes are derived from them:
+[Tokyo Night](https://github.com/enkia/tokyo-night-vscode-theme),
+[Catppuccin](https://github.com/catppuccin/catppuccin),
+[Gruvbox](https://github.com/morhetz/gruvbox),
+[Nord](https://github.com/nordtheme/nord),
+[Everforest](https://github.com/sainnhe/everforest),
+[Rosé Pine](https://github.com/rose-pine/rose-pine-theme),
+[Kanagawa](https://github.com/rebelot/kanagawa.nvim).

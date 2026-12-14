@@ -38,6 +38,7 @@ cp "$ROOT/assets/logo-256.png"              "$LNF/splash/images/logo.png"
 rm -rf "$ISO/config/includes.chroot/usr/share/udaya-shell"
 mkdir -p "$ISO/config/includes.chroot/usr/share/udaya-shell"
 cp "$ROOT"/shell/*.qml "$ISO/config/includes.chroot/usr/share/udaya-shell/"
+cp -r "$ROOT/shell/themes" "$ISO/config/includes.chroot/usr/share/udaya-shell/"
 
 # 2. Boot menu background (GRUB for UEFI, isolinux for BIOS)
 for bl in grub-pc isolinux; do

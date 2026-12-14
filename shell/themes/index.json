@@ -1,0 +1,72 @@
+[
+ {
+  "id": "udaya",
+  "name": "Udaya",
+  "dark": true,
+  "accent": "#ff8a4c",
+  "bg": "#1c1730"
+ },
+ {
+  "id": "tokyo-night",
+  "name": "Tokyo Night",
+  "dark": true,
+  "accent": "#7aa2f7",
+  "bg": "#1a1b26"
+ },
+ {
+  "id": "catppuccin-mocha",
+  "name": "Catppuccin Mocha",
+  "dark": true,
+  "accent": "#cba6f7",
+  "bg": "#1e1e2e"
+ },
+ {
+  "id": "catppuccin-latte",
+  "name": "Catppuccin Latte",
+  "dark": false,
+  "accent": "#1e66f5",
+  "bg": "#eff1f5"
+ },
+ {
+  "id": "gruvbox",
+  "name": "Gruvbox",
+  "dark": true,
+  "accent": "#fe8019",
+  "bg": "#282828"
+ },
+ {
+  "id": "nord",
+  "name": "Nord",
+  "dark": true,
+  "accent": "#88c0d0",
+  "bg": "#2e3440"
+ },
+ {
+  "id": "everforest",
+  "name": "Everforest",
+  "dark": true,
+  "accent": "#a7c080",
+  "bg": "#2d353b"
+ },
+ {
+  "id": "rose-pine",
+  "name": "Ros\u00e9 Pine",
+  "dark": true,
+  "accent": "#ebbcba",
+  "bg": "#191724"
+ },
+ {
+  "id": "kanagawa",
+  "name": "Kanagawa",
+  "dark": true,
+  "accent": "#7e9cd8",
+  "bg": "#1f1f28"
+ },
+ {
+  "id": "charcoal",
+  "name": "Charcoal",
+  "dark": true,
+  "accent": "#f59e0b",
+  "bg": "#121212"
+ }
+]

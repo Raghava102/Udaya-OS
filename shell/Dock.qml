@@ -17,6 +17,12 @@ Item {
     // Theme icon name -> image URL ("" = draw a letter tile)
     property var iconSource: function (name) { return ""; }
     property bool lite: false
+    property var theme: null
+    readonly property color pillColor: theme ? Qt.alpha(theme.dock.pill, theme.dock.pillAlpha) : Qt.rgba(28 / 255, 23 / 255, 48 / 255, 0.78)
+    readonly property color borderColor: theme ? Qt.alpha(theme.dock.border, 0.35) : Qt.rgba(1, 0.86, 0.75, 0.18)
+    readonly property color textColor: theme ? theme.dock.text : "#fff5eb"
+    readonly property color launcherTile: theme ? theme.dock.launcherTile : "#241c45"
+    readonly property color accent: theme ? theme.accent : "#ff8a4c"
     property string clockText: Qt.formatTime(new Date(), "hh:mm")
     property string dateText: Qt.formatDate(new Date(), "dd/MM/yy")
 
@@ -39,8 +45,10 @@ Item {
         height: 70
         width: row.width + 28
         radius: 22
-        color: Qt.rgba(28 / 255, 23 / 255, 48 / 255, 0.78)
-        border.color: Qt.rgba(1, 0.86, 0.75, 0.18)
+        color: dock.pillColor
+        border.color: dock.borderColor
+        Behavior on color { ColorAnimation { duration: 600 } }
+        Behavior on border.color { ColorAnimation { duration: 600 } }
         border.width: 1
 
         // slides up into place at login
@@ -55,7 +63,7 @@ Item {
 
             // Sunrise launcher button: the Udaya sun
             DockTile {
-                tileColor: "#241c45"
+                tileColor: dock.launcherTile
                 label: "Udaya"
                 lite: dock.lite
                 onClicked: dock.launcherRequested()
@@ -65,7 +73,7 @@ Item {
                         width: 30; height: 15; radius: 0
                         anchors.horizontalCenter: parent.horizontalCenter; y: 13
                         color: "transparent"; clip: true
-                        Rectangle { width: 30; height: 30; radius: 15; color: "#ffb347" }
+                        Rectangle { width: 30; height: 30; radius: 15; color: dock.accent }
                     }
                     Repeater {
                         model: [[24, 31, 30], [27, 37, 22], [29, 43, 14]]
@@ -96,8 +104,8 @@ Item {
             Column {
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 1
-                Text { text: dock.clockText; color: "#fff5eb"; font.pixelSize: 15; font.weight: Font.DemiBold; font.family: "Inter" }
-                Text { text: dock.dateText; color: Qt.rgba(1, 0.94, 0.89, 0.65); font.pixelSize: 11; font.family: "Inter" }
+                Text { text: dock.clockText; color: dock.textColor; font.pixelSize: 15; font.weight: Font.DemiBold; font.family: "Inter" }
+                Text { text: dock.dateText; color: dock.textColor; opacity: 0.65; font.pixelSize: 11; font.family: "Inter" }
             }
         }
     }

@@ -39,6 +39,16 @@ for h in 6.7 12.5 17.6 21; do
   kill $QS; wait $QS 2>/dev/null; sleep 1
 done
 
+# Every theme at sunrise and at dusk
+for t in $(python3 -c 'import json; print(" ".join(x["id"] for x in json.load(open("shell/themes/index.json"))))'); do
+  for h in 7 18.2; do
+    UDAYA_THEME=$t UDAYA_DEMO_HOUR=$h qs -p "$SHELL_DIR" >> "$OUT/shell.log" 2>&1 &
+    QS=$!; sleep 5
+    grim "$OUT/theme-$t-$h.png" 2>> "$OUT/grim.log"
+    kill $QS; wait $QS 2>/dev/null; sleep 0.5
+  done
+done
+
 # Lite mode: same shell, no animations
 touch /run/udaya-lowmem
 UDAYA_DEMO_HOUR=7 qs -p "$SHELL_DIR" >> "$OUT/shell.log" 2>&1 &

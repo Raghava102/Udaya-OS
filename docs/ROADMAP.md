@@ -22,6 +22,10 @@ Every release should make that more true for a normal person, not just for Linux
 - [ ] Telugu and Hindi first-boot experience fully translated
 - [ ] One-click snapshots before updates (Timeshift / Btrfs) and "undo last update"
 
+## Themes
+- [x] 10 themes with their own living skies; `udaya-theme` switches shell, KDE colours, accent, icons, Konsole
+- [ ] Theme picker in the launcher and in Udaya Welcome, with live preview
+
 ## 0.3 "Morning": apps from everywhere
 - [ ] Android apps (Waydroid) with one click from the Welcome app
 - [ ] Windows `.exe` support through Bottles, set up with one click
