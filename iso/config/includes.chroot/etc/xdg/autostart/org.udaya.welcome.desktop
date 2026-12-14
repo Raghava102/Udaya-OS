@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
 Name=Udaya Welcome
-Exec=udaya-welcome --autostart
+Exec=sh -c "sleep 5; exec udaya-welcome --autostart"
 Icon=udaya-logo
 OnlyShowIn=KDE;
 NoDisplay=true

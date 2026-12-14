@@ -3,3 +3,6 @@ library=org.kde.breeze
 theme=Breeze
 ButtonsOnLeft=
 ButtonsOnRight=IAX
+
+[Wayland]
+InputMethod=/usr/share/applications/org.fcitx.Fcitx5.desktop

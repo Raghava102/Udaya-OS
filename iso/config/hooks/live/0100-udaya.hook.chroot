@@ -70,6 +70,15 @@ for f in $(grep -l -i -E 'calamares|install-debian' /usr/share/applications/*.de
 done
 diag "installer" "$(grep -l -i calamares /usr/share/applications/*.desktop 2>&1)"
 
+
+# ---- One welcome app, and Wayland-native typing ----------------------------
+# KDE's own Welcome Center would open on top of Udaya Welcome
+apt-get purge -y plasma-welcome >/dev/null 2>&1 || true
+rm -f /etc/xdg/autostart/org.kde.plasma-welcome*.desktop
+# KWin starts fcitx5 itself (kwinrc [Wayland] InputMethod); a second copy from
+# autostart is what shows fcitx's "Wayland Diagnose" warning
+rm -f /etc/xdg/autostart/org.fcitx.Fcitx5.desktop /etc/xdg/autostart/fcitx5*.desktop
+
 # ---- Safe by default ---------------------------------------------------------
 # Firewall on: allow outgoing, block unsolicited incoming
 if command -v ufw >/dev/null; then

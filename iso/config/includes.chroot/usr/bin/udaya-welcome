@@ -68,6 +68,9 @@ T = {
     "install_fail": ("Some apps could not be installed. Check your internet and try again.",
                      "కొన్ని యాప్‌లు ఇన్‌స్టాల్ కాలేదు. ఇంటర్నెట్ చూసి మళ్లీ ప్రయత్నించండి.",
                      "कुछ ऐप्स इंस्टॉल नहीं हो सके। इंटरनेट जाँचकर फिर कोशिश करें।"),
+    "installing_n": ("Installing {name} ({i} of {n})… this needs internet.",
+                     "{name} ఇన్‌స్టాల్ అవుతోంది ({i}/{n})… ఇంటర్నెట్ కావాలి.",
+                     "{name} इंस्टॉल हो रहा है ({i}/{n})… इंटरनेट चाहिए।"),
     "nothing_sel": ("Pick at least one pack first.", "ముందు కనీసం ఒక ప్యాక్ ఎంచుకోండి.", "पहले कम से कम एक पैक चुनें।"),
     "soon": ("Coming soon", "త్వరలో", "जल्द आ रहा है"),
     "safe_title": ("Safe by default", "మొదటి నుంచే సురక్షితం", "शुरू से ही सुरक्षित"),
@@ -119,6 +122,15 @@ PACKS = [
     ("chat", ("Chat & Meetings", "చాట్ & మీటింగ్స్", "चैट और मीटिंग"), "Telegram · Zoom · Discord",
      ["org.telegram.desktop", "us.zoom.Zoom", "com.discordapp.Discord"]),
 ]
+
+APP_NAMES = {
+    "org.geogebra.GeoGebra": "GeoGebra", "net.ankiweb.Anki": "Anki", "com.github.xournalpp.xournalpp": "Xournal++",
+    "org.mozilla.Thunderbird": "Thunderbird", "org.onlyoffice.desktopeditors": "ONLYOFFICE",
+    "org.gimp.GIMP": "GIMP", "org.kde.kdenlive": "Kdenlive", "org.inkscape.Inkscape": "Inkscape", "com.obsproject.Studio": "OBS Studio",
+    "com.valvesoftware.Steam": "Steam", "net.lutris.Lutris": "Lutris", "com.heroicgameslauncher.hgl": "Heroic",
+    "com.visualstudio.code": "VS Code", "com.jetbrains.PyCharm-Community": "PyCharm CE", "cc.arduino.IDE2": "Arduino IDE",
+    "org.telegram.desktop": "Telegram", "us.zoom.Zoom": "Zoom", "com.discordapp.Discord": "Discord",
+}
 
 LANGS = [("en", "English", "Hello"), ("te", "తెలుగు", "నమస్కారం"), ("hi", "हिन्दी", "नमस्ते")]
 FCITX_IM = {"te": "m17n_te_itrans", "hi": "m17n_hi_itrans"}
@@ -483,22 +495,40 @@ class Welcome(QtWidgets.QWidget):
         if not ids:
             self.install_msg.setText(self.tr_("nothing_sel"))
             return
+        self.queue, self.total, self.failed = list(ids), len(ids), []
         self.install_btn.setEnabled(False)
         self.progress.setVisible(True)
-        self.progress.setRange(0, 0)
+        self.progress.setRange(0, self.total)
+        self.progress.setValue(0)
         self.install_msg.setText(self.tr_("installing"))
-        script = ("flatpak remote-add --user --if-not-exists flathub "
-                  "https://dl.flathub.org/repo/flathub.flatpakrepo && "
-                  "flatpak install --user -y --noninteractive flathub " + " ".join(shlex.quote(i) for i in ids))
         self.proc = QtCore.QProcess(self)
-        self.proc.finished.connect(self.install_done)
-        self.proc.start("sh", ["-c", script])
+        self.proc.finished.connect(lambda *_: self.install_next())
+        self.proc.start("flatpak", ["remote-add", "--user", "--if-not-exists", "flathub",
+                                    "https://dl.flathub.org/repo/flathub.flatpakrepo"])
 
-    def install_done(self, code, _status=None):
-        self.progress.setRange(0, 1)
-        self.progress.setValue(1)
-        self.install_btn.setEnabled(True)
-        self.install_msg.setText(self.tr_("installed_ok") if code == 0 else self.tr_("install_fail"))
+    def install_next(self, *_):
+        if not self.queue:
+            self.install_btn.setEnabled(True)
+            if self.failed:
+                self.install_msg.setText(self.tr_("install_fail") + "  (" + ", ".join(self.failed) + ")")
+            else:
+                self.install_msg.setText(self.tr_("installed_ok"))
+            return
+        app_id = self.queue.pop(0)
+        done = self.total - len(self.queue)
+        self.current = app_id
+        self.install_msg.setText(self.tr_("installing_n").format(name=APP_NAMES.get(app_id, app_id), i=done, n=self.total))
+        proc = QtCore.QProcess(self)
+
+        def finished(code, *_):
+            if code != 0:
+                self.failed.append(APP_NAMES.get(app_id, app_id))
+            self.progress.setValue(done)
+            self.install_next()
+
+        proc.finished.connect(finished)
+        proc.start("flatpak", ["install", "--user", "-y", "--noninteractive", "flathub", app_id])
+        self.proc = proc
 
     # ----- page 4: safety
     def build_safety(self):

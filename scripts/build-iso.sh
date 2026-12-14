@@ -45,6 +45,16 @@ for bl in grub-pc isolinux; do
     cp "$ROOT/assets/boot-background.png" "$dst/splash.png"
 done
 
+# Boot menu wording: "Udaya OS" title and "Try Udaya OS" entries instead of
+# live-build's "Live Boot Menu with GRUB" / "Live system". Only touches the
+# throwaway build container's copy of live-build.
+for f in $(grep -rlE "Live Boot Menu|Live system" /usr/lib/live/build /usr/share/live/build "$ISO/config/bootloaders" 2>/dev/null); do
+    sed -i -e 's/Live Boot Menu with GRUB/Udaya OS/g' \
+           -e 's/Live Boot Menu with Syslinux/Udaya OS/g' \
+           -e 's/Live system (fail-safe mode)/Try Udaya OS (safe graphics)/g' \
+           -e 's/Live system/Try Udaya OS/g' "$f" || true
+done
+
 # 3. Build
 cd "$ISO"
 lb clean

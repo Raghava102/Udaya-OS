@@ -250,5 +250,5 @@ if __name__ == "__main__":
     wallpaper(1920, 1080, "wallpaper-1920x1080.png")
     wallpaper(3840, 2160, "wallpaper-3840x2160.png")
     wallpaper(800, 440, "welcome.png", with_logo=True, title="Udaya OS")
-    wallpaper(640, 480, "boot-background.png", with_logo=True, title="Udaya OS")
+    wallpaper(640, 480, "boot-background.png")
     print("artwork written to", OUT)
