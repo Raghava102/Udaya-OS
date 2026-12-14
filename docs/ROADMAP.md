@@ -8,10 +8,11 @@ Every release should make that more true for a normal person, not just for Linux
 - [x] Graphical installer (Calamares) branded as Udaya OS
 - [x] Logo, wallpaper, login and boot branding
 - [x] Speed: zram, no file indexer, earlyoom, fast boot and shutdown
+- [x] Lite mode for 2 GB PCs, switched on automatically under 3 GB RAM
 - [x] Safety: firewall on, automatic security updates
 - [x] Indian scripts display everywhere; fcitx5 typing (Ctrl + Space)
 - [x] Flathub in Discover
-- [ ] Boot-tested in VMware and on one real low-end laptop
+- [ ] Boot-tested in VMware (2 GB and 4 GB) and on one real low-end laptop
 - [ ] Screenshots in the README, first GitHub Release
 
 ## 0.2 "Sunrise": our own look
@@ -25,8 +26,12 @@ Every release should make that more true for a normal person, not just for Linux
 - [ ] Windows `.exe` support through Bottles, set up with one click
 - [ ] Optional packs: Student, Office, Creator, Developer, Gaming, Cyber / SOC
 
+## Later: Raspberry Pi
+- [ ] arm64 SD-card image for Raspberry Pi 4 and 5 (separate build, not the ISO)
+- [ ] Lite mode tuned for 2 GB Pi boards
+
 ## 1.0 "Udaya": ready for everyone
-- [ ] Measured: idle RAM under 1 GB, boot under 20 s on an i3 with SSD
+- [ ] Measured: idle RAM under 1 GB (under 800 MB in Lite mode), boot under 20 s on an i3 with SSD
 - [ ] Udaya website with download, docs and screenshots
 - [ ] Update channel and release notes for every version
 - [ ] Tested on 20+ real machines from the community

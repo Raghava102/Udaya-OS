@@ -18,5 +18,21 @@ if command -v kwriteconfig6 >/dev/null; then
     kwriteconfig6 --file ksplashrc --group KSplash --key Theme None
 fi
 
+# Lite mode (less than ~3 GB RAM, see /usr/lib/udaya/lowmem-detect):
+# no blur, no animations, no phone-sync daemon running in the background
+if [ -e /run/udaya-lowmem ] && command -v kwriteconfig6 >/dev/null; then
+    kwriteconfig6 --file kdeglobals --group KDE --key AnimationDurationFactor 0
+    kwriteconfig6 --file kwinrc --group Plugins --key blurEnabled false
+    kwriteconfig6 --file kwinrc --group Plugins --key contrastEnabled false
+    kwriteconfig6 --file kwinrc --group Plugins --key slideEnabled false
+    kwriteconfig6 --file kwinrc --group Compositing --key LatencyPolicy High
+    if [ -f /etc/xdg/autostart/org.kde.kdeconnect.daemon.desktop ]; then
+        mkdir -p "${XDG_CONFIG_HOME:-$HOME/.config}/autostart"
+        printf '[Desktop Entry]\nHidden=true\n' \
+            > "${XDG_CONFIG_HOME:-$HOME/.config}/autostart/org.kde.kdeconnect.daemon.desktop"
+    fi
+    qdbus6 org.kde.KWin /KWin reconfigure >/dev/null 2>&1 || true
+fi
+
 mkdir -p "$(dirname "$STAMP")"
 touch "$STAMP"

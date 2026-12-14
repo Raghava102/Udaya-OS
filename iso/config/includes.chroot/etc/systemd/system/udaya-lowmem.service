@@ -1,0 +1,12 @@
+[Unit]
+Description=Udaya OS: Lite mode on PCs with little RAM
+DefaultDependencies=no
+After=local-fs.target
+Before=zramswap.service display-manager.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/udaya/lowmem-detect
+
+[Install]
+WantedBy=sysinit.target

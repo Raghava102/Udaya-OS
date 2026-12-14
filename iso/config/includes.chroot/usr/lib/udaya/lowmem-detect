@@ -1,0 +1,24 @@
+#!/bin/sh
+# Runs early at every boot. On PCs with less than ~3 GB of RAM it turns on
+# Udaya's Lite mode: a bigger compressed swap in RAM (zram) and, at login,
+# no blur or animations. Machines with more RAM keep the normal settings.
+set -e
+
+LIMIT_KB=3200000   # about 3 GB
+mem_kb=$(awk '/^MemTotal:/ {print $2}' /proc/meminfo)
+
+if [ "$mem_kb" -lt "$LIMIT_KB" ]; then
+    percent=100
+    touch /run/udaya-lowmem
+else
+    percent=50
+    rm -f /run/udaya-lowmem
+fi
+
+if [ -f /etc/default/zramswap ]; then
+    if grep -q '^PERCENT=' /etc/default/zramswap; then
+        sed -i -E "s/^PERCENT=.*/PERCENT=${percent}/" /etc/default/zramswap
+    else
+        echo "PERCENT=${percent}" >> /etc/default/zramswap
+    fi
+fi

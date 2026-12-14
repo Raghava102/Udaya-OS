@@ -24,7 +24,7 @@ including the old one in the corner that Windows made slow.
 
 | | What you get |
 |---|---|
-| **Fast on low-end PCs** | Tuned for 4 GB RAM and older CPUs: compressed RAM swap (zram), no background file indexer, quick boot and shutdown, a guard that stops one runaway app from freezing the PC. |
+| **Fast on low-end PCs** | Made for 2 GB RAM and older CPUs. On PCs with under 3 GB, **Lite mode** turns on by itself: a bigger compressed RAM swap (zram), no blur or animations, fewer background services. Every PC gets no background file indexer, quick boot and shutdown, and a guard that stops one runaway app from freezing the PC. |
 | **Easy from the first minute** | Graphical installer in a few clicks. Wi-Fi, printers, Bluetooth and common laptop hardware work out of the box. |
 | **Your language** | Telugu, Hindi and other Indian scripts display correctly everywhere. Type in them with `Ctrl + Space`. |
 | **Apps you need** | Firefox, LibreOffice, VLC, plus an app store (Discover) with Debian and Flathub apps. |
@@ -36,7 +36,7 @@ including the old one in the corner that Windows made slow.
 1. Download the `.iso` from [Releases](../../releases/latest) and check it:
    `sha256sum -c udaya-os-*.iso.sha256`
 2. Write it to a USB stick with [Ventoy](https://www.ventoy.net), Rufus or Balena Etcher,
-   or boot it in VMware / VirtualBox (4 GB RAM, 2 CPUs, 25 GB disk).
+   or boot it in VMware / VirtualBox (2 GB RAM minimum, 4 GB recommended; 2 CPUs; 25 GB disk).
 3. Boot from it. You land on a live desktop; double-click **Install Udaya OS** to install.
 
 Live session user: `udaya` (no password needed).
