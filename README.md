@@ -12,7 +12,8 @@ A free, fast and friendly operating system for everyone: students, families, off
   <a href="../../issues">Report a problem</a>
 </p>
 
-![Udaya OS wallpaper](assets/wallpaper-1920x1080.png)
+![Udaya OS desktop design preview](assets/desktop-preview.png)
+<p align="center"><sub>Design preview of the Udaya look. Real screenshots coming with the first release.</sub></p>
 
 > **Status: 0.1 "First Light", early preview.** It boots, installs and runs everyday apps,
 > but expect rough edges. Try it in a virtual machine first.
@@ -29,6 +30,7 @@ including the old one in the corner that Windows made slow.
 | **Your language** | Telugu, Hindi and other Indian scripts display correctly everywhere. Type in them with `Ctrl + Space`. |
 | **Apps you need** | Firefox, LibreOffice, VLC, plus an app store (Discover) with Debian and Flathub apps. |
 | **Safe without thinking about it** | Firewall on, security updates installed automatically in the background. |
+| **A look of its own** | The Udaya theme: sunrise colours in dark and light, a floating dock, Papirus icons, the Inter font and a sunrise boot splash. |
 | **Rock-solid base** | Debian 13 "trixie" with the KDE Plasma 6 desktop. |
 
 ## Try it
@@ -62,7 +64,9 @@ iso/auto/config                      live-build options (Debian 13, amd64)
 iso/config/package-lists/            what's in the image
 iso/config/hooks/live/               turns Debian into Udaya (branding, speed, safety)
 iso/config/includes.chroot/          files copied into the system as-is
-assets/                              logo, wallpaper, installer art (make-art.py draws them)
+assets/                              logo, wallpaper, previews (make-art.py), colour schemes (make-colors.py)
+iso/config/includes.chroot/usr/share/plasma/look-and-feel/org.udaya.desktop/
+                                     the Udaya global theme: defaults, dock layout, splash
 scripts/build-iso.sh                 local / CI build
 scripts/check-packages.sh            CI: every listed package exists in Debian 13
 ```

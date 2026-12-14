@@ -21,7 +21,18 @@ mkdir -p "$ISO/config/includes.chroot/usr/share/udaya/branding" \
 cp "$ROOT"/assets/logo-*.png "$ROOT"/assets/welcome.png "$ISO/config/includes.chroot/usr/share/udaya/branding/"
 cp "$ROOT/assets/wallpaper-1920x1080.png" \
    "$ISO/config/includes.chroot/usr/share/wallpapers/Udaya/contents/images/1920x1080.png"
+cp "$ROOT/assets/wallpaper-3840x2160.png" \
+   "$ISO/config/includes.chroot/usr/share/wallpapers/Udaya/contents/images/3840x2160.png"
 cp "$ROOT/VERSION" "$ISO/config/includes.chroot/usr/share/udaya/VERSION"
+
+# Global theme: previews (System Settings) and splash artwork
+LNF="$ISO/config/includes.chroot/usr/share/plasma/look-and-feel/org.udaya.desktop/contents"
+mkdir -p "$LNF/previews" "$LNF/splash/images"
+cp "$ROOT/assets/desktop-preview-small.png" "$LNF/previews/preview.png"
+cp "$ROOT/assets/desktop-preview.png"       "$LNF/previews/fullscreenpreview.png"
+cp "$ROOT/assets/desktop-preview-small.png" "$LNF/previews/splash.png"
+cp "$ROOT/assets/wallpaper-1920x1080.png"   "$LNF/splash/images/background.png"
+cp "$ROOT/assets/logo-256.png"              "$LNF/splash/images/logo.png"
 
 # 2. Boot menu background (GRUB for UEFI, isolinux for BIOS)
 for bl in grub-pc isolinux; do

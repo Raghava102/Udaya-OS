@@ -16,7 +16,8 @@ Every release should make that more true for a normal person, not just for Linux
 - [ ] Screenshots in the README, first GitHub Release
 
 ## 0.2 "Sunrise": our own look
-- [ ] Udaya Plasma global theme (panel layout, colours, icons, cursor, splash)
+- [x] Udaya Plasma global theme: Udaya Dark/Light colours, floating dock, Papirus icons, Inter font, splash
+- [ ] Udaya Light as a one-click switch, matching SDDM login theme, custom Plasma style
 - [ ] Udaya Welcome app: language, theme (light/dark), apps to install, in one screen
 - [ ] Telugu and Hindi first-boot experience fully translated
 - [ ] One-click snapshots before updates (Timeshift / Btrfs) and "undo last update"

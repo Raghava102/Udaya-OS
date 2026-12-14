@@ -9,13 +9,13 @@ WALL=/usr/share/wallpapers/Udaya/contents/images/1920x1080.png
 # Give plasmashell a moment to come up
 sleep 3
 
-command -v plasma-apply-colorscheme >/dev/null && plasma-apply-colorscheme BreezeDark >/dev/null 2>&1
+# The Udaya global theme: colours, icons, window style, splash
+command -v plasma-apply-lookandfeel >/dev/null && plasma-apply-lookandfeel --apply org.udaya.desktop >/dev/null 2>&1
 command -v plasma-apply-wallpaperimage >/dev/null && [ -f "$WALL" ] && plasma-apply-wallpaperimage "$WALL" >/dev/null 2>&1
 
 # Indian-language typing: fcitx5 as the input method (toggle with Ctrl+Space)
 if command -v kwriteconfig6 >/dev/null; then
     kwriteconfig6 --file kwinrc --group Wayland --key InputMethod /usr/share/applications/org.fcitx.Fcitx5.desktop
-    kwriteconfig6 --file ksplashrc --group KSplash --key Theme None
 fi
 
 # Lite mode (less than ~3 GB RAM, see /usr/lib/udaya/lowmem-detect):

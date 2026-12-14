@@ -88,3 +88,7 @@ wireplumber
 # --- Runs well inside VMs (VMware, VirtualBox, QEMU) ---
 open-vm-tools-desktop
 spice-vdagent
+
+# --- Udaya look ---
+papirus-icon-theme
+fonts-inter

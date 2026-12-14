@@ -19,3 +19,5 @@ iso/config/bootloaders/
 iso/config/includes.chroot/usr/share/udaya/branding/*.png
 iso/config/includes.chroot/usr/share/udaya/VERSION
 iso/config/includes.chroot/usr/share/wallpapers/Udaya/contents/images/
+iso/config/includes.chroot/usr/share/plasma/look-and-feel/org.udaya.desktop/contents/previews/
+iso/config/includes.chroot/usr/share/plasma/look-and-feel/org.udaya.desktop/contents/splash/images/
