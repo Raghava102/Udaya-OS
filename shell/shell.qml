@@ -39,6 +39,20 @@ ShellRoot {
         onLoadFailed: root.theme = null
     }
 
+    // Field themes bring their own dock apps; ones not installed are left out
+    // (UDAYA_PREVIEW=1 keeps them all, for screenshots)
+    readonly property var fieldApps: {
+        if (!theme || !theme.field) return null;
+        const keepAll = Quickshell.env("UDAYA_PREVIEW") === "1";
+        const out = [];
+        for (const a of theme.field.apps) {
+            const entry = DesktopEntries.byId(a.id);
+            if (!entry && !keepAll) continue;
+            out.push({ id: a.id, name: a.name, color: a.color, icon: entry && entry.icon ? entry.icon : a.id });
+        }
+        return out;
+    }
+
     function launch(appId) {
         Quickshell.execDetached(["gtk-launch", appId]);
     }
@@ -82,6 +96,7 @@ ShellRoot {
                     anchors.fill: parent
                     lite: root.lite
                     theme: root.theme
+                    fieldApps: root.fieldApps
                     iconSource: function (name) { return Quickshell.iconPath(name, true); }
                     onLaunch: (appId) => root.launch(appId)
                     onLauncherRequested: Quickshell.execDetached(["krunner"]) // Sunrise launcher comes in step 2

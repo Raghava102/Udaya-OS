@@ -199,5 +199,7 @@
   ]
  ],
  "icons": "Papirus-Dark",
- "kdeScheme": "UdayaTokyoNight"
+ "kdeScheme": "UdayaTokyoNight",
+ "group": "colour",
+ "field": null
 }

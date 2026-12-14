@@ -1,0 +1,241 @@
+{
+ "id": "designer",
+ "name": "Designer",
+ "dark": true,
+ "accent": "#ff6bd6",
+ "bg": "#18141c",
+ "surface": "#241e2a",
+ "text": "#f5eef7",
+ "muted": "#9a8fa3",
+ "dock": {
+  "pill": "#241e2a",
+  "pillAlpha": 0.8,
+  "border": "#ff6bd6",
+  "text": "#f5eef7",
+  "launcherTile": "#18141c"
+ },
+ "sun": "#fff4da",
+ "sunLow": "#ffd4bc",
+ "keys": [
+  [
+   0,
+   [
+    "#0b090d",
+    "#110e14",
+    "#201e2e",
+    "#341e32",
+    "#4b2745"
+   ],
+   [
+    "#472846",
+    "#342035",
+    "#110e14"
+   ],
+   "#b0baff",
+   1.0,
+   "#675665"
+  ],
+  [
+   5.4,
+   [
+    "#0d0b0f",
+    "#242237",
+    "#4b2745",
+    "#6b335f",
+    "#674337"
+   ],
+   [
+    "#572c4f",
+    "#3c2239",
+    "#141018"
+   ],
+   "#ff97e2",
+   0.9,
+   "#906687"
+  ],
+  [
+   6.5,
+   [
+    "#363860",
+    "#8c4079",
+    "#ff85a0",
+    "#ffa97a",
+    "#ffd29f"
+   ],
+   [
+    "#974d6f",
+    "#62354c",
+    "#1f1420"
+   ],
+   "#ffe5a6",
+   0.15,
+   "#ffbe9b"
+  ],
+  [
+   8.5,
+   [
+    "#5c69bf",
+    "#7b8cff",
+    "#b5a3f8",
+    "#d3d6d3",
+    "#c4efff"
+   ],
+   [
+    "#7d588e",
+    "#533b5f",
+    "#1d1c2e"
+   ],
+   "#fff2d3",
+   0.0,
+   "#dee0de"
+  ],
+  [
+   12.5,
+   [
+    "#6c7be0",
+    "#7b8cff",
+    "#9ca9ff",
+    "#a6e6ff",
+    "#d6f4ff"
+   ],
+   [
+    "#745a91",
+    "#4d3d60",
+    "#1d1c2e"
+   ],
+   "#fff6e1",
+   0.0,
+   "#bcecff"
+  ],
+  [
+   16.3,
+   [
+    "#6f7ee6",
+    "#8898ff",
+    "#ce9def",
+    "#ff9fad",
+    "#ffe9b5"
+   ],
+   [
+    "#85568b",
+    "#583a5d",
+    "#1f1e2e"
+   ],
+   "#ffedc4",
+   0.0,
+   "#ffb7c2"
+  ],
+  [
+   17.7,
+   [
+    "#803b70",
+    "#ff6bac",
+    "#ff6b81",
+    "#ffd36b",
+    "#ffe29f"
+   ],
+   [
+    "#974464",
+    "#623046",
+    "#2c1926"
+   ],
+   "#ff9f6b",
+   0.1,
+   "#ffde90"
+  ],
+  [
+   18.8,
+   [
+    "#100d12",
+    "#5d2e54",
+    "#873e75",
+    "#ff6bac",
+    "#ff9f76"
+   ],
+   [
+    "#6c3460",
+    "#492743",
+    "#1a121b"
+   ],
+   "#ff97a7",
+   0.6,
+   "#ff90c1"
+  ],
+  [
+   20.2,
+   [
+    "#0b090d",
+    "#110e14",
+    "#201e2e",
+    "#341e32",
+    "#4b2745"
+   ],
+   [
+    "#472846",
+    "#342035",
+    "#110e14"
+   ],
+   "#b0baff",
+   1.0,
+   "#675665"
+  ],
+  [
+   24,
+   [
+    "#0b090d",
+    "#110e14",
+    "#201e2e",
+    "#341e32",
+    "#4b2745"
+   ],
+   [
+    "#472846",
+    "#342035",
+    "#110e14"
+   ],
+   "#b0baff",
+   1.0,
+   "#675665"
+  ]
+ ],
+ "icons": "Papirus-Dark",
+ "kdeScheme": "UdayaDesigner",
+ "group": "field",
+ "field": {
+  "emoji": "\ud83c\udfa8",
+  "terminalFont": "",
+  "pack": "creator",
+  "apps": [
+   {
+    "id": "org.kde.krita",
+    "name": "Krita",
+    "color": "#c2457a"
+   },
+   {
+    "id": "org.gimp.GIMP",
+    "name": "GIMP",
+    "color": "#6b5b4b"
+   },
+   {
+    "id": "org.inkscape.Inkscape",
+    "name": "Inkscape",
+    "color": "#2b2b2b"
+   },
+   {
+    "id": "org.kde.gwenview",
+    "name": "Gwenview",
+    "color": "#5fa8d3"
+   },
+   {
+    "id": "firefox-esr",
+    "name": "Firefox",
+    "color": "#e0573f"
+   },
+   {
+    "id": "org.kde.dolphin",
+    "name": "Files",
+    "color": "#6b5bd6"
+   }
+  ]
+ }
+}

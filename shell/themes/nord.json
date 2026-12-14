@@ -199,5 +199,7 @@
   ]
  ],
  "icons": "Papirus-Dark",
- "kdeScheme": "UdayaNord"
+ "kdeScheme": "UdayaNord",
+ "group": "colour",
+ "field": null
 }

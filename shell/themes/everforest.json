@@ -199,5 +199,7 @@
   ]
  ],
  "icons": "Papirus-Dark",
- "kdeScheme": "UdayaEverforest"
+ "kdeScheme": "UdayaEverforest",
+ "group": "colour",
+ "field": null
 }

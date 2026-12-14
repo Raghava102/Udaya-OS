@@ -1,0 +1,241 @@
+{
+ "id": "developer",
+ "name": "Developer",
+ "dark": true,
+ "accent": "#58a6ff",
+ "bg": "#0d1117",
+ "surface": "#161b22",
+ "text": "#e6edf3",
+ "muted": "#7d8590",
+ "dock": {
+  "pill": "#161b22",
+  "pillAlpha": 0.8,
+  "border": "#58a6ff",
+  "text": "#e6edf3",
+  "launcherTile": "#0d1117"
+ },
+ "sun": "#f8ecd0",
+ "sunLow": "#ffd7b3",
+ "keys": [
+  [
+   0,
+   [
+    "#06080a",
+    "#090c10",
+    "#131d2a",
+    "#252333",
+    "#38324a"
+   ],
+   [
+    "#1e324b",
+    "#172435",
+    "#090c10"
+   ],
+   "#9bcaff",
+   1.0,
+   "#5c5a66"
+  ],
+  [
+   5.4,
+   [
+    "#07090d",
+    "#162333",
+    "#38324a",
+    "#54476b",
+    "#5f442d"
+   ],
+   [
+    "#2b3a56",
+    "#1e293b",
+    "#0a0f14"
+   ],
+   "#e0c2ff",
+   0.9,
+   "#7f7590"
+  ],
+  [
+   6.5,
+   [
+    "#243e5d",
+    "#705c8b",
+    "#e8a7ab",
+    "#ffaf68",
+    "#f6c98b"
+   ],
+   [
+    "#6a6478",
+    "#434150",
+    "#15151e"
+   ],
+   "#eed18d",
+   0.15,
+   "#ffc38e"
+  ],
+  [
+   8.5,
+   [
+    "#427cbf",
+    "#58a6ff",
+    "#98bcff",
+    "#d7d1cd",
+    "#c9e6ff"
+   ],
+   [
+    "#4d6b97",
+    "#324561",
+    "#121d2c"
+   ],
+   "#f7e8c6",
+   0.0,
+   "#e1dcda"
+  ],
+  [
+   12.5,
+   [
+    "#4d92e0",
+    "#58a6ff",
+    "#82bcff",
+    "#afd9ff",
+    "#d9edff"
+   ],
+   [
+    "#456b97",
+    "#2e4561",
+    "#121d2c"
+   ],
+   "#f9f0d9",
+   0.0,
+   "#c3e2ff"
+  ],
+  [
+   16.3,
+   [
+    "#4f95e6",
+    "#69afff",
+    "#b0bdff",
+    "#ffa9a3",
+    "#ffd2ab"
+   ],
+   [
+    "#566b97",
+    "#374561",
+    "#141f2c"
+   ],
+   "#f4e1b3",
+   0.0,
+   "#ffbeba"
+  ],
+  [
+   17.7,
+   [
+    "#66557f",
+    "#e892b8",
+    "#ff7b72",
+    "#ffa657",
+    "#ffc592"
+   ],
+   [
+    "#725464",
+    "#483844",
+    "#221b23"
+   ],
+   "#ffa657",
+   0.1,
+   "#ffbc81"
+  ],
+  [
+   18.8,
+   [
+    "#080b0f",
+    "#483e5d",
+    "#6c5986",
+    "#e892b8",
+    "#ff9064"
+   ],
+   [
+    "#3d476b",
+    "#293148",
+    "#10121a"
+   ],
+   "#ffa39c",
+   0.6,
+   "#eeadca"
+  ],
+  [
+   20.2,
+   [
+    "#06080a",
+    "#090c10",
+    "#131d2a",
+    "#252333",
+    "#38324a"
+   ],
+   [
+    "#1e324b",
+    "#172435",
+    "#090c10"
+   ],
+   "#9bcaff",
+   1.0,
+   "#5c5a66"
+  ],
+  [
+   24,
+   [
+    "#06080a",
+    "#090c10",
+    "#131d2a",
+    "#252333",
+    "#38324a"
+   ],
+   [
+    "#1e324b",
+    "#172435",
+    "#090c10"
+   ],
+   "#9bcaff",
+   1.0,
+   "#5c5a66"
+  ]
+ ],
+ "icons": "Papirus-Dark",
+ "kdeScheme": "UdayaDeveloper",
+ "group": "field",
+ "field": {
+  "emoji": "\ud83d\udcbb",
+  "terminalFont": "JetBrains Mono",
+  "pack": "developer",
+  "apps": [
+   {
+    "id": "org.kde.konsole",
+    "name": "Terminal",
+    "color": "#3a3155"
+   },
+   {
+    "id": "com.visualstudio.code",
+    "name": "VS Code",
+    "color": "#2f7fd0"
+   },
+   {
+    "id": "firefox-esr",
+    "name": "Firefox",
+    "color": "#e0573f"
+   },
+   {
+    "id": "org.kde.kate",
+    "name": "Kate",
+    "color": "#4a68ab"
+   },
+   {
+    "id": "org.kde.dolphin",
+    "name": "Files",
+    "color": "#6b5bd6"
+   },
+   {
+    "id": "systemsettings",
+    "name": "Settings",
+    "color": "#7a7090"
+   }
+  ]
+ }
+}

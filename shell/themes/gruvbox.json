@@ -199,5 +199,7 @@
   ]
  ],
  "icons": "Papirus-Dark",
- "kdeScheme": "UdayaGruvbox"
+ "kdeScheme": "UdayaGruvbox",
+ "group": "colour",
+ "field": null
 }

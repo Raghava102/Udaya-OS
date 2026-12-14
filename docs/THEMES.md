@@ -42,3 +42,30 @@ KDE/Konsole schemes are derived from them:
 [Everforest](https://github.com/sainnhe/everforest),
 [Rosé Pine](https://github.com/rose-pine/rose-pine-theme),
 [Kanagawa](https://github.com/rebelot/kanagawa.nvim).
+
+## More colour themes
+
+Jade, Espresso, Synthwave, Void, Aurora, Flexoki Light, Snow, Monsoon, Holi and Diya.
+Holi and Diya are Udaya's own, inspired by Indian festivals. Flexoki Light uses the
+Flexoki palette by Steph Ango (MIT).
+
+## Field themes
+
+A field theme changes the look **and** puts the apps that field needs in the dock.
+Apps that aren't installed are simply left out; install them from Udaya Welcome → App packs.
+
+| Theme | Dock apps | Terminal font |
+|---|---|---|
+| 💻 Developer | Terminal, VS Code, Firefox, Kate, Files, Settings | JetBrains Mono |
+| 🛡️ Cyber | Terminal, Wireshark, System Monitor, Firefox, Kate, Files | JetBrains Mono |
+| 📚 Student | Okular, Writer, GeoGebra, Anki, Firefox, Calculator | – |
+| 🎨 Designer | Krita, GIMP, Inkscape, Gwenview, Firefox, Files | – |
+| 🎮 Gamer | Steam, Lutris, Heroic, Discord, OBS Studio, Firefox | – |
+| 🩺 Medical | Okular, Writer, Firefox, Thunderbird, Calculator, Files | – |
+| 📈 Commerce | Calc, Writer, GnuCash, Thunderbird, Calculator, Firefox | – |
+| 🎵 Music | Audacity, LMMS, VLC, Music, Firefox, Files | – |
+
+```
+udaya-theme list          # colour themes and field themes
+udaya-theme set student
+```

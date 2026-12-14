@@ -199,5 +199,7 @@
   ]
  ],
  "icons": "Papirus-Dark",
- "kdeScheme": "UdayaCatppuccinMocha"
+ "kdeScheme": "UdayaCatppuccinMocha",
+ "group": "colour",
+ "field": null
 }

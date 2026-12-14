@@ -11,7 +11,7 @@ export DEBIAN_FRONTEND=noninteractive
 echo "deb http://deb.debian.org/debian trixie-backports main" > /etc/apt/sources.list.d/backports.list
 apt-get update -q > "$OUT/apt.log" 2>&1
 apt-get install -y -q -t trixie-backports quickshell >> "$OUT/apt.log" 2>&1 || { tail -30 "$OUT/apt.log"; exit 1; }
-apt-get install -y -q python3 sway grim fonts-inter fonts-noto-core papirus-icon-theme \
+apt-get install -y -q python3 sway grim fonts-inter fonts-noto-core papirus-icon-theme fonts-jetbrains-mono \
     qt6-svg-plugins libgl1-mesa-dri >> "$OUT/apt.log" 2>&1
 dpkg-query -W -f '${Package} ${Version}\n' quickshell sway > "$OUT/versions.log"
 
@@ -42,7 +42,7 @@ done
 # Every theme at sunrise and at dusk
 for t in $(python3 -c 'import json; print(" ".join(x["id"] for x in json.load(open("shell/themes/index.json"))))'); do
   for h in 7 18.2; do
-    UDAYA_THEME=$t UDAYA_DEMO_HOUR=$h qs -p "$SHELL_DIR" >> "$OUT/shell.log" 2>&1 &
+    UDAYA_PREVIEW=1 UDAYA_THEME=$t UDAYA_DEMO_HOUR=$h qs -p "$SHELL_DIR" >> "$OUT/shell.log" 2>&1 &
     QS=$!; sleep 5
     grim "$OUT/theme-$t-$h.png" 2>> "$OUT/grim.log"
     kill $QS; wait $QS 2>/dev/null; sleep 0.5

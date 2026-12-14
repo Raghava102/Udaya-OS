@@ -199,5 +199,7 @@
   ]
  ],
  "icons": "Papirus-Dark",
- "kdeScheme": "UdayaRosePine"
+ "kdeScheme": "UdayaRosePine",
+ "group": "colour",
+ "field": null
 }

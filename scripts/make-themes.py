@@ -29,6 +29,39 @@ PALETTES = {
     "rose-pine": ("Rosé Pine", True, "#191724", "#1f1d2e", "#e0def4", "#6e6a86", "#eb6f92", "#ebbcba", "#f6c177", "#31748f", "#9ccfd8", "#31748f", "#c4a7e7", "#ebbcba"),
     "kanagawa": ("Kanagawa", True, "#1f1f28", "#2a2a37", "#dcd7ba", "#727169", "#e46876", "#ffa066", "#e6c384", "#98bb6c", "#7fb4ca", "#7e9cd8", "#957fb8", "#7e9cd8"),
     "charcoal": ("Charcoal", True, "#121212", "#1e1e1e", "#e6e6e6", "#6b6b6b", "#d35f5f", "#f59e0b", "#e8c46a", "#8fbf7f", "#7fb8c7", "#8a9bd8", "#b48ead", "#f59e0b"),
+    # ---- more colour themes ----
+    "jade": ("Jade", True, "#0f1a17", "#172621", "#d7efe6", "#6b8a80", "#e06c75", "#e5a46a", "#e8c77a", "#3fbf8f", "#5fd3c3", "#6aa9d6", "#b48ec7", "#3fbf8f"),
+    "espresso": ("Espresso", True, "#1b1512", "#2a201b", "#e9dccf", "#8c7a6b", "#d9735b", "#d99a5b", "#e3c28a", "#a3b57a", "#8fb8b0", "#8aa1c1", "#b98aa0", "#d99a5b"),
+    "synthwave": ("Synthwave", True, "#1a1033", "#261a47", "#f4e9ff", "#8a7ab0", "#ff3d7f", "#ff8a3d", "#ffd23d", "#3dffb0", "#3de0ff", "#4d7cff", "#ff3df0", "#ff3df0"),
+    "void": ("Void", True, "#000000", "#0d0d0d", "#d9d9d9", "#555555", "#c45c5c", "#c88a4a", "#c8b46a", "#7fa77f", "#7fa7b4", "#7f8fbf", "#a17fb4", "#ffffff"),
+    "aurora": ("Aurora", True, "#12142a", "#1c1f3d", "#e6e8ff", "#7a7fb0", "#ff7a9c", "#ffb08a", "#ffe3a3", "#8affc1", "#8ae6ff", "#8aa8ff", "#c9a8ff", "#8ae6ff"),
+    "flexoki-light": ("Flexoki Light", False, "#fffcf0", "#f2f0e5", "#100f0f", "#6f6e69", "#af3029", "#bc5215", "#ad8301", "#66800b", "#24837b", "#205ea6", "#a02f6f", "#bc5215"),
+    "snow": ("Snow", False, "#ffffff", "#f0f0f3", "#1d1d24", "#8a8a99", "#e5484d", "#f76b15", "#ffb224", "#30a46c", "#05a2c2", "#3e63dd", "#8e4ec6", "#3e63dd"),
+    "monsoon": ("Monsoon", True, "#141c1f", "#1d2a2e", "#dbe8ea", "#6f8a90", "#d9707a", "#d9a06b", "#d8c98a", "#7fc29b", "#6fc3c9", "#6f9fd1", "#a08ac9", "#6fc3c9"),
+    "holi": ("Holi", True, "#1b0f2a", "#2a1840", "#fff3fb", "#a58bbf", "#ff2e63", "#ff8c1a", "#ffd60a", "#2ee59d", "#12d6df", "#3d5afe", "#ff3dd5", "#ff3dd5"),
+    "diya": ("Diya", True, "#140d08", "#22160d", "#fbe9d0", "#9a7d5c", "#e0533d", "#ff9a2e", "#ffc94a", "#9cc46b", "#7fc2b8", "#6f8fd1", "#c77fa8", "#ffb02e"),
+    # ---- field themes ----
+    "developer": ("Developer", True, "#0d1117", "#161b22", "#e6edf3", "#7d8590", "#ff7b72", "#ffa657", "#e3b341", "#7ee787", "#79c0ff", "#58a6ff", "#d2a8ff", "#58a6ff"),
+    "cyber": ("Cyber", True, "#0a0f0a", "#121a12", "#b8f5b8", "#4f7a4f", "#ff5f5f", "#ffaf5f", "#d7ff5f", "#39ff14", "#5fffd7", "#5fafff", "#af87ff", "#39ff14"),
+    "student": ("Student", True, "#1b2233", "#26304a", "#eef2ff", "#8b97b8", "#ff7a7a", "#ffb36b", "#ffd84d", "#7fd88f", "#7fd3f0", "#6b9bff", "#b49bff", "#ffd84d"),
+    "designer": ("Designer", True, "#18141c", "#241e2a", "#f5eef7", "#9a8fa3", "#ff6b81", "#ff9f6b", "#ffd36b", "#6be0a8", "#6bd6ff", "#7b8cff", "#ff6bd6", "#ff6bd6"),
+    "gamer": ("Gamer", True, "#0b0710", "#16101f", "#f2ecff", "#7d6fa0", "#ff2d55", "#ff8a00", "#ffe600", "#00ff9c", "#00e5ff", "#3d5afe", "#d400ff", "#00ff9c"),
+    "medical": ("Medical", False, "#f4fbfb", "#e1f0f0", "#123336", "#6b8f92", "#d64550", "#e08a3c", "#d9b44a", "#2e9e6b", "#1aa3a3", "#2f78c4", "#8a5fbf", "#1aa3a3"),
+    "commerce": ("Commerce", True, "#0e1628", "#17223a", "#e9eef8", "#7d8aa6", "#e5636b", "#e5a04f", "#e6c35c", "#5fc28a", "#5fb9d6", "#5f8fe6", "#a68ad6", "#e6c35c"),
+    "music": ("Music", True, "#1a0f1f", "#28172f", "#fbeefe", "#a084aa", "#ff5c8a", "#ffa05c", "#ffd27a", "#7ae0b0", "#7ad4ff", "#8a8cff", "#e05cff", "#ff5c8a"),
+}
+
+# Field themes: the look plus the apps that field needs (dock, launcher "For you")
+# app: (desktop id, name, tile colour)
+FIELDS = {
+    "developer": ("💻", "JetBrains Mono", "developer", [("org.kde.konsole", "Terminal", "#3a3155"), ("com.visualstudio.code", "VS Code", "#2f7fd0"), ("firefox-esr", "Firefox", "#e0573f"), ("org.kde.kate", "Kate", "#4a68ab"), ("org.kde.dolphin", "Files", "#6b5bd6"), ("systemsettings", "Settings", "#7a7090")]),
+    "cyber": ("🛡️", "JetBrains Mono", "cyber", [("org.kde.konsole", "Terminal", "#1f3a1f"), ("org.wireshark.Wireshark", "Wireshark", "#1f6fb2"), ("org.kde.plasma-systemmonitor", "System Monitor", "#2c7a5a"), ("firefox-esr", "Firefox", "#e0573f"), ("org.kde.kate", "Kate", "#4a68ab"), ("org.kde.dolphin", "Files", "#6b5bd6")]),
+    "student": ("📚", "", "student", [("org.kde.okular", "Okular", "#b8463c"), ("libreoffice-writer", "Writer", "#2f7fd0"), ("org.geogebra.GeoGebra", "GeoGebra", "#6b5bd6"), ("net.ankiweb.Anki", "Anki", "#3a6fb2"), ("firefox-esr", "Firefox", "#e0573f"), ("org.kde.kcalc", "Calculator", "#4a3f6b")]),
+    "designer": ("🎨", "", "creator", [("org.kde.krita", "Krita", "#c2457a"), ("org.gimp.GIMP", "GIMP", "#6b5b4b"), ("org.inkscape.Inkscape", "Inkscape", "#2b2b2b"), ("org.kde.gwenview", "Gwenview", "#5fa8d3"), ("firefox-esr", "Firefox", "#e0573f"), ("org.kde.dolphin", "Files", "#6b5bd6")]),
+    "gamer": ("🎮", "", "gaming", [("com.valvesoftware.Steam", "Steam", "#24476b"), ("net.lutris.Lutris", "Lutris", "#f08a24"), ("com.heroicgameslauncher.hgl", "Heroic", "#3d3d5c"), ("com.discordapp.Discord", "Discord", "#5865f2"), ("com.obsproject.Studio", "OBS Studio", "#302e31"), ("firefox-esr", "Firefox", "#e0573f")]),
+    "medical": ("🩺", "", "office", [("org.kde.okular", "Okular", "#b8463c"), ("libreoffice-writer", "Writer", "#2f7fd0"), ("firefox-esr", "Firefox", "#e0573f"), ("org.mozilla.Thunderbird", "Thunderbird", "#3367d6"), ("org.kde.kcalc", "Calculator", "#4a3f6b"), ("org.kde.dolphin", "Files", "#6b5bd6")]),
+    "commerce": ("📈", "", "commerce", [("libreoffice-calc", "Calc", "#1f9a60"), ("libreoffice-writer", "Writer", "#2f7fd0"), ("org.gnucash.GnuCash", "GnuCash", "#4a8c3a"), ("org.mozilla.Thunderbird", "Thunderbird", "#3367d6"), ("org.kde.kcalc", "Calculator", "#4a3f6b"), ("firefox-esr", "Firefox", "#e0573f")]),
+    "music": ("🎵", "", "music", [("org.audacityteam.Audacity", "Audacity", "#2f4f9f"), ("io.lmms.LMMS", "LMMS", "#2a8f6a"), ("vlc", "VLC", "#f08a24"), ("org.kde.elisa", "Music", "#d94f7a"), ("firefox-esr", "Firefox", "#e0573f"), ("org.kde.dolphin", "Files", "#6b5bd6")]),
 }
 
 # Mood per theme: (dawn: top, mid, horizon), (day: top, horizon), (sunset: top, mid, horizon), hill tint.
@@ -43,6 +76,24 @@ MOODS = {
     "rose-pine": (("blue", "magenta", "red"), ("cyan", "blue"), ("magenta", "red", "orange"), "magenta"),
     "kanagawa": (("blue", "magenta", "orange"), ("blue", "cyan"), ("magenta", "red", "orange"), "blue"),
     "charcoal": (("muted", "muted", "orange"), ("blue", "muted"), ("muted", "orange", "yellow"), "muted"),
+    "jade": (("cyan", "green", "yellow"), ("cyan", "green"), ("green", "orange", "yellow"), "green"),
+    "espresso": (("muted", "orange", "yellow"), ("blue", "cyan"), ("red", "orange", "yellow"), "orange"),
+    "synthwave": (("blue", "magenta", "orange"), ("blue", "cyan"), ("magenta", "red", "yellow"), "magenta"),
+    "void": (("muted", "muted", "orange"), ("blue", "muted"), ("muted", "red", "orange"), "muted"),
+    "aurora": (("blue", "green", "cyan"), ("blue", "cyan"), ("magenta", "red", "orange"), "blue"),
+    "flexoki-light": (("blue", "magenta", "orange"), ("blue", "cyan"), ("magenta", "red", "orange"), "orange"),
+    "snow": (("blue", "magenta", "orange"), ("blue", "cyan"), ("magenta", "red", "orange"), "blue"),
+    "monsoon": (("muted", "cyan", "yellow"), ("muted", "cyan"), ("muted", "orange", "yellow"), "green"),
+    "holi": (("magenta", "orange", "yellow"), ("blue", "cyan"), ("magenta", "red", "yellow"), "magenta"),
+    "diya": (("muted", "orange", "yellow"), ("blue", "cyan"), ("red", "orange", "yellow"), "orange"),
+    "developer": (("blue", "magenta", "orange"), ("blue", "cyan"), ("magenta", "red", "orange"), "blue"),
+    "cyber": (("muted", "green", "cyan"), ("muted", "green"), ("muted", "green", "yellow"), "green"),
+    "student": (("blue", "magenta", "yellow"), ("blue", "cyan"), ("magenta", "orange", "yellow"), "blue"),
+    "designer": (("blue", "magenta", "orange"), ("blue", "cyan"), ("magenta", "red", "yellow"), "magenta"),
+    "gamer": (("blue", "magenta", "red"), ("blue", "cyan"), ("magenta", "red", "orange"), "magenta"),
+    "medical": (("blue", "cyan", "yellow"), ("blue", "cyan"), ("magenta", "orange", "yellow"), "cyan"),
+    "commerce": (("blue", "magenta", "yellow"), ("blue", "cyan"), ("magenta", "orange", "yellow"), "blue"),
+    "music": (("blue", "magenta", "red"), ("blue", "cyan"), ("magenta", "red", "orange"), "magenta"),
 }
 SLOTS = ["bg", "surface", "text", "muted", "red", "orange", "yellow", "green", "cyan", "blue", "magenta", "accent"]
 
@@ -124,6 +175,11 @@ def shell_theme(tid, p):
         "keys": UDAYA_KEYS if tid == "udaya" else sky_keys(tid, p),
         "icons": "Papirus-Dark" if is_dark else "Papirus-Light",
         "kdeScheme": "Udaya" + "".join(w.capitalize() for w in tid.replace("udaya", "dark").split("-")),
+        "group": "field" if tid in FIELDS else "colour",
+        "field": None if tid not in FIELDS else {
+            "emoji": FIELDS[tid][0], "terminalFont": FIELDS[tid][1], "pack": FIELDS[tid][2],
+            "apps": [{"id": a, "name": n, "color": c} for a, n, c in FIELDS[tid][3]],
+        },
     }
 
 
@@ -177,6 +233,7 @@ if __name__ == "__main__":
         (SHELL_THEMES / f"{tid}.json").write_text(json.dumps(t, indent=1))
         (KDE_DIR / f"{t['kdeScheme']}.colors").write_text(kde_colors(tid, p, t["kdeScheme"]))
         (KONSOLE_DIR / f"Udaya-{tid}.colorscheme").write_text(konsole(tid, p))
-        index.append({"id": tid, "name": t["name"], "dark": t["dark"], "accent": t["accent"], "bg": t["bg"]})
+        index.append({"id": tid, "name": t["name"], "dark": t["dark"], "accent": t["accent"], "bg": t["bg"], "group": t["group"],
+                      "emoji": t["field"]["emoji"] if t["field"] else ""})
     (SHELL_THEMES / "index.json").write_text(json.dumps(index, indent=1))
     print("themes:", ", ".join(PALETTES))

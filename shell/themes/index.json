@@ -4,69 +4,251 @@
   "name": "Udaya",
   "dark": true,
   "accent": "#ff8a4c",
-  "bg": "#1c1730"
+  "bg": "#1c1730",
+  "group": "colour",
+  "emoji": ""
  },
  {
   "id": "tokyo-night",
   "name": "Tokyo Night",
   "dark": true,
   "accent": "#7aa2f7",
-  "bg": "#1a1b26"
+  "bg": "#1a1b26",
+  "group": "colour",
+  "emoji": ""
  },
  {
   "id": "catppuccin-mocha",
   "name": "Catppuccin Mocha",
   "dark": true,
   "accent": "#cba6f7",
-  "bg": "#1e1e2e"
+  "bg": "#1e1e2e",
+  "group": "colour",
+  "emoji": ""
  },
  {
   "id": "catppuccin-latte",
   "name": "Catppuccin Latte",
   "dark": false,
   "accent": "#1e66f5",
-  "bg": "#eff1f5"
+  "bg": "#eff1f5",
+  "group": "colour",
+  "emoji": ""
  },
  {
   "id": "gruvbox",
   "name": "Gruvbox",
   "dark": true,
   "accent": "#fe8019",
-  "bg": "#282828"
+  "bg": "#282828",
+  "group": "colour",
+  "emoji": ""
  },
  {
   "id": "nord",
   "name": "Nord",
   "dark": true,
   "accent": "#88c0d0",
-  "bg": "#2e3440"
+  "bg": "#2e3440",
+  "group": "colour",
+  "emoji": ""
  },
  {
   "id": "everforest",
   "name": "Everforest",
   "dark": true,
   "accent": "#a7c080",
-  "bg": "#2d353b"
+  "bg": "#2d353b",
+  "group": "colour",
+  "emoji": ""
  },
  {
   "id": "rose-pine",
   "name": "Ros\u00e9 Pine",
   "dark": true,
   "accent": "#ebbcba",
-  "bg": "#191724"
+  "bg": "#191724",
+  "group": "colour",
+  "emoji": ""
  },
  {
   "id": "kanagawa",
   "name": "Kanagawa",
   "dark": true,
   "accent": "#7e9cd8",
-  "bg": "#1f1f28"
+  "bg": "#1f1f28",
+  "group": "colour",
+  "emoji": ""
  },
  {
   "id": "charcoal",
   "name": "Charcoal",
   "dark": true,
   "accent": "#f59e0b",
-  "bg": "#121212"
+  "bg": "#121212",
+  "group": "colour",
+  "emoji": ""
+ },
+ {
+  "id": "jade",
+  "name": "Jade",
+  "dark": true,
+  "accent": "#3fbf8f",
+  "bg": "#0f1a17",
+  "group": "colour",
+  "emoji": ""
+ },
+ {
+  "id": "espresso",
+  "name": "Espresso",
+  "dark": true,
+  "accent": "#d99a5b",
+  "bg": "#1b1512",
+  "group": "colour",
+  "emoji": ""
+ },
+ {
+  "id": "synthwave",
+  "name": "Synthwave",
+  "dark": true,
+  "accent": "#ff3df0",
+  "bg": "#1a1033",
+  "group": "colour",
+  "emoji": ""
+ },
+ {
+  "id": "void",
+  "name": "Void",
+  "dark": true,
+  "accent": "#ffffff",
+  "bg": "#000000",
+  "group": "colour",
+  "emoji": ""
+ },
+ {
+  "id": "aurora",
+  "name": "Aurora",
+  "dark": true,
+  "accent": "#8ae6ff",
+  "bg": "#12142a",
+  "group": "colour",
+  "emoji": ""
+ },
+ {
+  "id": "flexoki-light",
+  "name": "Flexoki Light",
+  "dark": false,
+  "accent": "#bc5215",
+  "bg": "#fffcf0",
+  "group": "colour",
+  "emoji": ""
+ },
+ {
+  "id": "snow",
+  "name": "Snow",
+  "dark": false,
+  "accent": "#3e63dd",
+  "bg": "#ffffff",
+  "group": "colour",
+  "emoji": ""
+ },
+ {
+  "id": "monsoon",
+  "name": "Monsoon",
+  "dark": true,
+  "accent": "#6fc3c9",
+  "bg": "#141c1f",
+  "group": "colour",
+  "emoji": ""
+ },
+ {
+  "id": "holi",
+  "name": "Holi",
+  "dark": true,
+  "accent": "#ff3dd5",
+  "bg": "#1b0f2a",
+  "group": "colour",
+  "emoji": ""
+ },
+ {
+  "id": "diya",
+  "name": "Diya",
+  "dark": true,
+  "accent": "#ffb02e",
+  "bg": "#140d08",
+  "group": "colour",
+  "emoji": ""
+ },
+ {
+  "id": "developer",
+  "name": "Developer",
+  "dark": true,
+  "accent": "#58a6ff",
+  "bg": "#0d1117",
+  "group": "field",
+  "emoji": "\ud83d\udcbb"
+ },
+ {
+  "id": "cyber",
+  "name": "Cyber",
+  "dark": true,
+  "accent": "#39ff14",
+  "bg": "#0a0f0a",
+  "group": "field",
+  "emoji": "\ud83d\udee1\ufe0f"
+ },
+ {
+  "id": "student",
+  "name": "Student",
+  "dark": true,
+  "accent": "#ffd84d",
+  "bg": "#1b2233",
+  "group": "field",
+  "emoji": "\ud83d\udcda"
+ },
+ {
+  "id": "designer",
+  "name": "Designer",
+  "dark": true,
+  "accent": "#ff6bd6",
+  "bg": "#18141c",
+  "group": "field",
+  "emoji": "\ud83c\udfa8"
+ },
+ {
+  "id": "gamer",
+  "name": "Gamer",
+  "dark": true,
+  "accent": "#00ff9c",
+  "bg": "#0b0710",
+  "group": "field",
+  "emoji": "\ud83c\udfae"
+ },
+ {
+  "id": "medical",
+  "name": "Medical",
+  "dark": false,
+  "accent": "#1aa3a3",
+  "bg": "#f4fbfb",
+  "group": "field",
+  "emoji": "\ud83e\ude7a"
+ },
+ {
+  "id": "commerce",
+  "name": "Commerce",
+  "dark": true,
+  "accent": "#e6c35c",
+  "bg": "#0e1628",
+  "group": "field",
+  "emoji": "\ud83d\udcc8"
+ },
+ {
+  "id": "music",
+  "name": "Music",
+  "dark": true,
+  "accent": "#ff5c8a",
+  "bg": "#1a0f1f",
+  "group": "field",
+  "emoji": "\ud83c\udfb5"
  }
 ]

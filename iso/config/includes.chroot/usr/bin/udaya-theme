@@ -20,9 +20,16 @@ list() {
     current=$(cat "$STATE" 2>/dev/null || echo udaya)
     python3 - "$THEMES/index.json" "$current" <<'PY'
 import json, sys
-for t in json.load(open(sys.argv[1])):
-    mark = "*" if t["id"] == sys.argv[2] else " "
-    print(f'{mark} {t["id"]:<18} {t["name"]}{"" if t["dark"] else "  (light)"}')
+themes = json.load(open(sys.argv[1]))
+for group, title in (("colour", "Colour themes"), ("field", "Field themes (look + apps for your field)")):
+    print(title)
+    for t in themes:
+        if t.get("group", "colour") != group:
+            continue
+        mark = "*" if t["id"] == sys.argv[2] else " "
+        emoji = (t.get("emoji") or "") + " " if t.get("emoji") else ""
+        print(f'  {mark} {t["id"]:<18} {emoji}{t["name"]}{"" if t["dark"] else "  (light)"}')
+    print()
 PY
 }
 
@@ -45,12 +52,13 @@ apply() {
         [ -x "$d/plasma-changeicons" ] && { "$d/plasma-changeicons" "$icons" >/dev/null 2>&1; break; }
     done
 
-    # Konsole: one Udaya profile that follows the theme
+    # Konsole: one Udaya profile that follows the theme (field themes may set a font)
+    font=$(python3 -c 'import json,sys; f=json.load(open(sys.argv[1])).get("field") or {}; print(f.get("terminalFont") or "Monospace")' "$THEMES/$id.json")
     mkdir -p "$HOME/.local/share/konsole"
     cat > "$HOME/.local/share/konsole/Udaya.profile" <<EOF
 [Appearance]
 ColorScheme=Udaya-$id
-Font=Monospace,11
+Font=$font,11
 
 [General]
 Name=Udaya

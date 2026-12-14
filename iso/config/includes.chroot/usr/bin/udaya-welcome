@@ -121,6 +121,10 @@ PACKS = [
      ["com.visualstudio.code", "com.jetbrains.PyCharm-Community", "cc.arduino.IDE2"]),
     ("chat", ("Chat & Meetings", "చాట్ & మీటింగ్స్", "चैट और मीटिंग"), "Telegram · Zoom · Discord",
      ["org.telegram.desktop", "us.zoom.Zoom", "com.discordapp.Discord"]),
+    ("cyber", ("Cyber / SOC", "సైబర్ / SOC", "साइबर / SOC"), "Wireshark · Zenmap · KeePassXC",
+     ["org.wireshark.Wireshark", "org.nmap.Zenmap", "org.keepassxc.KeePassXC"]),
+    ("music", ("Music", "సంగీతం", "संगीत"), "Audacity · LMMS · Ardour",
+     ["org.audacityteam.Audacity", "io.lmms.LMMS", "org.ardour.Ardour"]),
 ]
 
 APP_NAMES = {
@@ -130,6 +134,8 @@ APP_NAMES = {
     "com.valvesoftware.Steam": "Steam", "net.lutris.Lutris": "Lutris", "com.heroicgameslauncher.hgl": "Heroic",
     "com.visualstudio.code": "VS Code", "com.jetbrains.PyCharm-Community": "PyCharm CE", "cc.arduino.IDE2": "Arduino IDE",
     "org.telegram.desktop": "Telegram", "us.zoom.Zoom": "Zoom", "com.discordapp.Discord": "Discord",
+    "org.wireshark.Wireshark": "Wireshark", "org.nmap.Zenmap": "Zenmap", "org.keepassxc.KeePassXC": "KeePassXC",
+    "org.audacityteam.Audacity": "Audacity", "io.lmms.LMMS": "LMMS", "org.ardour.Ardour": "Ardour",
 }
 
 LANGS = [("en", "English", "Hello"), ("te", "తెలుగు", "నమస్కారం"), ("hi", "हिन्दी", "नमस्ते")]

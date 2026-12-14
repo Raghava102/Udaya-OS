@@ -1,0 +1,241 @@
+{
+ "id": "student",
+ "name": "Student",
+ "dark": true,
+ "accent": "#ffd84d",
+ "bg": "#1b2233",
+ "surface": "#26304a",
+ "text": "#eef2ff",
+ "muted": "#8b97b8",
+ "dock": {
+  "pill": "#26304a",
+  "pillAlpha": 0.8,
+  "border": "#ffd84d",
+  "text": "#eef2ff",
+  "launcherTile": "#1b2233"
+ },
+ "sun": "#fff5d2",
+ "sunLow": "#ffddbc",
+ "keys": [
+  [
+   0,
+   [
+    "#0c0f17",
+    "#131824",
+    "#212c43",
+    "#2d314b",
+    "#3d3d60"
+   ],
+   [
+    "#2d3d60",
+    "#25324d",
+    "#141825"
+   ],
+   "#a6c3ff",
+   1.0,
+   "#626478"
+  ],
+  [
+   5.4,
+   [
+    "#0f131c",
+    "#25314b",
+    "#3d3d60",
+    "#524e7c",
+    "#69603c"
+   ],
+   [
+    "#36436b",
+    "#2b3553",
+    "#151b29"
+   ],
+   "#cab9ff",
+   0.9,
+   "#7d7a9d"
+  ],
+  [
+   6.5,
+   [
+    "#334670",
+    "#685e99",
+    "#dabaa6",
+    "#ffdc5f",
+    "#ffe68b"
+   ],
+   [
+    "#6f7083",
+    "#4c4f62",
+    "#1d2032"
+   ],
+   "#ffe894",
+   0.15,
+   "#ffe587"
+  ],
+  [
+   8.5,
+   [
+    "#5074bf",
+    "#6b9bff",
+    "#9eb4ff",
+    "#d9e6c5",
+    "#ccedf9"
+   ],
+   [
+    "#596da3",
+    "#3f4e74",
+    "#1d273e"
+   ],
+   "#fff3ca",
+   0.0,
+   "#e2ecd4"
+  ],
+  [
+   12.5,
+   [
+    "#5e88e0",
+    "#6b9bff",
+    "#90b4ff",
+    "#b2e5f6",
+    "#dbf3fb"
+   ],
+   [
+    "#546da3",
+    "#3c4e74",
+    "#1d273e"
+   ],
+   "#fff7db",
+   0.0,
+   "#c5ecf8"
+  ],
+  [
+   16.3,
+   [
+    "#608ce6",
+    "#7aa5ff",
+    "#acb4ff",
+    "#ffce9f",
+    "#ffeca6"
+   ],
+   [
+    "#5e6da3",
+    "#424e74",
+    "#1f283e"
+   ],
+   "#ffefb8",
+   0.0,
+   "#ffdab7"
+  ],
+  [
+   17.7,
+   [
+    "#60588f",
+    "#daa7b5",
+    "#ffb36b",
+    "#ffd84d",
+    "#ffe68b"
+   ],
+   [
+    "#7c6d6e",
+    "#534e56",
+    "#2a2834"
+   ],
+   "#ffb36b",
+   0.1,
+   "#ffe27a"
+  ],
+  [
+   18.8,
+   [
+    "#121621",
+    "#494670",
+    "#645c95",
+    "#daa7b5",
+    "#ffc65c"
+   ],
+   [
+    "#444e7d",
+    "#333c5e",
+    "#1a1d2d"
+   ],
+   "#ffa2a2",
+   0.6,
+   "#e3bdc8"
+  ],
+  [
+   20.2,
+   [
+    "#0c0f17",
+    "#131824",
+    "#212c43",
+    "#2d314b",
+    "#3d3d60"
+   ],
+   [
+    "#2d3d60",
+    "#25324d",
+    "#141825"
+   ],
+   "#a6c3ff",
+   1.0,
+   "#626478"
+  ],
+  [
+   24,
+   [
+    "#0c0f17",
+    "#131824",
+    "#212c43",
+    "#2d314b",
+    "#3d3d60"
+   ],
+   [
+    "#2d3d60",
+    "#25324d",
+    "#141825"
+   ],
+   "#a6c3ff",
+   1.0,
+   "#626478"
+  ]
+ ],
+ "icons": "Papirus-Dark",
+ "kdeScheme": "UdayaStudent",
+ "group": "field",
+ "field": {
+  "emoji": "\ud83d\udcda",
+  "terminalFont": "",
+  "pack": "student",
+  "apps": [
+   {
+    "id": "org.kde.okular",
+    "name": "Okular",
+    "color": "#b8463c"
+   },
+   {
+    "id": "libreoffice-writer",
+    "name": "Writer",
+    "color": "#2f7fd0"
+   },
+   {
+    "id": "org.geogebra.GeoGebra",
+    "name": "GeoGebra",
+    "color": "#6b5bd6"
+   },
+   {
+    "id": "net.ankiweb.Anki",
+    "name": "Anki",
+    "color": "#3a6fb2"
+   },
+   {
+    "id": "firefox-esr",
+    "name": "Firefox",
+    "color": "#e0573f"
+   },
+   {
+    "id": "org.kde.kcalc",
+    "name": "Calculator",
+    "color": "#4a3f6b"
+   }
+  ]
+ }
+}

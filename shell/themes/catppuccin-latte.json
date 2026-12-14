@@ -199,5 +199,7 @@
   ]
  ],
  "icons": "Papirus-Light",
- "kdeScheme": "UdayaCatppuccinLatte"
+ "kdeScheme": "UdayaCatppuccinLatte",
+ "group": "colour",
+ "field": null
 }

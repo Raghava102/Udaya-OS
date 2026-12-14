@@ -14,6 +14,9 @@ Item {
         { id: "org.kde.konsole", name: "Terminal", color: "#3a3155", icon: "utilities-terminal" },
         { id: "systemsettings", name: "Settings", color: "#7a7090", icon: "preferences-system" }
     ]
+    // A field theme's apps (Developer, Student, ...) replace the default set
+    property var fieldApps: null
+    readonly property var shownApps: fieldApps && fieldApps.length ? fieldApps : apps
     // Theme icon name -> image URL ("" = draw a letter tile)
     property var iconSource: function (name) { return ""; }
     property bool lite: false
@@ -88,7 +91,7 @@ Item {
             }
 
             Repeater {
-                model: dock.apps
+                model: dock.shownApps
                 DockTile {
                     required property var modelData
                     tileColor: modelData.color

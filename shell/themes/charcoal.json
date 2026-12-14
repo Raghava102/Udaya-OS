@@ -199,5 +199,7 @@
   ]
  ],
  "icons": "Papirus-Dark",
- "kdeScheme": "UdayaCharcoal"
+ "kdeScheme": "UdayaCharcoal",
+ "group": "colour",
+ "field": null
 }
