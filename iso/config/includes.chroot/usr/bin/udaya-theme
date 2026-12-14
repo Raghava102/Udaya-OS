@@ -21,7 +21,8 @@ list() {
     python3 - "$THEMES/index.json" "$current" <<'PY'
 import json, sys
 themes = json.load(open(sys.argv[1]))
-for group, title in (("colour", "Colour themes"), ("field", "Field themes (look + apps for your field)")):
+for group, title in (("place", "Places (each with its own living wallpaper)"), ("colour", "Colour themes"),
+                     ("field", "Field themes (look + apps for your field)")):
     print(title)
     for t in themes:
         if t.get("group", "colour") != group:

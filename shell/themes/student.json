@@ -201,6 +201,7 @@
  "icons": "Papirus-Dark",
  "kdeScheme": "UdayaStudent",
  "group": "field",
+ "scene": null,
  "field": {
   "emoji": "\ud83d\udcda",
   "terminalFont": "",

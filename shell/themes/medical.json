@@ -201,6 +201,7 @@
  "icons": "Papirus-Light",
  "kdeScheme": "UdayaMedical",
  "group": "field",
+ "scene": null,
  "field": {
   "emoji": "\ud83e\ude7a",
   "terminalFont": "",

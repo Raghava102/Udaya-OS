@@ -9,6 +9,9 @@ Run after editing PALETTES:  python3 scripts/make-themes.py
 Palettes are from MIT-licensed open-source themes (see docs/THEMES.md).
 """
 import json
+import sys
+sys.path.insert(0, str(__import__('pathlib').Path(__file__).resolve().parent))
+from scenes import SCENES, scene
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -40,6 +43,15 @@ PALETTES = {
     "monsoon": ("Monsoon", True, "#141c1f", "#1d2a2e", "#dbe8ea", "#6f8a90", "#d9707a", "#d9a06b", "#d8c98a", "#7fc29b", "#6fc3c9", "#6f9fd1", "#a08ac9", "#6fc3c9"),
     "holi": ("Holi", True, "#1b0f2a", "#2a1840", "#fff3fb", "#a58bbf", "#ff2e63", "#ff8c1a", "#ffd60a", "#2ee59d", "#12d6df", "#3d5afe", "#ff3dd5", "#ff3dd5"),
     "diya": ("Diya", True, "#140d08", "#22160d", "#fbe9d0", "#9a7d5c", "#e0533d", "#ff9a2e", "#ffc94a", "#9cc46b", "#7fc2b8", "#6f8fd1", "#c77fa8", "#ffb02e"),
+    # ---- place themes (each has its own scene, see scenes.py) ----
+    "hyderabad": ("Hyderabad", True, "#17110d", "#241a14", "#f6ead8", "#9c8670", "#d9573f", "#f08a3c", "#f5c86a", "#8fb36a", "#6fb8b0", "#6f8fc9", "#c77a9a", "#f08a3c"),
+    "kerala": ("Kerala Backwaters", True, "#0c1713", "#132520", "#e4f4e8", "#6f9583", "#e06a5a", "#e8a35a", "#f0d37a", "#4cc47a", "#45c4b8", "#4f9bd1", "#b98ac9", "#4cc47a"),
+    "ladakh": ("Ladakh", True, "#0e1524", "#172238", "#eaf1ff", "#7d8fb0", "#e0573f", "#e8955a", "#f2d06b", "#5fbf8a", "#2fb4c8", "#3f7fe0", "#a98ad9", "#2fb4c8"),
+    "goa": ("Goa", True, "#13151f", "#1e2130", "#fff1e3", "#9a8f8a", "#ff5e5b", "#ff9f43", "#ffd56b", "#3ed598", "#2ec4d6", "#3a86ff", "#ff6fb5", "#ff9f43"),
+    "varanasi": ("Varanasi", True, "#150f0c", "#231914", "#fbe9d6", "#9b7f69", "#d94f3a", "#ff8c2e", "#ffc857", "#9bb56a", "#7fb3a8", "#6f86c4", "#c4708f", "#ff8c2e"),
+    "mumbai": ("Mumbai", True, "#0d1320", "#162033", "#e8eefb", "#7d8aa6", "#ef5d6b", "#f59e5b", "#ffd479", "#5fc8a0", "#4cc3e0", "#4f86f0", "#b585e8", "#ffd479"),
+    "jaipur": ("Jaipur", True, "#1c1016", "#2b1822", "#fff0f3", "#b08a9a", "#e0506b", "#f08a5d", "#f5c76a", "#8cbf7a", "#7fc4c4", "#8a8fd9", "#ff7aa8", "#ff7aa8"),
+    "thar": ("Thar Desert", True, "#1a120a", "#2a1d10", "#fcebd0", "#a68a63", "#d95b35", "#f0903a", "#f7c55a", "#a5b55a", "#86b8b0", "#7a93c4", "#c47a7a", "#f7c55a"),
     # ---- field themes ----
     "developer": ("Developer", True, "#0d1117", "#161b22", "#e6edf3", "#7d8590", "#ff7b72", "#ffa657", "#e3b341", "#7ee787", "#79c0ff", "#58a6ff", "#d2a8ff", "#58a6ff"),
     "cyber": ("Cyber", True, "#0a0f0a", "#121a12", "#b8f5b8", "#4f7a4f", "#ff5f5f", "#ffaf5f", "#d7ff5f", "#39ff14", "#5fffd7", "#5fafff", "#af87ff", "#39ff14"),
@@ -86,6 +98,14 @@ MOODS = {
     "monsoon": (("muted", "cyan", "yellow"), ("muted", "cyan"), ("muted", "orange", "yellow"), "green"),
     "holi": (("magenta", "orange", "yellow"), ("blue", "cyan"), ("magenta", "red", "yellow"), "magenta"),
     "diya": (("muted", "orange", "yellow"), ("blue", "cyan"), ("red", "orange", "yellow"), "orange"),
+    "hyderabad": (("muted", "orange", "yellow"), ("blue", "cyan"), ("red", "orange", "yellow"), "orange"),
+    "kerala": (("cyan", "green", "yellow"), ("cyan", "green"), ("magenta", "orange", "yellow"), "green"),
+    "ladakh": (("blue", "magenta", "orange"), ("blue", "cyan"), ("magenta", "red", "orange"), "blue"),
+    "goa": (("blue", "magenta", "orange"), ("blue", "cyan"), ("magenta", "red", "yellow"), "magenta"),
+    "varanasi": (("muted", "orange", "yellow"), ("blue", "cyan"), ("red", "orange", "yellow"), "orange"),
+    "mumbai": (("blue", "magenta", "orange"), ("blue", "cyan"), ("magenta", "red", "orange"), "blue"),
+    "jaipur": (("magenta", "orange", "yellow"), ("blue", "cyan"), ("magenta", "red", "orange"), "magenta"),
+    "thar": (("muted", "orange", "yellow"), ("blue", "cyan"), ("red", "orange", "yellow"), "orange"),
     "developer": (("blue", "magenta", "orange"), ("blue", "cyan"), ("magenta", "red", "orange"), "blue"),
     "cyber": (("muted", "green", "cyan"), ("muted", "green"), ("muted", "green", "yellow"), "green"),
     "student": (("blue", "magenta", "yellow"), ("blue", "cyan"), ("magenta", "orange", "yellow"), "blue"),
@@ -175,7 +195,8 @@ def shell_theme(tid, p):
         "keys": UDAYA_KEYS if tid == "udaya" else sky_keys(tid, p),
         "icons": "Papirus-Dark" if is_dark else "Papirus-Light",
         "kdeScheme": "Udaya" + "".join(w.capitalize() for w in tid.replace("udaya", "dark").split("-")),
-        "group": "field" if tid in FIELDS else "colour",
+        "group": "field" if tid in FIELDS else ("place" if tid in SCENES else "colour"),
+        "scene": scene(tid),
         "field": None if tid not in FIELDS else {
             "emoji": FIELDS[tid][0], "terminalFont": FIELDS[tid][1], "pack": FIELDS[tid][2],
             "apps": [{"id": a, "name": n, "color": c} for a, n, c in FIELDS[tid][3]],
@@ -233,6 +254,9 @@ if __name__ == "__main__":
         (SHELL_THEMES / f"{tid}.json").write_text(json.dumps(t, indent=1))
         (KDE_DIR / f"{t['kdeScheme']}.colors").write_text(kde_colors(tid, p, t["kdeScheme"]))
         (KONSOLE_DIR / f"Udaya-{tid}.colorscheme").write_text(konsole(tid, p))
+        if t["scene"]:
+            t["scene"]["lightColorDefault"] = light(p[8], 0.35)   # warm, from the theme's yellow
+            (SHELL_THEMES / f"{tid}.json").write_text(json.dumps(t, indent=1))
         index.append({"id": tid, "name": t["name"], "dark": t["dark"], "accent": t["accent"], "bg": t["bg"], "group": t["group"],
                       "emoji": t["field"]["emoji"] if t["field"] else ""})
     (SHELL_THEMES / "index.json").write_text(json.dumps(index, indent=1))

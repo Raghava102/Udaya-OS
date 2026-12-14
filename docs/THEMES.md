@@ -69,3 +69,28 @@ Apps that aren't installed are simply left out; install them from Udaya Welcome 
 udaya-theme list          # colour themes and field themes
 udaya-theme set student
 ```
+
+## Places
+
+Like Omarchy's Tokyo Night or Kanagawa, a place theme is more than colours:
+it brings its own living wallpaper of that place. The scene follows the real
+time of day: sunrise, day, sunset, and at night the windows, street lamps and
+diyas switch on. Water reflects the sun and moon.
+
+| Theme | Scene |
+|---|---|
+| Hyderabad | Charminar, the old city, Golconda fort on the rocks, lamps along Hussain Sagar |
+| Kerala Backwaters | coconut palms, a houseboat on the backwaters, Western Ghats |
+| Ladakh | snow peaks, turquoise Pangong lake, prayer flags and a chorten |
+| Goa | beach, palms, a fishing boat and a beach shack |
+| Varanasi | ghats and temple spires on the river, boats and floating diyas at night |
+| Mumbai | Marine Drive curve: the Queen's Necklace lights up at night |
+| Jaipur | the pink city: a Hawa Mahal–style facade and Nahargarh's walls |
+| Thar Desert | dunes, a camel caravan, a khejri tree and a campfire |
+| Tokyo Night | Tokyo skyline, Tokyo Tower and Skytree, neon windows |
+| Kanagawa | Mount Fuji and a great wave, after Hokusai |
+| Nord | a fjord with snowy peaks and cabins |
+| Everforest | layers of pine forest, fireflies at night |
+
+Scenes are drawn in code (`scripts/scenes.py`), so they are small, sharp on
+any screen and cost almost nothing on 2 GB machines.

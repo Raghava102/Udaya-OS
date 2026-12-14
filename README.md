@@ -31,7 +31,7 @@ including the old one in the corner that Windows made slow.
 | **Apps you need** | Firefox, LibreOffice, VLC, plus an app store (Discover) with Debian and Flathub apps. |
 | **Safe without thinking about it** | Firewall on, security updates installed automatically in the background. |
 | **A look of its own** | The Udaya theme: sunrise colours in dark and light, a floating dock, Papirus icons, the Inter font and a sunrise boot splash. |
-| **28 themes (20 colour + 8 field), one command** | `udaya-theme set tokyo-night`: Udaya, Tokyo Night, Catppuccin, Gruvbox, Nord, Everforest, Rosé Pine, Kanagawa, Charcoal, Jade, Synthwave, Holi, Diya and more, plus field themes (Developer, Cyber, Student...) that also set your dock apps. Apps, terminal and icons follow. See [themes](docs/THEMES.md). |
+| **36 themes: 12 places, 16 colours, 8 fields, one command** | `udaya-theme set tokyo-night`: Udaya, Tokyo Night, Catppuccin, Gruvbox, Nord, Everforest, Rosé Pine, Kanagawa, Charcoal, Jade, Synthwave, Holi, Diya and more, plus field themes (Developer, Cyber, Student...) that also set your dock apps. Apps, terminal and icons follow. See [themes](docs/THEMES.md). |
 | **Welcome app** | First login walks you through language, look and app packs (Student, Office, Creator, Gaming, Developer, Chat) in English, Telugu or Hindi. |
 | **Rock-solid base** | Debian 13 "trixie" with the KDE Plasma 6 desktop. |
 
@@ -41,7 +41,12 @@ including the old one in the corner that Windows made slow.
 
 ### Themes
 
-20 colour themes, each with its own living sky:
+**Places**: each comes with a living wallpaper of that place (Hyderabad, Kerala, Ladakh, Goa, Varanasi, Mumbai, Jaipur, Thar, Tokyo, Kanagawa, Nord, Everforest):
+
+<p align="center"><img src="assets/screenshots/places-sunrise.png" alt="Place themes at sunrise"></p>
+<p align="center"><img src="assets/screenshots/places-night.png" alt="Place themes at night: city lights, lamps and diyas"></p>
+
+Colour themes, each with its own living sky:
 
 <p align="center"><img src="assets/screenshots/themes.png" alt="Udaya colour themes"></p>
 <p align="center"><img src="assets/screenshots/more-themes.png" alt="More colour themes: Jade, Espresso, Synthwave, Void, Aurora, Flexoki Light, Snow, Monsoon, Holi, Diya"></p>

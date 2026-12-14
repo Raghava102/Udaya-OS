@@ -201,6 +201,7 @@
  "icons": "Papirus-Dark",
  "kdeScheme": "UdayaCommerce",
  "group": "field",
+ "scene": null,
  "field": {
   "emoji": "\ud83d\udcc8",
   "terminalFont": "",

@@ -226,23 +226,142 @@ Item {
         }
     }
 
-    // ---- hills -------------------------------------------------------------
-    Repeater {
-        model: [
-            "M0 610 C 200 560, 380 600, 560 585 S 900 540, 1100 575 S 1340 560, 1440 580 L1440 900 L0 900Z",
-            "M0 680 C 220 640, 420 690, 640 660 S 1000 630, 1220 665 S 1400 650, 1440 660 L1440 900 L0 900Z",
-            "M0 765 C 260 735, 520 775, 760 750 S 1160 728, 1440 755 L1440 900 L0 900Z"
-        ]
-        Shape {
-            required property var modelData
-            required property int index
-            width: 1440; height: 900
-            transform: Scale { xScale: sky.sx; yScale: sky.sy }
-            preferredRendererType: Shape.CurveRenderer
-            ShapePath {
-                strokeWidth: -1
-                fillColor: sky.hl(index)
-                PathSvg { path: modelData }
+    // ---- landscape ---------------------------------------------------------
+    // Place themes bring a scene (scripts/scenes.py): three silhouette layers,
+    // water with the sun's reflection, decor in theme colours and lights that
+    // switch on after sunset. Other themes get the rolling Udaya hills.
+    readonly property var scene: theme && theme.scene ? theme.scene : null
+    readonly property var layers: scene ? scene.layers : [
+        "M0 610 C 200 560, 380 600, 560 585 S 900 540, 1100 575 S 1340 560, 1440 580 L1440 900 L0 900Z",
+        "M0 680 C 220 640, 420 690, 640 660 S 1000 630, 1220 665 S 1400 650, 1440 660 L1440 900 L0 900Z",
+        "M0 765 C 260 735, 520 775, 760 750 S 1160 728, 1440 755 L1440 900 L0 900Z"
+    ]
+    readonly property var water: scene && scene.water ? scene.water : null
+    readonly property real lightsOn: Math.max(0, Math.min(1, (starAlpha - 0.04) * 2.4))
+    readonly property real dayAmt: 1 - starAlpha * 0.75
+    readonly property color lightColor: scene ? (scene.lightColor || scene.lightColorDefault || "#ffd27a") : "#ffd27a"
+
+    Item {
+        id: land
+        width: 1440; height: 900
+        transform: Scale { xScale: sky.sx; yScale: sky.sy }
+
+        Repeater {
+            model: sky.layers
+            Shape {
+                required property var modelData
+                required property int index
+                z: index * 10
+                anchors.fill: parent
+                preferredRendererType: Shape.CurveRenderer
+                ShapePath {
+                    strokeWidth: -1
+                    fillRule: ShapePath.WindingFill
+                    fillColor: sky.hl(index)
+                    PathSvg { path: modelData }
+                }
+            }
+        }
+
+        // lake / sea / river
+        Item {
+            id: waterItem
+            visible: sky.water !== null
+            z: (sky.water && sky.water.after !== undefined ? sky.water.after : 0) * 10 + 5
+            y: sky.water ? sky.water.top : 0
+            width: 1440; height: 900 - y
+            clip: true
+            readonly property color tint: sky.water && sky.water.tint ? sky.water.tint : "transparent"
+            Rectangle {
+                anchors.fill: parent
+                gradient: Gradient {
+                    GradientStop { position: 0.0; color: sky.mix(sky.mix(sky.sk(4), sky.hl(0), 0.3), waterItem.tint, 0.3) }
+                    GradientStop { position: 0.35; color: sky.mix(sky.mix(sky.sk(3), sky.hl(1), 0.45), waterItem.tint, 0.3) }
+                    GradientStop { position: 1.0; color: sky.mix(sky.mix(sky.sk(1), sky.hl(2), 0.65), waterItem.tint, 0.25) }
+                }
+            }
+            // the sun (or moon) on the water: a column of broken strokes
+            Repeater {
+                model: 16
+                Rectangle {
+                    required property int index
+                    readonly property real w: (60 - index * 2.6) * (1 + (index % 3) * 0.25)
+                    property real drift: 0
+                    x: sky.sunX / sky.sx - w / 2 + ((index * 37) % 23 - 11) + drift
+                    y: 4 + index * index * 1.1
+                    width: w; height: 2.2; radius: 1
+                    color: sky.sunUp ? sky.glow : "#cfd8ff"
+                    opacity: (sky.sunUp ? 0.55 : 0.25 * sky.starAlpha) * (1 - index / 18)
+                    SequentialAnimation on drift {
+                        running: !sky.lite && waterItem.visible
+                        loops: Animation.Infinite
+                        NumberAnimation { to: 6; duration: 1400 + index * 90; easing.type: Easing.InOutSine }
+                        NumberAnimation { to: -6; duration: 1400 + index * 90; easing.type: Easing.InOutSine }
+                    }
+                }
+            }
+            // ripples
+            Repeater {
+                model: sky.lite ? 0 : 28
+                Rectangle {
+                    required property int index
+                    readonly property real r1: (index * 9301 + 49297) % 233280 / 233280
+                    readonly property real r2: (index * 7919 + 1237) % 104729 / 104729
+                    x: r1 * 1440; y: 6 + r2 * r2 * waterItem.height
+                    width: 18 + r2 * 60; height: 1.6; radius: 1
+                    color: "white"
+                    opacity: 0
+                    SequentialAnimation on opacity {
+                        loops: Animation.Infinite
+                        PauseAnimation { duration: r1 * 4000 }
+                        NumberAnimation { to: 0.16; duration: 1800; easing.type: Easing.InOutSine }
+                        NumberAnimation { to: 0; duration: 2200; easing.type: Easing.InOutSine }
+                    }
+                }
+            }
+        }
+
+        // decor in theme colours (snow caps, prayer flags, foam, sand), dimmed at night
+        Repeater {
+            model: sky.scene && sky.scene.decor ? sky.scene.decor : []
+            Shape {
+                required property var modelData
+                z: modelData.layer * 10 + 6
+                anchors.fill: parent
+                preferredRendererType: Shape.CurveRenderer
+                ShapePath {
+                    strokeWidth: -1
+                    fillRule: ShapePath.WindingFill
+                    fillColor: sky.mix(sky.hl(modelData.layer), modelData.color, sky.dayAmt * (modelData.alpha || 1))
+                    PathSvg { path: modelData.path }
+                }
+            }
+        }
+
+        // lights: windows, lamps, diyas — on after sunset
+        Item {
+            z: 25
+            anchors.fill: parent
+            opacity: sky.lightsOn
+            visible: opacity > 0.01
+            Repeater {
+                model: sky.scene && sky.scene.lights ? sky.scene.lights : []
+                Rectangle {
+                    required property var modelData
+                    required property int index
+                    x: modelData[0]; y: modelData[1]
+                    width: modelData[2]; height: modelData[3]
+                    radius: Math.min(width, height) / 3
+                    color: sky.scene.neon && index % 4 === 0 && sky.theme ? sky.theme.accent : sky.lightColor
+                    opacity: 0.9
+                    SequentialAnimation on opacity {
+                        running: !sky.lite && index % 5 === 0
+                        loops: Animation.Infinite
+                        PauseAnimation { duration: (index * 173) % 3000 }
+                        NumberAnimation { to: 0.35; duration: 900; easing.type: Easing.InOutSine }
+                        NumberAnimation { to: 0.95; duration: 1300; easing.type: Easing.InOutSine }
+                    }
+                }
             }
         }
     }

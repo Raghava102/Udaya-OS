@@ -201,6 +201,7 @@
  "icons": "Papirus-Dark",
  "kdeScheme": "UdayaGamer",
  "group": "field",
+ "scene": null,
  "field": {
   "emoji": "\ud83c\udfae",
   "terminalFont": "",

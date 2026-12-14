@@ -201,6 +201,7 @@
  "icons": "Papirus-Dark",
  "kdeScheme": "UdayaDeveloper",
  "group": "field",
+ "scene": null,
  "field": {
   "emoji": "\ud83d\udcbb",
   "terminalFont": "JetBrains Mono",
