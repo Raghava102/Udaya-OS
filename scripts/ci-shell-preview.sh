@@ -11,7 +11,7 @@ export DEBIAN_FRONTEND=noninteractive
 echo "deb http://deb.debian.org/debian trixie-backports main" > /etc/apt/sources.list.d/backports.list
 apt-get update -q > "$OUT/apt.log" 2>&1
 apt-get install -y -q -t trixie-backports quickshell >> "$OUT/apt.log" 2>&1 || { tail -30 "$OUT/apt.log"; exit 1; }
-apt-get install -y -q sway grim fonts-inter fonts-noto-core papirus-icon-theme \
+apt-get install -y -q python3 sway grim fonts-inter fonts-noto-core papirus-icon-theme \
     qt6-svg-plugins libgl1-mesa-dri >> "$OUT/apt.log" 2>&1
 dpkg-query -W -f '${Package} ${Version}\n' quickshell sway > "$OUT/versions.log"
 
