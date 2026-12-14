@@ -92,3 +92,6 @@ spice-vdagent
 # --- Udaya look ---
 papirus-icon-theme
 fonts-inter
+
+# --- Udaya Welcome app ---
+python3-pyqt6

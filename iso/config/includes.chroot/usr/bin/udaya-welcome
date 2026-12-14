@@ -1,0 +1,576 @@
+#!/usr/bin/python3
+"""Udaya Welcome: the first-login setup for Udaya OS.
+
+Language (English / Telugu / Hindi), look (dark / light), app packs from
+Flathub, safety status, and tips. In the live session it also offers
+"Install Udaya OS". Shows once; tick "Show this at startup" to keep it.
+"""
+import os
+import shlex
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+try:
+    from PyQt6 import QtCore, QtGui, QtWidgets
+except ImportError:  # development machines
+    from PySide6 import QtCore, QtGui, QtWidgets
+
+Qt = QtCore.Qt
+
+CONFIG = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config"))
+STATE = CONFIG / "udaya" / "welcome.conf"
+LOGO = "/usr/share/icons/hicolor/256x256/apps/udaya-logo.png"
+DEV_LOGO = Path(__file__).resolve().parents[5] / "assets/logo-256.png" if len(Path(__file__).resolve().parents) > 5 else None
+IS_LIVE = "boot=live" in Path("/proc/cmdline").read_text() if Path("/proc/cmdline").exists() else False
+
+# ---------------------------------------------------------------- strings
+T = {
+    "step_language": ("Language", "భాష", "भाषा"),
+    "step_look": ("Look", "రూపం", "रूप"),
+    "step_apps": ("Apps", "యాప్‌లు", "ऐप्स"),
+    "step_safety": ("Safety", "భద్రత", "सुरक्षा"),
+    "step_done": ("Done", "పూర్తి", "हो गया"),
+    "welcome_title": ("Welcome to Udaya OS", "Udaya OS కి స్వాగతం", "Udaya OS में आपका स्वागत है"),
+    "welcome_sub": ("Let's set up your computer in a few steps.",
+                    "కొన్ని దశల్లో మీ కంప్యూటర్‌ను సిద్ధం చేద్దాం.",
+                    "कुछ आसान चरणों में अपना कंप्यूटर तैयार करें।"),
+    "choose_lang": ("Choose your language", "మీ భాషను ఎంచుకోండి", "अपनी भाषा चुनें"),
+    "lang_note": ("Typing in this language works right away with Ctrl + Space. "
+                  "Menus switch to it after you sign in again, where a translation exists.",
+                  "Ctrl + Space తో వెంటనే ఈ భాషలో టైప్ చేయవచ్చు. "
+                  "అనువాదం ఉన్న చోట, మళ్లీ లాగిన్ అయిన తర్వాత మెనూలు ఈ భాషలోకి మారుతాయి.",
+                  "Ctrl + Space से तुरंत इस भाषा में टाइप कर सकते हैं। "
+                  "जहाँ अनुवाद उपलब्ध है, दोबारा साइन इन करने पर मेनू इस भाषा में दिखेंगे।"),
+    "live_title": ("You're trying Udaya OS", "మీరు Udaya OS ని ప్రయత్నిస్తున్నారు", "आप Udaya OS आज़मा रहे हैं"),
+    "live_sub": ("Nothing on your computer changes until you install.",
+                 "ఇన్‌స్టాల్ చేసే వరకు మీ కంప్యూటర్‌లో ఏమీ మారదు.",
+                 "इंस्टॉल करने तक आपके कंप्यूटर में कुछ नहीं बदलता।"),
+    "install_os": ("Install Udaya OS", "Udaya OS ఇన్‌స్టాల్ చేయండి", "Udaya OS इंस्टॉल करें"),
+    "look_title": ("Pick your look", "మీకు నచ్చిన రూపం ఎంచుకోండి", "अपना रूप चुनें"),
+    "look_sub": ("You can change this any time in System Settings.",
+                 "System Settings లో ఎప్పుడైనా మార్చుకోవచ్చు.",
+                 "इसे System Settings में कभी भी बदल सकते हैं।"),
+    "dark": ("Dark", "డార్క్", "डार्क"),
+    "light": ("Light", "లైట్", "लाइट"),
+    "apps_title": ("Get your apps", "మీ యాప్‌లు పొందండి", "अपने ऐप्स पाएँ"),
+    "apps_sub": ("Pick packs to install from Flathub. You can add more any time from Discover.",
+                 "Flathub నుంచి ఇన్‌స్టాల్ చేయడానికి ప్యాక్‌లను ఎంచుకోండి. Discover నుంచి ఎప్పుడైనా మరిన్ని జోడించవచ్చు.",
+                 "Flathub से इंस्टॉल करने के लिए पैक चुनें। Discover से कभी भी और जोड़ सकते हैं।"),
+    "install_sel": ("Install selected", "ఎంచుకున్నవి ఇన్‌స్టాల్ చేయండి", "चुने हुए इंस्टॉल करें"),
+    "installing": ("Installing… this needs internet and can take a few minutes.",
+                   "ఇన్‌స్టాల్ అవుతోంది… దీనికి ఇంటర్నెట్ కావాలి, కొన్ని నిమిషాలు పట్టవచ్చు.",
+                   "इंस्टॉल हो रहा है… इसके लिए इंटरनेट चाहिए, कुछ मिनट लग सकते हैं।"),
+    "installed_ok": ("Done! Your new apps are in the launcher.",
+                     "పూర్తయింది! మీ కొత్త యాప్‌లు లాంచర్‌లో ఉన్నాయి.",
+                     "हो गया! आपके नए ऐप्स लॉन्चर में हैं।"),
+    "install_fail": ("Some apps could not be installed. Check your internet and try again.",
+                     "కొన్ని యాప్‌లు ఇన్‌స్టాల్ కాలేదు. ఇంటర్నెట్ చూసి మళ్లీ ప్రయత్నించండి.",
+                     "कुछ ऐप्स इंस्टॉल नहीं हो सके। इंटरनेट जाँचकर फिर कोशिश करें।"),
+    "nothing_sel": ("Pick at least one pack first.", "ముందు కనీసం ఒక ప్యాక్ ఎంచుకోండి.", "पहले कम से कम एक पैक चुनें।"),
+    "soon": ("Coming soon", "త్వరలో", "जल्द आ रहा है"),
+    "safe_title": ("Safe by default", "మొదటి నుంచే సురక్షితం", "शुरू से ही सुरक्षित"),
+    "safe_sub": ("Udaya looks after the basics for you.",
+                 "ప్రాథమిక భద్రతను Udaya చూసుకుంటుంది.",
+                 "बुनियादी सुरक्षा का ध्यान Udaya रखता है।"),
+    "firewall": ("Firewall", "ఫైర్‌వాల్", "फ़ायरवॉल"),
+    "firewall_sub": ("Blocks unwanted connections from outside.",
+                     "బయటి నుంచి వచ్చే అనవసర కనెక్షన్లను ఆపుతుంది.",
+                     "बाहर से आने वाले अनचाहे कनेक्शन रोकता है।"),
+    "updates": ("Automatic security updates", "ఆటోమేటిక్ సెక్యూరిటీ అప్‌డేట్‌లు", "अपने-आप सुरक्षा अपडेट"),
+    "updates_sub": ("Installed quietly in the background.",
+                    "బ్యాక్‌గ్రౌండ్‌లో నిశ్శబ్దంగా ఇన్‌స్టాల్ అవుతాయి.",
+                    "पीछे चुपचाप इंस्टॉल होते हैं।"),
+    "on": ("On", "ఆన్", "चालू"),
+    "snapshot": ("Restore points", "రీస్టోర్ పాయింట్లు", "रीस्टोर पॉइंट"),
+    "snapshot_sub": ("If a change ever breaks something, go back to how it was.",
+                     "ఏదైనా మార్పు వల్ల సమస్య వస్తే, ముందున్నట్టే వెనక్కి వెళ్లవచ్చు.",
+                     "अगर कभी कोई बदलाव कुछ बिगाड़ दे, तो पहले जैसा वापस पाएँ।"),
+    "setup": ("Set up", "సెట్ చేయండి", "सेट करें"),
+    "done_title": ("You're all set", "అంతా సిద్ధం", "सब तैयार है"),
+    "tip1": ("Press the Meta (Windows) key to find any app.",
+             "ఏ యాప్ అయినా వెతకడానికి Meta (Windows) కీ నొక్కండి.",
+             "कोई भी ऐप ढूँढने के लिए Meta (Windows) की दबाएँ।"),
+    "tip2": ("Ctrl + Space switches your typing language.",
+             "Ctrl + Space తో టైపింగ్ భాష మారుతుంది.",
+             "Ctrl + Space से टाइपिंग की भाषा बदलती है।"),
+    "tip3": ("Discover is your app store.", "Discover మీ యాప్ స్టోర్.", "Discover आपका ऐप स्टोर है।"),
+    "tip4": ("Open Udaya Welcome again any time from the launcher.",
+             "లాంచర్ నుంచి ఎప్పుడైనా Udaya Welcome మళ్లీ తెరవవచ్చు.",
+             "लॉन्चर से Udaya Welcome कभी भी फिर खोल सकते हैं।"),
+    "start": ("Start using Udaya", "Udaya వాడటం మొదలుపెట్టండి", "Udaya इस्तेमाल करना शुरू करें"),
+    "next": ("Next", "తర్వాత", "आगे"),
+    "back": ("Back", "వెనక్కి", "पीछे"),
+    "show_startup": ("Show this at startup", "ప్రారంభంలో దీన్ని చూపించు", "शुरुआत में यह दिखाएँ"),
+}
+
+PACKS = [
+    ("student", ("Student", "విద్యార్థి", "विद्यार्थी"), "GeoGebra · Anki · Xournal++",
+     ["org.geogebra.GeoGebra", "net.ankiweb.Anki", "com.github.xournalpp.xournalpp"]),
+    ("office", ("Office & Mail", "ఆఫీస్ & మెయిల్", "ऑफ़िस और मेल"), "Thunderbird · ONLYOFFICE",
+     ["org.mozilla.Thunderbird", "org.onlyoffice.desktopeditors"]),
+    ("creator", ("Creator", "క్రియేటర్", "क्रिएटर"), "GIMP · Kdenlive · Inkscape · OBS Studio",
+     ["org.gimp.GIMP", "org.kde.kdenlive", "org.inkscape.Inkscape", "com.obsproject.Studio"]),
+    ("gaming", ("Gaming", "గేమింగ్", "गेमिंग"), "Steam · Lutris · Heroic",
+     ["com.valvesoftware.Steam", "net.lutris.Lutris", "com.heroicgameslauncher.hgl"]),
+    ("developer", ("Developer", "డెవలపర్", "डेवलपर"), "VS Code · PyCharm CE · Arduino IDE",
+     ["com.visualstudio.code", "com.jetbrains.PyCharm-Community", "cc.arduino.IDE2"]),
+    ("chat", ("Chat & Meetings", "చాట్ & మీటింగ్స్", "चैट और मीटिंग"), "Telegram · Zoom · Discord",
+     ["org.telegram.desktop", "us.zoom.Zoom", "com.discordapp.Discord"]),
+]
+
+LANGS = [("en", "English", "Hello"), ("te", "తెలుగు", "నమస్కారం"), ("hi", "हिन्दी", "नमस्ते")]
+FCITX_IM = {"te": "m17n_te_itrans", "hi": "m17n_hi_itrans"}
+LANG_ENV = {"en": "en_IN:en", "te": "te:en_IN:en", "hi": "hi:en_IN:en"}
+
+# ---------------------------------------------------------------- style
+QSS = """
+QWidget { background: #1c1730; color: #ece6f7; font-family: "Inter", "Noto Sans Telugu", "Noto Sans Devanagari", sans-serif; font-size: 15px; }
+#sidebar { background: #150f28; }
+#stepLabel { color: #8f86a8; font-size: 15px; padding: 8px 14px; border-radius: 10px; background: transparent; }
+#stepLabel[current="true"] { color: #1a1430; background: #ff8a4c; font-weight: 600; }
+#stepLabel[doneStep="true"] { color: #ece6f7; }
+#title { font-size: 30px; font-weight: 700; background: transparent; }
+#sub { color: #b9b0cf; font-size: 15px; background: transparent; }
+#note { color: #a49cbb; font-size: 13px; background: transparent; }
+QPushButton { background: #2a2342; border: 1px solid #3a3157; border-radius: 10px; padding: 10px 22px; color: #ece6f7; }
+QPushButton:hover { background: #342b52; }
+QPushButton:disabled { color: #6e6688; }
+QPushButton#primary { background: #ff8a4c; color: #1a1430; border: none; font-weight: 600; }
+QPushButton#primary:hover { background: #ffa06a; }
+QPushButton#choice { text-align: left; padding: 16px 18px; border-radius: 14px; background: #231d3a; }
+QPushButton#choice:checked { border: 2px solid #ff8a4c; background: #2d2448; }
+QFrame#card { background: #231d3a; border: 1px solid #2f2749; border-radius: 14px; }
+QFrame#card[checked="true"] { border: 2px solid #ff8a4c; background: #2d2448; }
+QFrame#card QLabel { background: transparent; }
+QLabel#cardTitle { font-size: 16px; font-weight: 600; }
+QLabel#cardSub { color: #a49cbb; font-size: 13px; }
+QLabel#pill { background: #1f3b31; color: #5fd39a; border-radius: 9px; padding: 3px 12px; font-size: 13px; font-weight: 600; }
+QCheckBox { background: transparent; color: #a49cbb; }
+QCheckBox::indicator { width: 18px; height: 18px; border-radius: 5px; border: 1px solid #4a4068; background: #231d3a; }
+QCheckBox::indicator:checked { background: #ff8a4c; border: 1px solid #ff8a4c; }
+QProgressBar { background: #2a2342; border: none; border-radius: 4px; height: 8px; }
+QProgressBar::chunk { background: #ffb347; border-radius: 4px; }
+"""
+
+
+def run_quiet(*cmd):
+    if shutil.which(cmd[0]):
+        subprocess.Popen(list(cmd), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def kwrite(file, group, key, value):
+    run_quiet("kwriteconfig6", "--file", file, "--group", group, "--key", key, value)
+
+
+class Card(QtWidgets.QFrame):
+    """A clickable tile with a title and a subtitle."""
+    toggled = QtCore.pyqtSignal(bool) if hasattr(QtCore, "pyqtSignal") else QtCore.Signal(bool)
+
+    def __init__(self, title="", sub="", checkable=True, enabled=True):
+        super().__init__()
+        self.setObjectName("card")
+        self._checked = False
+        self._checkable = checkable and enabled
+        self.setCursor(Qt.CursorShape.PointingHandCursor if self._checkable else Qt.CursorShape.ArrowCursor)
+        lay = QtWidgets.QVBoxLayout(self)
+        lay.setContentsMargins(18, 14, 18, 14)
+        lay.setSpacing(4)
+        self.title = QtWidgets.QLabel(title)
+        self.title.setObjectName("cardTitle")
+        self.sub = QtWidgets.QLabel(sub)
+        self.sub.setObjectName("cardSub")
+        self.sub.setWordWrap(True)
+        lay.addWidget(self.title)
+        lay.addWidget(self.sub)
+        if not enabled:
+            self.setEnabled(False)
+
+    def isChecked(self):
+        return self._checked
+
+    def setChecked(self, on):
+        self._checked = on
+        self.setProperty("checked", "true" if on else "false")
+        self.style().unpolish(self)
+        self.style().polish(self)
+        self.toggled.emit(on)
+
+    def mouseReleaseEvent(self, e):
+        if self._checkable:
+            self.setChecked(not self._checked)
+
+
+class Welcome(QtWidgets.QWidget):
+    def __init__(self):
+        super().__init__()
+        self.lang = 0  # index into LANGS
+        self.setWindowTitle("Udaya Welcome")
+        self.setWindowIcon(QtGui.QIcon.fromTheme("udaya-logo", QtGui.QIcon(self.logo_path())))
+        self.resize(1000, 640)
+        self.setMinimumSize(900, 600)
+
+        root = QtWidgets.QHBoxLayout(self)
+        root.setContentsMargins(0, 0, 0, 0)
+        root.setSpacing(0)
+
+        # sidebar
+        side = QtWidgets.QWidget()
+        side.setObjectName("sidebar")
+        side.setFixedWidth(260)
+        sl = QtWidgets.QVBoxLayout(side)
+        sl.setContentsMargins(22, 28, 22, 22)
+        sl.setSpacing(6)
+        logo = QtWidgets.QLabel()
+        logo.setStyleSheet("background: transparent;")
+        pm = QtGui.QPixmap(self.logo_path())
+        if not pm.isNull():
+            logo.setPixmap(pm.scaled(64, 64, Qt.AspectRatioMode.KeepAspectRatio,
+                                     Qt.TransformationMode.SmoothTransformation))
+        sl.addWidget(logo)
+        brand = QtWidgets.QLabel("Udaya OS")
+        brand.setStyleSheet("background: transparent; font-size: 20px; font-weight: 700; margin: 6px 0 22px 0;")
+        sl.addWidget(brand)
+        self.step_keys = ["step_language", "step_look", "step_apps", "step_safety", "step_done"]
+        self.step_labels = []
+        for _ in self.step_keys:
+            lbl = QtWidgets.QLabel()
+            lbl.setObjectName("stepLabel")
+            sl.addWidget(lbl)
+            self.step_labels.append(lbl)
+        sl.addStretch(1)
+        self.startup = QtWidgets.QCheckBox()
+        self.startup.setChecked(False)
+        sl.addWidget(self.startup)
+        root.addWidget(side)
+
+        # pages + nav
+        right = QtWidgets.QVBoxLayout()
+        right.setContentsMargins(44, 36, 44, 28)
+        self.stack = QtWidgets.QStackedWidget()
+        right.addWidget(self.stack, 1)
+        nav = QtWidgets.QHBoxLayout()
+        self.back_btn = QtWidgets.QPushButton()
+        self.back_btn.clicked.connect(lambda: self.go(self.stack.currentIndex() - 1))
+        self.next_btn = QtWidgets.QPushButton()
+        self.next_btn.setObjectName("primary")
+        self.next_btn.clicked.connect(self.on_next)
+        nav.addWidget(self.back_btn)
+        nav.addStretch(1)
+        nav.addWidget(self.next_btn)
+        right.addLayout(nav)
+        rw = QtWidgets.QWidget()
+        rw.setLayout(right)
+        root.addWidget(rw, 1)
+
+        self.texts = []  # (widget, key, setter)
+        self.build_language()
+        self.build_look()
+        self.build_apps()
+        self.build_safety()
+        self.build_done()
+        self.proc = None
+        self.retranslate()
+        self.go(0)
+
+    # ----- helpers
+    @staticmethod
+    def logo_path():
+        if Path(LOGO).exists():
+            return LOGO
+        return str(DEV_LOGO) if DEV_LOGO and DEV_LOGO.exists() else ""
+
+    def tr_(self, key):
+        return T[key][self.lang]
+
+    def bind(self, widget, key, setter="setText"):
+        self.texts.append((widget, key, setter))
+        return widget
+
+    def label(self, key, name):
+        w = QtWidgets.QLabel()
+        w.setObjectName(name)
+        w.setWordWrap(True)
+        return self.bind(w, key)
+
+    def page(self):
+        w = QtWidgets.QWidget()
+        lay = QtWidgets.QVBoxLayout(w)
+        lay.setContentsMargins(0, 0, 0, 0)
+        lay.setSpacing(12)
+        self.stack.addWidget(w)
+        return lay
+
+    def retranslate(self):
+        for w, key, setter in self.texts:
+            getattr(w, setter)(self.tr_(key))
+        for lbl, key in zip(self.step_labels, self.step_keys):
+            lbl.setText(self.tr_(key))
+        for card, names in self.pack_cards:
+            card.title.setText(names[self.lang])
+        self.android.title.setText("Android apps (Waydroid)")
+        self.android.sub.setText(self.tr_("soon"))
+        self.startup.setText(self.tr_("show_startup"))
+        self.back_btn.setText(self.tr_("back"))
+        self.update_nav()
+
+    def go(self, i):
+        i = max(0, min(self.stack.count() - 1, i))
+        self.stack.setCurrentIndex(i)
+        for n, lbl in enumerate(self.step_labels):
+            lbl.setProperty("current", "true" if n == i else "false")
+            lbl.setProperty("doneStep", "true" if n < i else "false")
+            lbl.style().unpolish(lbl)
+            lbl.style().polish(lbl)
+        self.update_nav()
+
+    def update_nav(self):
+        i = self.stack.currentIndex()
+        last = i == self.stack.count() - 1
+        self.back_btn.setVisible(i > 0)
+        self.next_btn.setText(self.tr_("start") if last else self.tr_("next"))
+
+    def on_next(self):
+        if self.stack.currentIndex() == self.stack.count() - 1:
+            self.finish()
+        else:
+            self.go(self.stack.currentIndex() + 1)
+
+    # ----- page 1: language
+    def build_language(self):
+        lay = self.page()
+        if IS_LIVE:
+            banner = QtWidgets.QFrame()
+            banner.setObjectName("card")
+            bl = QtWidgets.QHBoxLayout(banner)
+            bl.setContentsMargins(18, 14, 18, 14)
+            col = QtWidgets.QVBoxLayout()
+            t = self.label("live_title", "cardTitle")
+            s = self.label("live_sub", "cardSub")
+            col.addWidget(t)
+            col.addWidget(s)
+            bl.addLayout(col, 1)
+            b = self.bind(QtWidgets.QPushButton(), "install_os")
+            b.setObjectName("primary")
+            b.clicked.connect(self.launch_installer)
+            bl.addWidget(b)
+            lay.addWidget(banner)
+            lay.addSpacing(8)
+        lay.addWidget(self.label("welcome_title", "title"))
+        lay.addWidget(self.label("welcome_sub", "sub"))
+        lay.addSpacing(14)
+        lay.addWidget(self.label("choose_lang", "cardTitle"))
+        row = QtWidgets.QHBoxLayout()
+        row.setSpacing(14)
+        self.lang_group = QtWidgets.QButtonGroup(self)
+        for n, (code, name, hello) in enumerate(LANGS):
+            b = QtWidgets.QPushButton(f"{hello}\n{name}")
+            b.setObjectName("choice")
+            b.setCheckable(True)
+            b.setMinimumHeight(92)
+            b.setStyleSheet("font-size: 18px;")
+            b.setChecked(n == 0)
+            self.lang_group.addButton(b, n)
+            row.addWidget(b)
+        self.lang_group.idClicked.connect(self.set_language)
+        lay.addLayout(row)
+        lay.addWidget(self.label("lang_note", "note"))
+        lay.addStretch(1)
+
+    def set_language(self, n):
+        self.lang = n
+        self.retranslate()
+        code = LANGS[n][0]
+        kwrite("plasma-localerc", "Translations", "LANGUAGE", LANG_ENV[code])
+        self.write_fcitx_profile(code)
+
+    @staticmethod
+    def write_fcitx_profile(code):
+        items = ["keyboard-us"] + ([FCITX_IM[code]] if code in FCITX_IM else
+                                   [FCITX_IM["te"], FCITX_IM["hi"]])
+        lines = ["[Groups/0]", "Name=Default", "Default Layout=us", "DefaultIM=keyboard-us", ""]
+        for i, im in enumerate(items):
+            lines += [f"[Groups/0/Items/{i}]", f"Name={im}", "Layout=", ""]
+        lines += ["[GroupOrder]", "0=Default", ""]
+        prof = CONFIG / "fcitx5" / "profile"
+        try:
+            prof.parent.mkdir(parents=True, exist_ok=True)
+            prof.write_text("\n".join(lines))
+        except OSError:
+            return
+        run_quiet("fcitx5-remote", "-r")
+
+    def launch_installer(self):
+        for f in sorted(Path("/usr/share/applications").glob("*.desktop")):
+            text = f.read_text(errors="ignore")
+            if "calamares" in text.lower() or "install-debian" in text:
+                for line in text.splitlines():
+                    if line.startswith("Exec="):
+                        cmd = [a for a in shlex.split(line[5:]) if not a.startswith("%")]
+                        QtCore.QProcess.startDetached(cmd[0], cmd[1:])
+                        return
+
+    # ----- page 2: look
+    def build_look(self):
+        lay = self.page()
+        lay.addWidget(self.label("look_title", "title"))
+        lay.addWidget(self.label("look_sub", "sub"))
+        lay.addSpacing(14)
+        row = QtWidgets.QHBoxLayout()
+        row.setSpacing(18)
+        self.look_group = QtWidgets.QButtonGroup(self)
+        for n, (key, bg, fg, panel) in enumerate([("dark", "#1c1730", "#ece6f7", "#2a2342"),
+                                                  ("light", "#f6f1ec", "#2a2140", "#efe7df")]):
+            b = self.bind(QtWidgets.QPushButton(), key)
+            b.setObjectName("choice")
+            b.setCheckable(True)
+            b.setChecked(n == 0)
+            b.setMinimumHeight(220)
+            b.setStyleSheet(
+                f"QPushButton#choice {{ background: qlineargradient(x1:0,y1:0,x2:0,y2:1, stop:0 {bg}, stop:0.8 {bg}, stop:0.81 {panel}, stop:1 {panel});"
+                f" color: {fg}; font-size: 20px; font-weight: 600; text-align: center; }}"
+                f"QPushButton#choice:checked {{ border: 3px solid #ff8a4c; }}")
+            self.look_group.addButton(b, n)
+            row.addWidget(b)
+        self.look_group.idClicked.connect(self.set_look)
+        lay.addLayout(row)
+        lay.addStretch(1)
+
+    @staticmethod
+    def set_look(n):
+        scheme, icons = (("UdayaDark", "Papirus-Dark"), ("UdayaLight", "Papirus-Light"))[n]
+        run_quiet("plasma-apply-colorscheme", scheme)
+        for d in ("/usr/lib/x86_64-linux-gnu/libexec", "/usr/libexec", "/usr/lib/libexec"):
+            tool = Path(d) / "plasma-changeicons"
+            if tool.exists():
+                subprocess.Popen([str(tool), icons], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                break
+
+    # ----- page 3: apps
+    def build_apps(self):
+        lay = self.page()
+        lay.addWidget(self.label("apps_title", "title"))
+        lay.addWidget(self.label("apps_sub", "sub"))
+        lay.addSpacing(6)
+        grid = QtWidgets.QGridLayout()
+        grid.setSpacing(12)
+        self.pack_cards = []
+        for n, (key, names, sub, ids) in enumerate(PACKS):
+            c = Card(names[0], sub)
+            self.pack_cards.append((c, names))
+            grid.addWidget(c, n // 2, n % 2)
+        self.android = Card("Android apps (Waydroid)", "", enabled=False)
+        grid.addWidget(self.android, 3, 0)
+        lay.addLayout(grid)
+        row = QtWidgets.QHBoxLayout()
+        self.install_btn = self.bind(QtWidgets.QPushButton(), "install_sel")
+        self.install_btn.clicked.connect(self.install_packs)
+        row.addWidget(self.install_btn)
+        self.progress = QtWidgets.QProgressBar()
+        self.progress.setTextVisible(False)
+        self.progress.setVisible(False)
+        row.addWidget(self.progress, 1)
+        lay.addLayout(row)
+        self.install_msg = QtWidgets.QLabel()
+        self.install_msg.setObjectName("note")
+        self.install_msg.setWordWrap(True)
+        lay.addWidget(self.install_msg)
+        lay.addStretch(1)
+
+    def install_packs(self):
+        ids = [i for (c, _), (_, _, _, pids) in zip(self.pack_cards, PACKS) if c.isChecked() for i in pids]
+        if not ids:
+            self.install_msg.setText(self.tr_("nothing_sel"))
+            return
+        self.install_btn.setEnabled(False)
+        self.progress.setVisible(True)
+        self.progress.setRange(0, 0)
+        self.install_msg.setText(self.tr_("installing"))
+        script = ("flatpak remote-add --user --if-not-exists flathub "
+                  "https://dl.flathub.org/repo/flathub.flatpakrepo && "
+                  "flatpak install --user -y --noninteractive flathub " + " ".join(shlex.quote(i) for i in ids))
+        self.proc = QtCore.QProcess(self)
+        self.proc.finished.connect(self.install_done)
+        self.proc.start("sh", ["-c", script])
+
+    def install_done(self, code, _status=None):
+        self.progress.setRange(0, 1)
+        self.progress.setValue(1)
+        self.install_btn.setEnabled(True)
+        self.install_msg.setText(self.tr_("installed_ok") if code == 0 else self.tr_("install_fail"))
+
+    # ----- page 4: safety
+    def build_safety(self):
+        lay = self.page()
+        lay.addWidget(self.label("safe_title", "title"))
+        lay.addWidget(self.label("safe_sub", "sub"))
+        lay.addSpacing(10)
+        for title, sub, action in [("firewall", "firewall_sub", None),
+                                   ("updates", "updates_sub", None),
+                                   ("snapshot", "snapshot_sub", "setup")]:
+            card = QtWidgets.QFrame()
+            card.setObjectName("card")
+            cl = QtWidgets.QHBoxLayout(card)
+            cl.setContentsMargins(18, 14, 18, 14)
+            col = QtWidgets.QVBoxLayout()
+            col.addWidget(self.label(title, "cardTitle"))
+            col.addWidget(self.label(sub, "cardSub"))
+            cl.addLayout(col, 1)
+            if action:
+                b = self.bind(QtWidgets.QPushButton(), action)
+                b.clicked.connect(lambda: run_quiet("timeshift-launcher"))
+                cl.addWidget(b)
+            else:
+                pill = self.label("on", "pill")
+                pill.setWordWrap(False)
+                cl.addWidget(pill)
+            lay.addWidget(card)
+        lay.addStretch(1)
+
+    # ----- page 5: done
+    def build_done(self):
+        lay = self.page()
+        lay.addWidget(self.label("done_title", "title"))
+        lay.addSpacing(10)
+        for key in ("tip1", "tip2", "tip3", "tip4"):
+            row = QtWidgets.QHBoxLayout()
+            dot = QtWidgets.QLabel("●")
+            dot.setStyleSheet("background: transparent; color: #ff8a4c; font-size: 12px;")
+            dot.setFixedWidth(22)
+            row.addWidget(dot, 0, Qt.AlignmentFlag.AlignTop)
+            row.addWidget(self.label(key, "sub"), 1)
+            lay.addLayout(row)
+        lay.addStretch(1)
+
+    def finish(self):
+        try:
+            STATE.parent.mkdir(parents=True, exist_ok=True)
+            STATE.write_text(f"[Welcome]\nShowAtStartup={'true' if self.startup.isChecked() else 'false'}\n")
+        except OSError:
+            pass
+        self.close()
+
+
+def should_autostart():
+    if "--autostart" not in sys.argv:
+        return True
+    if not STATE.exists():
+        return True
+    return "ShowAtStartup=true" in STATE.read_text()
+
+
+def main():
+    if not should_autostart():
+        return 0
+    app = QtWidgets.QApplication(sys.argv)
+    app.setApplicationName("Udaya Welcome")
+    app.setDesktopFileName("org.udaya.welcome")
+    app.setStyleSheet(QSS)
+    w = Welcome()
+    w.show()
+    return app.exec()
+
+
+if __name__ == "__main__":
+    sys.exit(main())

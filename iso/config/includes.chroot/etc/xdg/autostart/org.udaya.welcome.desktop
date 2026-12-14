@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Udaya Welcome
+Exec=udaya-welcome --autostart
+Icon=udaya-logo
+OnlyShowIn=KDE;
+NoDisplay=true
+X-KDE-autostart-phase=2

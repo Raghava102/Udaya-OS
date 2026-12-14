@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Udaya Welcome
+Name[te]=Udaya స్వాగతం
+Name[hi]=Udaya स्वागत
+Comment=Set up language, look and apps
+Comment[te]=భాష, రూపం, యాప్‌లు సెట్ చేయండి
+Comment[hi]=भाषा, रूप और ऐप्स सेट करें
+Exec=udaya-welcome
+Icon=udaya-logo
+Categories=System;Settings;
+Keywords=welcome;setup;language;apps;udaya;
