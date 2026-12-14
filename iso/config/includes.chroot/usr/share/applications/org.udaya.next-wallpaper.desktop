@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Next Wallpaper
+Comment=Show the next wallpaper of your theme
+Exec=udaya-theme bg next
+Icon=preferences-desktop-wallpaper
+NoDisplay=true
+X-KDE-Shortcuts=Meta+Ctrl+Space

@@ -2,7 +2,7 @@
 Color=31,31,40
 
 [BackgroundIntense]
-Color=42,42,55
+Color=34,50,73
 
 [Foreground]
 Color=220,215,186
@@ -11,28 +11,28 @@ Color=220,215,186
 Color=227,223,200
 
 [Color0]
-Color=42,42,55
+Color=34,50,73
 
 [Color0Intense]
 Color=114,113,105
 
 [Color1]
-Color=228,104,118
+Color=195,64,67
 
 [Color1Intense]
-Color=232,127,139
+Color=204,93,95
 
 [Color2]
-Color=152,187,108
+Color=118,148,106
 
 [Color2Intense]
-Color=167,197,130
+Color=139,164,128
 
 [Color3]
-Color=230,195,132
+Color=192,163,110
 
 [Color3Intense]
-Color=234,204,150
+Color=201,177,132
 
 [Color4]
 Color=126,156,216
@@ -47,10 +47,10 @@ Color=149,127,184
 Color=165,146,195
 
 [Color6]
-Color=127,180,202
+Color=106,149,137
 
 [Color6Intense]
-Color=146,191,210
+Color=128,165,155
 
 [Color7]
 Color=220,215,186

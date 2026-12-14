@@ -13,6 +13,14 @@ sleep 3
 command -v plasma-apply-lookandfeel >/dev/null && plasma-apply-lookandfeel --apply org.udaya.desktop >/dev/null 2>&1
 command -v plasma-apply-wallpaperimage >/dev/null && [ -f "$WALL" ] && plasma-apply-wallpaperimage "$WALL" >/dev/null 2>&1
 
+# Udaya theme + its first wallpaper (Omarchy-style shortcuts:
+# Meta+Ctrl+Space next wallpaper, Meta+Ctrl+Shift+Space next theme)
+command -v udaya-theme >/dev/null && udaya-theme set "$(cat "${XDG_CONFIG_HOME:-$HOME/.config}/udaya/theme" 2>/dev/null || echo udaya)" >/dev/null 2>&1
+if command -v kwriteconfig6 >/dev/null; then
+    kwriteconfig6 --file kglobalshortcutsrc --group services --group org.udaya.next-wallpaper.desktop --key _launch "Meta+Ctrl+Space"
+    kwriteconfig6 --file kglobalshortcutsrc --group services --group org.udaya.next-theme.desktop --key _launch "Meta+Ctrl+Shift+Space"
+fi
+
 # Indian-language typing: fcitx5 as the input method (toggle with Ctrl+Space)
 if command -v kwriteconfig6 >/dev/null; then
     kwriteconfig6 --file kwinrc --group Wayland --key InputMethod /usr/share/applications/org.fcitx.Fcitx5.desktop

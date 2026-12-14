@@ -201,7 +201,7 @@
  "icons": "Papirus-Dark",
  "kdeScheme": "UdayaMusic",
  "group": "field",
- "scene": null,
+ "wallpapers": "/usr/share/udaya/wallpapers/music",
  "field": {
   "emoji": "\ud83c\udfb5",
   "terminalFont": "",

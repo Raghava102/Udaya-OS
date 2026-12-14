@@ -4,11 +4,15 @@
 #   udaya-theme set <id>        e.g. udaya-theme set tokyo-night
 #   udaya-theme current         print the theme in use
 #   udaya-theme next            cycle to the next theme
-# Changes: living wallpaper + dock (udaya-shell, live), KDE window colours,
-# accent colour, icons (dark/light) and the Konsole terminal colours.
+#   udaya-theme bg [next|list]  next wallpaper of this theme (Meta+Ctrl+Space)
+# Changes: wallpaper + dock (udaya-shell, live), Plasma wallpaper, KDE window
+# colours, accent colour, icons (dark/light) and the Konsole terminal colours.
 THEMES=/usr/share/udaya-shell/themes
+WALLS=/usr/share/udaya/wallpapers
 CONF="${XDG_CONFIG_HOME:-$HOME/.config}"
 STATE="$CONF/udaya/theme"
+WSTATE="$CONF/udaya/wallpaper"
+USERWALLS="${XDG_DATA_HOME:-$HOME/.local/share}/udaya/wallpapers"
 
 die() { echo "udaya-theme: $*" >&2; exit 1; }
 
@@ -21,11 +25,11 @@ list() {
     python3 - "$THEMES/index.json" "$current" <<'PY'
 import json, sys
 themes = json.load(open(sys.argv[1]))
-for group, title in (("place", "Places (each with its own living wallpaper)"), ("colour", "Colour themes"),
+for group, title in (("udaya", "Udaya"), ("omarchy", "Omarchy themes"), ("place", "Places in India"),
                      ("field", "Field themes (look + apps for your field)")):
     print(title)
     for t in themes:
-        if t.get("group", "colour") != group:
+        if t.get("group", "udaya") != group:
             continue
         mark = "*" if t["id"] == sys.argv[2] else " "
         emoji = (t.get("emoji") or "") + " " if t.get("emoji") else ""
@@ -34,11 +38,39 @@ for group, title in (("place", "Places (each with its own living wallpaper)"), (
 PY
 }
 
+walls() { # every wallpaper of a theme: shipped ones, then downloaded extras
+    for d in "$WALLS/$1" "$USERWALLS/$1"; do
+        [ -d "$d" ] && find "$d" -maxdepth 1 -type f \( -name '*.webp' -o -name '*.jpg' -o -name '*.png' \) | sort
+    done
+}
+
+set_wall() {
+    [ -n "$1" ] || { : > "$WSTATE"; return; }
+    printf '%s\n' "$1" > "$WSTATE"          # udaya-shell crossfades to it
+    command -v plasma-apply-wallpaperimage >/dev/null && plasma-apply-wallpaperimage "$1" >/dev/null 2>&1
+    command -v kwriteconfig6 >/dev/null && kwriteconfig6 --file kscreenlockerrc --group Greeter --group Wallpaper \
+        --group org.kde.image --group General --key Image "file://$1"
+}
+
+bg() {
+    id=$(cat "$STATE" 2>/dev/null || echo udaya)
+    case "${1:-next}" in
+        list) walls "$id" ;;
+        next)
+            cur=$(cat "$WSTATE" 2>/dev/null)
+            nxt=$(walls "$id" | awk -v c="$cur" 'NR==1{f=$0} p{print; exit} $0==c{p=1} END{if(!p) print f}' | head -n1)
+            [ -n "$nxt" ] || nxt=$(walls "$id" | head -n1)
+            set_wall "$nxt"; echo "${nxt:-no wallpapers for $id}" ;;
+        *) die "usage: udaya-theme bg [next|list]" ;;
+    esac
+}
+
 apply() {
     id=$1
     [ -f "$THEMES/$id.json" ] || die "no theme '$id' (see: udaya-theme list)"
     mkdir -p "$CONF/udaya"
     printf '%s\n' "$id" > "$STATE"          # udaya-shell picks this up live
+    set_wall "$(walls "$id" | head -n1)"
 
     scheme=$(field "$id" kdeScheme)
     icons=$(field "$id" icons)
@@ -77,5 +109,6 @@ case "${1:-list}" in
         cur=$(cat "$STATE" 2>/dev/null || echo udaya)
         nxt=$(python3 -c 'import json,sys; ids=[t["id"] for t in json.load(open(sys.argv[1]))]; c=sys.argv[2]; print(ids[(ids.index(c)+1)%len(ids)] if c in ids else ids[0])' "$THEMES/index.json" "$cur")
         apply "$nxt" ;;
-    *) die "unknown command '$1' (list, set <id>, current, next)" ;;
+    bg) bg "${2:-next}" ;;
+    *) die "unknown command '$1' (list, set <id>, current, next, bg)" ;;
 esac

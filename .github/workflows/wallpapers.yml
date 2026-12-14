@@ -1,0 +1,36 @@
+name: Build wallpapers
+
+on:
+  workflow_dispatch:
+    inputs:
+      only:
+        description: "Only these themes (comma separated, empty = all)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+jobs:
+  wallpapers:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: pip install pillow numpy
+      - name: Keep what's already built
+        run: |
+          git fetch -q origin wallpapers && git worktree add -q out origin/wallpapers || mkdir -p out
+          rm -rf out/.git 2>/dev/null; true
+      - run: python3 scripts/build-wallpapers.py out --only "${{ github.event.inputs.only }}"
+      - name: Credits
+        run: |
+          cp assets/wallpapers/CREDITS.md out/CREDITS.md
+          du -sh out; ls out | head -50
+      - name: Publish to the wallpapers branch
+        run: |
+          cd out
+          rm -rf .git
+          git init -q -b wallpapers
+          git config user.name "udaya-bot"; git config user.email "bot@udaya.invalid"
+          git add -A && git commit -qm "Wallpapers ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" wallpapers

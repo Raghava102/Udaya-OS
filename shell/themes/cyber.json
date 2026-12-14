@@ -201,7 +201,7 @@
  "icons": "Papirus-Dark",
  "kdeScheme": "UdayaCyber",
  "group": "field",
- "scene": null,
+ "wallpapers": "/usr/share/udaya/wallpapers/cyber",
  "field": {
   "emoji": "\ud83d\udee1\ufe0f",
   "terminalFont": "JetBrains Mono",

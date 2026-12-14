@@ -40,6 +40,25 @@ mkdir -p "$ISO/config/includes.chroot/usr/share/udaya-shell"
 cp "$ROOT"/shell/*.qml "$ISO/config/includes.chroot/usr/share/udaya-shell/"
 cp -r "$ROOT/shell/themes" "$ISO/config/includes.chroot/usr/share/udaya-shell/"
 
+# Theme wallpapers: the first 6 of every theme from the `wallpapers` branch
+# (built by .github/workflows/wallpapers.yml; the rest: udaya-wallpapers more)
+WP="$ISO/config/includes.chroot/usr/share/udaya/wallpapers"
+rm -rf "$WP"; mkdir -p "$WP"
+WPSRC="$ROOT/wallpapers-src"
+if [ -f "$WPSRC/index.json" ]; then
+    for d in "$WPSRC"/*/; do
+        t=$(basename "$d"); [ "$t" = previews ] && continue
+        mkdir -p "$WP/$t"
+        find "$d" -maxdepth 1 -name '*.webp' | sort | head -n 6 | xargs -r cp -t "$WP/$t/"
+    done
+    cp "$WPSRC/CREDITS.md" "$WP/" 2>/dev/null || true
+    echo "::notice::wallpapers: $(find "$WP" -name '*.webp' | wc -l) files, $(du -sh "$WP" | cut -f1)"
+else
+    echo "::warning::no wallpapers branch yet: themes fall back to the living sky"
+fi
+mkdir -p "$ISO/config/includes.chroot/usr/share/doc/udaya-os"
+cp "$ROOT"/LICENSES/*.txt "$ISO/config/includes.chroot/usr/share/doc/udaya-os/"
+
 # 2. Boot menu background (GRUB for UEFI, isolinux for BIOS)
 for bl in grub-pc isolinux; do
     src="/usr/share/live/build/bootloaders/$bl"

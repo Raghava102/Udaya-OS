@@ -11,7 +11,7 @@ Palettes are from MIT-licensed open-source themes (see docs/THEMES.md).
 import json
 import sys
 sys.path.insert(0, str(__import__('pathlib').Path(__file__).resolve().parent))
-from scenes import SCENES, scene
+PLACES = ("hyderabad", "kerala", "ladakh", "goa", "varanasi", "mumbai", "jaipur", "thar")
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -62,6 +62,23 @@ PALETTES = {
     "commerce": ("Commerce", True, "#0e1628", "#17223a", "#e9eef8", "#7d8aa6", "#e5636b", "#e5a04f", "#e6c35c", "#5fc28a", "#5fb9d6", "#5f8fe6", "#a68ad6", "#e6c35c"),
     "music": ("Music", True, "#1a0f1f", "#28172f", "#fbeefe", "#a084aa", "#ff5c8a", "#ffa05c", "#ffd27a", "#7ae0b0", "#7ad4ff", "#8a8cff", "#e05cff", "#ff5c8a"),
 }
+
+# ---- Omarchy's own themes, same colours (Omarchy is MIT, (c) David Heinemeier Hansson) ----
+_OMARCHY = json.load(open(Path(__file__).resolve().parent / "omarchy-palettes.json"))
+_NAMES = {"rose-pine": "Rosé Pine", "retro-82": "Retro 82", "osaka-jade": "Osaka Jade", "jade-horse": "Jade Horse"}
+_PLACES_AND_FIELDS = {k: v for k, v in PALETTES.items() if k in (
+    "hyderabad", "kerala", "ladakh", "goa", "varanasi", "mumbai", "jaipur", "thar",
+    "developer", "cyber", "student", "designer", "gamer", "medical", "commerce", "music")}
+_udaya = PALETTES["udaya"]
+PALETTES = {"udaya": _udaya}
+for _tid in sorted(_OMARCHY, key=lambda k: (k != "tokyo-night", k)):
+    _c = _OMARCHY[_tid]
+    PALETTES[_tid] = (_NAMES.get(_tid, _tid.replace("-", " ").title()), _c.get("mode", "dark") == "dark",
+                      _c["background"], _c.get("lighter_background", _c["background"]), _c["foreground"],
+                      _c.get("dark_foreground", _c.get("muted")), _c["red"], _c.get("orange", _c["yellow"]), _c["yellow"],
+                      _c["green"], _c["cyan"], _c["blue"], _c["magenta"], _c["accent"])
+PALETTES.update(_PLACES_AND_FIELDS)
+OMARCHY_THEMES = set(_OMARCHY)
 
 # Field themes: the look plus the apps that field needs (dock, launcher "For you")
 # app: (desktop id, name, tile colour)
@@ -159,7 +176,7 @@ def sky_keys(tid, p):
     _, is_dark, bg, surf, text, muted, red, orange, yellow, green, cyan, blue, mag, acc = p
     night_base = bg if is_dark else mix(text, "#000000", 0.35)
     pal = dict(zip(SLOTS, p[2:]))
-    (dA, dB, dC), (yA, yB), (sA, sB, sC), hill = MOODS[tid]
+    (dA, dB, dC), (yA, yB), (sA, sB, sC), hill = MOODS.get(tid, (("blue", "magenta", "orange"), ("blue", "cyan"), ("magenta", "red", "orange"), "blue"))
     dA, dB, dC, yA, yB, sA, sB, sC, ht = (pal[k] for k in (dA, dB, dC, yA, yB, sA, sB, sC, hill))
     night = [dark(night_base, 0.55), dark(night_base, 0.3), mix(night_base, yA, 0.08), mix(night_base, sA, 0.12), mix(night_base, sA, 0.22)]
     predawn = [dark(night_base, 0.45), mix(night_base, dA, 0.12), mix(night_base, dB, 0.22), mix(night_base, dB, 0.36), mix(night_base, dC, 0.34)]
@@ -195,8 +212,8 @@ def shell_theme(tid, p):
         "keys": UDAYA_KEYS if tid == "udaya" else sky_keys(tid, p),
         "icons": "Papirus-Dark" if is_dark else "Papirus-Light",
         "kdeScheme": "Udaya" + "".join(w.capitalize() for w in tid.replace("udaya", "dark").split("-")),
-        "group": "field" if tid in FIELDS else ("place" if tid in SCENES else "colour"),
-        "scene": scene(tid),
+        "group": "field" if tid in FIELDS else ("place" if tid in PLACES else ("omarchy" if tid in OMARCHY_THEMES else "udaya")),
+        "wallpapers": "/usr/share/udaya/wallpapers/" + tid,
         "field": None if tid not in FIELDS else {
             "emoji": FIELDS[tid][0], "terminalFont": FIELDS[tid][1], "pack": FIELDS[tid][2],
             "apps": [{"id": a, "name": n, "color": c} for a, n, c in FIELDS[tid][3]],
@@ -254,9 +271,6 @@ if __name__ == "__main__":
         (SHELL_THEMES / f"{tid}.json").write_text(json.dumps(t, indent=1))
         (KDE_DIR / f"{t['kdeScheme']}.colors").write_text(kde_colors(tid, p, t["kdeScheme"]))
         (KONSOLE_DIR / f"Udaya-{tid}.colorscheme").write_text(konsole(tid, p))
-        if t["scene"]:
-            t["scene"]["lightColorDefault"] = light(p[8], 0.35)   # warm, from the theme's yellow
-            (SHELL_THEMES / f"{tid}.json").write_text(json.dumps(t, indent=1))
         index.append({"id": tid, "name": t["name"], "dark": t["dark"], "accent": t["accent"], "bg": t["bg"], "group": t["group"],
                       "emoji": t["field"]["emoji"] if t["field"] else ""})
     (SHELL_THEMES / "index.json").write_text(json.dumps(index, indent=1))

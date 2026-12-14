@@ -32,6 +32,11 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
+      - name: Get the theme wallpapers (wallpapers branch, if built)
+        run: |
+          git fetch -q --depth 1 origin wallpapers && mkdir -p wallpapers-src && git archive FETCH_HEAD | tar -x -C wallpapers-src \
+            || echo "no wallpapers branch yet"
+
       - name: Free disk space (live-build needs ~15 GB)
         run: |
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost

@@ -5,7 +5,7 @@
   "dark": true,
   "accent": "#ff8a4c",
   "bg": "#1c1730",
-  "group": "colour",
+  "group": "udaya",
   "emoji": ""
  },
  {
@@ -14,16 +14,16 @@
   "dark": true,
   "accent": "#7aa2f7",
   "bg": "#1a1b26",
-  "group": "place",
+  "group": "omarchy",
   "emoji": ""
  },
  {
-  "id": "catppuccin-mocha",
-  "name": "Catppuccin Mocha",
+  "id": "catppuccin",
+  "name": "Catppuccin",
   "dark": true,
-  "accent": "#cba6f7",
+  "accent": "#89b4fa",
   "bg": "#1e1e2e",
-  "group": "colour",
+  "group": "omarchy",
   "emoji": ""
  },
  {
@@ -32,151 +32,196 @@
   "dark": false,
   "accent": "#1e66f5",
   "bg": "#eff1f5",
-  "group": "colour",
+  "group": "omarchy",
   "emoji": ""
  },
  {
-  "id": "gruvbox",
-  "name": "Gruvbox",
+  "id": "ethereal",
+  "name": "Ethereal",
   "dark": true,
-  "accent": "#fe8019",
-  "bg": "#282828",
-  "group": "colour",
-  "emoji": ""
- },
- {
-  "id": "nord",
-  "name": "Nord",
-  "dark": true,
-  "accent": "#88c0d0",
-  "bg": "#2e3440",
-  "group": "place",
+  "accent": "#7d82d9",
+  "bg": "#060B1E",
+  "group": "omarchy",
   "emoji": ""
  },
  {
   "id": "everforest",
   "name": "Everforest",
   "dark": true,
-  "accent": "#a7c080",
+  "accent": "#7fbbb3",
   "bg": "#2d353b",
-  "group": "place",
-  "emoji": ""
- },
- {
-  "id": "rose-pine",
-  "name": "Ros\u00e9 Pine",
-  "dark": true,
-  "accent": "#ebbcba",
-  "bg": "#191724",
-  "group": "colour",
-  "emoji": ""
- },
- {
-  "id": "kanagawa",
-  "name": "Kanagawa",
-  "dark": true,
-  "accent": "#7e9cd8",
-  "bg": "#1f1f28",
-  "group": "place",
-  "emoji": ""
- },
- {
-  "id": "charcoal",
-  "name": "Charcoal",
-  "dark": true,
-  "accent": "#f59e0b",
-  "bg": "#121212",
-  "group": "colour",
-  "emoji": ""
- },
- {
-  "id": "jade",
-  "name": "Jade",
-  "dark": true,
-  "accent": "#3fbf8f",
-  "bg": "#0f1a17",
-  "group": "colour",
-  "emoji": ""
- },
- {
-  "id": "espresso",
-  "name": "Espresso",
-  "dark": true,
-  "accent": "#d99a5b",
-  "bg": "#1b1512",
-  "group": "colour",
-  "emoji": ""
- },
- {
-  "id": "synthwave",
-  "name": "Synthwave",
-  "dark": true,
-  "accent": "#ff3df0",
-  "bg": "#1a1033",
-  "group": "colour",
-  "emoji": ""
- },
- {
-  "id": "void",
-  "name": "Void",
-  "dark": true,
-  "accent": "#ffffff",
-  "bg": "#000000",
-  "group": "colour",
-  "emoji": ""
- },
- {
-  "id": "aurora",
-  "name": "Aurora",
-  "dark": true,
-  "accent": "#8ae6ff",
-  "bg": "#12142a",
-  "group": "colour",
+  "group": "omarchy",
   "emoji": ""
  },
  {
   "id": "flexoki-light",
   "name": "Flexoki Light",
   "dark": false,
-  "accent": "#bc5215",
-  "bg": "#fffcf0",
-  "group": "colour",
+  "accent": "#205EA6",
+  "bg": "#FFFCF0",
+  "group": "omarchy",
   "emoji": ""
  },
  {
-  "id": "snow",
-  "name": "Snow",
+  "id": "gruvbox",
+  "name": "Gruvbox",
+  "dark": true,
+  "accent": "#7daea3",
+  "bg": "#282828",
+  "group": "omarchy",
+  "emoji": ""
+ },
+ {
+  "id": "hackerman",
+  "name": "Hackerman",
+  "dark": true,
+  "accent": "#82FB9C",
+  "bg": "#0B0C16",
+  "group": "omarchy",
+  "emoji": ""
+ },
+ {
+  "id": "jade-horse",
+  "name": "Jade Horse",
+  "dark": true,
+  "accent": "#8bcbb1",
+  "bg": "#142620",
+  "group": "omarchy",
+  "emoji": ""
+ },
+ {
+  "id": "kanagawa",
+  "name": "Kanagawa",
+  "dark": true,
+  "accent": "#dcd7ba",
+  "bg": "#1f1f28",
+  "group": "omarchy",
+  "emoji": ""
+ },
+ {
+  "id": "last-horizon",
+  "name": "Last Horizon",
+  "dark": true,
+  "accent": "#b59790",
+  "bg": "#0c0b0c",
+  "group": "omarchy",
+  "emoji": ""
+ },
+ {
+  "id": "lumon",
+  "name": "Lumon",
+  "dark": true,
+  "accent": "#8bc9eb",
+  "bg": "#16242d",
+  "group": "omarchy",
+  "emoji": ""
+ },
+ {
+  "id": "lupine",
+  "name": "Lupine",
   "dark": false,
-  "accent": "#3e63dd",
+  "accent": "#3264eb",
+  "bg": "#fafafa",
+  "group": "omarchy",
+  "emoji": ""
+ },
+ {
+  "id": "matte-black",
+  "name": "Matte Black",
+  "dark": true,
+  "accent": "#e68e0d",
+  "bg": "#121212",
+  "group": "omarchy",
+  "emoji": ""
+ },
+ {
+  "id": "miasma",
+  "name": "Miasma",
+  "dark": true,
+  "accent": "#78824b",
+  "bg": "#222222",
+  "group": "omarchy",
+  "emoji": ""
+ },
+ {
+  "id": "nord",
+  "name": "Nord",
+  "dark": true,
+  "accent": "#81a1c1",
+  "bg": "#2e3440",
+  "group": "omarchy",
+  "emoji": ""
+ },
+ {
+  "id": "osaka-jade",
+  "name": "Osaka Jade",
+  "dark": true,
+  "accent": "#509475",
+  "bg": "#0c1512",
+  "group": "omarchy",
+  "emoji": ""
+ },
+ {
+  "id": "retro-82",
+  "name": "Retro 82",
+  "dark": true,
+  "accent": "#faa968",
+  "bg": "#05182e",
+  "group": "omarchy",
+  "emoji": ""
+ },
+ {
+  "id": "ristretto",
+  "name": "Ristretto",
+  "dark": true,
+  "accent": "#f38d70",
+  "bg": "#2c2525",
+  "group": "omarchy",
+  "emoji": ""
+ },
+ {
+  "id": "rose-pine",
+  "name": "Ros\u00e9 Pine",
+  "dark": false,
+  "accent": "#56949f",
+  "bg": "#faf4ed",
+  "group": "omarchy",
+  "emoji": ""
+ },
+ {
+  "id": "solitude",
+  "name": "Solitude",
+  "dark": true,
+  "accent": "#798186",
+  "bg": "#101315",
+  "group": "omarchy",
+  "emoji": ""
+ },
+ {
+  "id": "starship",
+  "name": "Starship",
+  "dark": true,
+  "accent": "#ff9f0a",
+  "bg": "#1c1c1e",
+  "group": "omarchy",
+  "emoji": ""
+ },
+ {
+  "id": "vantablack",
+  "name": "Vantablack",
+  "dark": true,
+  "accent": "#8d8d8d",
+  "bg": "#000000",
+  "group": "omarchy",
+  "emoji": ""
+ },
+ {
+  "id": "white",
+  "name": "White",
+  "dark": false,
+  "accent": "#6e6e6e",
   "bg": "#ffffff",
-  "group": "colour",
-  "emoji": ""
- },
- {
-  "id": "monsoon",
-  "name": "Monsoon",
-  "dark": true,
-  "accent": "#6fc3c9",
-  "bg": "#141c1f",
-  "group": "colour",
-  "emoji": ""
- },
- {
-  "id": "holi",
-  "name": "Holi",
-  "dark": true,
-  "accent": "#ff3dd5",
-  "bg": "#1b0f2a",
-  "group": "colour",
-  "emoji": ""
- },
- {
-  "id": "diya",
-  "name": "Diya",
-  "dark": true,
-  "accent": "#ffb02e",
-  "bg": "#140d08",
-  "group": "colour",
+  "group": "omarchy",
   "emoji": ""
  },
  {

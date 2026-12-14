@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Next Theme
+Comment=Switch to the next Udaya theme
+Exec=udaya-theme next
+Icon=preferences-desktop-theme
+NoDisplay=true
+X-KDE-Shortcuts=Meta+Ctrl+Shift+Space

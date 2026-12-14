@@ -201,7 +201,7 @@
  "icons": "Papirus-Light",
  "kdeScheme": "UdayaMedical",
  "group": "field",
- "scene": null,
+ "wallpapers": "/usr/share/udaya/wallpapers/medical",
  "field": {
   "emoji": "\ud83e\ude7a",
   "terminalFont": "",

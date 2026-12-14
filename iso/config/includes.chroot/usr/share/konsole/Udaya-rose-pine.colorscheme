@@ -1,62 +1,62 @@
 [Background]
-Color=25,23,36
+Color=250,244,237
 
 [BackgroundIntense]
-Color=31,29,46
+Color=242,233,225
 
 [Foreground]
-Color=224,222,244
+Color=87,82,121
 
 [ForegroundIntense]
-Color=230,229,246
+Color=70,66,97
 
 [Color0]
-Color=31,29,46
+Color=152,147,165
 
 [Color0Intense]
-Color=110,106,134
+Color=152,147,165
 
 [Color1]
-Color=235,111,146
+Color=180,99,122
 
 [Color1Intense]
-Color=238,133,162
+Color=191,122,142
 
 [Color2]
-Color=49,116,143
+Color=40,105,131
 
 [Color2Intense]
-Color=80,137,160
+Color=72,128,150
 
 [Color3]
-Color=246,193,119
+Color=234,157,52
 
 [Color3Intense]
-Color=247,202,139
+Color=237,172,82
 
 [Color4]
-Color=49,116,143
+Color=86,148,159
 
 [Color4Intense]
-Color=80,137,160
+Color=111,164,173
 
 [Color5]
-Color=196,167,231
+Color=144,122,169
 
 [Color5Intense]
-Color=205,180,235
+Color=161,142,182
 
 [Color6]
-Color=156,207,216
+Color=215,130,126
 
 [Color6Intense]
-Color=171,214,222
+Color=221,149,145
 
 [Color7]
-Color=224,222,244
+Color=87,82,121
 
 [Color7Intense]
-Color=233,232,247
+Color=137,134,161
 
 [General]
 Description=Udaya Rosé Pine

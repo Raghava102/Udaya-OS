@@ -93,6 +93,10 @@ spice-vdagent
 papirus-icon-theme
 fonts-inter
 fonts-jetbrains-mono
+# webp wallpapers in Qt/KDE
+qt6-image-formats-plugins
+kimageformat6-plugins
+curl
 
 # --- Udaya Welcome app ---
 python3-pyqt6

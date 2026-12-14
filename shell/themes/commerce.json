@@ -201,7 +201,7 @@
  "icons": "Papirus-Dark",
  "kdeScheme": "UdayaCommerce",
  "group": "field",
- "scene": null,
+ "wallpapers": "/usr/share/udaya/wallpapers/commerce",
  "field": {
   "emoji": "\ud83d\udcc8",
   "terminalFont": "",

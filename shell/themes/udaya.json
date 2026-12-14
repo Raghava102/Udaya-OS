@@ -200,7 +200,7 @@
  ],
  "icons": "Papirus-Dark",
  "kdeScheme": "UdayaDark",
- "group": "colour",
- "scene": null,
+ "group": "udaya",
+ "wallpapers": "/usr/share/udaya/wallpapers/udaya",
  "field": null
 }

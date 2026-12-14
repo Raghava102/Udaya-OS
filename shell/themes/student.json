@@ -201,7 +201,7 @@
  "icons": "Papirus-Dark",
  "kdeScheme": "UdayaStudent",
  "group": "field",
- "scene": null,
+ "wallpapers": "/usr/share/udaya/wallpapers/student",
  "field": {
   "emoji": "\ud83d\udcda",
   "terminalFont": "",

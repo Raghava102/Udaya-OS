@@ -201,7 +201,7 @@
  "icons": "Papirus-Dark",
  "kdeScheme": "UdayaGamer",
  "group": "field",
- "scene": null,
+ "wallpapers": "/usr/share/udaya/wallpapers/gamer",
  "field": {
   "emoji": "\ud83c\udfae",
   "terminalFont": "",

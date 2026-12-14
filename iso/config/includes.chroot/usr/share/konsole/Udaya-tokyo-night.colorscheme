@@ -5,10 +5,10 @@ Color=26,27,38
 Color=36,40,59
 
 [Foreground]
-Color=192,202,245
+Color=169,177,214
 
 [ForegroundIntense]
-Color=205,213,247
+Color=186,193,222
 
 [Color0]
 Color=36,40,59
@@ -41,22 +41,22 @@ Color=122,162,247
 Color=142,176,248
 
 [Color5]
-Color=187,154,247
+Color=173,142,230
 
 [Color5Intense]
-Color=197,169,248
+Color=185,159,234
 
 [Color6]
-Color=125,207,255
+Color=68,157,171
 
 [Color6Intense]
-Color=144,214,255
+Color=96,172,184
 
 [Color7]
-Color=192,202,245
+Color=169,177,214
 
 [Color7Intense]
-Color=211,218,248
+Color=195,200,226
 
 [General]
 Description=Udaya Tokyo Night

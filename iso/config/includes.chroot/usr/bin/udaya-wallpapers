@@ -1,0 +1,33 @@
+#!/bin/sh
+# udaya-wallpapers: get more wallpapers for your themes (12 per theme; 6 ship in the ISO).
+#   udaya-wallpapers more [theme]   download the rest for one theme (default: the current one)
+#   udaya-wallpapers all            download the rest for every theme
+# Wallpapers: emkcloud/omarchy-wallpapers (MIT), themed for Udaya.
+BASE="https://raw.githubusercontent.com/Raghava102/Udaya-OS/wallpapers"
+DEST="${XDG_DATA_HOME:-$HOME/.local/share}/udaya/wallpapers"
+SHIPPED=/usr/share/udaya/wallpapers
+CONF="${XDG_CONFIG_HOME:-$HOME/.config}"
+
+die() { echo "udaya-wallpapers: $*" >&2; exit 1; }
+command -v curl >/dev/null || die "curl is needed"
+
+index=$(mktemp); trap 'rm -f "$index"' EXIT
+curl -fsSL "$BASE/index.json" -o "$index" || die "can't reach GitHub (are you online?)"
+
+get() {
+    theme=$1
+    python3 -c 'import json,sys; [print(f) for f in json.load(open(sys.argv[1]))["themes"].get(sys.argv[2], [])]' "$index" "$theme" |
+    while read -r f; do
+        [ -f "$SHIPPED/$theme/$f" ] || [ -f "$DEST/$theme/$f" ] && continue
+        mkdir -p "$DEST/$theme"
+        printf '  %s/%s\n' "$theme" "$f"
+        curl -fsSL "$BASE/$theme/$f" -o "$DEST/$theme/$f.part" && mv "$DEST/$theme/$f.part" "$DEST/$theme/$f"
+    done
+}
+
+case "${1:-more}" in
+    more) t=${2:-$(cat "$CONF/udaya/theme" 2>/dev/null || echo udaya)}; echo "Getting wallpapers for $t"; get "$t" ;;
+    all) for t in $(python3 -c 'import json,sys; print(" ".join(json.load(open(sys.argv[1]))["themes"]))' "$index"); do get "$t"; done ;;
+    *) die "usage: udaya-wallpapers more [theme] | all" ;;
+esac
+echo "Done. Meta+Ctrl+Space shows the next wallpaper."

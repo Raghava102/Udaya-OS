@@ -39,6 +39,19 @@ ShellRoot {
         onLoadFailed: root.theme = null
     }
 
+    // Wallpaper: ~/.config/udaya/wallpaper holds a picture's path (udaya-theme
+    // writes it). Empty or missing = the living sky.
+    property string wallpaper: Quickshell.env("UDAYA_WALLPAPER") || _savedWallpaper
+    property string _savedWallpaper: ""
+    FileView {
+        path: Quickshell.env("HOME") + "/.config/udaya/wallpaper"
+        watchChanges: true
+        printErrors: false
+        onLoaded: root._savedWallpaper = text().trim()
+        onLoadFailed: root._savedWallpaper = ""
+        onFileChanged: reload()
+    }
+
     // Field themes bring their own dock apps; ones not installed are left out
     // (UDAYA_PREVIEW=1 keeps them all, for screenshots)
     readonly property var fieldApps: {
@@ -72,12 +85,26 @@ ShellRoot {
                 exclusionMode: ExclusionMode.Ignore
                 anchors { top: true; bottom: true; left: true; right: true }
                 color: "black"
-                Sky {
+                Wallpaper {
                     anchors.fill: parent
+                    visible: root.wallpaper !== ""
+                    source: root.wallpaper
                     lite: root.lite
-                    theme: root.theme
-                    // UDAYA_DEMO_HOUR=17.6 shows that hour instead of the clock (previews)
-                    demoHour: Quickshell.env("UDAYA_DEMO_HOUR") ? Number(Quickshell.env("UDAYA_DEMO_HOUR")) : -1
+                }
+                // the living sky runs only when there is no picture
+                Loader {
+                    anchors.fill: parent
+                    active: root.wallpaper === ""
+                    sourceComponent: Component {
+                        Sky {
+                            anchors.fill: parent
+                            visible: true
+                            lite: root.lite
+                            theme: root.theme
+                            // UDAYA_DEMO_HOUR=17.6 shows that hour instead of the clock (previews)
+                            demoHour: Quickshell.env("UDAYA_DEMO_HOUR") ? Number(Quickshell.env("UDAYA_DEMO_HOUR")) : -1
+                        }
+                    }
                 }
             }
 

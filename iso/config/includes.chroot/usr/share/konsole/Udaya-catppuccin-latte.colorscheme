@@ -2,7 +2,7 @@
 Color=239,241,245
 
 [BackgroundIntense]
-Color=204,208,218
+Color=220,224,232
 
 [Foreground]
 Color=76,79,105
@@ -41,16 +41,16 @@ Color=30,102,245
 Color=64,125,246
 
 [Color5]
-Color=136,57,239
+Color=234,118,203
 
 [Color5Intense]
-Color=154,87,241
+Color=237,139,211
 
 [Color6]
-Color=4,165,229
+Color=23,146,153
 
 [Color6Intense]
-Color=42,178,233
+Color=58,162,168
 
 [Color7]
 Color=76,79,105
