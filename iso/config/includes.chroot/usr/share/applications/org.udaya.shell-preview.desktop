@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Try the new Udaya desktop
+Comment=Switch between the new Udaya desktop (preview) and the classic one
+Exec=udaya-shell toggle
+Icon=udaya-logo
+Categories=System;
+Keywords=udaya;shell;desktop;preview;quickshell;

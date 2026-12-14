@@ -34,6 +34,11 @@ cp "$ROOT/assets/desktop-preview-small.png" "$LNF/previews/splash.png"
 cp "$ROOT/assets/wallpaper-1920x1080.png"   "$LNF/splash/images/background.png"
 cp "$ROOT/assets/logo-256.png"              "$LNF/splash/images/logo.png"
 
+# udaya-shell (Quickshell QML), without the preview harness
+rm -rf "$ISO/config/includes.chroot/usr/share/udaya-shell"
+mkdir -p "$ISO/config/includes.chroot/usr/share/udaya-shell"
+cp "$ROOT"/shell/*.qml "$ISO/config/includes.chroot/usr/share/udaya-shell/"
+
 # 2. Boot menu background (GRUB for UEFI, isolinux for BIOS)
 for bl in grub-pc isolinux; do
     src="/usr/share/live/build/bootloaders/$bl"

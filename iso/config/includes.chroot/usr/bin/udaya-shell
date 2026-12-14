@@ -1,0 +1,23 @@
+#!/bin/sh
+# udaya-shell: switch this session between the new Udaya desktop (Quickshell)
+# and the classic KDE desktop.  Usage: udaya-shell [on|off|toggle]
+SHELL_DIR=/usr/share/udaya-shell
+running() { pgrep -u "$(id -u)" -f "qs -p $SHELL_DIR" >/dev/null; }
+
+start_udaya() {
+    systemctl --user stop plasma-plasmashell.service 2>/dev/null || pkill -u "$(id -u)" -x plasmashell
+    setsid qs -p "$SHELL_DIR" >/dev/null 2>&1 &
+    sleep 4
+    # Safety: if the new shell died, bring the classic desktop back
+    running || stop_udaya
+}
+stop_udaya() {
+    pkill -u "$(id -u)" -f "qs -p $SHELL_DIR"
+    systemctl --user start plasma-plasmashell.service 2>/dev/null || (setsid plasmashell >/dev/null 2>&1 &)
+}
+
+case "${1:-toggle}" in
+    on) running || start_udaya ;;
+    off) stop_udaya ;;
+    *) if running; then stop_udaya; else start_udaya; fi ;;
+esac

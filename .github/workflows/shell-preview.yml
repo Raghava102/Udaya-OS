@@ -1,0 +1,51 @@
+# Runs udaya-shell under real Quickshell (Debian 13, headless sway) and
+# publishes screenshots and logs to the `ci-preview` branch.
+name: Shell preview
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["shell/**", "scripts/ci-shell-preview.sh"]
+
+permissions:
+  contents: write
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Render udaya-shell in a Debian 13 container
+        run: |
+          sudo docker run --rm --privileged -v "$PWD":/src -w /src debian:trixie bash scripts/ci-shell-preview.sh
+          sudo chown -R "$(id -u):$(id -g)" preview
+
+      - name: Report QML errors
+        if: always()
+        run: |
+          f=preview/shell.log
+          [ -f "$f" ] || exit 0
+          if grep -E "ERROR|qml:.*(Error|is not a type|not installed|Cannot assign)" "$f" | head -10 | tee /dev/stderr | grep -q .; then
+            grep -E "ERROR|qml:.*(Error|is not a type|not installed|Cannot assign)" "$f" | head -10 | while IFS= read -r l; do echo "::error title=udaya-shell::${l:0:400}"; done
+            exit 1
+          fi
+          echo "::notice title=udaya-shell::no QML errors"
+
+      - name: Publish to ci-preview branch
+        if: always()
+        run: |
+          [ -d preview ] || exit 0
+          SHA=$(git rev-parse --short HEAD)
+          cd preview
+          git init -q
+          git config user.name "udaya-ci"
+          git config user.email "udaya-ci@users.noreply.github.com"
+          git checkout -q -b ci-preview
+          printf '# udaya-shell preview for %s\n\n' "$SHA" > README.md
+          for f in *.png; do printf '### %s\n![%s](%s)\n\n' "$f" "$f" "$f" >> README.md; done
+          git add -A
+          git commit -q -m "Shell preview for $SHA"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ci-preview

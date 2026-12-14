@@ -71,6 +71,12 @@ done
 diag "installer" "$(grep -l -i calamares /usr/share/applications/*.desktop 2>&1)"
 
 
+# ---- udaya-shell: Quickshell 0.3 lives in trixie-backports ----------------
+echo "deb http://deb.debian.org/debian trixie-backports main" > /etc/apt/sources.list.d/udaya-backports.list
+apt-get update -q
+apt-get install -y -q -t trixie-backports quickshell \
+    || diag "udaya-shell" "quickshell could not be installed from trixie-backports"
+
 # ---- One welcome app, and Wayland-native typing ----------------------------
 # KDE's own Welcome Center would open on top of Udaya Welcome
 apt-get purge -y plasma-welcome >/dev/null 2>&1 || true
