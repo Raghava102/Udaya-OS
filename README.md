@@ -1,0 +1,79 @@
+<p align="center">
+  <img src="assets/logo-256.png" width="128" alt="Udaya OS logo">
+</p>
+
+<h1 align="center">Udaya OS</h1>
+<p align="center"><b>A new dawn for your computer.</b><br>
+A free, fast and friendly operating system for everyone: students, families, offices and creators.</p>
+
+<p align="center">
+  <a href="../../releases/latest"><b>⬇ Download the ISO</b></a> ·
+  <a href="docs/ROADMAP.md">Roadmap</a> ·
+  <a href="../../issues">Report a problem</a>
+</p>
+
+![Udaya OS wallpaper](assets/wallpaper-1920x1080.png)
+
+> **Status: 0.1 "First Light", early preview.** It boots, installs and runs everyday apps,
+> but expect rough edges. Try it in a virtual machine first.
+
+## Why Udaya
+
+*Udaya* (ఉదయ / उदय) means **sunrise**. Udaya OS aims to feel like a fresh start for any PC,
+including the old one in the corner that Windows made slow.
+
+| | What you get |
+|---|---|
+| **Fast on low-end PCs** | Tuned for 4 GB RAM and older CPUs: compressed RAM swap (zram), no background file indexer, quick boot and shutdown, a guard that stops one runaway app from freezing the PC. |
+| **Easy from the first minute** | Graphical installer in a few clicks. Wi-Fi, printers, Bluetooth and common laptop hardware work out of the box. |
+| **Your language** | Telugu, Hindi and other Indian scripts display correctly everywhere. Type in them with `Ctrl + Space`. |
+| **Apps you need** | Firefox, LibreOffice, VLC, plus an app store (Discover) with Debian and Flathub apps. |
+| **Safe without thinking about it** | Firewall on, security updates installed automatically in the background. |
+| **Rock-solid base** | Debian 13 "trixie" with the KDE Plasma 6 desktop. |
+
+## Try it
+
+1. Download the `.iso` from [Releases](../../releases/latest) and check it:
+   `sha256sum -c udaya-os-*.iso.sha256`
+2. Write it to a USB stick with [Ventoy](https://www.ventoy.net), Rufus or Balena Etcher,
+   or boot it in VMware / VirtualBox (4 GB RAM, 2 CPUs, 25 GB disk).
+3. Boot from it. You land on a live desktop; double-click **Install Udaya OS** to install.
+
+Live session user: `udaya` (no password needed).
+
+## Build it yourself
+
+**On GitHub (no Linux machine needed):** Actions → *Build Udaya OS ISO* → *Run workflow*.
+About 30-45 minutes later the ISO is under *Artifacts*. Pushing a tag like `v0.1.0`
+publishes it as a Release.
+
+**On Debian 13:**
+
+```bash
+sudo apt install live-build
+git clone https://github.com/Raghava102/udaya-os && cd udaya-os
+sudo ./scripts/build-iso.sh        # -> out/udaya-os-<version>-amd64.iso
+```
+
+## How it's put together
+
+```
+iso/auto/config                      live-build options (Debian 13, amd64)
+iso/config/package-lists/            what's in the image
+iso/config/hooks/live/               turns Debian into Udaya (branding, speed, safety)
+iso/config/includes.chroot/          files copied into the system as-is
+assets/                              logo, wallpaper, installer art (make-art.py draws them)
+scripts/build-iso.sh                 local / CI build
+scripts/check-packages.sh            CI: every listed package exists in Debian 13
+```
+
+## Contributing
+
+Ideas, bug reports and pull requests are welcome. Good first areas: translations,
+testing on real (especially old) hardware, and the items in the [roadmap](docs/ROADMAP.md).
+
+## License
+
+Udaya OS's own scripts and artwork are under the [MIT License](LICENSE).
+The software in the ISO keeps its own licenses (mostly GPL), as shipped by Debian.
+Udaya OS is not affiliated with or endorsed by Debian or KDE.

@@ -1,0 +1,32 @@
+# Udaya OS roadmap
+
+The goal: someone installs Udaya OS and feels *this is the best computer I have used*.
+Every release should make that more true for a normal person, not just for Linux fans.
+
+## 0.1 "First Light": a solid, installable base
+- [x] Debian 13 + KDE Plasma 6 live ISO, built by GitHub Actions
+- [x] Graphical installer (Calamares) branded as Udaya OS
+- [x] Logo, wallpaper, login and boot branding
+- [x] Speed: zram, no file indexer, earlyoom, fast boot and shutdown
+- [x] Safety: firewall on, automatic security updates
+- [x] Indian scripts display everywhere; fcitx5 typing (Ctrl + Space)
+- [x] Flathub in Discover
+- [ ] Boot-tested in VMware and on one real low-end laptop
+- [ ] Screenshots in the README, first GitHub Release
+
+## 0.2 "Sunrise": our own look
+- [ ] Udaya Plasma global theme (panel layout, colours, icons, cursor, splash)
+- [ ] Udaya Welcome app: language, theme (light/dark), apps to install, in one screen
+- [ ] Telugu and Hindi first-boot experience fully translated
+- [ ] One-click snapshots before updates (Timeshift / Btrfs) and "undo last update"
+
+## 0.3 "Morning": apps from everywhere
+- [ ] Android apps (Waydroid) with one click from the Welcome app
+- [ ] Windows `.exe` support through Bottles, set up with one click
+- [ ] Optional packs: Student, Office, Creator, Developer, Gaming, Cyber / SOC
+
+## 1.0 "Udaya": ready for everyone
+- [ ] Measured: idle RAM under 1 GB, boot under 20 s on an i3 with SSD
+- [ ] Udaya website with download, docs and screenshots
+- [ ] Update channel and release notes for every version
+- [ ] Tested on 20+ real machines from the community

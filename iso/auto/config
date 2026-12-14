@@ -1,0 +1,21 @@
+#!/bin/sh
+# live-build configuration for the Udaya OS ISO (Debian 13 "trixie", amd64).
+set -e
+
+lb config noauto \
+    --mode debian \
+    --distribution trixie \
+    --architectures amd64 \
+    --archive-areas "main contrib non-free non-free-firmware" \
+    --debian-installer none \
+    --apt-recommends true \
+    --firmware-chroot true \
+    --security true \
+    --updates true \
+    --memtest none \
+    --bootappend-live "boot=live components quiet splash username=udaya hostname=udaya locales=en_IN.UTF-8 timezone=Asia/Kolkata" \
+    --iso-application "Udaya OS" \
+    --iso-publisher "Udaya OS Project" \
+    --iso-volume "UDAYA_OS" \
+    --image-name "udaya" \
+    "${@}"

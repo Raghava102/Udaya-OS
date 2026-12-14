@@ -1,0 +1,124 @@
+#!/bin/sh
+# Turn the Debian + KDE Plasma chroot into Udaya OS.
+set -e
+export DEBIAN_FRONTEND=noninteractive
+
+# Build notes, shown on the GitHub Actions run page
+diag() { printf '::notice title=%s::%s\n' "$1" "$(printf '%s' "$2" | sed ':a;N;$!ba;s/\n/%0A/g')"; }
+
+VERSION="$(cat /usr/share/udaya/VERSION 2>/dev/null || echo 0.1.0)"
+BRAND=/usr/share/udaya/branding
+
+# ---- Identity: os-release, issue, lsb ---------------------------------------
+# base-files owns /usr/lib/os-release; divert it so upgrades keep ours
+if ! dpkg-divert --list /usr/lib/os-release | grep -q udaya; then
+    dpkg-divert --package udaya-branding --add --rename \
+        --divert /usr/lib/os-release.debian /usr/lib/os-release
+fi
+cat > /usr/lib/os-release <<EOF
+PRETTY_NAME="Udaya OS ${VERSION}"
+NAME="Udaya OS"
+VERSION_ID="${VERSION}"
+VERSION="${VERSION}"
+VERSION_CODENAME=trixie
+ID=udaya
+ID_LIKE=debian
+HOME_URL="https://github.com/Raghava102/udaya-os"
+SUPPORT_URL="https://github.com/Raghava102/udaya-os/discussions"
+BUG_REPORT_URL="https://github.com/Raghava102/udaya-os/issues"
+LOGO=udaya-logo
+EOF
+rm -f /etc/os-release
+ln -s ../usr/lib/os-release /etc/os-release
+printf 'Udaya OS %s \\n \\l\n\n' "$VERSION" > /etc/issue
+echo "Udaya OS" > /etc/issue.net
+diag "os-release" "$(cat /etc/os-release)"
+
+# Logo for "About this System" and icon-theme lookups (LOGO=udaya-logo)
+for s in 64 128 256; do
+    mkdir -p /usr/share/icons/hicolor/${s}x${s}/apps
+    cp "$BRAND/logo-${s}.png" /usr/share/icons/hicolor/${s}x${s}/apps/udaya-logo.png
+done
+gtk-update-icon-cache -f -q /usr/share/icons/hicolor 2>/dev/null || true
+
+# KDE "About this System": distro name, logo, links
+mkdir -p /etc/xdg
+cat > /etc/xdg/kcm-about-distrorc <<'EOF'
+[General]
+LogoPath=/usr/share/icons/hicolor/256x256/apps/udaya-logo.png
+Website=https://github.com/Raghava102/udaya-os
+Variant=Plasma
+EOF
+
+# ---- Login screen ------------------------------------------------------------
+echo /usr/bin/sddm > /etc/X11/default-display-manager
+if [ -d /usr/share/sddm/themes/breeze ]; then
+    printf '[General]\nbackground=/usr/share/wallpapers/Udaya/contents/images/1920x1080.png\ntype=image\n' \
+        > /usr/share/sddm/themes/breeze/theme.conf.user
+fi
+systemctl set-default graphical.target
+
+# ---- Installer: "Install Udaya OS" -----------------------------------------
+if [ -d /etc/calamares/branding/debian ]; then
+    rm -rf /etc/calamares/branding/udaya
+    cp -a /etc/calamares/branding/debian /etc/calamares/branding/udaya
+    python3 "$BRAND/calamares-rebrand.py" /etc/calamares/branding/udaya
+    sed -i 's/^branding:.*/branding: udaya/' /etc/calamares/settings.conf
+fi
+for f in $(grep -l -i -E 'calamares|install-debian' /usr/share/applications/*.desktop 2>/dev/null); do
+    sed -i -E 's/^(Name(\[[^]]*\])?)=.*/\1=Install Udaya OS/; s/^(GenericName(\[[^]]*\])?)=.*/\1=Install Udaya OS/; s/^Icon=.*/Icon=udaya-logo/' "$f"
+done
+diag "installer" "$(grep -l -i calamares /usr/share/applications/*.desktop 2>&1)"
+
+# ---- Safe by default ---------------------------------------------------------
+# Firewall on: allow outgoing, block unsolicited incoming
+if command -v ufw >/dev/null; then
+    sed -i 's/^DEFAULT_INPUT_POLICY=.*/DEFAULT_INPUT_POLICY="DROP"/; s/^DEFAULT_OUTPUT_POLICY=.*/DEFAULT_OUTPUT_POLICY="ACCEPT"/' /etc/default/ufw
+    sed -i 's/^ENABLED=.*/ENABLED=yes/' /etc/ufw/ufw.conf
+    systemctl enable ufw.service || true
+fi
+
+# App store: Flathub alongside Debian packages in Discover
+flatpak remote-add --system --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo \
+    || diag "flathub" "could not add the Flathub remote during the build"
+
+# ---- Fast on low-end PCs ----------------------------------------------------
+# Compressed swap in RAM: half of memory, zstd
+if [ -f /etc/default/zramswap ]; then
+    sed -i -E 's/^#?\s*ALGO=.*/ALGO=zstd/; s/^#?\s*PERCENT=.*/PERCENT=50/' /etc/default/zramswap
+    grep -q '^PERCENT=' /etc/default/zramswap || echo PERCENT=50 >> /etc/default/zramswap
+    systemctl enable zramswap.service || true
+fi
+# Kill a runaway app before the whole PC freezes
+systemctl enable earlyoom.service || true
+
+# Plasma: no file indexer by default (biggest background CPU/disk user on old PCs)
+cat > /etc/xdg/baloofilerc <<'EOF'
+[Basic Settings]
+Indexing-Enabled=false
+EOF
+
+# Fast boot menu and quiet boot
+if [ -f /etc/default/grub ]; then
+    sed -i -E 's/^GRUB_TIMEOUT=.*/GRUB_TIMEOUT=2/' /etc/default/grub
+    sed -i -E 's/^GRUB_CMDLINE_LINUX_DEFAULT=.*/GRUB_CMDLINE_LINUX_DEFAULT="quiet splash loglevel=3 nowatchdog"/' /etc/default/grub
+    sed -i -E 's/^#?GRUB_DISTRIBUTOR=.*/GRUB_DISTRIBUTOR="Udaya OS"/' /etc/default/grub
+fi
+# A stuck service may hold up shutdown for 10 s, not 90 s
+mkdir -p /etc/systemd/system.conf.d
+printf '[Manager]\nDefaultTimeoutStopSec=10s\n' > /etc/systemd/system.conf.d/10-udaya-fast.conf
+# Don't wait for the network before the desktop
+systemctl mask NetworkManager-wait-online.service >/dev/null 2>&1 || true
+# Package-list refresh: not in the first minutes after boot
+for t in apt-daily apt-daily-upgrade; do
+    mkdir -p /etc/systemd/system/$t.timer.d
+    printf '[Timer]\nPersistent=false\nOnBootSec=30min\n' > /etc/systemd/system/$t.timer.d/udaya.conf
+done
+
+# ---- Boot splash -------------------------------------------------------------
+if command -v plymouth-set-default-theme >/dev/null; then
+    plymouth-set-default-theme bgrt 2>/dev/null || plymouth-set-default-theme spinner || true
+    update-initramfs -u || true
+fi
+
+diag "Udaya OS" "branding hook finished for ${VERSION}"

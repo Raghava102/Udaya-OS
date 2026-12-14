@@ -1,0 +1,12 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Udaya OS Project"
+            }
+        ],
+        "Id": "Udaya",
+        "License": "CC-BY-SA-4.0",
+        "Name": "Udaya"
+    }
+}

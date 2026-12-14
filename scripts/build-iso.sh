@@ -1,0 +1,49 @@
+#!/bin/bash
+# Build the Udaya OS live ISO with live-build.
+#
+# Run on Debian 13 (trixie), as root, with ~15 GB free and a network
+# connection. Takes 20-60 minutes the first time.
+#
+#   sudo apt install live-build
+#   sudo ./scripts/build-iso.sh          # -> out/udaya-os-<version>-amd64.iso
+set -euo pipefail
+
+ROOT=$(cd "$(dirname "$0")/.." && pwd)
+ISO="$ROOT/iso"
+VERSION=$(cat "$ROOT/VERSION")
+
+[ "$(id -u)" -eq 0 ] || { echo "build-iso: run as root (sudo)" >&2; exit 1; }
+command -v lb >/dev/null || { echo "build-iso: live-build missing - apt install live-build" >&2; exit 1; }
+
+# 1. Branding artwork and version into the image
+mkdir -p "$ISO/config/includes.chroot/usr/share/udaya/branding" \
+         "$ISO/config/includes.chroot/usr/share/wallpapers/Udaya/contents/images"
+cp "$ROOT"/assets/logo-*.png "$ROOT"/assets/welcome.png "$ISO/config/includes.chroot/usr/share/udaya/branding/"
+cp "$ROOT/assets/wallpaper-1920x1080.png" \
+   "$ISO/config/includes.chroot/usr/share/wallpapers/Udaya/contents/images/1920x1080.png"
+cp "$ROOT/VERSION" "$ISO/config/includes.chroot/usr/share/udaya/VERSION"
+
+# 2. Boot menu background (GRUB for UEFI, isolinux for BIOS)
+for bl in grub-pc isolinux; do
+    src="/usr/share/live/build/bootloaders/$bl"
+    dst="$ISO/config/bootloaders/$bl"
+    [ -d "$src" ] || continue
+    rm -rf "$dst"; mkdir -p "$dst"
+    cp -a "$src/." "$dst/"
+    rm -f "$dst/splash.svg"
+    cp "$ROOT/assets/boot-background.png" "$dst/splash.png"
+done
+
+# 3. Build
+cd "$ISO"
+lb clean
+lb config
+lb build
+
+mkdir -p "$ROOT/out"
+OUT="$ROOT/out/udaya-os-${VERSION}-amd64.iso"
+mv -f "$ISO"/udaya*.iso "$OUT"
+(cd "$ROOT/out" && sha256sum "$(basename "$OUT")" > "$(basename "$OUT").sha256")
+echo
+echo "Done: $OUT"
+echo "Test it:  qemu-system-x86_64 -enable-kvm -m 4G -smp 4 -vga virtio -cdrom $OUT"
