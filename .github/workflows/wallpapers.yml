@@ -17,10 +17,6 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - run: pip install pillow numpy
-      - name: Keep what's already built
-        run: |
-          git fetch -q origin wallpapers && git worktree add -q out origin/wallpapers || mkdir -p out
-          rm -rf out/.git 2>/dev/null; true
       - run: python3 scripts/build-wallpapers.py out --only "${{ github.event.inputs.only }}"
       - name: Credits
         run: |

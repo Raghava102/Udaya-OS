@@ -122,6 +122,11 @@ PICKS = {
 }
 
 
+# Places: India's own master goes 4th, so each place opens with its own look
+for _t in ("hyderabad", "kerala", "ladakh", "goa", "varanasi", "mumbai", "jaipur", "thar"):
+    _k = PICKS[_t]; _k.remove("c:IN"); _k.insert(3, "c:IN")
+
+
 def main():
     masters = json.load(open(EMK / "datasets/masters/catalog.json"))["masters"]
     by_key = {}

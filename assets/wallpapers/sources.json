@@ -2022,12 +2022,6 @@
   ],
   "hyderabad": [
    {
-    "id": "omarchy-country-IN-India-2K",
-    "name": "India",
-    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-IN-India-2K.webp",
-    "master_sha256": "f856a44836803eaa1765231c7428c4671b792a3067c139946a922a5105eb77d8"
-   },
-   {
     "id": "omarchy-country-UZ-Uzbekistan-2K",
     "name": "Uzbekistan",
     "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-UZ-Uzbekistan-2K.webp",
@@ -2044,6 +2038,12 @@
     "name": "tuk tuk tea stand",
     "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/shelters/omarchy-shelter-081-tuk-tuk-tea-stand-2K.webp",
     "master_sha256": "0b1742d832b8ed30d01864b16fede9d5cd1f86b89877245fb93f91dce9058236"
+   },
+   {
+    "id": "omarchy-country-IN-India-2K",
+    "name": "India",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-IN-India-2K.webp",
+    "master_sha256": "f856a44836803eaa1765231c7428c4671b792a3067c139946a922a5105eb77d8"
    },
    {
     "id": "omarchy-country-JO-Jordan-2K",
@@ -2096,12 +2096,6 @@
   ],
   "kerala": [
    {
-    "id": "omarchy-country-IN-India-2K",
-    "name": "India",
-    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-IN-India-2K.webp",
-    "master_sha256": "f856a44836803eaa1765231c7428c4671b792a3067c139946a922a5105eb77d8"
-   },
-   {
     "id": "omarchy-country-LK-Sri-Lanka-2K",
     "name": "Sri Lanka",
     "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-LK-Sri-Lanka-2K.webp",
@@ -2118,6 +2112,12 @@
     "name": "Maldives",
     "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-MV-Maldives-2K.webp",
     "master_sha256": "c0ab08d373f020000c8928dd456590c4718c4e03dd1534b957dd992238f14877"
+   },
+   {
+    "id": "omarchy-country-IN-India-2K",
+    "name": "India",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-IN-India-2K.webp",
+    "master_sha256": "f856a44836803eaa1765231c7428c4671b792a3067c139946a922a5105eb77d8"
    },
    {
     "id": "omarchy-shelter-178-stilt-house-over-water-2K",
@@ -2170,12 +2170,6 @@
   ],
   "ladakh": [
    {
-    "id": "omarchy-country-IN-India-2K",
-    "name": "India",
-    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-IN-India-2K.webp",
-    "master_sha256": "f856a44836803eaa1765231c7428c4671b792a3067c139946a922a5105eb77d8"
-   },
-   {
     "id": "omarchy-country-NP-Nepal-2K",
     "name": "Nepal",
     "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-NP-Nepal-2K.webp",
@@ -2192,6 +2186,12 @@
     "name": "Mongolia",
     "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-MN-Mongolia-2K.webp",
     "master_sha256": "529f4540441e5e3dd0fac7435c11de2a7060bcdb38e33531b2be067fb88622e9"
+   },
+   {
+    "id": "omarchy-country-IN-India-2K",
+    "name": "India",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-IN-India-2K.webp",
+    "master_sha256": "f856a44836803eaa1765231c7428c4671b792a3067c139946a922a5105eb77d8"
    },
    {
     "id": "omarchy-country-KG-Kyrgyzstan-2K",
@@ -2244,12 +2244,6 @@
   ],
   "goa": [
    {
-    "id": "omarchy-country-IN-India-2K",
-    "name": "India",
-    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-IN-India-2K.webp",
-    "master_sha256": "f856a44836803eaa1765231c7428c4671b792a3067c139946a922a5105eb77d8"
-   },
-   {
     "id": "omarchy-country-MV-Maldives-2K",
     "name": "Maldives",
     "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-MV-Maldives-2K.webp",
@@ -2266,6 +2260,12 @@
     "name": "Seychelles",
     "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-SC-Seychelles-2K.webp",
     "master_sha256": "feafb8f21be7f3e08cd38a807d1abee02b7920a4626d53a59056ba87fdc983a8"
+   },
+   {
+    "id": "omarchy-country-IN-India-2K",
+    "name": "India",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-IN-India-2K.webp",
+    "master_sha256": "f856a44836803eaa1765231c7428c4671b792a3067c139946a922a5105eb77d8"
    },
    {
     "id": "omarchy-country-MU-Mauritius-2K",
@@ -2318,12 +2318,6 @@
   ],
   "varanasi": [
    {
-    "id": "omarchy-country-IN-India-2K",
-    "name": "India",
-    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-IN-India-2K.webp",
-    "master_sha256": "f856a44836803eaa1765231c7428c4671b792a3067c139946a922a5105eb77d8"
-   },
-   {
     "id": "omarchy-country-NP-Nepal-2K",
     "name": "Nepal",
     "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-NP-Nepal-2K.webp",
@@ -2340,6 +2334,12 @@
     "name": "Cambodia",
     "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-KH-Cambodia-2K.webp",
     "master_sha256": "692218cb6a66248363bd1a3977457b8c2c347b16afe246cfa0aa41dc66a5fd4c"
+   },
+   {
+    "id": "omarchy-country-IN-India-2K",
+    "name": "India",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-IN-India-2K.webp",
+    "master_sha256": "f856a44836803eaa1765231c7428c4671b792a3067c139946a922a5105eb77d8"
    },
    {
     "id": "omarchy-shelter-056-the-bell-tower-2K",
@@ -2392,12 +2392,6 @@
   ],
   "mumbai": [
    {
-    "id": "omarchy-country-IN-India-2K",
-    "name": "India",
-    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-IN-India-2K.webp",
-    "master_sha256": "f856a44836803eaa1765231c7428c4671b792a3067c139946a922a5105eb77d8"
-   },
-   {
     "id": "omarchy-country-SG-Singapore-2K",
     "name": "Singapore",
     "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-SG-Singapore-2K.webp",
@@ -2414,6 +2408,12 @@
     "name": "Hong Kong",
     "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-HK-Hong-Kong-2K.webp",
     "master_sha256": "5286a4ab0545ad03101d8d54586e029b8a3061048de713e791cca1ccc49b14d2"
+   },
+   {
+    "id": "omarchy-country-IN-India-2K",
+    "name": "India",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-IN-India-2K.webp",
+    "master_sha256": "f856a44836803eaa1765231c7428c4671b792a3067c139946a922a5105eb77d8"
    },
    {
     "id": "omarchy-shelter-094-bathtub-with-a-skyline-2K",
@@ -2466,12 +2466,6 @@
   ],
   "jaipur": [
    {
-    "id": "omarchy-country-IN-India-2K",
-    "name": "India",
-    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-IN-India-2K.webp",
-    "master_sha256": "f856a44836803eaa1765231c7428c4671b792a3067c139946a922a5105eb77d8"
-   },
-   {
     "id": "omarchy-country-MA-Morocco-2K",
     "name": "Morocco",
     "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-MA-Morocco-2K.webp",
@@ -2488,6 +2482,12 @@
     "name": "the lamp shop",
     "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/shelters/omarchy-shelter-096-the-lamp-shop-2K.webp",
     "master_sha256": "6cd8f061fd4ffde6c678b535ef54318542e670794a35a7992098b29d91b0bb7b"
+   },
+   {
+    "id": "omarchy-country-IN-India-2K",
+    "name": "India",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-IN-India-2K.webp",
+    "master_sha256": "f856a44836803eaa1765231c7428c4671b792a3067c139946a922a5105eb77d8"
    },
    {
     "id": "omarchy-country-OM-Oman-2K",
@@ -2540,12 +2540,6 @@
   ],
   "thar": [
    {
-    "id": "omarchy-country-IN-India-2K",
-    "name": "India",
-    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-IN-India-2K.webp",
-    "master_sha256": "f856a44836803eaa1765231c7428c4671b792a3067c139946a922a5105eb77d8"
-   },
-   {
     "id": "omarchy-country-EG-Egypt-2K",
     "name": "Egypt",
     "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-EG-Egypt-2K.webp",
@@ -2562,6 +2556,12 @@
     "name": "Saudi Arabia",
     "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-SA-Saudi-Arabia-2K.webp",
     "master_sha256": "98a3bce6e8f6824e5da896474c69f5f9cc9c0f0ccb0ac42d5ebb50a0da379de5"
+   },
+   {
+    "id": "omarchy-country-IN-India-2K",
+    "name": "India",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-IN-India-2K.webp",
+    "master_sha256": "f856a44836803eaa1765231c7428c4671b792a3067c139946a922a5105eb77d8"
    },
    {
     "id": "omarchy-country-JO-Jordan-2K",
