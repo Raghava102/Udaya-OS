@@ -34,6 +34,10 @@ including the old one in the corner that Windows made slow.
 | **Welcome app** | First login walks you through language, look and app packs (Student, Office, Creator, Gaming, Developer, Chat) in English, Telugu or Hindi. |
 | **Rock-solid base** | Debian 13 "trixie" with the KDE Plasma 6 desktop. |
 
+## Udaya Welcome
+
+<p align="center"><img src="assets/screenshots/welcome-en.png" width="49%" alt="Udaya Welcome in English, live session"> <img src="assets/screenshots/welcome-te-apps.png" width="49%" alt="Udaya Welcome app packs in Telugu"></p>
+
 ## Try it
 
 1. Download the `.iso` from [Releases](../../releases/latest) and check it:
