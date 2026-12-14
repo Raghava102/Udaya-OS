@@ -31,13 +31,24 @@ including the old one in the corner that Windows made slow.
 | **Apps you need** | Firefox, LibreOffice, VLC, plus an app store (Discover) with Debian and Flathub apps. |
 | **Safe without thinking about it** | Firewall on, security updates installed automatically in the background. |
 | **A look of its own** | The Udaya theme: sunrise colours in dark and light, a floating dock, Papirus icons, the Inter font and a sunrise boot splash. |
-| **28 themes (20 colour + 8 field), one command** | `udaya-theme set tokyo-night`: Udaya, Tokyo Night, Catppuccin, Gruvbox, Nord, Everforest, Rosé Pine, Kanagawa, Charcoal. Each has its own living sky; apps, terminal and icons follow. See [themes](docs/THEMES.md). |
+| **28 themes (20 colour + 8 field), one command** | `udaya-theme set tokyo-night`: Udaya, Tokyo Night, Catppuccin, Gruvbox, Nord, Everforest, Rosé Pine, Kanagawa, Charcoal, Jade, Synthwave, Holi, Diya and more, plus field themes (Developer, Cyber, Student...) that also set your dock apps. Apps, terminal and icons follow. See [themes](docs/THEMES.md). |
 | **Welcome app** | First login walks you through language, look and app packs (Student, Office, Creator, Gaming, Developer, Chat) in English, Telugu or Hindi. |
 | **Rock-solid base** | Debian 13 "trixie" with the KDE Plasma 6 desktop. |
 
 ## Udaya Welcome
 
 <p align="center"><img src="assets/screenshots/welcome-en.png" width="49%" alt="Udaya Welcome in English, live session"> <img src="assets/screenshots/welcome-te-apps.png" width="49%" alt="Udaya Welcome app packs in Telugu"></p>
+
+### Themes
+
+20 colour themes, each with its own living sky:
+
+<p align="center"><img src="assets/screenshots/themes.png" alt="Udaya colour themes"></p>
+<p align="center"><img src="assets/screenshots/more-themes.png" alt="More colour themes: Jade, Espresso, Synthwave, Void, Aurora, Flexoki Light, Snow, Monsoon, Holi, Diya"></p>
+
+**Field themes**: pick your field and the dock fills with the apps you need (Developer, Cyber, Student, Designer, Gamer, Medical, Commerce, Music):
+
+<p align="center"><img src="assets/screenshots/field-themes.png" alt="Field themes"></p>
 
 ## Try it
 
