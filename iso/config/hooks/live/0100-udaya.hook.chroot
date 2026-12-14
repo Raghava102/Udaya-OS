@@ -84,6 +84,7 @@ rm -f /etc/xdg/autostart/org.kde.plasma-welcome*.desktop
 # KWin starts fcitx5 itself (kwinrc [Wayland] InputMethod); a second copy from
 # autostart is what shows fcitx's "Wayland Diagnose" warning
 rm -f /etc/xdg/autostart/org.fcitx.Fcitx5.desktop /etc/xdg/autostart/fcitx5*.desktop
+diag "welcome + input" "plasma-welcome: $(dpkg-query -W -f '${Status}' plasma-welcome 2>&1); autostart: $(ls /etc/xdg/autostart | tr '\n' ' ')"
 
 # ---- Safe by default ---------------------------------------------------------
 # Firewall on: allow outgoing, block unsolicited incoming

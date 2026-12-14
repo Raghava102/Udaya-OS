@@ -59,6 +59,7 @@ for f in $(grep -rlE "Live Boot Menu|Live system" /usr/lib/live/build /usr/share
            -e 's/Live Boot Menu with Syslinux/Udaya OS/g' \
            -e 's/Live system (fail-safe mode)/Try Udaya OS (safe graphics)/g' \
            -e 's/Live system/Try Udaya OS/g' "$f" || true
+    echo "::notice title=boot menu::renamed entries in $f"
 done
 
 # 3. Build
