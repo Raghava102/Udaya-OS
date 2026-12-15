@@ -83,6 +83,16 @@ case "$verify" in
 esac
 diag "desktop" "hyprland $(dpkg-query -W -f '${Version}' hyprland), quickshell $(dpkg-query -W -f '${Version}' quickshell); sessions: $(ls /usr/share/wayland-sessions | tr '\n' ' ')"
 
+# ---- No Plasma: SDDM's recommended Breeze login theme pulls in the whole Plasma
+# desktop. We have our own login theme, so take Plasma back out (apps stay).
+before=$(du -sm /usr 2>/dev/null | cut -f1)
+for p in sddm-theme-breeze plasma-desktop plasma-workspace plasma-welcome kwin-wayland kwin-x11 kscreenlocker; do
+    if dpkg -s "$p" >/dev/null 2>&1; then apt-get purge -y -q "$p" >/dev/null 2>&1 || diag "no plasma" "could not remove $p"; fi
+done
+apt-get autoremove --purge -y -q >/dev/null 2>&1 || true
+rm -f /usr/share/wayland-sessions/plasma*.desktop /usr/share/xsessions/plasma*.desktop
+diag "no plasma" "/usr went from ${before} MB to $(du -sm /usr | cut -f1) MB; left: $(dpkg -l 'plasma-*' 'kwin*' 2>/dev/null | awk '/^ii/ {print $2}' | tr '\n' ' ')"
+
 # ---- One welcome app, and Wayland-native typing ----------------------------
 # KDE's own Welcome Center would open on top of Udaya Welcome
 apt-get purge -y plasma-welcome >/dev/null 2>&1 || true
