@@ -31,7 +31,7 @@ including the old one in the corner that Windows made slow.
 | **Apps you need** | Firefox, LibreOffice, VLC, plus an app store (Discover) with Debian and Flathub apps. |
 | **Safe without thinking about it** | Firewall on, security updates installed automatically in the background. |
 | **A look of its own** | The Udaya theme: sunrise colours in dark and light, a floating dock, Papirus icons, the Inter font and a sunrise boot splash. |
-| **41 themes, 12 wallpapers each** | `udaya-theme set tokyo-night`: all of Omarchy's themes in the same colours, 8 places in India, 8 field themes that also set your dock apps. Wallpaper, dock, windows, terminal and icons change together. See [themes](docs/THEMES.md). |
+| **41 themes, 12 wallpapers each** | `udaya-theme set tokyo-night`: all of Omarchy's themes in the same colours, 8 Indian moods (Deccan, Backwaters, Himalaya, Coast, Diya, Metro, Gulabi, Dunes), 8 field themes that also set your dock apps. Wallpaper, dock, windows, terminal and icons change together. See [themes](docs/THEMES.md). |
 | **Welcome app** | First login walks you through language, look and app packs (Student, Office, Creator, Gaming, Developer, Chat) in English, Telugu or Hindi. |
 | **Rock-solid base** | Debian 13 "trixie" with the KDE Plasma 6 desktop. |
 
@@ -42,7 +42,7 @@ including the old one in the corner that Windows made slow.
 ### Themes
 
 Omarchy-style themes with real wallpapers: every Omarchy theme (Tokyo Night, Nord,
-Gruvbox, Catppuccin, Kanagawa, Lumon, Rosé Pine...), 8 places in India and 8 field
+Gruvbox, Catppuccin, Kanagawa, Lumon, Rosé Pine...), 8 Indian moods (Deccan, Backwaters, Himalaya, Coast, Diya, Metro, Gulabi, Dunes) and 8 field
 themes. 12 wallpapers per theme, **Meta+Ctrl+Space** for the next wallpaper and
 **Meta+Ctrl+Shift+Space** for the next theme. See [themes](docs/THEMES.md).
 

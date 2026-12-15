@@ -1,6 +1,6 @@
 {
- "id": "goa",
- "name": "Goa",
+ "id": "coast",
+ "name": "Coast",
  "dark": true,
  "accent": "#ff9f43",
  "bg": "#13151f",
@@ -199,8 +199,8 @@
   ]
  ],
  "icons": "Papirus-Dark",
- "kdeScheme": "UdayaGoa",
+ "kdeScheme": "UdayaCoast",
  "group": "place",
- "wallpapers": "/usr/share/udaya/wallpapers/goa",
+ "wallpapers": "/usr/share/udaya/wallpapers/coast",
  "field": null
 }

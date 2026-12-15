@@ -1,6 +1,6 @@
 {
- "id": "varanasi",
- "name": "Varanasi",
+ "id": "diya",
+ "name": "Diya",
  "dark": true,
  "accent": "#ff8c2e",
  "bg": "#150f0c",
@@ -199,8 +199,8 @@
   ]
  ],
  "icons": "Papirus-Dark",
- "kdeScheme": "UdayaVaranasi",
+ "kdeScheme": "UdayaDiya",
  "group": "place",
- "wallpapers": "/usr/share/udaya/wallpapers/varanasi",
+ "wallpapers": "/usr/share/udaya/wallpapers/diya",
  "field": null
 }

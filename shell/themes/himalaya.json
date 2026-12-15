@@ -1,6 +1,6 @@
 {
- "id": "ladakh",
- "name": "Ladakh",
+ "id": "himalaya",
+ "name": "Himalaya",
  "dark": true,
  "accent": "#2fb4c8",
  "bg": "#0e1524",
@@ -199,8 +199,8 @@
   ]
  ],
  "icons": "Papirus-Dark",
- "kdeScheme": "UdayaLadakh",
+ "kdeScheme": "UdayaHimalaya",
  "group": "place",
- "wallpapers": "/usr/share/udaya/wallpapers/ladakh",
+ "wallpapers": "/usr/share/udaya/wallpapers/himalaya",
  "field": null
 }

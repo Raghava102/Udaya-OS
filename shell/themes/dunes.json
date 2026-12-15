@@ -1,6 +1,6 @@
 {
- "id": "thar",
- "name": "Thar Desert",
+ "id": "dunes",
+ "name": "Dunes",
  "dark": true,
  "accent": "#f7c55a",
  "bg": "#1a120a",
@@ -199,8 +199,8 @@
   ]
  ],
  "icons": "Papirus-Dark",
- "kdeScheme": "UdayaThar",
+ "kdeScheme": "UdayaDunes",
  "group": "place",
- "wallpapers": "/usr/share/udaya/wallpapers/thar",
+ "wallpapers": "/usr/share/udaya/wallpapers/dunes",
  "field": null
 }

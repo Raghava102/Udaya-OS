@@ -2020,7 +2020,7 @@
     "master_sha256": "0ec14caaa4d4c142ebd16cc09304d982cc9eb420a6836bc830ccc35f5de9ba07"
    }
   ],
-  "hyderabad": [
+  "deccan": [
    {
     "id": "omarchy-country-UZ-Uzbekistan-2K",
     "name": "Uzbekistan",
@@ -2094,18 +2094,18 @@
     "master_sha256": "c41f05b5676eafb5e2be8bf850a3d49f10767339198d55de787435507ca964c7"
    }
   ],
-  "kerala": [
-   {
-    "id": "omarchy-country-LK-Sri-Lanka-2K",
-    "name": "Sri Lanka",
-    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-LK-Sri-Lanka-2K.webp",
-    "master_sha256": "9d1efeaefbd09a3740f90b1149907b34572e6d14e6892448353289c13d6f547a"
-   },
+  "backwaters": [
    {
     "id": "omarchy-shelter-134-houseboat-of-lanterns-2K",
     "name": "houseboat of lanterns",
     "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/shelters/omarchy-shelter-134-houseboat-of-lanterns-2K.webp",
     "master_sha256": "f48ff4f6b49cf6447be3c650e7f379243352d737b34af6651370cd2e8bc93741"
+   },
+   {
+    "id": "omarchy-country-LK-Sri-Lanka-2K",
+    "name": "Sri Lanka",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-LK-Sri-Lanka-2K.webp",
+    "master_sha256": "9d1efeaefbd09a3740f90b1149907b34572e6d14e6892448353289c13d6f547a"
    },
    {
     "id": "omarchy-country-MV-Maldives-2K",
@@ -2168,7 +2168,7 @@
     "master_sha256": "feafb8f21be7f3e08cd38a807d1abee02b7920a4626d53a59056ba87fdc983a8"
    }
   ],
-  "ladakh": [
+  "himalaya": [
    {
     "id": "omarchy-country-NP-Nepal-2K",
     "name": "Nepal",
@@ -2242,7 +2242,7 @@
     "master_sha256": "1ff6f12f9c37bf2dd114d0c1498a03bdfffef93d39cac9051be338633fb870c0"
    }
   ],
-  "goa": [
+  "coast": [
    {
     "id": "omarchy-country-MV-Maldives-2K",
     "name": "Maldives",
@@ -2316,7 +2316,7 @@
     "master_sha256": "7db7a297c09ad9cc7bc9630d72cc226e9e10411b5de5c84ca44e3918111a613c"
    }
   ],
-  "varanasi": [
+  "diya": [
    {
     "id": "omarchy-country-NP-Nepal-2K",
     "name": "Nepal",
@@ -2390,18 +2390,18 @@
     "master_sha256": "9d1efeaefbd09a3740f90b1149907b34572e6d14e6892448353289c13d6f547a"
    }
   ],
-  "mumbai": [
-   {
-    "id": "omarchy-country-SG-Singapore-2K",
-    "name": "Singapore",
-    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-SG-Singapore-2K.webp",
-    "master_sha256": "67cf805605c4b72563aefe6e93f20b445921c67667bfbe149d67c3e0d685e001"
-   },
+  "metro": [
    {
     "id": "omarchy-shelter-112-the-lighthouse-and-the-city-2K",
     "name": "the lighthouse and the city",
     "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/shelters/omarchy-shelter-112-the-lighthouse-and-the-city-2K.webp",
     "master_sha256": "a23274a4abf4a8f8c0b0d749fe85c7bc2c5a65543e97e978f42d5fb106a50640"
+   },
+   {
+    "id": "omarchy-shelter-118-the-rooftop-bar-2K",
+    "name": "the rooftop bar",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/shelters/omarchy-shelter-118-the-rooftop-bar-2K.webp",
+    "master_sha256": "7db7a297c09ad9cc7bc9630d72cc226e9e10411b5de5c84ca44e3918111a613c"
    },
    {
     "id": "omarchy-country-HK-Hong-Kong-2K",
@@ -2464,7 +2464,7 @@
     "master_sha256": "b2fdb647032d57e25a44d64d5f6c59c7429f607affd7d2f142dfad7a405c3b2a"
    }
   ],
-  "jaipur": [
+  "gulabi": [
    {
     "id": "omarchy-country-MA-Morocco-2K",
     "name": "Morocco",
@@ -2538,12 +2538,12 @@
     "master_sha256": "98a3bce6e8f6824e5da896474c69f5f9cc9c0f0ccb0ac42d5ebb50a0da379de5"
    }
   ],
-  "thar": [
+  "dunes": [
    {
-    "id": "omarchy-country-EG-Egypt-2K",
-    "name": "Egypt",
-    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-EG-Egypt-2K.webp",
-    "master_sha256": "31a91fafc758ffddf4cd7d080f352d650f486736b7e3b493b628631bc3183bd1"
+    "id": "omarchy-country-OM-Oman-2K",
+    "name": "Oman",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-OM-Oman-2K.webp",
+    "master_sha256": "8c85fe90b9efd6cd88b4c4b003738719e335c6616eba6ac1d6f8b9d980083ab8"
    },
    {
     "id": "omarchy-country-NE-Niger-2K",

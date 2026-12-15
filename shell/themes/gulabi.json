@@ -1,6 +1,6 @@
 {
- "id": "jaipur",
- "name": "Jaipur",
+ "id": "gulabi",
+ "name": "Gulabi",
  "dark": true,
  "accent": "#ff7aa8",
  "bg": "#1c1016",
@@ -199,8 +199,8 @@
   ]
  ],
  "icons": "Papirus-Dark",
- "kdeScheme": "UdayaJaipur",
+ "kdeScheme": "UdayaGulabi",
  "group": "place",
- "wallpapers": "/usr/share/udaya/wallpapers/jaipur",
+ "wallpapers": "/usr/share/udaya/wallpapers/gulabi",
  "field": null
 }

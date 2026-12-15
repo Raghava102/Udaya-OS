@@ -22,10 +22,11 @@ Everforest, Flexoki Light, Gruvbox, Hackerman, Jade Horse, Kanagawa,
 Last Horizon, Lumon, Lupine, Matte Black, Miasma, Nord, Osaka Jade, Retro 82,
 Ristretto, Rosé Pine, Solitude, Starship, Vantablack, White.
 
-## Places in India
+## Indian moods
 
-Hyderabad, Kerala Backwaters, Ladakh, Goa, Varanasi, Mumbai, Jaipur, Thar Desert:
-Udaya's own palettes, each with wallpapers graded into its colours.
+Deccan (saffron and stone), Backwaters (monsoon green), Himalaya (icy blue),
+Coast (beach sunset), Diya (lamp-lit gold), Metro (city nights), Gulabi (pink city)
+and Dunes (desert gold): Udaya's own palettes, each with wallpapers graded into its colours.
 
 ## Field themes
 

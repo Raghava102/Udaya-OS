@@ -1,6 +1,6 @@
 {
- "id": "hyderabad",
- "name": "Hyderabad",
+ "id": "deccan",
+ "name": "Deccan",
  "dark": true,
  "accent": "#f08a3c",
  "bg": "#17110d",
@@ -199,8 +199,8 @@
   ]
  ],
  "icons": "Papirus-Dark",
- "kdeScheme": "UdayaHyderabad",
+ "kdeScheme": "UdayaDeccan",
  "group": "place",
- "wallpapers": "/usr/share/udaya/wallpapers/hyderabad",
+ "wallpapers": "/usr/share/udaya/wallpapers/deccan",
  "field": null
 }

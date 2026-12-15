@@ -81,21 +81,21 @@ PICKS = {
     "white": ["c:GL", "c:AQ", "c:IS", "s:the-glasshouse-library", "c:CH", "s:skylight-studio", "c:FI", "m:translucent-all-in-one",
               "c:NO", "s:painters-studio-north-light", "c:GR", "s:snowplough-shelter"],
     # Indian places
-    "hyderabad": ["c:IN", "c:UZ", "c:OM", "s:tuk-tuk-tea-stand", "c:JO", "s:rooftop-ramen", "c:TR", "s:the-rickshaw-kitchen",
+    "deccan": ["c:IN", "c:UZ", "c:OM", "s:tuk-tuk-tea-stand", "c:JO", "s:rooftop-ramen", "c:TR", "s:the-rickshaw-kitchen",
                   "c:MA", "s:the-radio-parts-stall", "c:AE", "s:dumpling-window"],
-    "kerala": ["c:IN", "c:LK", "s:houseboat-of-lanterns", "c:MV", "s:stilt-house-over-water", "c:KH", "s:floating-market-stall",
+    "backwaters": ["c:IN", "s:houseboat-of-lanterns", "c:LK", "c:MV", "s:stilt-house-over-water", "c:KH", "s:floating-market-stall",
                "c:MY", "s:canal-side-flower-barge", "c:VN", "s:sampan-kitchen", "c:SC"],
-    "ladakh": ["c:IN", "c:NP", "c:BT", "c:MN", "c:KG", "c:TJ", "s:fire-lookout-tower", "c:PE", "s:the-observatory-shed", "c:BO",
+    "himalaya": ["c:IN", "c:NP", "c:BT", "c:MN", "c:KG", "c:TJ", "s:fire-lookout-tower", "c:PE", "s:the-observatory-shed", "c:BO",
                "m:mesh-radio-node-mountain", "c:CL"],
-    "goa": ["c:IN", "c:MV", "s:the-pier-shack", "c:SC", "c:MU", "s:fishing-boat-galley", "c:TH", "c:PH", "s:the-oyster-shed",
+    "coast": ["c:IN", "c:MV", "s:the-pier-shack", "c:SC", "c:MU", "s:fishing-boat-galley", "c:TH", "c:PH", "s:the-oyster-shed",
             "c:FJ", "c:CV", "s:the-rooftop-bar"],
-    "varanasi": ["c:IN", "c:NP", "s:houseboat-of-lanterns", "c:KH", "s:the-bell-tower", "c:MM", "s:the-lamp-shop", "c:LA",
+    "diya": ["c:IN", "c:NP", "s:houseboat-of-lanterns", "c:KH", "s:the-bell-tower", "c:MM", "s:the-lamp-shop", "c:LA",
                  "s:candle-and-circuit", "c:BD", "s:pigeon-loft-lantern", "c:LK"],
-    "mumbai": ["c:IN", "c:SG", "s:the-lighthouse-and-the-city", "c:HK", "s:bathtub-with-a-skyline", "c:AE", "s:the-midnight-bus",
+    "metro": ["s:the-lighthouse-and-the-city", "c:IN", "s:the-rooftop-bar", "c:HK", "s:bathtub-with-a-skyline", "c:AE", "s:the-midnight-bus",
                "c:QA", "s:rooftop-cinema", "c:MC", "s:subway-entrance-kiosk", "c:US"],
-    "jaipur": ["c:IN", "c:MA", "c:JO", "s:the-lamp-shop", "c:OM", "c:UZ", "s:the-map-room", "c:EG", "s:the-kite-workshop",
+    "gulabi": ["c:IN", "c:MA", "c:JO", "s:the-lamp-shop", "c:OM", "c:UZ", "s:the-map-room", "c:EG", "s:the-kite-workshop",
                "c:TN", "s:dovecote-tower", "c:SA"],
-    "thar": ["c:IN", "c:EG", "c:NE", "c:SA", "c:JO", "c:MA", "c:NA", "c:DZ", "s:the-observatory-shed", "c:MR", "c:LY", "c:ML"],
+    "dunes": ["c:IN", "c:OM", "c:NE", "c:SA", "c:JO", "c:MA", "c:NA", "c:DZ", "s:the-observatory-shed", "c:MR", "c:LY", "c:ML"],
     # Fields
     "developer": ["m:tiling-window-manager-desk", "m:home-lab-server-rack", "m:linux-desktop-3d-cube", "m:mechanical-keyboard-custom",
                   "m:split-ergonomic-keyboard", "s:hacker-loft-of-monitors", "m:risc-v-dev-board", "m:tiling-desktop-minimal-setup",
@@ -122,8 +122,8 @@ PICKS = {
 }
 
 
-# Places: India's own master goes 4th, so each place opens with its own look
-for _t in ("hyderabad", "kerala", "ladakh", "goa", "varanasi", "mumbai", "jaipur", "thar"):
+# Indian mood themes: India's own master goes 4th, so each opens with its own look
+for _t in ("deccan", "backwaters", "himalaya", "coast", "diya", "metro", "gulabi", "dunes"):
     _k = PICKS[_t]; _k.remove("c:IN"); _k.insert(3, "c:IN")
 
 

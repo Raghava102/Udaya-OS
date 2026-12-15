@@ -1,6 +1,6 @@
 {
- "id": "mumbai",
- "name": "Mumbai",
+ "id": "metro",
+ "name": "Metro",
  "dark": true,
  "accent": "#ffd479",
  "bg": "#0d1320",
@@ -199,8 +199,8 @@
   ]
  ],
  "icons": "Papirus-Dark",
- "kdeScheme": "UdayaMumbai",
+ "kdeScheme": "UdayaMetro",
  "group": "place",
- "wallpapers": "/usr/share/udaya/wallpapers/mumbai",
+ "wallpapers": "/usr/share/udaya/wallpapers/metro",
  "field": null
 }

@@ -225,44 +225,8 @@
   "emoji": ""
  },
  {
-  "id": "hyderabad",
-  "name": "Hyderabad",
-  "dark": true,
-  "accent": "#f08a3c",
-  "bg": "#17110d",
-  "group": "place",
-  "emoji": ""
- },
- {
-  "id": "kerala",
-  "name": "Kerala Backwaters",
-  "dark": true,
-  "accent": "#4cc47a",
-  "bg": "#0c1713",
-  "group": "place",
-  "emoji": ""
- },
- {
-  "id": "ladakh",
-  "name": "Ladakh",
-  "dark": true,
-  "accent": "#2fb4c8",
-  "bg": "#0e1524",
-  "group": "place",
-  "emoji": ""
- },
- {
-  "id": "goa",
-  "name": "Goa",
-  "dark": true,
-  "accent": "#ff9f43",
-  "bg": "#13151f",
-  "group": "place",
-  "emoji": ""
- },
- {
-  "id": "varanasi",
-  "name": "Varanasi",
+  "id": "diya",
+  "name": "Diya",
   "dark": true,
   "accent": "#ff8c2e",
   "bg": "#150f0c",
@@ -270,8 +234,44 @@
   "emoji": ""
  },
  {
-  "id": "mumbai",
-  "name": "Mumbai",
+  "id": "deccan",
+  "name": "Deccan",
+  "dark": true,
+  "accent": "#f08a3c",
+  "bg": "#17110d",
+  "group": "place",
+  "emoji": ""
+ },
+ {
+  "id": "backwaters",
+  "name": "Backwaters",
+  "dark": true,
+  "accent": "#4cc47a",
+  "bg": "#0c1713",
+  "group": "place",
+  "emoji": ""
+ },
+ {
+  "id": "himalaya",
+  "name": "Himalaya",
+  "dark": true,
+  "accent": "#2fb4c8",
+  "bg": "#0e1524",
+  "group": "place",
+  "emoji": ""
+ },
+ {
+  "id": "coast",
+  "name": "Coast",
+  "dark": true,
+  "accent": "#ff9f43",
+  "bg": "#13151f",
+  "group": "place",
+  "emoji": ""
+ },
+ {
+  "id": "metro",
+  "name": "Metro",
   "dark": true,
   "accent": "#ffd479",
   "bg": "#0d1320",
@@ -279,8 +279,8 @@
   "emoji": ""
  },
  {
-  "id": "jaipur",
-  "name": "Jaipur",
+  "id": "gulabi",
+  "name": "Gulabi",
   "dark": true,
   "accent": "#ff7aa8",
   "bg": "#1c1016",
@@ -288,8 +288,8 @@
   "emoji": ""
  },
  {
-  "id": "thar",
-  "name": "Thar Desert",
+  "id": "dunes",
+  "name": "Dunes",
   "dark": true,
   "accent": "#f7c55a",
   "bg": "#1a120a",

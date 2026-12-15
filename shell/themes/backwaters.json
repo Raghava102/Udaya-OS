@@ -1,6 +1,6 @@
 {
- "id": "kerala",
- "name": "Kerala Backwaters",
+ "id": "backwaters",
+ "name": "Backwaters",
  "dark": true,
  "accent": "#4cc47a",
  "bg": "#0c1713",
@@ -199,8 +199,8 @@
   ]
  ],
  "icons": "Papirus-Dark",
- "kdeScheme": "UdayaKerala",
+ "kdeScheme": "UdayaBackwaters",
  "group": "place",
- "wallpapers": "/usr/share/udaya/wallpapers/kerala",
+ "wallpapers": "/usr/share/udaya/wallpapers/backwaters",
  "field": null
 }
