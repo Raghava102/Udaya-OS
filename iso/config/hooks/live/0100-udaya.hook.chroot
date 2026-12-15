@@ -75,7 +75,7 @@ mkdir -p /etc/xdg/xdg-desktop-portal
 printf '[preferred]\ndefault=hyprland;gtk\n' > /etc/xdg/xdg-desktop-portal/hyprland-portals.conf
 # Check our Hyprland config the way Hyprland itself reads it
 VC=$(mktemp -d); cp -a /etc/skel/.config "$VC/"
-verify=$(HOME="$VC" XDG_RUNTIME_DIR="$VC" Hyprland --verify-config -c "$VC/.config/hypr/hyprland.conf" 2>&1 | tail -n 25)
+verify=$(HOME="$VC" XDG_RUNTIME_DIR="$VC" Hyprland --i-am-really-stupid --verify-config -c "$VC/.config/hypr/hyprland.conf" 2>&1 | tail -n 25)
 rm -rf "$VC"
 case "$verify" in
     *"config ok"*) diag "Hyprland config" "config ok" ;;

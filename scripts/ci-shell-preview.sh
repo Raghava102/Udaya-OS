@@ -33,14 +33,14 @@ sed -e "s|/usr/share/udaya/hypr/udaya.conf|/tmp/udaya.conf|" -i "$HOME/.config/h
 sed -e "s|^exec-once = .*|# (CI) no session helper|" \
     -e "s|^monitor = .*|monitor = , 1440x900@60, 0x0, 1|" \
     "$INC/usr/share/udaya/hypr/udaya.conf" > /tmp/udaya.conf
-Hyprland --verify-config -c "$HOME/.config/hypr/hyprland.conf" > "$OUT/hypr-verify.log" 2>&1
+Hyprland --i-am-really-stupid --verify-config -c "$HOME/.config/hypr/hyprland.conf" > "$OUT/hypr-verify.log" 2>&1
 echo "verify exit: $?" >> "$OUT/hypr-verify.log"
 
 # ---- 2. A compositor -------------------------------------------------------------
 COMP=none
 start_hyprland() {
     HYPRLAND_HEADLESS_ONLY=1 AQ_BACKENDS=headless LIBGL_ALWAYS_SOFTWARE=1 \
-        Hyprland -c "$HOME/.config/hypr/hyprland.conf" > "$OUT/hyprland.log" 2>&1 &
+        Hyprland --i-am-really-stupid -c "$HOME/.config/hypr/hyprland.conf" > "$OUT/hyprland.log" 2>&1 &
     for _ in $(seq 1 60); do
         sig=$(ls "$XDG_RUNTIME_DIR/hypr" 2>/dev/null | head -n1)
         [ -n "$sig" ] && [ -S "$XDG_RUNTIME_DIR/hypr/$sig/.socket.sock" ] && break
