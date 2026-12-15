@@ -150,6 +150,7 @@ ShellRoot {
     // open windows, from the udaya-windows KWin script (via org.udaya.Shell)
     property var windows: []
     FileView {
+        id: windowsFile
         path: root.home + "/.cache/udaya/windows.json"
         watchChanges: true; printErrors: false
         onFileChanged: reload()
@@ -176,6 +177,7 @@ ShellRoot {
     // on-screen display: PowerDevil and the volume keys call org.kde.plasmashell
     // /org/kde/osdService, which org.udaya.Shell answers into ~/.cache/udaya/osd.json
     FileView {
+        id: osdFile
         path: root.home + "/.cache/udaya/osd.json"
         watchChanges: true; printErrors: false
         property real lastT: 0
@@ -190,6 +192,13 @@ ShellRoot {
                 if (e.kind === "brightness" && e.value >= 0) root.brightness = e.value / 100
             } catch (err) { }
         }
+    }
+
+    // Safety net: if a watched file was missing at start (so it isn't watched),
+    // or a writer replaced it, read it again now and then
+    Timer {
+        interval: 2000; running: true; repeat: true
+        onTriggered: { windowsFile.reload(); osdFile.reload() }
     }
 
     // ---- system state for the Control Center ------------------------------------

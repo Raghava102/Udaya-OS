@@ -25,6 +25,11 @@ if [ "$choice" = classic ] || ! command -v qs >/dev/null || [ ! -f "$SHELL_DIR/s
 fi
 
 meta_key udaya
+# the shell watches these; they must exist before it starts
+CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/udaya"
+mkdir -p "$CACHE"
+printf '[]' > "$CACHE/windows.json"
+[ -f "$CACHE/osd.json" ] || printf '{}' > "$CACHE/osd.json"
 /usr/lib/udaya/shell-dbus &
 qs -p "$SHELL_DIR"
 code=$?
