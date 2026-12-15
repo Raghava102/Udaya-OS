@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Name=Settings
+Name[te]=సెట్టింగ్స్
+Name[hi]=सेटिंग्स
+Name[ta]=அமைப்புகள்
+Name[kn]=ಸೆಟ್ಟಿಂಗ್ಸ್
+Name[ml]=ക്രമീകരണങ്ങൾ
+Name[mr]=सेटिंग्ज
+Name[bn]=সেটিংস
+Comment=Language, look, Wi-Fi, safety and apps
+Exec=udaya-welcome --settings
+Icon=preferences-system
+Categories=Settings;System;
+Keywords=settings;language;wifi;firewall;updates;theme;

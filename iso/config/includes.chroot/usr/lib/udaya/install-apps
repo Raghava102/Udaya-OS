@@ -80,16 +80,21 @@ def main(ids):
                 k, m, pct = (int(x) for x in ms[-1])
                 m = max(m, 1)
                 state["percent"] = min(99, int(((k - 1) + min(pct, 100) / 100) / m * 100))
+            # the last line flatpak printed, for "Now: …" in Welcome
+            lines = [l.strip() for l in re.split(r"[\r\n]+", re.sub(r"\x1b\[[0-9;?]*[A-Za-z]", "", buf)) if l.strip()]
+            if lines:
+                state["line"] = lines[-1][:140]
             sp = SPEED.findall(buf)
             if sp:
                 state["speed"] = sp[-1].replace(" ", " ")
             now = time.monotonic()
             if now - state["last"] > 0.4:
                 state["last"] = now
-                write(base, index=i, app=app, percent=state["percent"], speed=state["speed"])
+                write(base, index=i, app=app, percent=state["percent"], speed=state["speed"], line=state.get("line", ""))
 
         write(base, index=i, app=app, percent=0, speed="")
-        code = run_pty(["flatpak", "install", "--user", "-y", "--noninteractive", "flathub", app], on_text)
+        # no --noninteractive: then flatpak prints its live progress (k/n … NN%) that Welcome shows
+        code = run_pty(["flatpak", "install", "--user", "-y", "flathub", app], on_text)
         if code != 0:
             failed.append(app)
     write(base, state="done", index=total, app="", percent=100, speed="")

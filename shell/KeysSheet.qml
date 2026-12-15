@@ -43,6 +43,8 @@ Item {
         anchors.centerIn: parent
         width: Math.min(parent.width - 80, 1100)
         height: grid.implicitHeight + 90
+        // small screens (1366x768 and less): shrink to fit instead of cutting off
+        scale: Math.min(1, (parent.height - 40) / height)
         radius: 14
         color: ks.bg
         border.color: ks.accent; border.width: 2

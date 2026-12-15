@@ -13,7 +13,7 @@ Item {
         { id: "org.kde.discover", name: tr("d_store"), color: "#2f9de0", icon: "plasmadiscover" },
         { id: "libreoffice-writer", name: tr("d_writer"), color: "#2f7fd0", icon: "libreoffice-writer" },
         { id: "foot", name: tr("d_terminal"), color: "#3a3155", icon: "utilities-terminal" },
-        { id: "org.udaya.welcome", name: tr("d_settings"), color: "#7a7090", icon: "preferences-system" }
+        { id: "org.udaya.settings", name: tr("d_settings"), color: "#7a7090", icon: "preferences-system" }
     ]
     // A field theme's apps (Developer, Student, ...) replace the default set
     property var fieldApps: null

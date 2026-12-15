@@ -109,6 +109,18 @@ if command -v ufw >/dev/null; then
     systemctl enable ufw.service || true
 fi
 
+# Automatic security updates: on (Udaya Settings > Safety turns them off)
+printf 'APT::Periodic::Update-Package-Lists "1";\nAPT::Periodic::Unattended-Upgrade "1";\n' > /etc/apt/apt.conf.d/20auto-upgrades
+diag "safety" "$(/usr/lib/udaya/safety status)"
+# KDE's System Settings half-works without Plasma: keep it out of the launcher
+for d in systemsettings.desktop kdesystemsettings.desktop org.kde.systemsettings.desktop; do
+    if [ -f "/usr/share/applications/$d" ]; then
+        mkdir -p /usr/local/share/applications
+        cp "/usr/share/applications/$d" "/usr/local/share/applications/$d"
+        echo "NoDisplay=true" >> "/usr/local/share/applications/$d"
+    fi
+done
+
 # App store: Flathub alongside Debian packages in Discover
 flatpak remote-add --system --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo \
     || diag "flathub" "could not add the Flathub remote during the build"
@@ -266,6 +278,18 @@ if [ -e "$L" ] || [ -L "$L" ]; then
     dpkg-divert --quiet --add --rename --divert "$L.debian" "$L" 2>/dev/null || mv -f "$L" "$L.debian"
 fi
 cp "$BRAND/logo-64.png" "$L"
+# ...and the initramfs takes that logo from desktop-base's "vendor logos"
+# (logo-text-version-64.png = "debian 13"): point them at Udaya's logo.
+VL=/usr/share/udaya/vendor-logos; mkdir -p "$VL"
+for f in /usr/share/desktop-base/debian-logos/*.png; do
+    [ -e "$f" ] || continue
+    case "$f" in *256*) src=logo-256 ;; *128*) src=logo-128 ;; *) src=logo-64 ;; esac
+    cp "$BRAND/$src.png" "$VL/$(basename "$f")"
+    cp "$BRAND/$src.png" "$f"               # also in place, for anything that reads it directly
+done
+update-alternatives --install /usr/share/images/vendor-logos vendor-logos "$VL" 100 >/dev/null 2>&1 \
+    && update-alternatives --set vendor-logos "$VL" >/dev/null 2>&1 || true
+diag "boot logo" "vendor-logos -> $(readlink -f /etc/alternatives/vendor-logos 2>/dev/null); $(ls "$VL" | tr '\n' ' ')"
 # ---- Boot splash -------------------------------------------------------------
 if command -v plymouth-set-default-theme >/dev/null; then
     plymouth-set-default-theme udaya 2>/dev/null || plymouth-set-default-theme bgrt 2>/dev/null || true

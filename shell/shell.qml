@@ -53,6 +53,9 @@ ShellRoot {
         onLoaded: { try { root.theme = JSON.parse(text()) } catch (e) { root.theme = null } }
         onLoadFailed: root.theme = null
     }
+    // light themes colour windows and the bar; the launcher, Control Center and key
+    // sheet stay on the dark sunrise look so they read well over any wallpaper
+    readonly property var overlayTheme: theme && theme.dark ? theme : null
     property string wallpaper: Quickshell.env("UDAYA_WALLPAPER") || _savedWallpaper
     property string _savedWallpaper: ""
     FileView {
@@ -127,7 +130,7 @@ ShellRoot {
         if (e && e.actions && e.actions[k]) e.actions[k].execute()
     }
     readonly property var favourites: ["org.kde.dolphin", "firefox-esr", "org.kde.discover", "libreoffice-writer", "vlc",
-                                       "libreoffice-calc", "org.udaya.welcome", "foot"]
+                                       "libreoffice-calc", "org.udaya.settings", "foot"]
 
     // Field themes bring their own dock apps; ones not installed are left out
     // (UDAYA_PREVIEW=1 keeps them all, for screenshots)
@@ -358,7 +361,7 @@ ShellRoot {
     function action(what) {
         switch (what) {
         case "lock": root.lockNow(); break
-        case "settings": Quickshell.execDetached(["udaya-welcome"]); break
+        case "settings": Quickshell.execDetached(["udaya-welcome", "--settings"]); break
         case "network": Quickshell.execDetached(["udaya-welcome", "--wifi"]); break
         case "bluetooth": Quickshell.execDetached(["blueman-manager"]); break
         case "sound": Quickshell.execDetached(["pavucontrol-qt"]); break
@@ -603,7 +606,7 @@ ShellRoot {
             favourites: root.favourites
             recent: root.recent
             userName: root.userName
-            theme: root.theme
+            theme: root.overlayTheme
             lite: root.lite
             now: root.now
             onLaunchApp: (id) => root.launch(id)
@@ -636,7 +639,7 @@ ShellRoot {
             Keys.onEscapePressed: cc.close()
             userName: root.userName
             now: root.now
-            theme: root.theme
+            theme: root.overlayTheme
             lite: root.lite
             network: root.network
             battery: root.battery
@@ -683,7 +686,7 @@ ShellRoot {
             tr: root.tr
             loc: root.loc
             anchors.fill: parent
-            theme: root.theme
+            theme: root.overlayTheme
             lite: root.lite
             Keys.onEscapePressed: keys.close()
             onClosed: keysWin.visible = false

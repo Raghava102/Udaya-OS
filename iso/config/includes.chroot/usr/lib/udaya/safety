@@ -1,0 +1,27 @@
+#!/bin/sh
+# Udaya safety switches (run as root through pkexec by Udaya Settings/Welcome).
+#   safety status                 -> firewall=on|off updates=on|off   (no root needed)
+#   safety firewall on|off        -> ufw on/off (blocks unasked incoming connections)
+#   safety updates on|off         -> automatic security updates (unattended-upgrades)
+AUTO=/etc/apt/apt.conf.d/20auto-upgrades
+fw_state() { grep -qs '^ENABLED=yes' /etc/ufw/ufw.conf && systemctl is-enabled -q ufw 2>/dev/null && echo on || echo off; }
+up_state() { grep -qs 'Unattended-Upgrade "1"' "$AUTO" && echo on || echo off; }
+case "$1" in
+    status) echo "firewall=$(fw_state) updates=$(up_state)" ;;
+    firewall)
+        case "$2" in
+            on)  ufw --force enable >/dev/null && systemctl enable --now ufw >/dev/null 2>&1 ;;
+            off) ufw disable >/dev/null; systemctl disable ufw >/dev/null 2>&1 ;;
+            *) exit 2 ;;
+        esac
+        echo "firewall=$(fw_state)" ;;
+    updates)
+        case "$2" in
+            on)  printf 'APT::Periodic::Update-Package-Lists "1";\nAPT::Periodic::Unattended-Upgrade "1";\n' > "$AUTO"
+                 systemctl enable --now apt-daily.timer apt-daily-upgrade.timer >/dev/null 2>&1 ;;
+            off) printf 'APT::Periodic::Update-Package-Lists "1";\nAPT::Periodic::Unattended-Upgrade "0";\n' > "$AUTO" ;;
+            *) exit 2 ;;
+        esac
+        echo "updates=$(up_state)" ;;
+    *) echo "usage: safety status | firewall on|off | updates on|off" >&2; exit 2 ;;
+esac
