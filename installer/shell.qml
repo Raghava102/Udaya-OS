@@ -442,7 +442,6 @@ ShellRoot {
                         width: parent.width
                         property int n: Math.min(slides.length - 1, Math.floor(root.pct / (100 / slides.length)))
                         readonly property var slides: ["slide1", "slide2", "slide3", "slide4", "slide5"]
-                        ]
                         text: root.tr(slides[n])
                         color: win.soft; wrapMode: Text.Wrap; font.pixelSize: 20; font.family: "Inter"
                     }
