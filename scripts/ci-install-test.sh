@@ -37,6 +37,7 @@ while kill -0 $QEMU 2>/dev/null; do
   [ $t -ge 2700 ] && { echo "install timed out"; shot install-timeout; kill $QEMU; break; }
 done
 mcopy -i /tmp/cfg.img ::/udaya-install.log "$OUT/udaya-install.log" 2>/dev/null
+mcopy -i /tmp/cfg.img ::/journal.log "$OUT/journal.log" 2>/dev/null
 tail -5 "$OUT/udaya-install.log" 2>/dev/null
 grep -q '"done": true' "$OUT/udaya-install.log" 2>/dev/null || { echo "::error title=install::the unattended install did not finish"; exit 1; }
 echo "::notice title=install::installed in about $t s"

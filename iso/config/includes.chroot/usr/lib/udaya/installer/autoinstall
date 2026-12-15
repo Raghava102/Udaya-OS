@@ -1,16 +1,20 @@
 #!/bin/sh
 # Udaya: install without questions when a drive labelled UDAYACFG with
-# install.json is attached to the live system (used by CI tests; like
-# Omarchy's "cidata" drive). Powers off when done.
+# install.json is attached to the live system (CI tests; like Omarchy's
+# "cidata" drive). Writes udaya-install.log back to that drive and powers off.
 dev=/dev/disk/by-label/UDAYACFG
+for _ in $(seq 1 30); do [ -e "$dev" ] && break; sleep 1; done
 [ -e "$dev" ] || exit 0
+say() { echo "Udaya autoinstall: $*" > /dev/console; echo "$*"; }
 mkdir -p /run/udaya-cfg
-mount -o ro "$dev" /run/udaya-cfg || exit 1
-[ -f /run/udaya-cfg/install.json ] || exit 0
-echo "Udaya autoinstall: starting" > /dev/console
-/usr/lib/udaya/installer/engine --config /run/udaya-cfg/install.json 2>&1 | tee /dev/console /var/log/udaya-install.log
-cp /var/log/udaya-install.log /run/udaya-cfg/ 2>/dev/null
-umount /run/udaya-cfg
-grep -q '"done": true' /var/log/udaya-install.log && echo "Udaya autoinstall: DONE" > /dev/console || echo "Udaya autoinstall: FAILED" > /dev/console
+mount "$dev" /run/udaya-cfg || { say "can't mount $dev"; exit 1; }
+[ -f /run/udaya-cfg/install.json ] || { umount /run/udaya-cfg; exit 0; }
+say "starting"
+/usr/lib/udaya/installer/engine --config /run/udaya-cfg/install.json > /run/udaya-install.log 2>&1
+rc=$?
+cp /run/udaya-install.log /run/udaya-cfg/udaya-install.log
+journalctl -b --no-pager > /run/udaya-cfg/journal.log 2>/dev/null
+sync; umount /run/udaya-cfg
+say "finished (exit $rc)"
 sleep 2
 systemctl poweroff
