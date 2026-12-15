@@ -64,6 +64,21 @@ ls -la "$OUT"
 # Look inside the installed disk (plain install only): did the desktop start?
 if [ "$ENC" != true ]; then
   sudo modprobe nbd max_part=8 && sudo qemu-nbd -c /dev/nbd0 /tmp/disk.qcow2 && sleep 2
+  # the boot splash: which theme, which logo files, what the initramfs carries
+  sudo mkdir -p /mnt/ur /mnt/ub
+  if sudo mount -o ro,subvol=@ /dev/nbd0p3 /mnt/ur && sudo mount -o ro /dev/nbd0p2 /mnt/ub; then
+    {
+      echo "== plymouthd.conf"; cat /mnt/ur/etc/plymouth/plymouthd.conf 2>&1
+      echo "== /usr/share/plymouth"; ls -la /mnt/ur/usr/share/plymouth/ 2>&1
+      echo "== themes/udaya"; ls -la /mnt/ur/usr/share/plymouth/themes/udaya/ 2>&1
+      echo "== themes/spinner"; ls -la /mnt/ur/usr/share/plymouth/themes/spinner/ 2>&1
+      echo "== default.plymouth"; ls -la /mnt/ur/usr/share/plymouth/themes/default.plymouth 2>&1
+      echo "== alternatives"; ls -la /mnt/ur/etc/alternatives/ | grep -i -E "plymouth|logo" 2>&1
+      echo "== initrd"; for i in /mnt/ub/initrd.img-*; do echo "$i"; lsinitramfs "$i" | grep -E "plymouth/(themes|.*png)" | head -60; done
+    } > "$OUT/splash.txt" 2>&1
+    sudo cp /mnt/ur/usr/share/plymouth/debian-logo.png "$OUT/initrd-debian-logo.png" 2>/dev/null
+    sudo umount /mnt/ub /mnt/ur
+  fi
   sudo mkdir -p /mnt/ud && sudo mount -o ro,subvol=@home /dev/nbd0p3 /mnt/ud 2>/dev/null && {
     sudo cp /mnt/ud/test/.cache/udaya/shell.log "$OUT/shell.log" 2>/dev/null
     sudo chmod a+r "$OUT/shell.log" 2>/dev/null
