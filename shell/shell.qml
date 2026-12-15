@@ -186,7 +186,7 @@ ShellRoot {
             try {
                 const e = JSON.parse(text())
                 if (e.t <= lastT) return
-                const fresh = lastT > 0 || (Date.now() / 1000 - e.t) < 2
+                const fresh = lastT > 0 || (Date.now() / 1000 - e.t) < 6
                 lastT = e.t
                 if (fresh) osdView.show(e.kind, e.value, e.text)
                 if (e.kind === "brightness" && e.value >= 0) root.brightness = e.value / 100
