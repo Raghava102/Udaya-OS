@@ -33,8 +33,8 @@ including the old one in the corner that Windows made slow.
 | **A look of its own** | The Udaya theme: sunrise colours in dark and light, a floating dock, Papirus icons, the Inter font and a sunrise boot splash. |
 | **41 themes, 12 wallpapers each** | `udaya-theme set tokyo-night`: all of Omarchy's themes in the same colours, 8 Indian moods (Deccan, Backwaters, Himalaya, Coast, Diya, Metro, Gulabi, Dunes), 8 field themes that also set your dock apps. Wallpaper, dock, windows, terminal and icons change together. See [themes](docs/THEMES.md). |
 | **Welcome app** | First login walks you through language, look and app packs (Student, Office, Creator, Gaming, Developer, Chat) in English, Telugu or Hindi. |
-| **The Udaya desktop** | Its own shell built with Quickshell on KDE's KWin: a living-wallpaper desktop, the **Sunrise launcher** (Meta), a **Control Center** with modes (Meta+A), the **Reflection** lock screen, notifications and a dock with your running apps. No Plasma panel running, so it stays light. Prefer KDE's classic desktop? `udaya-shell off` (and `udaya-shell on` to come back). |
-| **Rock-solid base** | Debian 13 "trixie", with KDE Plasma 6's apps, settings and window manager. |
+| **The Udaya desktop** | Hyprland on Wayland, like Omarchy, with Udaya's own shell built in Quickshell: a living-wallpaper desktop, a top bar with workspaces, a dock, the **Sunrise launcher** (Super+Space), a **Control Center** with modes (Super+A), the **Reflection** lock screen and every shortcut on one sheet (Super+K). Omarchy-style keys: Super+Return terminal, Super+W close, Super+1…9 workspaces. |
+| **Rock-solid base** | Debian 13 "trixie" underneath: `sudo apt install` works as on Ubuntu, and `udaya install <app>` finds apps in Debian or Flathub. KDE's apps (Dolphin, Kate, Discover) come along. |
 
 ## Udaya Welcome
 
@@ -83,8 +83,8 @@ iso/config/package-lists/            what's in the image
 iso/config/hooks/live/               turns Debian into Udaya (branding, speed, safety)
 iso/config/includes.chroot/          files copied into the system as-is
 assets/                              logo, wallpaper, previews (make-art.py), colour schemes (make-colors.py)
-iso/config/includes.chroot/usr/share/plasma/look-and-feel/org.udaya.desktop/
-                                     the Udaya global theme: defaults, dock layout, splash
+iso/config/includes.chroot/usr/share/udaya/hypr/udaya.conf
+                                     Hyprland defaults: keys, look, start-up
 scripts/build-iso.sh                 local / CI build
 scripts/check-packages.sh            CI: every listed package exists in Debian 13
 ```
@@ -98,4 +98,4 @@ testing on real (especially old) hardware, and the items in the [roadmap](docs/R
 
 Udaya OS's own scripts and artwork are under the [MIT License](LICENSE).
 The software in the ISO keeps its own licenses (mostly GPL), as shipped by Debian.
-Udaya OS is not affiliated with or endorsed by Debian or KDE.
+Udaya OS is not affiliated with or endorsed by Debian, KDE, Hyprland or Omarchy.

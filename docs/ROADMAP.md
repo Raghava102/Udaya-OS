@@ -41,14 +41,18 @@ Every release should make that more true for a normal person, not just for Linux
 - [ ] Update channel and release notes for every version
 - [ ] Tested on 20+ real machines from the community
 
-## Editions
+## Desktop
 
-Like Garuda, Udaya will come in more than one flavour, all sharing the same
-Udaya shell (Quickshell), themes, Welcome app and installer:
+One edition: Hyprland (Wayland) with the Udaya shell, for everyone. Tiling and
+Omarchy-style keys for people who live on the keyboard; the dock, launcher and
+Control Center for everyone else. (Udaya ran on KDE Plasma/KWin up to 0.x
+test builds; from the Hyprland move on, KDE's apps stay but Plasma is gone.)
 
-- **Udaya** (main): KWin with floating windows and the Udaya shell. For everyone.
-- **Udaya Tile** (planned): Hyprland tiling, keyboard-first, Omarchy-style keys and
-  theme switching. For developers and people who live on the keyboard.
+- [x] Hyprland from trixie-backports, `Udaya` login session, own SDDM theme
+- [x] Top bar with workspaces, dock, launcher, Control Center, key sheet, lock (PAM)
+- [ ] Udaya Installer: boot straight into it, full-disk install (Omarchy-style)
+- [ ] Settings app pages: Wi-Fi, Bluetooth, display, sound
+- [ ] Signed APT repo so every change reaches installed PCs as an update
 
 ## RAM targets
 
