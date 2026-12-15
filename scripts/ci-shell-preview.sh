@@ -112,8 +112,12 @@ printf '{"kind":"volume","value":60,"text":"","t":%s}' "$(date +%s)" > "$HOME/.c
 sleep 2.5; shot osd
 notify-send "Your apps are ready" "8 of 8 apps installed." 2>> "$OUT/shell.log" || true
 sleep 1.5; shot notification
-ipc lock lock; sleep 2.5; shot lock-screen
 kill $QS; wait $QS 2>/dev/null; sleep 1
+
+# ---- 5b. Lite mode -------------------------------------------------------------------
+touch /run/udaya-lowmem
+UDAYA_DEMO_HOUR=7 qs -p "$SHELL_DIR" >> "$OUT/shell.log" 2>&1 &
+QS=$!; sleep 8; shot desktop-lite; kill $QS; wait $QS 2>/dev/null; rm -f /run/udaya-lowmem
 
 # ---- 6. The Udaya Installer (demo mode: no disk is touched) ----------------------------
 IDIR=/tmp/udaya-installer; rm -rf "$IDIR"; mkdir -p "$IDIR"
@@ -128,9 +132,11 @@ iipc page 6; sleep 1; shot installer-6-progress
 iipc page 7; sleep 1; shot installer-7-done
 kill $QI; wait $QI 2>/dev/null
 
-# ---- 6. Lite mode -------------------------------------------------------------------
-touch /run/udaya-lowmem
+# ---- 6b. Lock screen (last: it stays locked) ------------------------------------------
 UDAYA_DEMO_HOUR=7 qs -p "$SHELL_DIR" >> "$OUT/shell.log" 2>&1 &
-QS=$!; sleep 8; shot desktop-lite; kill $QS
+QS=$!; sleep 6
+ipc lock lock; sleep 2.5; shot lock-screen
+
+kill $QS
 cp "$XDG_RUNTIME_DIR"/hypr/*/hyprland.log "$OUT/hyprland-full.log" 2>/dev/null
 ls -la "$OUT"
