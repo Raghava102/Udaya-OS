@@ -129,11 +129,14 @@ Item {
             }
         }
 
-        Item {
-            width: 320; height: 36
-            Text { anchors.horizontalCenter: parent.horizontalCenter; y: 20; text: card.phase; color: card.ink_(0.6); font.family: "Inter"; font.pixelSize: 12 }
-            Text { anchors.left: parent.left; text: card.tr("sunrise") + " " + Sun.hhmm(card.sun.rise, card.h24); color: card.ink_(0.8); font.family: "Inter"; font.pixelSize: 13 }
-            Text { anchors.right: parent.right; text: card.tr("sunset") + " " + Sun.hhmm(card.sun.set, card.h24); color: card.ink_(0.8); font.family: "Inter"; font.pixelSize: 13 }
+        Column {
+            width: 320; spacing: 4
+            Item {
+                width: parent.width; height: Math.max(riseText.implicitHeight, setText.implicitHeight)
+                Text { id: riseText; anchors.left: parent.left; width: parent.width / 2 - 6; wrapMode: Text.WordWrap; text: card.tr("sunrise") + " " + Sun.hhmm(card.sun.rise, card.h24); color: card.ink_(0.8); font.family: "Inter"; font.pixelSize: 13 }
+                Text { id: setText; anchors.right: parent.right; width: parent.width / 2 - 6; wrapMode: Text.WordWrap; horizontalAlignment: Text.AlignRight; text: card.tr("sunset") + " " + Sun.hhmm(card.sun.set, card.h24); color: card.ink_(0.8); font.family: "Inter"; font.pixelSize: 13 }
+            }
+            Text { anchors.horizontalCenter: parent.horizontalCenter; text: card.phase; color: card.ink_(0.6); font.family: "Inter"; font.pixelSize: 12 }
         }
     }
 

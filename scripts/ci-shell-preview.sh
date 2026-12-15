@@ -131,7 +131,7 @@ printf 'clock calendar system\n' > "$HOME/.config/udaya/widgets"
 UDAYA_DEMO_HOUR=21 qs -p "$SHELL_DIR" >> "$OUT/shell.log" 2>&1 &
 QS=$!; sleep 7; shot light-desktop-widgets
 ipc control toggle; sleep 1.5; shot light-control-center; ipc control toggle; sleep 1
-ipc launcher show All; sleep 3; shot launcher-all-apps; ipc launcher toggle; sleep 1.5
+ipc launcher all; sleep 3; shot launcher-all-apps; ipc launcher toggle; sleep 1.5
 ipc themes toggle; sleep 2; shot theme-picker; ipc themes toggle; sleep 1
 if python3 -c 'import PyQt6' 2>/dev/null; then
     for pg in bluetooth appearance widgets; do

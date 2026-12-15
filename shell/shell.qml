@@ -302,11 +302,12 @@ ShellRoot {
     Process {
         id: probe
         command: ["sh", "-c",
-            "nmcli -t -f WIFI g 2>/dev/null | head -n1; " +
-            "nmcli -t -f NAME,TYPE c show --active 2>/dev/null | grep -v ':loopback' | head -n1 | cut -d: -f1; " +
+            // one line per answer, even when a tool is missing
+            "echo \"$(nmcli -t -f WIFI g 2>/dev/null | head -n1)\"; " +
+            "echo \"$(nmcli -t -f NAME,TYPE c show --active 2>/dev/null | grep -v ':loopback' | head -n1 | cut -d: -f1)\"; " +
             "(bluetoothctl show 2>/dev/null | grep -q 'Powered: yes') && echo bt-on || echo bt-off; " +
-            "brightnessctl -m 2>/dev/null | head -n1 | cut -d, -f4; " +
-            "nmcli -t -f WWAN,WIFI radio 2>/dev/null | grep -q enabled && echo air-off || echo air-on"]
+            "echo \"$(brightnessctl -m 2>/dev/null | head -n1 | cut -d, -f4)\"; " +
+            "nmcli -t -f WWAN,WIFI radio 2>/dev/null | grep -qx 'disabled:disabled' && echo air-on || echo air-off"]
         stdout: StdioCollector {
             onStreamFinished: {
                 const l = text.split("\n")
@@ -459,7 +460,7 @@ ShellRoot {
         target: "launcher"
         function toggle(): void { root.toggleLauncher() }
         function open(): void { if (!launcherWin.visible) root.toggleLauncher() }
-        function show(cat: string): void { if (!launcherWin.visible) root.toggleLauncher(); launcher.cat = cat; launcher.sel = 0 }
+        function all(): void { if (!launcherWin.visible) root.toggleLauncher(); launcher.cat = "All"; launcher.sel = 0 }
     }
     IpcHandler {
         target: "control"
