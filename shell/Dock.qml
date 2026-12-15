@@ -37,9 +37,47 @@ Item {
     property bool silent: false
     property bool h24: false
 
+    // open windows from KWin: [{ id, title, app, desktop, active, minimized }]
+    property var windows: []
+    // desktop id -> { name, icon } for running apps that aren't pinned
+    property var entryInfo: function (id) { return null; }
+
     signal launch(string appId)
     signal launcherRequested()
     signal controlRequested()
+    signal windowAction(string windowId, string what)   // activate | minimize
+    // tray icons of running apps (Discord, Steam, …): [{ icon, title }]
+    property var tray: []
+    signal trayClicked(int index, int button, real x, real y)
+
+    function norm(s) { return (s || "").toLowerCase().replace(/\.desktop$/, "") }
+    function winsFor(appId) {
+        const a = norm(appId), tail = a.split(".").pop()
+        return windows.filter(w => norm(w.desktop) === a || norm(w.app) === a || (tail.length > 2 && norm(w.app) === tail))
+    }
+    // apps that are open but not in the dock
+    readonly property var extraApps: {
+        const pinned = shownApps.map(x => norm(x.id))
+        const seen = {}, out = []
+        for (const w of windows) {
+            const id = norm(w.desktop) || norm(w.app)
+            if (!id || seen[id]) continue
+            if (pinned.some(p => winsFor(p).indexOf(w) >= 0)) continue
+            seen[id] = true
+            const info = entryInfo(w.desktop || w.app)
+            out.push({ id: w.desktop || w.app, name: info ? info.name : (w.app || w.title), color: "#3a3155", icon: info ? info.icon : (w.app || "") })
+        }
+        return out
+    }
+    function clickApp(appId) {
+        const ws = winsFor(appId)
+        if (!ws.length) { launch(appId); return }
+        const act = ws.find(w => w.active && !w.minimized)
+        if (act && ws.length === 1) { windowAction(act.id, "minimize"); return }
+        // bring up the next one that isn't in front
+        const i = act ? (ws.indexOf(act) + 1) % ws.length : 0
+        windowAction(ws[i].id, "activate")
+    }
 
     implicitWidth: pill.width + 40
     implicitHeight: 130  // room above the pill for name bubbles
@@ -103,11 +141,33 @@ Item {
                 model: dock.shownApps
                 DockTile {
                     required property var modelData
+                    readonly property var ws: dock.winsFor(modelData.id)
                     tileColor: modelData.color
                     label: modelData.name
                     iconUrl: dock.iconSource(modelData.icon)
                     lite: dock.lite
-                    onClicked: dock.launch(modelData.id)
+                    running: ws.length
+                    active: ws.some(w => w.active && !w.minimized)
+                    accent: dock.accent
+                    onClicked: dock.clickApp(modelData.id)
+                }
+            }
+
+            // open apps that aren't pinned
+            Rectangle { visible: dock.extraApps.length > 0; width: 1; height: 34; anchors.verticalCenter: parent.verticalCenter; color: Qt.rgba(1, 1, 1, 0.16) }
+            Repeater {
+                model: dock.extraApps
+                DockTile {
+                    required property var modelData
+                    readonly property var ws: dock.winsFor(modelData.id)
+                    tileColor: modelData.color
+                    label: modelData.name
+                    iconUrl: dock.iconSource(modelData.icon)
+                    lite: dock.lite
+                    running: ws.length
+                    active: ws.some(w => w.active && !w.minimized)
+                    accent: dock.accent
+                    onClicked: dock.clickApp(modelData.id)
                 }
             }
 
@@ -122,6 +182,27 @@ Item {
                     id: statusRow
                     anchors.centerIn: parent
                     spacing: 10
+                    Repeater {
+                        model: dock.tray
+                        Image {
+                            required property var modelData
+                            required property int index
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: 18; height: 18
+                            sourceSize: Qt.size(36, 36)
+                            source: modelData.icon || ""
+                            smooth: true
+                            MouseArea {
+                                anchors.fill: parent
+                                anchors.margins: -4
+                                acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+                                onClicked: (m) => {
+                                    const p = mapToItem(dock, m.x, m.y)
+                                    dock.trayClicked(index, m.button === Qt.RightButton ? 2 : m.button === Qt.MiddleButton ? 3 : 1, p.x, p.y)
+                                }
+                            }
+                        }
+                    }
                     LineIcon { anchors.verticalCenter: parent.verticalCenter; width: 16; height: 16; d: dock.netOn ? Ic.I.wifi : Ic.I.wifiOff; color: dock.textColor }
                     LineIcon { anchors.verticalCenter: parent.verticalCenter; width: 16; height: 16; d: dock.muted ? Ic.I.mute : Ic.I.volume; color: dock.textColor }
                     LineIcon { visible: dock.silent; anchors.verticalCenter: parent.verticalCenter; width: 16; height: 16; d: Ic.I.bellOff; color: dock.textColor }
@@ -139,7 +220,7 @@ Item {
                         Text { text: dock.dateText; color: dock.textColor; opacity: 0.65; font.pixelSize: 11; font.family: "Inter" }
                     }
                 }
-                MouseArea { id: statusMouse; anchors.fill: parent; hoverEnabled: true; onClicked: dock.controlRequested() }
+                MouseArea { id: statusMouse; z: -1; anchors.fill: parent; hoverEnabled: true; onClicked: dock.controlRequested() }
             }
         }
     }
@@ -150,6 +231,9 @@ Item {
         property string label: ""
         property url iconUrl: ""
         property bool lite: false
+        property int running: 0
+        property bool active: false
+        property color accent: "#ff8a4c"
         default property alias content: holder.data
         signal clicked()
 
@@ -181,6 +265,22 @@ Item {
                 color: "white"; font.pixelSize: 20; font.weight: Font.Bold; font.family: "Inter"
             }
             Item { id: holder; anchors.fill: parent }
+        }
+
+        // running: a dot per window (up to 3); the window in front gets a bar
+        Row {
+            anchors.horizontalCenter: face.horizontalCenter
+            y: 52
+            spacing: 3
+            visible: tile.running > 0
+            Repeater {
+                model: tile.active ? 1 : Math.min(tile.running, 3)
+                Rectangle {
+                    width: tile.active ? 16 : 5; height: 5; radius: 2.5
+                    color: tile.active ? tile.accent : Qt.rgba(1, 1, 1, 0.75)
+                    Behavior on width { NumberAnimation { duration: 200 } }
+                }
+            }
         }
 
         // name bubble on hover

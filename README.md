@@ -25,7 +25,7 @@ including the old one in the corner that Windows made slow.
 
 | | What you get |
 |---|---|
-| **Fast on low-end PCs** | Made for 2 GB RAM and older CPUs. On PCs with under 3 GB, **Lite mode** turns on by itself: a bigger compressed RAM swap (zram), no blur or animations, fewer background services. Every PC gets no background file indexer, quick boot and shutdown, and a guard that stops one runaway app from freezing the PC. |
+| **Fast on low-end PCs** | **2 GB RAM minimum, 4 GB recommended** — where many desktops now ask for 4–8 GB. Made for older CPUs too. On PCs with under 3 GB, **Lite mode** turns on by itself: a bigger compressed RAM swap (zram), no blur or animations, fewer background services. Every PC gets no background file indexer, quick boot and shutdown, and a guard that stops one runaway app from freezing the PC. |
 | **Easy from the first minute** | Graphical installer in a few clicks. Wi-Fi, printers, Bluetooth and common laptop hardware work out of the box. |
 | **Your language** | Telugu, Hindi and other Indian scripts display correctly everywhere. Type in them with `Ctrl + Space`. |
 | **Apps you need** | Firefox, LibreOffice, VLC, plus an app store (Discover) with Debian and Flathub apps. |
@@ -33,7 +33,8 @@ including the old one in the corner that Windows made slow.
 | **A look of its own** | The Udaya theme: sunrise colours in dark and light, a floating dock, Papirus icons, the Inter font and a sunrise boot splash. |
 | **41 themes, 12 wallpapers each** | `udaya-theme set tokyo-night`: all of Omarchy's themes in the same colours, 8 Indian moods (Deccan, Backwaters, Himalaya, Coast, Diya, Metro, Gulabi, Dunes), 8 field themes that also set your dock apps. Wallpaper, dock, windows, terminal and icons change together. See [themes](docs/THEMES.md). |
 | **Welcome app** | First login walks you through language, look and app packs (Student, Office, Creator, Gaming, Developer, Chat) in English, Telugu or Hindi. |
-| **Rock-solid base** | Debian 13 "trixie" with the KDE Plasma 6 desktop. |
+| **The Udaya desktop** | Its own shell built with Quickshell on KDE's KWin: a living-wallpaper desktop, the **Sunrise launcher** (Meta), a **Control Center** with modes (Meta+A), the **Reflection** lock screen, notifications and a dock with your running apps. No Plasma panel running, so it stays light. Prefer KDE's classic desktop? `udaya-shell off` (and `udaya-shell on` to come back). |
+| **Rock-solid base** | Debian 13 "trixie", with KDE Plasma 6's apps, settings and window manager. |
 
 ## Udaya Welcome
 
@@ -55,7 +56,7 @@ themes. 12 wallpapers per theme, **Meta+Ctrl+Space** for the next wallpaper and
 1. Download the `.iso` from [Releases](../../releases/latest) and check it:
    `sha256sum -c udaya-os-*.iso.sha256`
 2. Write it to a USB stick with [Ventoy](https://www.ventoy.net), Rufus or Balena Etcher,
-   or boot it in VMware / VirtualBox (2 GB RAM minimum, 4 GB recommended; 2 CPUs; 25 GB disk).
+   or boot it in VMware / VirtualBox (**2 GB RAM minimum, 4 GB recommended**; 2 CPUs; 25 GB disk).
 3. Boot from it. You land on a live desktop; double-click **Install Udaya OS** to install.
 
 Live session user: `udaya` (no password needed).

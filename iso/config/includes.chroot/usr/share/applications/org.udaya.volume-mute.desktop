@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Volume Mute
+Exec=/usr/lib/udaya/volume mute
+NoDisplay=true
+X-KDE-Shortcuts=Volume Mute

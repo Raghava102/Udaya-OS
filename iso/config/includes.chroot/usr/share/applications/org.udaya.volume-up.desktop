@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Volume Up
+Exec=/usr/lib/udaya/volume up
+NoDisplay=true
+X-KDE-Shortcuts=Volume Up

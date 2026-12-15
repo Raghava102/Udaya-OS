@@ -1,8 +1,18 @@
 #!/usr/bin/env python3
-"""org.udaya.Shell on the session bus, so KWin can open the Sunrise launcher
-when Meta is pressed on its own (kwinrc [ModifierOnlyShortcuts] Meta=...).
-Started and stopped by udaya-shell."""
+"""org.udaya.Shell on the session bus:
+- KWin opens the Sunrise launcher with it when Meta is pressed on its own
+  (kwinrc [ModifierOnlyShortcuts] Meta=...)
+- the udaya-windows KWin script sends the open windows here; they are written
+  to ~/.cache/udaya/windows.json for the dock
+- it answers as org.kde.plasmashell /org/kde/osdService, so brightness and
+  volume changes (PowerDevil, volume keys) show the Udaya on-screen display;
+  events go to ~/.cache/udaya/osd.json
+Started by /usr/lib/udaya/desktop-shell."""
+import json
+import os
+import time
 import subprocess
+from pathlib import Path
 
 import dbus
 import dbus.service
@@ -17,7 +27,60 @@ def ipc(target):
                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
+CACHE = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "udaya"
+WINDOWS = CACHE / "windows.json"
+OSD = CACHE / "osd.json"
+
+
+def write(path, text):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(text)
+    tmp.replace(path)
+
+
+def osd(kind, value=-1, text=""):
+    write(OSD, json.dumps({"kind": kind, "value": int(value), "text": str(text), "t": time.time()}))
+
+
+class Osd(dbus.service.Object):
+    """The calls PowerDevil and others make to Plasma's on-screen display."""
+    @dbus.service.method("org.kde.osdService", in_signature="i")
+    def brightnessChanged(self, percent): osd("brightness", percent)
+
+    @dbus.service.method("org.kde.osdService", in_signature="i")
+    def keyboardBrightnessChanged(self, percent): osd("keyboard", percent)
+
+    @dbus.service.method("org.kde.osdService", in_signature="i")
+    def volumeChanged(self, percent): osd("volume", percent)
+
+    @dbus.service.method("org.kde.osdService", in_signature="ii")
+    def volumeChangedMax(self, percent, maximum): osd("volume", percent)
+
+    @dbus.service.method("org.kde.osdService", in_signature="i")
+    def microphoneVolumeChanged(self, percent): osd("microphone", percent)
+
+    @dbus.service.method("org.kde.osdService", in_signature="s")
+    def kbdLayoutChanged(self, name): osd("text", -1, name)
+
+    @dbus.service.method("org.kde.osdService", in_signature="ss")
+    def showText(self, icon, text): osd("text", -1, text)
+
+    @dbus.service.method("org.kde.osdService", in_signature="b")
+    def wifiEnabledChanged(self, on): osd("text", -1, "Wi-Fi on" if on else "Wi-Fi off")
+
+    @dbus.service.method("org.kde.osdService", in_signature="b")
+    def bluetoothEnableChanged(self, on): osd("text", -1, "Bluetooth on" if on else "Bluetooth off")
+
+    @dbus.service.method("org.kde.osdService", in_signature="b")
+    def touchpadEnabledChanged(self, on): osd("text", -1, "Touchpad on" if on else "Touchpad off")
+
+
 class Shell(dbus.service.Object):
+    @dbus.service.method("org.udaya.Shell", in_signature="s")
+    def SetWindows(self, data):
+        write(WINDOWS, str(data))
+
     @dbus.service.method("org.udaya.Shell")
     def ToggleLauncher(self):
         ipc("launcher")
@@ -31,4 +94,25 @@ DBusGMainLoop(set_as_default=True)
 bus = dbus.SessionBus()
 name = dbus.service.BusName("org.udaya.Shell", bus, do_not_queue=True)
 Shell(bus, "/Shell")
+# Plasma's OSD address: only free when plasmashell isn't running (Udaya desktop)
+try:
+    osd_name = dbus.service.BusName("org.kde.plasmashell", bus, do_not_queue=True)
+    Osd(bus, "/org/kde/osdService")
+except dbus.exceptions.NameExistsException:
+    pass
+
+
+def restart_window_script():
+    """Reload the KWin script so it reports the windows that are already open."""
+    try:
+        kwin = bus.get_object("org.kde.KWin", "/Scripting")
+        scripting = dbus.Interface(kwin, "org.kde.kwin.Scripting")
+        scripting.unloadScript("udaya-windows")
+        scripting.start()
+    except dbus.DBusException:
+        pass
+    return False
+
+
+GLib.timeout_add(500, restart_window_script)
 GLib.MainLoop().run()

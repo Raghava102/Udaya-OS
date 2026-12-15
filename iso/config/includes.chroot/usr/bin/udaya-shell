@@ -1,34 +1,21 @@
 #!/bin/sh
-# udaya-shell: switch this session between the new Udaya desktop (Quickshell)
-# and the classic KDE desktop.  Usage: udaya-shell [on|off|toggle]
-SHELL_DIR=/usr/share/udaya-shell
-running() { pgrep -u "$(id -u)" -f "qs -p $SHELL_DIR" >/dev/null; }
-
-reconfigure_kwin() {
-    dbus-send --session --type=method_call --dest=org.kde.KWin /KWin org.kde.KWin.reconfigure 2>/dev/null
-}
-
-start_udaya() {
-    systemctl --user stop plasma-plasmashell.service 2>/dev/null || pkill -u "$(id -u)" -x plasmashell
-    setsid qs -p "$SHELL_DIR" >/dev/null 2>&1 &
-    # Meta on its own opens the Sunrise launcher
-    pgrep -u "$(id -u)" -f /usr/lib/udaya/shell-dbus >/dev/null || (setsid /usr/lib/udaya/shell-dbus >/dev/null 2>&1 &)
-    kwriteconfig6 --file kwinrc --group ModifierOnlyShortcuts --key Meta "org.udaya.Shell,/Shell,org.udaya.Shell,ToggleLauncher"
-    reconfigure_kwin
-    sleep 4
-    # Safety: if the new shell died, bring the classic desktop back
-    running || stop_udaya
-}
-stop_udaya() {
-    pkill -u "$(id -u)" -f "qs -p $SHELL_DIR"
-    pkill -u "$(id -u)" -f /usr/lib/udaya/shell-dbus
-    kwriteconfig6 --file kwinrc --group ModifierOnlyShortcuts --key Meta --delete
-    reconfigure_kwin
-    systemctl --user start plasma-plasmashell.service 2>/dev/null || (setsid plasmashell >/dev/null 2>&1 &)
-}
+# udaya-shell: choose the desktop shell for this account.
+#   udaya-shell on       the Udaya desktop (default)
+#   udaya-shell off      the classic KDE desktop
+#   udaya-shell toggle   switch between them
+# The choice is kept in ~/.config/udaya/desktop and applies straight away.
+CONF="${XDG_CONFIG_HOME:-$HOME/.config}/udaya"
+current=$(cat "$CONF/desktop" 2>/dev/null || echo udaya)
 
 case "${1:-toggle}" in
-    on) running || start_udaya ;;
-    off) stop_udaya ;;
-    *) if running; then stop_udaya; else start_udaya; fi ;;
+    on) want=udaya ;;
+    off|classic) want=classic ;;
+    toggle) if [ "$current" = classic ]; then want=udaya; else want=classic; fi ;;
+    status) echo "$current"; exit 0 ;;
+    *) echo "usage: udaya-shell [on|off|toggle|status]" >&2; exit 2 ;;
 esac
+
+mkdir -p "$CONF"
+printf '%s\n' "$want" > "$CONF/desktop"
+systemctl --user restart plasma-plasmashell.service
+echo "Desktop: $want"

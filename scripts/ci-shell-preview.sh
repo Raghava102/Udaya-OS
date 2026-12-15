@@ -58,6 +58,10 @@ sleep 2.5; grim "$OUT/launcher.png" 2>> "$OUT/grim.log"
 qs -p "$SHELL_DIR" ipc call launcher toggle >> "$OUT/shell.log" 2>&1; sleep 1.5
 qs -p "$SHELL_DIR" ipc call control toggle >> "$OUT/shell.log" 2>&1
 sleep 1.5; grim "$OUT/control-center.png" 2>> "$OUT/grim.log"
+mkdir -p "$HOME/.cache/udaya"
+printf '[{"id":"{a}","title":"Home","app":"dolphin","desktop":"org.kde.dolphin","active":true,"minimized":false},{"id":"{b}","title":"VLC","app":"vlc","desktop":"vlc","active":false,"minimized":false}]' > "$HOME/.cache/udaya/windows.json"
+printf '{"kind":"volume","value":60,"text":"","t":%s}' "$(date +%s)" > "$HOME/.cache/udaya/osd.json"
+sleep 0.6; grim "$OUT/osd-and-running.png" 2>> "$OUT/grim.log"
 notify-send "Your apps are ready" "8 of 8 apps installed." 2>> "$OUT/shell.log" || true
 sleep 1.5; grim "$OUT/notification.png" 2>> "$OUT/grim.log"
 kill $QS; wait $QS 2>/dev/null; sleep 1

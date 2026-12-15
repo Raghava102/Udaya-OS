@@ -30,6 +30,10 @@ if command -v kwriteconfig6 >/dev/null; then
     kwriteconfig6 --file kglobalshortcutsrc --group services --group org.udaya.next-wallpaper.desktop --key _launch "Meta+Ctrl+Space"
     kwriteconfig6 --file kglobalshortcutsrc --group services --group org.udaya.next-theme.desktop --key _launch "Meta+Ctrl+Shift+Space"
     kwriteconfig6 --file kglobalshortcutsrc --group services --group org.udaya.control-center.desktop --key _launch "Meta+A"
+    for k in Up Down Mute; do
+        n=$(echo "$k" | tr 'A-Z' 'a-z')
+        kwriteconfig6 --file kglobalshortcutsrc --group services --group "org.udaya.volume-$n.desktop" --key _launch "Volume $k"
+    done
 fi
 
 # Indian-language typing: fcitx5 as the input method (toggle with Ctrl+Space)

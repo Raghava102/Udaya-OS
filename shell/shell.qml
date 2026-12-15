@@ -13,6 +13,7 @@ import Quickshell.Services.Pipewire
 import Quickshell.Services.UPower
 import Quickshell.Services.Mpris
 import Quickshell.Services.Notifications
+import Quickshell.Services.SystemTray
 import QtQuick
 import "sun.js" as Sun
 
@@ -143,6 +144,51 @@ ShellRoot {
                 if (out.length >= 4) break
             }
             root.recent = out
+        }
+    }
+
+    // open windows, from the udaya-windows KWin script (via org.udaya.Shell)
+    property var windows: []
+    FileView {
+        path: root.home + "/.cache/udaya/windows.json"
+        watchChanges: true; printErrors: false
+        onFileChanged: reload()
+        onLoaded: { try { root.windows = JSON.parse(text()) } catch (e) { } }
+    }
+    function windowAction(id, what) {
+        const n = what === "minimize" ? 2 : 0
+        Quickshell.execDetached(["dbus-send", "--session", "--type=method_call", "--dest=org.kde.KWin", "/WindowsRunner",
+                                 "org.kde.krunner1.Run", "string:" + n + "_" + id, "string:"])
+    }
+
+    // tray icons of running apps
+    readonly property var trayItems: SystemTray.items.values
+    readonly property var tray: trayItems.map(i => ({ icon: i.icon, title: i.tooltipTitle || i.title }))
+    function trayClick(i, button, x, y, win) {
+        const it = trayItems[i]
+        if (!it) return
+        if (button === 2 && it.hasMenu) it.display(win, x, y)
+        else if (button === 3) it.secondaryActivate()
+        else if (it.onlyMenu && it.hasMenu) it.display(win, x, y)
+        else it.activate()
+    }
+
+    // on-screen display: PowerDevil and the volume keys call org.kde.plasmashell
+    // /org/kde/osdService, which org.udaya.Shell answers into ~/.cache/udaya/osd.json
+    FileView {
+        path: root.home + "/.cache/udaya/osd.json"
+        watchChanges: true; printErrors: false
+        property real lastT: 0
+        onFileChanged: reload()
+        onLoaded: {
+            try {
+                const e = JSON.parse(text())
+                if (e.t <= lastT) return
+                const fresh = lastT > 0 || (Date.now() / 1000 - e.t) < 2
+                lastT = e.t
+                if (fresh) osdView.show(e.kind, e.value, e.text)
+                if (e.kind === "brightness" && e.value >= 0) root.brightness = e.value / 100
+            } catch (err) { }
         }
     }
 
@@ -392,6 +438,7 @@ ShellRoot {
             }
 
             PanelWindow {
+                id: dockWin
                 screen: perScreen.modelData
                 WlrLayershell.layer: WlrLayer.Top
                 WlrLayershell.namespace: "udaya-dock"
@@ -411,6 +458,14 @@ ShellRoot {
                     muted: root.muted
                     silent: root.silent
                     iconSource: function (name) { return Quickshell.iconPath(name, true) }
+                    windows: root.windows
+                    entryInfo: function (id) {
+                        const e = DesktopEntries.byId(id) || DesktopEntries.byId(id.toLowerCase())
+                        return e ? { name: e.name, icon: e.icon } : null
+                    }
+                    onWindowAction: (id, what) => root.windowAction(id, what)
+                    tray: root.tray
+                    onTrayClicked: (i, b, x, y) => root.trayClick(i, b, x, y, dockWin)
                     onLaunch: (appId) => root.launch(appId)
                     onLauncherRequested: root.toggleLauncher()
                     onControlRequested: root.toggleControl()
@@ -497,6 +552,21 @@ ShellRoot {
             onAction: (w) => root.action(w)
             onClosed: ccWin.visible = false
         }
+    }
+
+    // ---- on-screen display, above the dock ---------------------------------------------
+    PanelWindow {
+        screen: Quickshell.screens[0]
+        WlrLayershell.layer: WlrLayer.Overlay
+        WlrLayershell.namespace: "udaya-osd"
+        exclusionMode: ExclusionMode.Ignore
+        anchors { bottom: true }
+        margins.bottom: 110
+        implicitWidth: osdView.width
+        implicitHeight: osdView.height
+        color: "transparent"
+        mask: Region { }                    // never takes clicks
+        Osd { id: osdView; theme: root.theme; lite: root.lite }
     }
 
     // ---- notifications, top right -------------------------------------------------------

@@ -40,3 +40,17 @@ Every release should make that more true for a normal person, not just for Linux
 - [ ] Udaya website with download, docs and screenshots
 - [ ] Update channel and release notes for every version
 - [ ] Tested on 20+ real machines from the community
+
+## Editions
+
+Like Garuda, Udaya will come in more than one flavour, all sharing the same
+Udaya shell (Quickshell), themes, Welcome app and installer:
+
+- **Udaya** (main): KWin with floating windows and the Udaya shell. For everyone.
+- **Udaya Tile** (planned): Hyprland tiling, keyboard-first, Omarchy-style keys and
+  theme switching. For developers and people who live on the keyboard.
+
+## RAM targets
+
+- 2 GB minimum (Lite mode turns on by itself), 4 GB recommended.
+- Goal: idle under 1 GB on the Udaya desktop, under 800 MB in Lite mode.

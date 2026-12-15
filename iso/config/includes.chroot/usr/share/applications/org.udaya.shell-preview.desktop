@@ -1,8 +1,8 @@
 [Desktop Entry]
 Type=Application
-Name=Try the new Udaya desktop
-Comment=Switch between the new Udaya desktop (preview) and the classic one
+Name=Switch desktop (Udaya ↔ classic KDE)
+Comment=Swap between the Udaya desktop and the classic KDE desktop
 Exec=udaya-shell toggle
 Icon=udaya-logo
-Categories=System;
-Keywords=udaya;shell;desktop;preview;quickshell;
+Categories=System;Settings;
+Keywords=udaya;shell;desktop;classic;kde;plasma;quickshell;
