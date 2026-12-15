@@ -18,7 +18,7 @@ Item {
                                 ["Super + Shift + F", "Files"], ["Super + A", "Control Center"], ["Super + K", "This sheet"],
                                 ["Super + Escape", "Lock"]] },
         { title: "Windows", keys: [["Super + W", "Close"], ["Super + F", "Full screen"], ["Super + T", "Float / tile"],
-                                   ["Super + J", "Flip split"], ["Super + P", "Pseudo-tile"], ["Super + Arrows", "Move focus"],
+                                   ["Super + J", "Flip split"], ["Super + Arrows", "Move focus"],
                                    ["Super + Shift + Arrows", "Swap windows"], ["Super + − / =", "Narrower / wider"],
                                    ["Super + drag", "Move (left) / resize (right)"]] },
         { title: "Workspaces", keys: [["Super + 1…9", "Go to workspace"], ["Super + Shift + 1…9", "Send window there"],

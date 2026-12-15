@@ -67,6 +67,7 @@ if start_hyprland; then COMP=hyprland; else
     start_sway; COMP=sway
 fi
 echo "compositor: $COMP" | tee "$OUT/compositor.log"
+cp "$XDG_RUNTIME_DIR"/hypr/*/hyprland.log "$OUT/hyprland-full.log" 2>/dev/null
 export QT_QUICK_BACKEND=software QT_QPA_PLATFORM=wayland
 
 SHELL_DIR=$ROOT/shell
@@ -118,4 +119,5 @@ kill $QS; wait $QS 2>/dev/null; sleep 1
 touch /run/udaya-lowmem
 UDAYA_DEMO_HOUR=7 qs -p "$SHELL_DIR" >> "$OUT/shell.log" 2>&1 &
 QS=$!; sleep 8; shot desktop-lite; kill $QS
+cp "$XDG_RUNTIME_DIR"/hypr/*/hyprland.log "$OUT/hyprland-full.log" 2>/dev/null
 ls -la "$OUT"
