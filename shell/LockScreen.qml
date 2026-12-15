@@ -28,6 +28,8 @@ Item {
     function done() { if (standalone) Qt.quit(); else unlocked() }
     property date now: new Date()
     property string message: ""
+    property var tr: function (k) { return k }      // words in the user's language (from shell.qml)
+    property var loc: Qt.locale()
     property bool unlocking: false
 
     readonly property real horizon: height * 0.62
@@ -49,7 +51,7 @@ Item {
         function onPromptForSecretChanged() { root.auth.respond(password.text) }
         function onSucceeded() { root.unlocking = true; unlockFx.start() }
         function onFailed() {
-            root.message = "That's not it. Try again."
+            root.message = root.tr("lk_wrong")
             password.text = ""
             shake.restart()
             password.forceActiveFocus()
@@ -166,7 +168,7 @@ Item {
     }
     Text {
         x: root.width * 0.14 - 70; y: root.horizon - 14 - 18
-        text: "Sunrise"; color: Qt.rgba(1, 0.94, 0.89, 0.5); font.family: "Inter"; font.pixelSize: 12
+        text: root.tr("sunrise"); color: Qt.rgba(1, 0.94, 0.89, 0.5); font.family: "Inter"; font.pixelSize: 12
         visible: false
     }
 
@@ -174,10 +176,9 @@ Item {
     Text {
         anchors.horizontalCenter: parent.horizontalCenter
         y: root.horizon - clock.height - 34
-        text: root.teDays[root.now.getDay()] + ", " + root.now.getDate() + " " + root.teMonths[root.now.getMonth()]
-              + " · " + Qt.formatDate(root.now, "dddd, d MMMM")
+        text: root.loc.toString(root.now, "dddd, d MMMM")
         color: "#fff5eb"
-        font.family: "Noto Sans Telugu"; font.pixelSize: 20; font.weight: Font.Medium
+        font.family: "Inter"; font.pixelSize: 22; font.weight: Font.Medium
     }
     Text {
         id: clock
@@ -249,7 +250,7 @@ Item {
                     Keys.onEscapePressed: { text = ""; root.message = "" }
                     Text {
                         visible: !password.text
-                        text: (root.userName ? root.userName.split(" ")[0] + ", type" : "Type") + " your password"
+                        text: (root.userName ? root.userName.split(" ")[0] + ", " : "") + root.tr("lk_type")
                         color: Qt.rgba(1, 0.94, 0.89, 0.55); font: password.font
                     }
                 }
@@ -264,7 +265,7 @@ Item {
         }
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
-            text: root.message || (root.auth && root.auth.busy ? "Checking…" : "The sun rises when you do")
+            text: root.message || (root.auth && root.auth.busy ? root.tr("lk_checking") : root.tr("lk_motto"))
             color: root.message ? "#ffb3a7" : Qt.rgba(1, 0.94, 0.89, 0.6)
             font.family: "Inter"; font.pixelSize: 13
         }
@@ -277,7 +278,7 @@ Item {
         width: sleepT.implicitWidth + 28; height: 38; radius: 19
         color: Qt.rgba(1, 0.97, 0.93, 0.08)
         border.color: Qt.rgba(1, 0.86, 0.75, 0.22)
-        Text { id: sleepT; anchors.centerIn: parent; text: "☾  Sleep"; color: "#fff5eb"; font.family: "Inter"; font.pixelSize: 13 }
+        Text { id: sleepT; anchors.centerIn: parent; text: "☾  " + root.tr("lk_sleep"); color: "#fff5eb"; font.family: "Inter"; font.pixelSize: 13 }
         MouseArea { anchors.fill: parent; onClicked: root.suspendToRam() }
     }
 

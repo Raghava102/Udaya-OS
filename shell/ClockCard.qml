@@ -13,6 +13,8 @@ Item {
     property var theme: null
     property bool lite: false
     property bool h24: false
+    property var tr: function (k) { return k }      // words in the user's language (from shell.qml)
+    property var loc: Qt.locale()
 
     readonly property var sun: Sun.times(now, lat, lon)
     readonly property real minutes: now.getHours() * 60 + now.getMinutes()
@@ -20,8 +22,10 @@ Item {
     readonly property real progress: sun.rise === null ? 0.5
         : Math.max(0, Math.min(1, (minutes - sun.rise) / (sun.set - sun.rise)))
     readonly property bool daytime: sun.rise !== null && minutes >= sun.rise && minutes <= sun.set
-    readonly property string phase: !daytime ? (minutes < sun.rise ? "Before sunrise" : "After sunset")
-        : progress < 0.15 ? "Sun is rising" : progress > 0.85 ? "Sun is setting" : "Sun is up"
+    readonly property string phase: tr(!daytime ? (minutes < sun.rise ? "sun_before" : "sun_after")
+        : progress < 0.15 ? "sun_rising" : progress > 0.85 ? "sun_setting" : "sun_up")
+    readonly property string greetKey: { const h = now.getHours(); return h >= 4 && h < 12 ? "g_morning" : h < 16 && h >= 12 ? "g_afternoon" : h >= 16 && h < 20 ? "g_evening" : "g_night" }
+    readonly property bool english: tr("g_morning") === "Good morning"
     readonly property color accent: theme ? theme.accent : "#ffb347"
 
     width: 380
@@ -41,16 +45,16 @@ Item {
         spacing: 6
 
         Text {
-            text: card.greet[0] + (card.userName ? ", " + card.userName : "")
+            text: card.tr(card.greetKey) + (card.userName ? ", " + card.userName : "")
             color: "#fff5eb"
-            font.family: "Noto Sans Telugu"
+            font.family: "Inter"
             font.pixelSize: 30
             font.weight: Font.Bold
             width: parent.width
             elide: Text.ElideRight
         }
         Text {
-            text: card.greet[1] + " · " + Qt.formatDate(card.now, "dddd, d MMMM")
+            text: card.loc.toString(card.now, "dddd, d MMMM")
             color: Qt.rgba(1, 0.94, 0.89, 0.8)
             font.family: "Inter"
             font.pixelSize: 15
@@ -113,9 +117,9 @@ Item {
 
         Item {
             width: 320; height: 18
-            Text { anchors.left: parent.left; text: "Sunrise " + Sun.hhmm(card.sun.rise, card.h24); color: Qt.rgba(1, 0.94, 0.89, 0.8); font.family: "Inter"; font.pixelSize: 13 }
+            Text { anchors.left: parent.left; text: card.tr("sunrise") + " " + Sun.hhmm(card.sun.rise, card.h24); color: Qt.rgba(1, 0.94, 0.89, 0.8); font.family: "Inter"; font.pixelSize: 13 }
             Text { anchors.horizontalCenter: parent.horizontalCenter; text: card.phase; color: Qt.rgba(1, 0.94, 0.89, 0.8); font.family: "Inter"; font.pixelSize: 13 }
-            Text { anchors.right: parent.right; text: "Sunset " + Sun.hhmm(card.sun.set, card.h24); color: Qt.rgba(1, 0.94, 0.89, 0.8); font.family: "Inter"; font.pixelSize: 13 }
+            Text { anchors.right: parent.right; text: card.tr("sunset") + " " + Sun.hhmm(card.sun.set, card.h24); color: Qt.rgba(1, 0.94, 0.89, 0.8); font.family: "Inter"; font.pixelSize: 13 }
         }
     }
 

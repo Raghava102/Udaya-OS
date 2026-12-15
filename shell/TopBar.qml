@@ -15,6 +15,8 @@ Item {
     property real volume: 0.5
     property bool silent: false
     property bool h24: false
+    property var tr: function (k) { return k }      // words in the user's language (from shell.qml)
+    property var loc: Qt.locale()
     property date now: new Date()
 
     signal workspace(int id)
@@ -70,7 +72,7 @@ Item {
     // middle: clock
     Text {
         anchors.centerIn: parent
-        text: Qt.formatDate(bar.now, "dddd") + " " + Qt.formatTime(bar.now, bar.h24 ? "HH:mm" : "h:mm AP")
+        text: bar.loc.toString(bar.now, "dddd") + " " + Qt.formatTime(bar.now, bar.h24 ? "HH:mm" : "h:mm AP")
         color: bar.fg; font.family: "JetBrains Mono"; font.pixelSize: 13; font.weight: Font.DemiBold
         MouseArea { anchors.fill: parent; onClicked: bar.control() }
     }

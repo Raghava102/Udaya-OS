@@ -86,6 +86,11 @@ apt-get autoremove --purge -y -q >/dev/null 2>&1 || true
 rm -f /usr/share/wayland-sessions/plasma*.desktop /usr/share/xsessions/plasma*.desktop
 diag "no plasma" "/usr went from ${before} MB to $(du -sm /usr | cut -f1) MB; left: $(dpkg -l 'plasma-*' 'kwin*' 2>/dev/null | awk '/^ii/ {print $2}' | tr '\n' ' ')"
 
+# ---- Firefox menus in the Indian languages Udaya offers ----------------------
+for l in te hi-in ta kn ml mr bn; do
+    apt-get install -y -q "firefox-esr-l10n-$l" >/dev/null 2>&1 || diag "languages" "no firefox-esr-l10n-$l"
+done
+
 # ---- One welcome app, and Wayland-native typing ----------------------------
 # KDE's own Welcome Center would open on top of Udaya Welcome
 apt-get purge -y plasma-welcome >/dev/null 2>&1 || true

@@ -116,6 +116,15 @@ notify-send "Your apps are ready" "8 of 8 apps installed." 2>> "$OUT/shell.log" 
 sleep 1.5; shot notification
 kill $QS; wait $QS 2>/dev/null; sleep 1
 
+# ---- 5a. The desktop in Telugu (language picked in the installer) -------------------
+printf 'te:en\n' > "$HOME/.config/udaya/language"
+UDAYA_DEMO_HOUR=7 qs -p "$SHELL_DIR" >> "$OUT/shell.log" 2>&1 &
+QS=$!; sleep 6; shot te-desktop
+ipc launcher toggle; sleep 3; shot te-launcher; ipc launcher toggle; sleep 1.5
+ipc control toggle; sleep 1.5; shot te-control-center; ipc control toggle; sleep 1
+ipc keys toggle; sleep 1.2; shot te-keys; ipc keys toggle
+kill $QS; wait $QS 2>/dev/null; rm -f "$HOME/.config/udaya/language"
+
 # ---- 5b. Lite mode -------------------------------------------------------------------
 touch /run/udaya-lowmem
 UDAYA_DEMO_HOUR=7 qs -p "$SHELL_DIR" >> "$OUT/shell.log" 2>&1 &

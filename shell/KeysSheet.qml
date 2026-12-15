@@ -5,6 +5,8 @@ Item {
     id: ks
     focus: true
     property var theme: null
+    property var tr: function (k) { return k }      // words in the user's language (from shell.qml)
+    property var loc: Qt.locale()
     property bool lite: false
     signal closed()
 
@@ -14,18 +16,18 @@ Item {
     readonly property color accent: theme ? theme.accent : "#ff8a4c"
 
     readonly property var groups: [
-        { title: "Apps", keys: [["Super + Space", "App launcher"], ["Super + Return", "Terminal"], ["Super + Shift + B", "Browser"],
-                                ["Super + Shift + F", "Files"], ["Super + A", "Control Center"], ["Super + K", "This sheet"],
-                                ["Super + Escape", "Lock"]] },
-        { title: "Windows", keys: [["Super + W", "Close"], ["Super + F", "Full screen"], ["Super + T", "Float / tile"],
-                                   ["Super + J", "Flip split"], ["Super + Arrows", "Move focus"],
-                                   ["Super + Shift + Arrows", "Swap windows"], ["Super + − / =", "Narrower / wider"],
-                                   ["Super + drag", "Move (left) / resize (right)"]] },
-        { title: "Workspaces", keys: [["Super + 1…9", "Go to workspace"], ["Super + Shift + 1…9", "Send window there"],
-                                      ["Super + Tab", "Next workspace"], ["3-finger swipe", "Switch workspace"]] },
-        { title: "Look and more", keys: [["Super + Ctrl + Shift + Space", "Next theme"], ["Super + Ctrl + Space", "Next wallpaper"],
-                                         ["Print", "Screenshot an area"], ["Shift + Print", "Screenshot the screen"],
-                                         ["Ctrl + Space", "English ↔ తెలుగు / हिन्दी typing"]] }
+        { title: tr("k_apps"), keys: [["Super + Space", tr("k_launcher")], ["Super + Return", tr("d_terminal")], ["Super + Shift + B", tr("k_browser")],
+                                ["Super + Shift + F", tr("d_files")], ["Super + A", tr("k_cc")], ["Super + K", tr("k_sheet")],
+                                ["Super + Escape", tr("lock")]] },
+        { title: tr("k_windows"), keys: [["Super + W", tr("k_close")], ["Super + F", tr("k_full")], ["Super + T", tr("k_float")],
+                                   ["Super + J", tr("k_flip")], ["Super + Arrows", tr("k_focus")],
+                                   ["Super + Shift + Arrows", tr("k_swap")], ["Super + − / =", tr("k_size")],
+                                   ["Super + drag", tr("k_drag")]] },
+        { title: tr("k_ws"), keys: [["Super + 1…9", tr("k_go")], ["Super + Shift + 1…9", tr("k_send")],
+                                      ["Super + Tab", tr("k_nextws")], ["3-finger swipe", tr("k_swipe")]] },
+        { title: tr("k_look"), keys: [["Super + Ctrl + Shift + Space", tr("li_theme")], ["Super + Ctrl + Space", tr("k_wall")],
+                                         ["Print", tr("k_area")], ["Shift + Print", tr("k_screen")],
+                                         ["Ctrl + Space", tr("k_typing")]] }
     ]
 
     function open() { forceActiveFocus(); sheet.opacity = 1 }
@@ -48,12 +50,12 @@ Item {
 
         Text {
             x: 28; y: 22
-            text: "Keyboard shortcuts"
+            text: ks.tr("k_title")
             color: ks.fg; font.family: "JetBrains Mono"; font.pixelSize: 18; font.weight: Font.Bold
         }
         Text {
             anchors.right: parent.right; anchors.rightMargin: 28; y: 26
-            text: "Super is the Windows key · Esc closes"
+            text: ks.tr("k_hint")
             color: ks.muted_; font.family: "JetBrains Mono"; font.pixelSize: 12
         }
         Grid {

@@ -27,7 +27,7 @@ Rectangle {
 
     Connections {
         target: sddm
-        function onLoginFailed() { root.message = "That's not it. Try again."; password.text = ""; shake.restart() }
+        function onLoginFailed() { root.message = config.wrong || "That's not it. Try again."; password.text = ""; shake.restart() }
         function onLoginSucceeded() { root.message = "" }
     }
 
@@ -57,7 +57,7 @@ Rectangle {
         }
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
-            text: Qt.formatDate(root.now, "dddd, d MMMM")
+            text: (config.locale ? Qt.locale(config.locale) : Qt.locale()).toString(root.now, "dddd, d MMMM")
             color: "#ffd9b8"; font.pixelSize: 22; font.family: "Inter"
         }
     }
@@ -116,7 +116,7 @@ Rectangle {
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
                         visible: !password.text.length
-                        text: "Password"
+                        text: config.password || "Password"
                         color: "#aaffffff"; font.pixelSize: 18; font.family: "Inter"
                     }
                 }
@@ -150,7 +150,7 @@ Rectangle {
         anchors.right: parent.right; anchors.bottom: parent.bottom; anchors.margins: 28
         spacing: 22
         Repeater {
-            model: [ { label: "Restart", ok: sddm.canReboot, act: "reboot" }, { label: "Shut down", ok: sddm.canPowerOff, act: "off" } ]
+            model: [ { label: config.restart || "Restart", ok: sddm.canReboot, act: "reboot" }, { label: config.shutdown || "Shut down", ok: sddm.canPowerOff, act: "off" } ]
             Text {
                 visible: modelData.ok
                 text: modelData.label

@@ -9,4 +9,4 @@ rm -rf "$S" "$I"; mkdir -p "$S" "$I"
 cp "$ROOT"/shell/*.qml "$ROOT"/shell/*.js "$S/"
 cp -r "$ROOT/shell/themes" "$S/"
 cp "$ROOT"/installer/*.qml "$ROOT/shell/Sky.qml" "$I/"
-[ -f "$ROOT/i18n/strings.json" ] && cp "$ROOT/i18n/strings.json" "$I/" || true
+for d in "$S" "$I"; do cp "$ROOT/i18n/strings.json" "$d/"; done

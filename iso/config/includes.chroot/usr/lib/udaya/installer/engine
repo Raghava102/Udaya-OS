@@ -325,6 +325,17 @@ def configure(cfg, parts, root):
         (home / ".config/udaya/language").write_text(cfg["language"] + "\n")
     run(["chown", "-R", f"{user}:{user}", f"/home/{user}"], chroot=True)
 
+    # the login screen in the user's language
+    lang = (cfg.get("language") or "en").split(":")[0].split("_")[0]
+    try:
+        words = json.loads(Path("/usr/share/udaya/i18n.json").read_text())["strings"]
+        w = lambda k: words.get(k, {}).get(lang) or words.get(k, {}).get("en", "")
+        write("/usr/share/sddm/themes/udaya/theme.conf.user",
+              "[General]\n" + f"locale={lang}_IN\npassword={w('f_pass')}\nrestart={w('restart')}\n"
+              f"shutdown={w('shutdown')}\nwrong={w('lk_wrong')}\n")
+    except (OSError, ValueError, KeyError):
+        pass
+
     # straight to the desktop after the disk password; otherwise the login screen
     if enc:
         write("/etc/sddm.conf.d/20-udaya-autologin.conf",

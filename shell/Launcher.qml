@@ -21,6 +21,8 @@ Item {
     property bool lite: false
     property date now: new Date()
     property bool h24: false
+    property var tr: function (k) { return k }      // words in the user's language (from shell.qml)
+    property var loc: Qt.locale()
 
     // ---- outputs ----------------------------------------------------------------
     signal launchApp(string id)
@@ -45,6 +47,7 @@ Item {
     property string confirmPower: ""
 
     readonly property var cats: ["For you", "Work", "Study", "Create", "Play", "System", "All"]
+    readonly property var catKeys: ({ "For you": "lg_foryou", "Work": "lg_work", "Study": "lg_study", "Create": "lg_create", "Play": "lg_play", "System": "lg_system", "All": "lg_all" })
     readonly property int slots: 9
     readonly property real step: 17.5
     readonly property real radius: 480
@@ -83,16 +86,16 @@ Item {
     }
 
     readonly property var intents: [
-        { words: ["movie", "watch", "film", "సినిమా", "फ़िल्म"], title: "Turn on Movie mode", sub: "Bright screen, louder sound, no pop-ups", color: "#f08a24", icon: Ic.I.film, what: "mode:movie" },
-        { words: ["focus", "study", "చదువు", "पढ़ाई"], title: "Turn on Study mode", sub: "No pop-ups, warm screen in the evening", color: "#6b5bd6", icon: Ic.I.book, what: "mode:study" },
-        { words: ["sleep", "night", "నిద్ర"], title: "Turn on Sleep mode", sub: "Warm, dim screen and quiet", color: "#4a3f8f", icon: Ic.I.moon, what: "mode:sleep" },
-        { words: ["wifi", "wi-fi", "internet", "net", "నెట్", "इंटरनेट"], title: "Wi-Fi settings", sub: "Connect or fix your internet", color: "#2f9de0", icon: Ic.I.wifi, what: "wifi" },
-        { words: ["bluetooth", "earphones", "headphones"], title: "Bluetooth settings", sub: "Pair earphones, speakers, phones", color: "#3a6fd6", icon: Ic.I.bluetooth, what: "bluetooth" },
-        { words: ["screenshot", "screen shot", "ఫోటో", "स्क्रीनशॉट"], title: "Take a screenshot", sub: "Or press Print Screen", color: "#8a5bd6", icon: Ic.I.camera, what: "screenshot" },
-        { words: ["song", "music", "పాట", "गाना"], title: "Play music", sub: "Opens your music player", color: "#d94f7a", icon: Ic.I.music, what: "music" },
-        { words: ["theme", "wallpaper", "look", "colour", "color"], title: "Next theme", sub: "Meta + Ctrl + Shift + Space does this too", color: "#ff8a4c", icon: Ic.I.palette, what: "theme-next" },
-        { words: ["update", "upgrade"], title: "Check for updates", sub: "Opens Discover's updates", color: "#2c7a5a", icon: Ic.I.update, what: "updates" },
-        { words: ["app", "install", "store", "discover"], title: "Find new apps", sub: "Discover: thousands of free apps", color: "#2f9de0", icon: Ic.I.bag, what: "store" }
+        { words: ["movie", "watch", "film", "సినిమా", "फ़िल्म"], title: tr("li_movie"), sub: tr("li_movie_s"), color: "#f08a24", icon: Ic.I.film, what: "mode:movie" },
+        { words: ["focus", "study", "చదువు", "पढ़ाई"], title: tr("li_study"), sub: tr("li_study_s"), color: "#6b5bd6", icon: Ic.I.book, what: "mode:study" },
+        { words: ["sleep", "night", "నిద్ర"], title: tr("li_sleep"), sub: tr("li_sleep_s"), color: "#4a3f8f", icon: Ic.I.moon, what: "mode:sleep" },
+        { words: ["wifi", "wi-fi", "internet", "net", "నెట్", "इंटरनेट"], title: "Wi-Fi", sub: tr("li_wifi_s"), color: "#2f9de0", icon: Ic.I.wifi, what: "wifi" },
+        { words: ["bluetooth", "earphones", "headphones"], title: tr("li_bt"), sub: tr("li_bt_s"), color: "#3a6fd6", icon: Ic.I.bluetooth, what: "bluetooth" },
+        { words: ["screenshot", "screen shot", "ఫోటో", "स्क्रीनशॉट"], title: tr("li_shot"), sub: tr("li_shot_s"), color: "#8a5bd6", icon: Ic.I.camera, what: "screenshot" },
+        { words: ["song", "music", "పాట", "गाना"], title: tr("li_music"), sub: tr("li_music_s"), color: "#d94f7a", icon: Ic.I.music, what: "music" },
+        { words: ["theme", "wallpaper", "look", "colour", "color"], title: tr("li_theme"), sub: tr("li_theme_s"), color: "#ff8a4c", icon: Ic.I.palette, what: "theme-next" },
+        { words: ["update", "upgrade"], title: tr("li_updates"), sub: tr("li_updates_s"), color: "#2c7a5a", icon: Ic.I.update, what: "updates" },
+        { words: ["app", "install", "store", "discover"], title: tr("li_store"), sub: tr("li_store_s"), color: "#2f9de0", icon: Ic.I.bag, what: "store" }
     ]
     function search(q) {
         q = q.trim().toLowerCase()
@@ -108,7 +111,7 @@ Item {
         }
         scored.sort((x, y) => y.s - x.s || x.a.name.localeCompare(y.a.name))
         for (const x of scored)
-            out.push({ kind: "app", title: x.a.name, sub: x.a.generic || "App", color: x.a.color, iconUrl: x.a.icon, id: x.a.id })
+            out.push({ kind: "app", title: x.a.name, sub: x.a.generic || tr("l_app"), color: x.a.color, iconUrl: x.a.icon, id: x.a.id })
         return out.slice(0, 6)
     }
 
@@ -361,7 +364,7 @@ Item {
                     color: "#fff5eb"; font.family: "Noto Sans Telugu"; font.pixelSize: 28; font.weight: Font.Bold
                 }
                 Text {
-                    text: Qt.formatDate(lx.now, "dddd, d MMMM") + " · " + Qt.formatTime(lx.now, lx.h24 ? "HH:mm" : "h:mm")
+                    text: lx.loc.toString(lx.now, "dddd, d MMMM") + " · " + Qt.formatTime(lx.now, lx.h24 ? "HH:mm" : "h:mm")
                     color: Qt.rgba(1, 0.94, 0.89, 0.7); font.family: "Inter"; font.pixelSize: 14
                 }
             }
@@ -369,7 +372,7 @@ Item {
             Column {
                 x: 56; y: 150; width: 260; spacing: 8
                 visible: lx.recent.length > 0
-                Text { text: "JUMP BACK IN"; color: "#ffb347"; font.family: "Inter"; font.pixelSize: 12; font.weight: Font.DemiBold; font.letterSpacing: 1.5 }
+                Text { text: lx.tr("l_jump"); color: "#ffb347"; font.family: "Inter"; font.pixelSize: 12; font.weight: Font.DemiBold; font.letterSpacing: 1.5 }
                 Repeater {
                     model: lx.recent.slice(0, 4)
                     Rectangle {
@@ -402,7 +405,7 @@ Item {
             Row {
                 x: 1440 - 48 - width; y: 48; spacing: 10
                 Repeater {
-                    model: [{ id: "lock", icon: Ic.I.lock, tip: "Lock" }, { id: "restart", icon: Ic.I.restart, tip: "Restart" }, { id: "off", icon: Ic.I.power, tip: "Shut down" }]
+                    model: [{ id: "lock", icon: Ic.I.lock, tip: lx.tr("lock") }, { id: "restart", icon: Ic.I.restart, tip: lx.tr("restart") }, { id: "off", icon: Ic.I.power, tip: lx.tr("shutdown") }]
                     Rectangle {
                         required property var modelData
                         readonly property bool armed: lx.confirmPower === modelData.id
@@ -446,7 +449,7 @@ Item {
                             Text {
                                 id: catText
                                 anchors.centerIn: parent
-                                text: modelData
+                                text: lx.tr(lx.catKeys[modelData] || modelData)
                                 color: parent.on ? "#1a1430" : Qt.rgba(1, 0.94, 0.89, 0.82)
                                 font.family: "Inter"; font.pixelSize: 14; font.weight: Font.DemiBold
                             }
@@ -586,7 +589,7 @@ Item {
         Column {
             x: 720 - 290; y: 200; width: 580; spacing: 8
             visible: lx.query.trim() !== ""
-            Text { text: lx.results.length ? "HERE IS WHAT I CAN DO" : ""; color: "#ffb347"; font.family: "Inter"; font.pixelSize: 12; font.weight: Font.DemiBold; font.letterSpacing: 1.5 }
+            Text { text: lx.results.length ? lx.tr("l_cando") : ""; color: "#ffb347"; font.family: "Inter"; font.pixelSize: 12; font.weight: Font.DemiBold; font.letterSpacing: 1.5 }
             Repeater {
                 model: lx.results
                 Rectangle {
@@ -625,7 +628,7 @@ Item {
                 color: Qt.rgba(1, 0.96, 0.92, 0.07)
                 Text {
                     anchors.fill: parent; anchors.margins: 16; verticalAlignment: Text.AlignVCenter
-                    text: "Nothing on this computer matches. Press Enter to look in Discover."
+                    text: lx.tr("l_none")
                     color: Qt.rgba(1, 0.94, 0.89, 0.8); font.family: "Inter"; font.pixelSize: 15
                 }
             }
@@ -649,7 +652,7 @@ Item {
                     anchors.horizontalCenter: parent.horizontalCenter
                     spacing: 6
                     Repeater {
-                        model: lx.selected ? ["Open"].concat((lx.selected.actions || []).slice(0, 3)) : []
+                        model: lx.selected ? [lx.tr("l_open")].concat((lx.selected.actions || []).slice(0, 3)) : []
                         Rectangle {
                             required property string modelData
                             required property int index
@@ -746,7 +749,7 @@ Item {
                 Image { anchors.centerIn: parent; width: 72; height: 72; sourceSize: Qt.size(144, 144); source: lx.launch ? lx.launch.iconUrl : ""; visible: source != "" }
                 LineIcon { anchors.centerIn: parent; width: 62; height: 62; stroke: 1.6; d: lx.launch ? lx.launch.icon : ""; visible: lx.launch && !lx.launch.iconUrl; color: "white" }
             }
-            Text { anchors.horizontalCenter: parent.horizontalCenter; text: lx.launch ? "Opening " + lx.launch.name + "…" : ""; color: "white"; font.family: "Inter"; font.pixelSize: 30; font.weight: Font.Bold }
+            Text { anchors.horizontalCenter: parent.horizontalCenter; text: lx.launch ? lx.tr("l_opening") + " " + lx.launch.name + "…" : ""; color: "white"; font.family: "Inter"; font.pixelSize: 30; font.weight: Font.Bold }
         }
     }
 

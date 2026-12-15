@@ -12,6 +12,8 @@ Item {
     property string userName: ""
     property date now: new Date()
     property var theme: null
+    property var tr: function (k) { return k }      // words in the user's language (from shell.qml)
+    property var loc: Qt.locale()
     property bool lite: false
     property string network: ""            // e.g. "Home-5G"
     property int battery: -1                // percent, -1 = no battery
@@ -40,12 +42,12 @@ Item {
     property string phase: "hidden"         // hidden | open | closing
     readonly property color accent: theme ? theme.accent : "#ff8a4c"
     readonly property var modes: [
-        { id: "everyday", name: "Everyday", icon: Ic.I.sun, note: "Everything on as usual." },
-        { id: "focus", name: "Focus", icon: Ic.I.focus, note: "Notifications wait until you finish." },
-        { id: "study", name: "Study", icon: Ic.I.book, note: "Quiet, warm screen for long reading." },
-        { id: "movie", name: "Movie", icon: Ic.I.film, note: "Bright screen, louder sound, no pop-ups while you watch." },
-        { id: "saver", name: "Saver", icon: Ic.I.leaf, note: "Lite mode, dimmer screen and Bluetooth off to stretch the battery." },
-        { id: "sleep", name: "Sleep", icon: Ic.I.moon, note: "Very dim and warm, and silent." }
+        { id: "everyday", name: tr("m_everyday"), icon: Ic.I.sun, note: tr("m_everyday_s") },
+        { id: "focus", name: tr("m_focus"), icon: Ic.I.focus, note: tr("m_focus_s") },
+        { id: "study", name: tr("m_study"), icon: Ic.I.book, note: tr("m_study_s") },
+        { id: "movie", name: tr("m_movie"), icon: Ic.I.film, note: tr("m_movie_s") },
+        { id: "saver", name: tr("m_saver"), icon: Ic.I.leaf, note: tr("m_saver_s") },
+        { id: "sleep", name: tr("m_sleep"), icon: Ic.I.moon, note: tr("m_sleep_s") }
     ]
     readonly property int modeIndex: { for (let i = 0; i < modes.length; i++) if (modes[i].id === mode) return i; return -1 }
 
@@ -90,7 +92,7 @@ Item {
                         color: "#fff5eb"; font.family: "Inter"; font.pixelSize: 18; font.weight: Font.Bold
                     }
                     Text {
-                        text: [Qt.formatDate(cc.now, "ddd d MMM"), cc.flight ? "Flight mode" : (cc.network || (cc.wifi ? "Not connected" : "Wi-Fi off")),
+                        text: [cc.loc.toString(cc.now, "ddd d MMM"), cc.flight ? cc.tr("cc_flightmode") : (cc.network || (cc.wifi ? cc.tr("cc_notconn") : cc.tr("cc_wifioff"))),
                                cc.battery >= 0 ? cc.battery + "% battery" + (cc.charging ? ", charging" : "") : ""].filter(x => x).join(" · ")
                         color: Qt.rgba(1, 0.94, 0.89, 0.7); font.family: "Inter"; font.pixelSize: 12
                     }
@@ -119,7 +121,7 @@ Item {
             // modes
             Column {
                 width: parent.width; spacing: 8
-                Text { text: "MODE"; color: cc.accent; font.family: "Inter"; font.pixelSize: 11; font.weight: Font.Bold; font.letterSpacing: 1.5 }
+                Text { text: cc.tr("cc_mode"); color: cc.accent; font.family: "Inter"; font.pixelSize: 11; font.weight: Font.Bold; font.letterSpacing: 1.5 }
                 Item {
                     id: modeGrid
                     width: parent.width; height: 2 * 76 + 10
@@ -160,7 +162,7 @@ Item {
                 }
                 Text {
                     width: parent.width; wrapMode: Text.WordWrap
-                    text: cc.modeIndex >= 0 ? cc.modes[cc.modeIndex].note : "Custom: you changed a setting by hand. Pick a mode to reset."
+                    text: cc.modeIndex >= 0 ? cc.modes[cc.modeIndex].note : cc.tr("cc_custom")
                     color: Qt.rgba(1, 0.94, 0.89, 0.72); font.family: "Inter"; font.pixelSize: 12
                 }
             }
@@ -173,10 +175,10 @@ Item {
                     model: [
                         { id: "wifi", name: "Wi-Fi", icon: cc.wifi ? Ic.I.wifi : Ic.I.wifiOff, on: cc.wifi && !cc.flight },
                         { id: "bluetooth", name: "Bluetooth", icon: Ic.I.bluetooth, on: cc.bluetooth && !cc.flight },
-                        { id: "silent", name: "Silent", icon: Ic.I.bellOff, on: cc.silent },
-                        { id: "warm", name: "Warm", icon: Ic.I.moon, on: cc.warm },
-                        { id: "flight", name: "Flight", icon: Ic.I.plane, on: cc.flight },
-                        { id: "lite", name: "Lite", icon: Ic.I.bolt, on: cc.liteMode }
+                        { id: "silent", name: cc.tr("cc_silent"), icon: Ic.I.bellOff, on: cc.silent },
+                        { id: "warm", name: cc.tr("cc_warm"), icon: Ic.I.moon, on: cc.warm },
+                        { id: "flight", name: cc.tr("cc_flight"), icon: Ic.I.plane, on: cc.flight },
+                        { id: "lite", name: cc.tr("cc_lite"), icon: Ic.I.bolt, on: cc.liteMode }
                     ]
                     Column {
                         required property var modelData
@@ -216,7 +218,7 @@ Item {
             }
             Text {
                 visible: cc.wifi && !cc.flight
-                text: "Choose a Wi-Fi network…"
+                text: cc.tr("cc_choose")
                 color: cc.accent; font.family: "Inter"; font.pixelSize: 12; font.weight: Font.DemiBold
                 topPadding: -8
                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: cc.action("network") }
@@ -225,8 +227,8 @@ Item {
             // sliders
             Repeater {
                 model: [
-                    { id: "bright", name: "Brightness", icon: Ic.I.bright, value: cc.brightness, show: cc.brightness >= 0 },
-                    { id: "sound", name: cc.muted ? "Sound (muted)" : "Sound", icon: cc.muted ? Ic.I.mute : Ic.I.volume, value: cc.volume, show: true }
+                    { id: "bright", name: cc.tr("cc_bright"), icon: Ic.I.bright, value: cc.brightness, show: cc.brightness >= 0 },
+                    { id: "sound", name: cc.muted ? cc.tr("cc_sound") + " (" + cc.tr("cc_muted") + ")" : cc.tr("cc_sound"), icon: cc.muted ? Ic.I.mute : Ic.I.volume, value: cc.volume, show: true }
                 ]
                 Rectangle {
                     required property var modelData
@@ -303,8 +305,8 @@ Item {
             Row {
                 width: parent.width; spacing: 8
                 Repeater {
-                    model: [{ id: "lock", n: "Lock", i: Ic.I.lock }, { id: "settings", n: "Settings", i: Ic.I.gear },
-                            { id: "restart", n: "Restart", i: Ic.I.restart }, { id: "off", n: "Off", i: Ic.I.power }]
+                    model: [{ id: "lock", n: cc.tr("lock"), i: Ic.I.lock }, { id: "settings", n: cc.tr("d_settings"), i: Ic.I.gear },
+                            { id: "restart", n: cc.tr("restart"), i: Ic.I.restart }, { id: "off", n: cc.tr("off"), i: Ic.I.power }]
                     Rectangle {
                         required property var modelData
                         property bool armed: false
@@ -314,7 +316,7 @@ Item {
                         Row {
                             anchors.centerIn: parent; spacing: 6
                             LineIcon { width: 14; height: 14; d: modelData.i; color: parent.parent.armed ? "#1a1430" : cc.accent; anchors.verticalCenter: parent.verticalCenter }
-                            Text { text: parent.parent.armed ? "Sure?" : modelData.n; color: parent.parent.armed ? "#1a1430" : "#fff5eb"; font.family: "Inter"; font.pixelSize: 12; font.weight: Font.DemiBold }
+                            Text { text: parent.parent.armed ? cc.tr("sure") : modelData.n; color: parent.parent.armed ? "#1a1430" : "#fff5eb"; font.family: "Inter"; font.pixelSize: 12; font.weight: Font.DemiBold }
                         }
                         Timer { id: disarm; interval: 3000; onTriggered: parent.armed = false }
                         MouseArea {

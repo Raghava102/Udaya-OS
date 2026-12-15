@@ -60,6 +60,25 @@ ShellRoot {
         onLoaded: root._savedWallpaper = text().trim(); onLoadFailed: root._savedWallpaper = ""; onFileChanged: reload()
     }
 
+    // ---- language: picked in the installer / Welcome (~/.config/udaya/language,
+    // e.g. "te:en"); words from strings.json (i18n/make.py), dates from Qt's locales
+    property string lang: "en"
+    FileView {
+        path: root.conf + "/language"; watchChanges: true; printErrors: false
+        onLoaded: root.lang = (text().trim().split(":")[0].split("_")[0]) || "en"
+        onLoadFailed: root.lang = "en"; onFileChanged: reload()
+    }
+    property var i18n: ({})
+    FileView {
+        path: Qt.resolvedUrl("strings.json").toString().replace("file://", ""); printErrors: false
+        onLoaded: { try { root.i18n = JSON.parse(text()).strings } catch (e) { root.i18n = {} } }
+    }
+    function tr(key) {
+        const row = i18n[key]
+        return row ? (row[lang] || row.en) : key
+    }
+    readonly property var loc: Qt.locale(lang === "en" ? "en_IN" : lang + "_IN")
+
     // ---- who and where --------------------------------------------------------
     property string userName: ""
     Process {
@@ -482,6 +501,8 @@ ShellRoot {
                     }
                 }
                 ClockCard {
+                    tr: root.tr
+                    loc: root.loc
                     x: 56; y: 56
                     now: root.now
                     userName: root.userName
@@ -502,6 +523,8 @@ ShellRoot {
                 color: "transparent"
                 TopBar {
                     id: bar
+                    tr: root.tr
+                    loc: root.loc
                     anchors.fill: parent
                     theme: root.theme
                     workspaces: root.workspaces
@@ -533,6 +556,8 @@ ShellRoot {
                 color: "transparent"
                 Dock {
                     id: dock
+                    tr: root.tr
+                    loc: root.loc
                     anchors.fill: parent
                     lite: root.lite
                     theme: root.theme
@@ -571,6 +596,8 @@ ShellRoot {
         color: "transparent"
         Launcher {
             id: launcher
+            tr: root.tr
+            loc: root.loc
             anchors.fill: parent
             apps: root.apps
             favourites: root.favourites
@@ -602,6 +629,8 @@ ShellRoot {
         color: "transparent"
         ControlCenter {
             id: cc
+            tr: root.tr
+            loc: root.loc
             anchors.fill: parent
             focus: true
             Keys.onEscapePressed: cc.close()
@@ -651,6 +680,8 @@ ShellRoot {
         color: "transparent"
         KeysSheet {
             id: keys
+            tr: root.tr
+            loc: root.loc
             anchors.fill: parent
             theme: root.theme
             lite: root.lite
@@ -667,6 +698,8 @@ ShellRoot {
             color: "black"
             LockScreen {
                 id: lockView
+                tr: root.tr
+                loc: root.loc
                 anchors.fill: parent
                 standalone: false
                 locked: true
