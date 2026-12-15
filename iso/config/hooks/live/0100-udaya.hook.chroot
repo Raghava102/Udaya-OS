@@ -217,6 +217,19 @@ done
 mkdir -p /etc/initramfs-tools/conf.d
 printf 'FRAMEBUFFER=y\n' > /etc/initramfs-tools/conf.d/udaya-splash
 
+# ---- Lock screen: Udaya "Reflection" ------------------------------------------
+# kscreenlocker loads LockScreen.qml from Plasma's desktop shell package; keep
+# Plasma's file beside it (dpkg-divert) and put ours in its place. If ours ever
+# fails to load, kscreenlocker falls back to its built-in locker.
+LS=/usr/share/plasma/shells/org.kde.plasma.desktop/contents/lockscreen/LockScreen.qml
+if [ -f /usr/share/udaya/lockscreen/LockScreen.qml ] && [ -d "$(dirname "$LS")" ]; then
+    dpkg-divert --quiet --add --rename --divert "$LS.plasma" "$LS"
+    cp /usr/share/udaya/lockscreen/LockScreen.qml "$LS"
+    diag "lock screen" "Udaya Reflection installed at $LS"
+else
+    diag "lock screen" "Plasma lock screen folder not found, kept Plasma's"
+fi
+
 # ---- Boot splash -------------------------------------------------------------
 if command -v plymouth-set-default-theme >/dev/null; then
     plymouth-set-default-theme bgrt 2>/dev/null || plymouth-set-default-theme spinner || true

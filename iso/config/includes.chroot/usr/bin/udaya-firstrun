@@ -18,6 +18,9 @@ command -v plasma-apply-wallpaperimage >/dev/null && [ -f "$WALL" ] && plasma-ap
 if grep -q "boot=live" /proc/cmdline 2>/dev/null && command -v kwriteconfig6 >/dev/null; then
     kwriteconfig6 --file kwalletrc --group Wallet --key Enabled false
     kwriteconfig6 --file kwalletrc --group Wallet --key "First Use" false
+    # and no screen lock: the live user has no password to type
+    kwriteconfig6 --file kscreenlockerrc --group Daemon --key Autolock false
+    kwriteconfig6 --file kscreenlockerrc --group Daemon --key LockOnResume false
 fi
 
 # Udaya theme + its first wallpaper (Omarchy-style shortcuts:

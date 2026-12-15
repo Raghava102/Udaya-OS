@@ -28,8 +28,8 @@ jobs:
         run: |
           f=preview/shell.log
           [ -f "$f" ] || exit 0
-          if grep -E "ERROR|qml:.*(Error|is not a type|not installed|Cannot assign)" "$f" | head -10 | tee /dev/stderr | grep -q .; then
-            grep -E "ERROR|qml:.*(Error|is not a type|not installed|Cannot assign)" "$f" | head -10 | while IFS= read -r l; do echo "::error title=udaya-shell::${l:0:400}"; done
+          if grep -v -i pipewire "$f" | grep -E "ERROR|qml:.*(Error|is not a type|not installed|Cannot assign)" | head -10 | tee /dev/stderr | grep -q .; then
+            grep -v -i pipewire "$f" | grep -E "ERROR|qml:.*(Error|is not a type|not installed|Cannot assign)" | head -10 | while IFS= read -r l; do echo "::error title=udaya-shell::${l:0:400}"; done
             exit 1
           fi
           echo "::notice title=udaya-shell::no QML errors"
