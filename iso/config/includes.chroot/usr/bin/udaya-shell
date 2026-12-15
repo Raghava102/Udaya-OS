@@ -4,15 +4,26 @@
 SHELL_DIR=/usr/share/udaya-shell
 running() { pgrep -u "$(id -u)" -f "qs -p $SHELL_DIR" >/dev/null; }
 
+reconfigure_kwin() {
+    dbus-send --session --type=method_call --dest=org.kde.KWin /KWin org.kde.KWin.reconfigure 2>/dev/null
+}
+
 start_udaya() {
     systemctl --user stop plasma-plasmashell.service 2>/dev/null || pkill -u "$(id -u)" -x plasmashell
     setsid qs -p "$SHELL_DIR" >/dev/null 2>&1 &
+    # Meta on its own opens the Sunrise launcher
+    pgrep -u "$(id -u)" -f /usr/lib/udaya/shell-dbus >/dev/null || (setsid /usr/lib/udaya/shell-dbus >/dev/null 2>&1 &)
+    kwriteconfig6 --file kwinrc --group ModifierOnlyShortcuts --key Meta "org.udaya.Shell,/Shell,org.udaya.Shell,ToggleLauncher"
+    reconfigure_kwin
     sleep 4
     # Safety: if the new shell died, bring the classic desktop back
     running || stop_udaya
 }
 stop_udaya() {
     pkill -u "$(id -u)" -f "qs -p $SHELL_DIR"
+    pkill -u "$(id -u)" -f /usr/lib/udaya/shell-dbus
+    kwriteconfig6 --file kwinrc --group ModifierOnlyShortcuts --key Meta --delete
+    reconfigure_kwin
     systemctl --user start plasma-plasmashell.service 2>/dev/null || (setsid plasmashell >/dev/null 2>&1 &)
 }
 

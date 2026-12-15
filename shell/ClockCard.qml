@@ -1,0 +1,131 @@
+// Desktop card: Telugu + English greeting, big clock, and the sun's path
+// from sunrise to sunset for where you are (design screen 1).
+import QtQuick
+import QtQuick.Shapes
+import "sun.js" as Sun
+
+Item {
+    id: card
+    property date now: new Date()
+    property string userName: ""
+    property real lat: 17.38          // Hyderabad until the time zone tells us
+    property real lon: 78.48
+    property var theme: null
+    property bool lite: false
+    property bool h24: false
+
+    readonly property var sun: Sun.times(now, lat, lon)
+    readonly property real minutes: now.getHours() * 60 + now.getMinutes()
+    readonly property var greet: Sun.greeting(now.getHours())
+    readonly property real progress: sun.rise === null ? 0.5
+        : Math.max(0, Math.min(1, (minutes - sun.rise) / (sun.set - sun.rise)))
+    readonly property bool daytime: sun.rise !== null && minutes >= sun.rise && minutes <= sun.set
+    readonly property string phase: !daytime ? (minutes < sun.rise ? "Before sunrise" : "After sunset")
+        : progress < 0.15 ? "Sun is rising" : progress > 0.85 ? "Sun is setting" : "Sun is up"
+    readonly property color accent: theme ? theme.accent : "#ffb347"
+
+    width: 380
+    height: col.implicitHeight + 52
+
+    Rectangle {
+        anchors.fill: parent
+        radius: 24
+        color: Qt.rgba(0.08, 0.055, 0.16, 0.42)
+        border.color: Qt.rgba(1, 0.9, 0.82, 0.16)
+    }
+
+    Column {
+        id: col
+        x: 28; y: 26
+        width: parent.width - 56
+        spacing: 6
+
+        Text {
+            text: card.greet[0] + (card.userName ? ", " + card.userName : "")
+            color: "#fff5eb"
+            font.family: "Noto Sans Telugu"
+            font.pixelSize: 30
+            font.weight: Font.Bold
+            width: parent.width
+            elide: Text.ElideRight
+        }
+        Text {
+            text: card.greet[1] + " · " + Qt.formatDate(card.now, "dddd, d MMMM")
+            color: Qt.rgba(1, 0.94, 0.89, 0.8)
+            font.family: "Inter"
+            font.pixelSize: 15
+        }
+        Text {
+            text: card.h24 ? Qt.formatTime(card.now, "HH:mm") : Qt.formatTime(card.now, "h:mm")
+            color: "#fff5eb"
+            font.family: "Inter"
+            font.pixelSize: 76
+            font.weight: Font.DemiBold
+            font.letterSpacing: -2
+            topPadding: 6
+        }
+
+        // the sun's path today
+        Item {
+            width: 320; height: 84
+            Shape {
+                anchors.fill: parent
+                preferredRendererType: Shape.CurveRenderer
+                ShapePath {
+                    strokeColor: Qt.rgba(1, 0.94, 0.89, 0.35)
+                    strokeWidth: 2
+                    strokeStyle: ShapePath.DashLine
+                    dashPattern: [2, 3]
+                    fillColor: "transparent"
+                    startX: 10; startY: 74
+                    PathQuad { x: 310; y: 74; controlX: 160; controlY: -8 }
+                }
+                ShapePath {
+                    strokeColor: Qt.rgba(1, 0.94, 0.89, 0.25)
+                    strokeWidth: 1
+                    fillColor: "transparent"
+                    startX: 0; startY: 74
+                    PathLine { x: 320; y: 74 }
+                }
+            }
+            // point on the quadratic curve for today's progress
+            Rectangle {
+                readonly property real t: card.progress
+                readonly property real px: (1 - t) * (1 - t) * 10 + 2 * (1 - t) * t * 160 + t * t * 310
+                readonly property real py: (1 - t) * (1 - t) * 74 + 2 * (1 - t) * t * (-8) + t * t * 74
+                x: px - 8; y: py - 8
+                width: 16; height: 16; radius: 8
+                color: card.daytime ? "#ffb347" : "#cfd8ff"
+                Rectangle {
+                    anchors.centerIn: parent
+                    width: 30; height: 30; radius: 15
+                    color: parent.color
+                    opacity: 0.25
+                    SequentialAnimation on scale {
+                        running: !card.lite && card.daytime
+                        loops: Animation.Infinite
+                        NumberAnimation { from: 0.8; to: 1.3; duration: 1800; easing.type: Easing.InOutSine }
+                        NumberAnimation { from: 1.3; to: 0.8; duration: 1800; easing.type: Easing.InOutSine }
+                    }
+                }
+            }
+        }
+
+        Item {
+            width: 320; height: 18
+            Text { anchors.left: parent.left; text: "Sunrise " + Sun.hhmm(card.sun.rise, card.h24); color: Qt.rgba(1, 0.94, 0.89, 0.8); font.family: "Inter"; font.pixelSize: 13 }
+            Text { anchors.horizontalCenter: parent.horizontalCenter; text: card.phase; color: Qt.rgba(1, 0.94, 0.89, 0.8); font.family: "Inter"; font.pixelSize: 13 }
+            Text { anchors.right: parent.right; text: "Sunset " + Sun.hhmm(card.sun.set, card.h24); color: Qt.rgba(1, 0.94, 0.89, 0.8); font.family: "Inter"; font.pixelSize: 13 }
+        }
+    }
+
+    // rise in when the desktop appears
+    opacity: 0
+    transform: Translate { id: rise; y: 24 }
+    Component.onCompleted: { if (lite) { opacity = 1; rise.y = 0 } else enter.start() }
+    ParallelAnimation {
+        id: enter
+        NumberAnimation { target: card; property: "opacity"; to: 1; duration: 700; easing.type: Easing.OutCubic }
+        NumberAnimation { target: rise; property: "y"; to: 0; duration: 700; easing.type: Easing.OutCubic }
+    }
+}

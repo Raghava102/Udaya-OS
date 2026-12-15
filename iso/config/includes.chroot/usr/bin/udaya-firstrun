@@ -26,6 +26,7 @@ command -v udaya-theme >/dev/null && udaya-theme set "$(cat "${XDG_CONFIG_HOME:-
 if command -v kwriteconfig6 >/dev/null; then
     kwriteconfig6 --file kglobalshortcutsrc --group services --group org.udaya.next-wallpaper.desktop --key _launch "Meta+Ctrl+Space"
     kwriteconfig6 --file kglobalshortcutsrc --group services --group org.udaya.next-theme.desktop --key _launch "Meta+Ctrl+Shift+Space"
+    kwriteconfig6 --file kglobalshortcutsrc --group services --group org.udaya.control-center.desktop --key _launch "Meta+A"
 fi
 
 # Indian-language typing: fcitx5 as the input method (toggle with Ctrl+Space)

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Udaya Control Center
+Comment=Modes, Wi-Fi, sound and brightness (in the new Udaya desktop)
+Exec=qs -p /usr/share/udaya-shell ipc call control toggle
+Icon=preferences-system
+NoDisplay=true
+X-KDE-Shortcuts=Meta+A

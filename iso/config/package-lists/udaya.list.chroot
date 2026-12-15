@@ -99,6 +99,11 @@ kimageformat6-plugins
 curl
 # unlock the KDE wallet with the login password (no 'create a wallet' popup)
 libpam-kwallet5
+# Udaya shell: brightness, power modes, Meta key service
+brightnessctl
+power-profiles-daemon
+python3-dbus
+python3-gi
 
 # --- Udaya Welcome app ---
 python3-pyqt6

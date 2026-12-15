@@ -1,0 +1,346 @@
+// Control Center (design screen 3): modes that set several things at once,
+// quick toggles, brightness and sound, what's playing, and power. Pure QtQuick:
+// the shell feeds it the real state and acts on the signals.
+import QtQuick
+import "icons.js" as Ic
+import "sun.js" as Sun
+
+Item {
+    id: cc
+
+    // ---- state from the system --------------------------------------------------
+    property string userName: ""
+    property date now: new Date()
+    property var theme: null
+    property bool lite: false
+    property string network: ""            // e.g. "Home-5G"
+    property int battery: -1                // percent, -1 = no battery
+    property bool charging: false
+    property bool wifi: true
+    property bool bluetooth: false
+    property bool silent: false
+    property bool warm: false
+    property bool flight: false
+    property bool liteMode: false
+    property real brightness: -1            // 0..1, -1 = can't control
+    property real volume: 0.5               // 0..1
+    property bool muted: false
+    property var media: null                // { title, artist, playing, art }
+    property string mode: "everyday"        // or "custom"
+
+    // ---- what the user did --------------------------------------------------------
+    signal pickMode(string mode)
+    signal toggle(string what)              // wifi | bluetooth | silent | warm | flight | lite
+    signal setBrightness(real v)
+    signal setVolume(real v)
+    signal media_(string what)              // toggle | next | previous
+    signal action(string what)              // lock | settings | restart | off | network
+    signal closed()
+
+    property string phase: "hidden"         // hidden | open | closing
+    readonly property color accent: theme ? theme.accent : "#ff8a4c"
+    readonly property var modes: [
+        { id: "everyday", name: "Everyday", icon: Ic.I.sun, note: "Everything on as usual." },
+        { id: "focus", name: "Focus", icon: Ic.I.focus, note: "Notifications wait until you finish." },
+        { id: "study", name: "Study", icon: Ic.I.book, note: "Quiet, warm screen for long reading." },
+        { id: "movie", name: "Movie", icon: Ic.I.film, note: "Bright screen, louder sound, no pop-ups while you watch." },
+        { id: "saver", name: "Saver", icon: Ic.I.leaf, note: "Lite mode, dimmer screen and Bluetooth off to stretch the battery." },
+        { id: "sleep", name: "Sleep", icon: Ic.I.moon, note: "Very dim and warm, and silent." }
+    ]
+    readonly property int modeIndex: { for (let i = 0; i < modes.length; i++) if (modes[i].id === mode) return i; return -1 }
+
+    function open() { phase = "open"; if (lite) { panel.opacity = 1; panel.scale = 1; return } openFx.restart() }
+    function close() {
+        if (phase !== "open") return
+        phase = "closing"
+        if (lite) { phase = "hidden"; closed(); return }
+        closeFx.restart()
+    }
+
+    // click outside closes
+    MouseArea { anchors.fill: parent; onClicked: cc.close() }
+
+    Rectangle {
+        id: panel
+        anchors.right: parent.right; anchors.rightMargin: 27
+        anchors.top: parent.top; anchors.topMargin: 36
+        width: 430
+        height: body.implicitHeight + 44
+        radius: 28
+        color: cc.theme ? Qt.rgba(Qt.color(cc.theme.bg).r, Qt.color(cc.theme.bg).g, Qt.color(cc.theme.bg).b, 0.94) : Qt.rgba(0.094, 0.075, 0.165, 0.94)
+        border.color: Qt.rgba(1, 0.86, 0.75, 0.18)
+        transformOrigin: Item.TopRight
+        opacity: 0
+        scale: 0.85
+        clip: true
+        MouseArea { anchors.fill: parent }        // clicks inside don't close
+
+        Column {
+            id: body
+            x: 22; y: 22
+            width: parent.width - 44
+            spacing: 18
+
+            // greeting + battery
+            Item {
+                width: parent.width; height: 44
+                Column {
+                    Text {
+                        text: Sun.greeting(cc.now.getHours())[1] + (cc.userName ? ", " + cc.userName : "")
+                        color: "#fff5eb"; font.family: "Inter"; font.pixelSize: 18; font.weight: Font.Bold
+                    }
+                    Text {
+                        text: [Qt.formatDate(cc.now, "ddd d MMM"), cc.flight ? "Flight mode" : (cc.network || (cc.wifi ? "Not connected" : "Wi-Fi off")),
+                               cc.battery >= 0 ? cc.battery + "% battery" + (cc.charging ? ", charging" : "") : ""].filter(x => x).join(" · ")
+                        color: Qt.rgba(1, 0.94, 0.89, 0.7); font.family: "Inter"; font.pixelSize: 12
+                    }
+                }
+                Item {   // battery ring
+                    visible: cc.battery >= 0
+                    anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
+                    width: 40; height: 40
+                    Canvas {
+                        id: ring
+                        anchors.fill: parent
+                        property real v: cc.battery / 100
+                        onVChanged: requestPaint()
+                        onPaint: {
+                            const g = getContext("2d"); g.reset()
+                            g.lineWidth = 4; g.lineCap = "round"
+                            g.strokeStyle = Qt.rgba(1, 1, 1, 0.12); g.beginPath(); g.arc(20, 20, 16, Math.PI * 0.75, Math.PI * 2.25); g.stroke()
+                            g.strokeStyle = v < 0.2 && !cc.charging ? "#ff6b61" : String(cc.accent)
+                            g.beginPath(); g.arc(20, 20, 16, Math.PI * 0.75, Math.PI * (0.75 + 1.5 * v)); g.stroke()
+                        }
+                    }
+                    Text { anchors.centerIn: parent; text: cc.battery; color: "#fff5eb"; font.family: "Inter"; font.pixelSize: 11; font.weight: Font.Bold }
+                }
+            }
+
+            // modes
+            Column {
+                width: parent.width; spacing: 8
+                Text { text: "MODE"; color: cc.accent; font.family: "Inter"; font.pixelSize: 11; font.weight: Font.Bold; font.letterSpacing: 1.5 }
+                Item {
+                    id: modeGrid
+                    width: parent.width; height: 2 * 76 + 10
+                    readonly property real colW: (width - 20) / 3
+                    Rectangle {            // the "sun" that slides to the chosen mode
+                        visible: cc.modeIndex >= 0
+                        x: (cc.modeIndex % 3) * (modeGrid.colW + 10)
+                        y: Math.floor(cc.modeIndex / 3) * 86
+                        width: modeGrid.colW; height: 76; radius: 18
+                        gradient: Gradient {
+                            orientation: Gradient.Horizontal
+                            GradientStop { position: 0; color: Qt.lighter(cc.accent, 1.15) }
+                            GradientStop { position: 1; color: cc.accent }
+                        }
+                        Behavior on x { enabled: !cc.lite; NumberAnimation { duration: 500; easing.type: Easing.OutBack; easing.overshoot: 1.3 } }
+                        Behavior on y { enabled: !cc.lite; NumberAnimation { duration: 500; easing.type: Easing.OutBack; easing.overshoot: 1.3 } }
+                    }
+                    Repeater {
+                        model: cc.modes
+                        Rectangle {
+                            required property var modelData
+                            required property int index
+                            readonly property bool on: index === cc.modeIndex
+                            x: (index % 3) * (modeGrid.colW + 10)
+                            y: Math.floor(index / 3) * 86
+                            width: modeGrid.colW; height: 76; radius: 18
+                            color: on ? "transparent" : modeMouse.containsMouse ? Qt.rgba(1, 0.96, 0.92, 0.11) : Qt.rgba(1, 0.96, 0.92, 0.06)
+                            border.color: on ? "transparent" : Qt.rgba(1, 0.94, 0.89, 0.12)
+                            LineIcon { x: 14; y: 12; width: 18; height: 18; d: modelData.icon; color: parent.on ? "#1a1430" : "#fff5eb" }
+                            Text {
+                                x: 14; anchors.bottom: parent.bottom; anchors.bottomMargin: 12
+                                text: modelData.name; color: parent.on ? "#1a1430" : "#fff5eb"
+                                font.family: "Inter"; font.pixelSize: 14; font.weight: Font.DemiBold
+                            }
+                            MouseArea { id: modeMouse; anchors.fill: parent; hoverEnabled: true; onClicked: cc.pickMode(modelData.id) }
+                        }
+                    }
+                }
+                Text {
+                    width: parent.width; wrapMode: Text.WordWrap
+                    text: cc.modeIndex >= 0 ? cc.modes[cc.modeIndex].note : "Custom: you changed a setting by hand. Pick a mode to reset."
+                    color: Qt.rgba(1, 0.94, 0.89, 0.72); font.family: "Inter"; font.pixelSize: 12
+                }
+            }
+
+            // toggles
+            Row {
+                width: parent.width
+                spacing: (width - 6 * 56) / 5
+                Repeater {
+                    model: [
+                        { id: "wifi", name: "Wi-Fi", icon: cc.wifi ? Ic.I.wifi : Ic.I.wifiOff, on: cc.wifi && !cc.flight },
+                        { id: "bluetooth", name: "Bluetooth", icon: Ic.I.bluetooth, on: cc.bluetooth && !cc.flight },
+                        { id: "silent", name: "Silent", icon: Ic.I.bellOff, on: cc.silent },
+                        { id: "warm", name: "Warm", icon: Ic.I.moon, on: cc.warm },
+                        { id: "flight", name: "Flight", icon: Ic.I.plane, on: cc.flight },
+                        { id: "lite", name: "Lite", icon: Ic.I.bolt, on: cc.liteMode }
+                    ]
+                    Column {
+                        required property var modelData
+                        width: 56; spacing: 6
+                        Rectangle {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            width: 52; height: 52; radius: 26
+                            color: modelData.on ? cc.accent : orbMouse.containsMouse ? Qt.rgba(1, 0.96, 0.92, 0.14) : Qt.rgba(1, 0.96, 0.92, 0.08)
+                            border.width: modelData.on ? 0 : 1
+                            border.color: Qt.rgba(1, 0.94, 0.89, 0.14)
+                            Behavior on color { ColorAnimation { duration: 200 } }
+                            Rectangle {          // glow ring when on
+                                anchors.centerIn: parent
+                                width: 64; height: 64; radius: 32
+                                color: "transparent"
+                                border.width: 6; border.color: Qt.rgba(Qt.color(cc.accent).r, Qt.color(cc.accent).g, Qt.color(cc.accent).b, 0.22)
+                                visible: modelData.on
+                            }
+                            LineIcon { anchors.centerIn: parent; width: 20; height: 20; d: modelData.icon; color: modelData.on ? "#1a1430" : "#fff5eb" }
+                            MouseArea {
+                                id: orbMouse
+                                anchors.fill: parent; hoverEnabled: true
+                                acceptedButtons: Qt.LeftButton | Qt.RightButton
+                                onClicked: (m) => {
+                                    if (m.button === Qt.RightButton && modelData.id === "wifi") cc.action("network")
+                                    else if (m.button === Qt.RightButton && modelData.id === "bluetooth") cc.action("bluetooth")
+                                    else cc.toggle(modelData.id)
+                                }
+                            }
+                        }
+                        Text {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            text: modelData.name; color: "#fff5eb"; font.family: "Inter"; font.pixelSize: 11; font.weight: Font.Medium
+                        }
+                    }
+                }
+            }
+            Text {
+                visible: cc.wifi && !cc.flight
+                text: "Choose a Wi-Fi network…"
+                color: cc.accent; font.family: "Inter"; font.pixelSize: 12; font.weight: Font.DemiBold
+                topPadding: -8
+                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: cc.action("network") }
+            }
+
+            // sliders
+            Repeater {
+                model: [
+                    { id: "bright", name: "Brightness", icon: Ic.I.bright, value: cc.brightness, show: cc.brightness >= 0 },
+                    { id: "sound", name: cc.muted ? "Sound (muted)" : "Sound", icon: cc.muted ? Ic.I.mute : Ic.I.volume, value: cc.volume, show: true }
+                ]
+                Rectangle {
+                    required property var modelData
+                    visible: modelData.show
+                    width: body.width; height: 46; radius: 14
+                    color: Qt.rgba(1, 0.96, 0.92, 0.07)
+                    property real v: Math.max(0, Math.min(1, modelData.value))
+                    Rectangle {
+                        width: Math.max(parent.width * 0.16, (parent.width - 64) * parent.v); height: parent.height; radius: 14
+                        gradient: Gradient {
+                            orientation: Gradient.Horizontal
+                            GradientStop { position: 0; color: Qt.lighter(cc.accent, 1.2) }
+                            GradientStop { position: 1; color: cc.accent }
+                        }
+                    }
+                    Row {
+                        x: 14; anchors.verticalCenter: parent.verticalCenter; spacing: 8
+                        LineIcon { width: 16; height: 16; d: modelData.icon; color: "#1a1430"; anchors.verticalCenter: parent.verticalCenter }
+                        Text { text: modelData.name; color: "#1a1430"; font.family: "Inter"; font.pixelSize: 13; font.weight: Font.DemiBold }
+                    }
+                    Text {
+                        anchors.right: parent.right; anchors.rightMargin: 14; anchors.verticalCenter: parent.verticalCenter
+                        text: Math.round(parent.v * 100) + "%"; color: "#fff5eb"; font.family: "Inter"; font.pixelSize: 13; font.weight: Font.DemiBold
+                    }
+                    MouseArea {
+                        anchors.fill: parent
+                        function set(mx) {
+                            const v = Math.max(0, Math.min(1, mx / (width - 64)))
+                            if (modelData.id === "bright") cc.setBrightness(Math.max(0.05, v)); else cc.setVolume(v)
+                        }
+                        onPressed: (m) => set(m.x)
+                        onPositionChanged: (m) => { if (pressed) set(m.x) }
+                        onWheel: (w) => {
+                            const v = parent.v + (w.angleDelta.y > 0 ? 0.05 : -0.05)
+                            if (modelData.id === "bright") cc.setBrightness(Math.max(0.05, Math.min(1, v))); else cc.setVolume(Math.max(0, Math.min(1, v)))
+                        }
+                    }
+                }
+            }
+
+            // now playing
+            Rectangle {
+                visible: cc.media !== null
+                width: parent.width; height: 64; radius: 16
+                color: Qt.rgba(1, 0.96, 0.92, 0.07)
+                Rectangle {
+                    x: 10; anchors.verticalCenter: parent.verticalCenter
+                    width: 44; height: 44; radius: 10; clip: true
+                    gradient: Gradient { GradientStop { position: 0; color: "#ff9a6b" } GradientStop { position: 1; color: "#7a3f7c" } }
+                    Image { anchors.fill: parent; source: cc.media ? (cc.media.art || "") : ""; fillMode: Image.PreserveAspectCrop; visible: status === Image.Ready }
+                }
+                Column {
+                    x: 66; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 66 - 110
+                    Text { width: parent.width; elide: Text.ElideRight; text: cc.media ? cc.media.title : ""; color: "#fff5eb"; font.family: "Inter"; font.pixelSize: 13; font.weight: Font.DemiBold }
+                    Text { width: parent.width; elide: Text.ElideRight; text: cc.media ? cc.media.artist : ""; color: Qt.rgba(1, 0.94, 0.89, 0.65); font.family: "Inter"; font.pixelSize: 11 }
+                }
+                Row {
+                    anchors.right: parent.right; anchors.rightMargin: 10; anchors.verticalCenter: parent.verticalCenter; spacing: 4
+                    Repeater {
+                        model: [{ w: "previous", i: Ic.I.prev, big: false }, { w: "toggle", i: cc.media && cc.media.playing ? Ic.I.pause : Ic.I.play, big: true }, { w: "next", i: Ic.I.next, big: false }]
+                        Rectangle {
+                            required property var modelData
+                            width: modelData.big ? 36 : 30; height: width; radius: width / 2
+                            anchors.verticalCenter: parent.verticalCenter
+                            color: modelData.big ? cc.accent : "transparent"
+                            LineIcon { anchors.centerIn: parent; width: 14; height: 14; d: modelData.i; color: modelData.big ? "#1a1430" : "#fff5eb" }
+                            MouseArea { anchors.fill: parent; onClicked: cc.media_(modelData.w) }
+                        }
+                    }
+                }
+            }
+
+            // power row
+            Row {
+                width: parent.width; spacing: 8
+                Repeater {
+                    model: [{ id: "lock", n: "Lock", i: Ic.I.lock }, { id: "settings", n: "Settings", i: Ic.I.gear },
+                            { id: "restart", n: "Restart", i: Ic.I.restart }, { id: "off", n: "Off", i: Ic.I.power }]
+                    Rectangle {
+                        required property var modelData
+                        property bool armed: false
+                        width: (body.width - 24) / 4; height: 38; radius: 12
+                        color: armed ? "#ff6b61" : pwMouse.containsMouse ? Qt.rgba(1, 0.96, 0.92, 0.12) : Qt.rgba(1, 0.96, 0.92, 0.06)
+                        border.color: Qt.rgba(1, 0.94, 0.89, 0.12)
+                        Row {
+                            anchors.centerIn: parent; spacing: 6
+                            LineIcon { width: 14; height: 14; d: modelData.i; color: parent.parent.armed ? "#1a1430" : cc.accent; anchors.verticalCenter: parent.verticalCenter }
+                            Text { text: parent.parent.armed ? "Sure?" : modelData.n; color: parent.parent.armed ? "#1a1430" : "#fff5eb"; font.family: "Inter"; font.pixelSize: 12; font.weight: Font.DemiBold }
+                        }
+                        Timer { id: disarm; interval: 3000; onTriggered: parent.armed = false }
+                        MouseArea {
+                            id: pwMouse
+                            anchors.fill: parent; hoverEnabled: true
+                            onClicked: {
+                                if ((modelData.id === "restart" || modelData.id === "off") && !parent.armed) { parent.armed = true; disarm.restart(); return }
+                                cc.action(modelData.id); cc.close()
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // ---- animations: grow out of the top-right corner, items rising in order ------
+    ParallelAnimation {
+        id: openFx
+        NumberAnimation { target: panel; property: "opacity"; from: 0; to: 1; duration: 250 }
+        NumberAnimation { target: panel; property: "scale"; from: 0.85; to: 1; duration: 450; easing.type: Easing.OutBack; easing.overshoot: 1.2 }
+    }
+    ParallelAnimation {
+        id: closeFx
+        NumberAnimation { target: panel; property: "opacity"; to: 0; duration: 220; easing.type: Easing.InQuad }
+        NumberAnimation { target: panel; property: "scale"; to: 0.88; duration: 260; easing.type: Easing.InQuad }
+        onStopped: { cc.phase = "hidden"; cc.closed() }
+    }
+}

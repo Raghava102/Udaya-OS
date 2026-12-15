@@ -1,6 +1,7 @@
 // Udaya dock: a floating pill at the bottom. Plain QtQuick; the shell
 // passes in icon lookup and launching (see shell.qml).
 import QtQuick
+import "icons.js" as Ic
 
 Item {
     id: dock
@@ -26,18 +27,26 @@ Item {
     readonly property color textColor: theme ? theme.dock.text : "#fff5eb"
     readonly property color launcherTile: theme ? theme.dock.launcherTile : "#241c45"
     readonly property color accent: theme ? theme.accent : "#ff8a4c"
-    property string clockText: Qt.formatTime(new Date(), "hh:mm")
+    property string clockText: Qt.formatTime(new Date(), h24 ? "HH:mm" : "h:mm AP")
     property string dateText: Qt.formatDate(new Date(), "dd/MM/yy")
+
+    // status shown on the right; clicking it opens the Control Center
+    property bool netOn: true
+    property int battery: -1
+    property bool muted: false
+    property bool silent: false
+    property bool h24: false
 
     signal launch(string appId)
     signal launcherRequested()
+    signal controlRequested()
 
     implicitWidth: pill.width + 40
     implicitHeight: 130  // room above the pill for name bubbles
 
     Timer {
         interval: 10000; running: true; repeat: true
-        onTriggered: { dock.clockText = Qt.formatTime(new Date(), "hh:mm"); dock.dateText = Qt.formatDate(new Date(), "dd/MM/yy"); }
+        onTriggered: { dock.clockText = Qt.formatTime(new Date(), dock.h24 ? "HH:mm" : "h:mm AP"); dock.dateText = Qt.formatDate(new Date(), "dd/MM/yy"); }
     }
 
     Rectangle {
@@ -104,11 +113,33 @@ Item {
 
             Rectangle { width: 1; height: 34; anchors.verticalCenter: parent.verticalCenter; color: Qt.rgba(1, 1, 1, 0.16) }
 
-            Column {
+            Rectangle {
+                id: status
                 anchors.verticalCenter: parent.verticalCenter
-                spacing: 1
-                Text { text: dock.clockText; color: dock.textColor; font.pixelSize: 15; font.weight: Font.DemiBold; font.family: "Inter" }
-                Text { text: dock.dateText; color: dock.textColor; opacity: 0.65; font.pixelSize: 11; font.family: "Inter" }
+                width: statusRow.width + 20; height: 50; radius: 16
+                color: statusMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.1) : "transparent"
+                Row {
+                    id: statusRow
+                    anchors.centerIn: parent
+                    spacing: 10
+                    LineIcon { anchors.verticalCenter: parent.verticalCenter; width: 16; height: 16; d: dock.netOn ? Ic.I.wifi : Ic.I.wifiOff; color: dock.textColor }
+                    LineIcon { anchors.verticalCenter: parent.verticalCenter; width: 16; height: 16; d: dock.muted ? Ic.I.mute : Ic.I.volume; color: dock.textColor }
+                    LineIcon { visible: dock.silent; anchors.verticalCenter: parent.verticalCenter; width: 16; height: 16; d: Ic.I.bellOff; color: dock.textColor }
+                    Text {
+                        visible: dock.battery >= 0
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: dock.battery + "%"
+                        color: dock.battery < 20 ? "#ff6b61" : dock.textColor
+                        font.pixelSize: 12; font.weight: Font.DemiBold; font.family: "Inter"
+                    }
+                    Column {
+                        anchors.verticalCenter: parent.verticalCenter
+                        spacing: 1
+                        Text { text: dock.clockText; color: dock.textColor; font.pixelSize: 15; font.weight: Font.DemiBold; font.family: "Inter" }
+                        Text { text: dock.dateText; color: dock.textColor; opacity: 0.65; font.pixelSize: 11; font.family: "Inter" }
+                    }
+                }
+                MouseArea { id: statusMouse; anchors.fill: parent; hoverEnabled: true; onClicked: dock.controlRequested() }
             }
         }
     }
