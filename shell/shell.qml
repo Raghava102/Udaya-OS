@@ -100,7 +100,10 @@ ShellRoot {
     FileView { path: "/etc/timezone"; printErrors: false; onLoaded: root.timeZone = text().trim() }
     FileView {
         path: "/usr/share/zoneinfo/zone1970.tab"; printErrors: false
-        onLoaded: root.zoneCoords = Sun.zoneCoords(text(), root.timeZone || "Asia/Kolkata")
+        // all of India is one zone named after Kolkata, far in the east: the middle of
+        // the country (Hyderabad) is closer for most people; Settings > City is exact
+        onLoaded: root.zoneCoords = (root.timeZone || "Asia/Kolkata") === "Asia/Kolkata" ? { lat: 17.385, lon: 78.487 }
+                                    : Sun.zoneCoords(text(), root.timeZone)
     }
     FileView {
         path: root.conf + "/location"; watchChanges: true; printErrors: false
