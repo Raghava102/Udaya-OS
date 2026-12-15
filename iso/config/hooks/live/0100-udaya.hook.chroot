@@ -254,6 +254,13 @@ UseEndAnimation=false
 UseEndAnimation=false
 PLYEOF
 fi
+# Debian's Plymouth draws its distro logo (debian-logo.png: "debian 13") in every
+# theme: put the Udaya logo there, and keep Debian's beside it.
+L=/usr/share/plymouth/debian-logo.png
+if [ -e "$L" ] || [ -L "$L" ]; then
+    dpkg-divert --quiet --add --rename --divert "$L.debian" "$L" 2>/dev/null || mv -f "$L" "$L.debian"
+fi
+cp "$BRAND/logo-64.png" "$L"
 # ---- Boot splash -------------------------------------------------------------
 if command -v plymouth-set-default-theme >/dev/null; then
     plymouth-set-default-theme udaya 2>/dev/null || plymouth-set-default-theme bgrt 2>/dev/null || true
