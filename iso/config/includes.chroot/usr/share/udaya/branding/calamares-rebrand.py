@@ -35,16 +35,18 @@ for key, value in strings.items():
     text = re.sub(rf'(^\s*{key}:\s*).*$', rf'\g<1>"{value}"', text, flags=re.M)
 text = re.sub(r'^componentName:.*$', 'componentName:  udaya', text, flags=re.M)
 
-# Sunrise colours for the installer sidebar
-colours = {
-    "sidebarBackground": "#1a1430",
-    "sidebarText": "#f4ecff",
-    "sidebarTextSelect": "#1a1430",
-    "sidebarTextCurrent": "#1a1430",
-    "sidebarBackgroundCurrent": "#ffb347",
-}
-for key, value in colours.items():
-    text = re.sub(rf'(^\s*{key}:\s*).*$', rf'\g<1>"{value}"', text, flags=re.M)
+# Sunrise colours for the installer sidebar (Calamares wants these keys
+# capitalised; replace Debian's whole style block)
+style = """style:
+   SidebarBackground:        "#120e22"
+   SidebarText:              "#e6def7"
+   SidebarTextCurrent:       "#1b1630"
+   SidebarBackgroundCurrent: "#ff8a4c"
+"""
+if re.search(r"^style:\s*$", text, flags=re.M):
+    text = re.sub(r"^style:\s*\n(?:[ \t]+.*\n?)*", style, text, flags=re.M)
+else:
+    text = text.rstrip("\n") + "\n\n" + style
 
 # Swap every referenced image for Udaya artwork
 brand = Path("/usr/share/udaya/branding")
@@ -61,6 +63,21 @@ for m in re.finditer(r'^\s*(productLogo|productIcon|productWelcome):\s*"?([^"\n]
 
 desc.write_text(text)
 
-show = d / "show.qml"
-if show.exists():
-    show.write_text(re.sub(r"Debian", "Udaya OS", show.read_text()))
+# Udaya's own slideshow and dark stylesheet (stylesheet.qss in the branding
+# folder is picked up by Calamares)
+src = brand / "calamares"
+for name in ("show.qml", "stylesheet.qss"):
+    shutil.copyfile(src / name, d / name)
+text = re.sub(r'^slideshow:.*$', 'slideshow: "show.qml"', text, flags=re.M)
+if re.search(r'^slideshowAPI:', text, flags=re.M):
+    text = re.sub(r'^slideshowAPI:.*$', 'slideshowAPI: 2', text, flags=re.M)
+else:
+    text += "\nslideshowAPI: 2\n"
+desc.write_text(text)
+
+# Slide pictures: the first wallpaper of a few themes
+walls = Path("/usr/share/udaya/wallpapers")
+for k, theme in enumerate(("udaya", "tokyo-night", "deccan", "student", "nord"), 1):
+    pics = sorted((walls / theme).glob("*.webp"))
+    if pics:
+        shutil.copyfile(pics[0], d / f"slide{k}.webp")

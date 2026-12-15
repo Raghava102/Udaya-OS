@@ -5,6 +5,7 @@ Language (English / Telugu / Hindi), look (dark / light), app packs from
 Flathub, safety status, and tips. In the live session it also offers
 "Install Udaya OS". Shows once; tick "Show this at startup" to keep it.
 """
+import json
 import os
 import shlex
 import shutil
@@ -68,9 +69,22 @@ T = {
     "install_fail": ("Some apps could not be installed. Check your internet and try again.",
                      "కొన్ని యాప్‌లు ఇన్‌స్టాల్ కాలేదు. ఇంటర్నెట్ చూసి మళ్లీ ప్రయత్నించండి.",
                      "कुछ ऐप्स इंस्टॉल नहीं हो सके। इंटरनेट जाँचकर फिर कोशिश करें।"),
-    "installing_n": ("Installing {name} ({i} of {n})… this needs internet.",
-                     "{name} ఇన్‌స్టాల్ అవుతోంది ({i}/{n})… ఇంటర్నెట్ కావాలి.",
-                     "{name} इंस्टॉल हो रहा है ({i}/{n})… इंटरनेट चाहिए।"),
+    "installing_n": ("Installing {name} ({i} of {n}) · {pct}% {speed}",
+                     "{name} ఇన్‌స్టాల్ అవుతోంది ({i}/{n}) · {pct}% {speed}",
+                     "{name} इंस्टॉल हो रहा है ({i}/{n}) · {pct}% {speed}"),
+    "first_big": ("The first app also downloads shared parts (about 500 MB), so it takes longest. You can close this window: "
+                  "installing goes on and you'll get a notification.",
+                  "మొదటి యాప్‌తో పాటు అన్ని యాప్‌లకు కావాల్సిన భాగాలు (సుమారు 500 MB) కూడా డౌన్‌లోడ్ అవుతాయి, అందుకే దానికి ఎక్కువ సమయం పడుతుంది. "
+                  "ఈ విండో మూసినా ఇన్‌స్టాల్ కొనసాగుతుంది, పూర్తయ్యాక నోటిఫికేషన్ వస్తుంది.",
+                  "पहले ऐप के साथ सभी ऐप्स के साझा हिस्से (लगभग 500 MB) भी डाउनलोड होते हैं, इसलिए उसमें सबसे ज़्यादा समय लगता है। "
+                  "यह विंडो बंद कर सकते हैं: इंस्टॉल चलता रहेगा और पूरा होने पर सूचना मिलेगी।"),
+    "offline": ("You're offline. Connect to Wi-Fi first, then press Install.",
+                "మీరు ఆఫ్‌లైన్‌లో ఉన్నారు. ముందు Wi-Fi కనెక్ట్ చేసి, తర్వాత Install నొక్కండి.",
+                "आप ऑफ़लाइन हैं। पहले Wi-Fi से जुड़ें, फिर Install दबाएँ।"),
+    "wifi": ("Connect to Wi-Fi", "Wi-Fi కనెక్ట్ చేయండి", "Wi-Fi से जुड़ें"),
+    "live_note": ("You're trying Udaya: apps you add now are gone after a restart. Install Udaya first to keep them.",
+                  "మీరు Udaya ని ట్రై చేస్తున్నారు: ఇప్పుడు జోడించిన యాప్‌లు రీస్టార్ట్ తర్వాత పోతాయి. అవి ఉండాలంటే ముందు Udaya ని ఇన్‌స్టాల్ చేయండి.",
+                  "आप Udaya आज़मा रहे हैं: अभी जोड़े गए ऐप्स रीस्टार्ट के बाद हट जाएँगे। उन्हें रखने के लिए पहले Udaya इंस्टॉल करें।"),
     "nothing_sel": ("Pick at least one pack first.", "ముందు కనీసం ఒక ప్యాక్ ఎంచుకోండి.", "पहले कम से कम एक पैक चुनें।"),
     "soon": ("Coming soon", "త్వరలో", "जल्द आ रहा है"),
     "safe_title": ("Safe by default", "మొదటి నుంచే సురక్షితం", "शुरू से ही सुरक्षित"),
@@ -171,6 +185,18 @@ QCheckBox::indicator:checked { background: #ff8a4c; border: 1px solid #ff8a4c; }
 QProgressBar { background: #2a2342; border: none; border-radius: 4px; height: 8px; }
 QProgressBar::chunk { background: #ffb347; border-radius: 4px; }
 """
+
+
+APPS_STATUS = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "udaya" / "apps-status.json"
+
+
+def online():
+    """True when NetworkManager says we can reach the internet (assume yes if we can't ask)."""
+    try:
+        out = subprocess.run(["nmcli", "-t", "networking", "connectivity"], capture_output=True, text=True, timeout=5)
+        return out.stdout.strip() not in ("none", "limited", "portal")
+    except (OSError, subprocess.SubprocessError):
+        return True
 
 
 def run_quiet(*cmd):
@@ -477,9 +503,9 @@ class Welcome(QtWidgets.QWidget):
         for n, (key, names, sub, ids) in enumerate(PACKS):
             c = Card(names[0], sub)
             self.pack_cards.append((c, names))
-            grid.addWidget(c, n // 2, n % 2)
+            grid.addWidget(c, n // 3, n % 3)
         self.android = Card("Android apps (Waydroid)", "", enabled=False)
-        grid.addWidget(self.android, 3, 0)
+        grid.addWidget(self.android, len(PACKS) // 3, len(PACKS) % 3)   # after the packs, never on top of one
         lay.addLayout(grid)
         row = QtWidgets.QHBoxLayout()
         self.install_btn = self.bind(QtWidgets.QPushButton(), "install_sel")
@@ -494,47 +520,66 @@ class Welcome(QtWidgets.QWidget):
         self.install_msg.setObjectName("note")
         self.install_msg.setWordWrap(True)
         lay.addWidget(self.install_msg)
+        self.wifi_btn = self.bind(QtWidgets.QPushButton(), "wifi")
+        self.wifi_btn.clicked.connect(lambda: run_quiet("kcmshell6", "kcm_networkmanagement"))
+        self.wifi_btn.setVisible(False)
+        lay.addWidget(self.wifi_btn, 0, QtCore.Qt.AlignmentFlag.AlignLeft)
+        if IS_LIVE:
+            lay.addWidget(self.label("live_note", "note"))
         lay.addStretch(1)
+        self.poll = QtCore.QTimer(self)
+        self.poll.setInterval(500)
+        self.poll.timeout.connect(self.show_install_status)
+        if APPS_STATUS.exists():       # an install still running from before
+            self.poll.start()
 
     def install_packs(self):
         ids = [i for (c, _), (_, _, _, pids) in zip(self.pack_cards, PACKS) if c.isChecked() for i in pids]
         if not ids:
             self.install_msg.setText(self.tr_("nothing_sel"))
             return
-        self.queue, self.total, self.failed = list(ids), len(ids), []
+        if not online():
+            self.install_msg.setText(self.tr_("offline"))
+            self.wifi_btn.setVisible(True)
+            return
+        self.wifi_btn.setVisible(False)
+        APPS_STATUS.unlink(missing_ok=True)
+        cmd = ["systemd-run", "--user", "--collect", "--quiet", "--unit", f"udaya-apps-{os.getpid()}",
+               "/usr/lib/udaya/install-apps", *ids]
+        if not QtCore.QProcess.startDetached(cmd[0], cmd[1:]):
+            QtCore.QProcess.startDetached("/usr/lib/udaya/install-apps", ids)
         self.install_btn.setEnabled(False)
         self.progress.setVisible(True)
-        self.progress.setRange(0, self.total)
+        self.progress.setRange(0, 1000)
         self.progress.setValue(0)
-        self.install_msg.setText(self.tr_("installing"))
-        self.proc = QtCore.QProcess(self)
-        self.proc.finished.connect(lambda *_: self.install_next())
-        self.proc.start("flatpak", ["remote-add", "--user", "--if-not-exists", "flathub",
-                                    "https://dl.flathub.org/repo/flathub.flatpakrepo"])
+        self.install_msg.setText(self.tr_("installing") + "\n" + self.tr_("first_big"))
+        self.poll.start()
 
-    def install_next(self, *_):
-        if not self.queue:
-            self.install_btn.setEnabled(True)
-            if self.failed:
-                self.install_msg.setText(self.tr_("install_fail") + "  (" + ", ".join(self.failed) + ")")
-            else:
-                self.install_msg.setText(self.tr_("installed_ok"))
+    def show_install_status(self):
+        try:
+            st = json.loads(APPS_STATUS.read_text())
+        except (OSError, ValueError):
             return
-        app_id = self.queue.pop(0)
-        done = self.total - len(self.queue)
-        self.current = app_id
-        self.install_msg.setText(self.tr_("installing_n").format(name=APP_NAMES.get(app_id, app_id), i=done, n=self.total))
-        proc = QtCore.QProcess(self)
-
-        def finished(code, *_):
-            if code != 0:
-                self.failed.append(APP_NAMES.get(app_id, app_id))
-            self.progress.setValue(done)
-            self.install_next()
-
-        proc.finished.connect(finished)
-        proc.start("flatpak", ["install", "--user", "-y", "--noninteractive", "flathub", app_id])
-        self.proc = proc
+        n = max(st.get("total", 1), 1)
+        self.progress.setVisible(True)
+        self.progress.setRange(0, 1000)
+        if st.get("state") == "done":
+            self.poll.stop()
+            self.install_btn.setEnabled(True)
+            self.progress.setValue(1000)
+            failed = [APP_NAMES.get(a, a) for a in st.get("failed", [])]
+            self.install_msg.setText(self.tr_("install_fail") + "  (" + ", ".join(failed) + ")" if failed
+                                     else self.tr_("installed_ok"))
+            return
+        self.install_btn.setEnabled(False)
+        i, pct = st.get("index", 0), st.get("percent", 0)
+        self.progress.setValue(int(((max(i, 1) - 1) + pct / 100) / n * 1000))
+        if st.get("app"):
+            text = self.tr_("installing_n").format(name=APP_NAMES.get(st["app"], st["app"]), i=i, n=n, pct=pct,
+                                                   speed=("· " + st["speed"]) if st.get("speed") else "")
+            if i == 1:
+                text += "\n" + self.tr_("first_big")
+            self.install_msg.setText(text)
 
     # ----- page 4: safety
     def build_safety(self):

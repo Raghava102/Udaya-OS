@@ -97,6 +97,8 @@ fonts-jetbrains-mono
 qt6-image-formats-plugins
 kimageformat6-plugins
 curl
+# unlock the KDE wallet with the login password (no 'create a wallet' popup)
+libpam-kwallet5
 
 # --- Udaya Welcome app ---
 python3-pyqt6

@@ -13,6 +13,13 @@ sleep 3
 command -v plasma-apply-lookandfeel >/dev/null && plasma-apply-lookandfeel --apply org.udaya.desktop >/dev/null 2>&1
 command -v plasma-apply-wallpaperimage >/dev/null && [ -f "$WALL" ] && plasma-apply-wallpaperimage "$WALL" >/dev/null 2>&1
 
+# Live session: no password to unlock a KDE wallet with, so don't use one
+# (otherwise connecting to Wi-Fi pops up "create a new wallet")
+if grep -q "boot=live" /proc/cmdline 2>/dev/null && command -v kwriteconfig6 >/dev/null; then
+    kwriteconfig6 --file kwalletrc --group Wallet --key Enabled false
+    kwriteconfig6 --file kwalletrc --group Wallet --key "First Use" false
+fi
+
 # Udaya theme + its first wallpaper (Omarchy-style shortcuts:
 # Meta+Ctrl+Space next wallpaper, Meta+Ctrl+Shift+Space next theme)
 command -v udaya-theme >/dev/null && udaya-theme set "$(cat "${XDG_CONFIG_HOME:-$HOME/.config}/udaya/theme" 2>/dev/null || echo udaya)" >/dev/null 2>&1

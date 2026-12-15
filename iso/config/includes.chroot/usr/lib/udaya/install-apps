@@ -1,0 +1,105 @@
+#!/usr/bin/env python3
+"""Install Flathub apps for the current user and report progress.
+
+  install-apps <app-id> [<app-id> ...]
+
+Runs `flatpak install` one app at a time inside a pseudo-terminal (so flatpak
+prints its live progress), and keeps ~/.cache/udaya/apps-status.json up to
+date for Udaya Welcome:
+
+  {"state": "running"|"done", "index": 2, "total": 8, "app": "org.x.Y",
+   "percent": 37, "speed": "1.8 MB/s", "failed": ["..."], "pid": 1234}
+
+It is started with systemd-run, so it keeps going if Welcome is closed, and
+sends a desktop notification when everything is finished.
+"""
+import json
+import os
+import pty
+import re
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+CACHE = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "udaya"
+STATUS = CACHE / "apps-status.json"
+LOG = CACHE / "apps.log"
+FLATHUB = "https://dl.flathub.org/repo/flathub.flatpakrepo"
+
+PROGRESS = re.compile(r"(\d+)/(\d+)\D[^%\r\n]*?(\d{1,3})%")
+SPEED = re.compile(r"(\d+(?:\.\d+)?\s*[kMG]B/s)")
+
+
+def write(base, **st):
+    st = {**base, **st}
+    tmp = STATUS.with_suffix(".tmp")
+    tmp.write_text(json.dumps(st))
+    tmp.replace(STATUS)
+
+
+def run_pty(cmd, on_text):
+    """Run cmd in a pty; feed every chunk of output to on_text; return exit code."""
+    pid, fd = pty.fork()
+    if pid == 0:
+        os.environ["LANG"] = "C.UTF-8"
+        os.environ["COLUMNS"] = "120"
+        os.execvp(cmd[0], cmd)
+    buf = ""
+    with open(LOG, "a", errors="replace") as log:
+        while True:
+            try:
+                data = os.read(fd, 4096)
+            except OSError:
+                break
+            if not data:
+                break
+            text = data.decode("utf-8", "replace")
+            log.write(text)
+            buf = (buf + text)[-600:]
+            on_text(buf)
+    _, status = os.waitpid(pid, 0)
+    return os.waitstatus_to_exitcode(status)
+
+
+def main(ids):
+    CACHE.mkdir(parents=True, exist_ok=True)
+    LOG.write_text("")
+    total, failed = len(ids), []
+    base = dict(state="running", total=total, failed=failed, pid=os.getpid())
+    write(base, index=0, app="", percent=0, speed="")
+    subprocess.run(["flatpak", "remote-add", "--user", "--if-not-exists", "flathub", FLATHUB],
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    for i, app in enumerate(ids, 1):
+        state = {"percent": 0, "speed": "", "last": 0.0}
+
+        def on_text(buf, i=i, app=app, state=state):
+            # the latest "k/m ... NN%" in the output: step k of m for this app
+            ms = PROGRESS.findall(buf)
+            if ms:
+                k, m, pct = (int(x) for x in ms[-1])
+                m = max(m, 1)
+                state["percent"] = min(99, int(((k - 1) + min(pct, 100) / 100) / m * 100))
+            sp = SPEED.findall(buf)
+            if sp:
+                state["speed"] = sp[-1].replace(" ", " ")
+            now = time.monotonic()
+            if now - state["last"] > 0.4:
+                state["last"] = now
+                write(base, index=i, app=app, percent=state["percent"], speed=state["speed"])
+
+        write(base, index=i, app=app, percent=0, speed="")
+        code = run_pty(["flatpak", "install", "--user", "-y", "--noninteractive", "flathub", app], on_text)
+        if code != 0:
+            failed.append(app)
+    write(base, state="done", index=total, app="", percent=100, speed="")
+    ok = total - len(failed)
+    msg = f"{ok} of {total} apps installed." + (f" Not installed: {', '.join(failed)}" if failed else "")
+    subprocess.run(["notify-send", "-a", "Udaya Welcome", "-i", "system-software-install", "Your apps are ready", msg],
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+if __name__ == "__main__":
+    if len(sys.argv) < 2:
+        sys.exit("usage: install-apps <app-id>...")
+    main(sys.argv[1:])

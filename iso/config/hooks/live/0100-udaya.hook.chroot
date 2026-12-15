@@ -84,6 +84,17 @@ rm -f /etc/xdg/autostart/org.kde.plasma-welcome*.desktop
 # KWin starts fcitx5 itself (kwinrc [Wayland] InputMethod); a second copy from
 # autostart is what shows fcitx's "Wayland Diagnose" warning
 rm -f /etc/xdg/autostart/org.fcitx.Fcitx5.desktop /etc/xdg/autostart/fcitx5*.desktop
+# ...and the real cause of that warning: GTK_IM_MODULE / QT_IM_MODULE being set
+# in a Wayland session. Stop im-config exporting them, and clear them from
+# the session and from systemd's user environment before KWin starts.
+printf 'IM_CONFIG_DEFAULT_MODE=none\n' > /etc/default/im-config
+mkdir -p /etc/xdg/plasma-workspace/env
+cat > /etc/xdg/plasma-workspace/env/90-udaya-im.sh <<'IMEOF'
+# Udaya: on Wayland KWin hands keys to fcitx5 directly (text-input).
+unset GTK_IM_MODULE QT_IM_MODULE
+export XMODIFIERS=@im=fcitx
+systemctl --user unset-environment GTK_IM_MODULE QT_IM_MODULE 2>/dev/null || true
+IMEOF
 diag "welcome + input" "plasma-welcome: $(dpkg-query -W -f '${Status}' plasma-welcome 2>&1); autostart: $(ls /etc/xdg/autostart | tr '\n' ' ')"
 
 # ---- Safe by default ---------------------------------------------------------
@@ -136,6 +147,63 @@ for t in apt-daily apt-daily-upgrade; do
     mkdir -p /etc/systemd/system/$t.timer.d
     printf '[Timer]\nPersistent=false\nOnBootSec=30min\n' > /etc/systemd/system/$t.timer.d/udaya.conf
 done
+
+# Installed system: hidden boot menu (hold Shift or Esc to see it) on an Udaya
+# background instead of Debian's blue theme, and no kernel chatter.
+if [ -f /etc/default/grub ]; then
+    setkey() {
+        if grep -qE "^#?$1=" /etc/default/grub; then sed -i -E "s|^#?$1=.*|$1=$2|" /etc/default/grub
+        else echo "$1=$2" >> /etc/default/grub; fi
+    }
+    setkey GRUB_TIMEOUT_STYLE hidden
+    setkey GRUB_TIMEOUT 2
+    setkey GRUB_BACKGROUND /usr/share/udaya/branding/boot-background.png
+    setkey GRUB_GFXMODE auto
+    setkey GRUB_CMDLINE_LINUX_DEFAULT '"quiet splash loglevel=3 rd.udev.log_level=3 udev.log_level=3 vt.global_cursor_default=0 nowatchdog"'
+fi
+# Debian's theme script would paint the menu blue over our background
+[ -f /etc/grub.d/05_debian_theme ] && chmod -x /etc/grub.d/05_debian_theme
+
+# ---- After installing: tidy the menu ----------------------------------------
+# The installer makes no sense once Udaya is installed: remove it on first boot.
+mkdir -p /usr/lib/udaya
+cat > /usr/lib/udaya/postinstall <<'PIEOF'
+#!/bin/sh
+# Udaya: first boot of an installed system
+grep -q "boot=live" /proc/cmdline && exit 0
+DEBIAN_FRONTEND=noninteractive apt-get purge -y calamares calamares-settings-debian >/dev/null 2>&1 || true
+for f in /usr/share/applications/*.desktop; do
+    grep -qi -E 'calamares|install-debian' "$f" 2>/dev/null && rm -f "$f"
+done
+systemctl disable udaya-postinstall.service >/dev/null 2>&1 || true
+PIEOF
+chmod +x /usr/lib/udaya/postinstall
+cat > /etc/systemd/system/udaya-postinstall.service <<'PSEOF'
+[Unit]
+Description=Udaya OS: tidy up after installing
+ConditionKernelCommandLine=!boot=live
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/udaya/postinstall
+
+[Install]
+WantedBy=multi-user.target
+PSEOF
+systemctl enable udaya-postinstall.service >/dev/null 2>&1 || true
+# Setup helpers nobody needs in the menu (they still run by name)
+mkdir -p /usr/local/share/applications
+for d in org.fcitx.fcitx5-migrator.desktop org.fcitx.fcitx5-qt5-gui-wrapper.desktop org.fcitx.fcitx5-qt6-gui-wrapper.desktop \
+         org.kde.drkonqi.coredump.gui.desktop org.kde.partitionmanager.desktop kbd-layout-viewer5.desktop; do
+    if [ -f "/usr/share/applications/$d" ]; then
+        cp "/usr/share/applications/$d" "/usr/local/share/applications/$d"
+        echo "NoDisplay=true" >> "/usr/local/share/applications/$d"
+    fi
+done
+
+# Plymouth splash early, so boot messages never show
+mkdir -p /etc/initramfs-tools/conf.d
+printf 'FRAMEBUFFER=y\n' > /etc/initramfs-tools/conf.d/udaya-splash
 
 # ---- Boot splash -------------------------------------------------------------
 if command -v plymouth-set-default-theme >/dev/null; then
