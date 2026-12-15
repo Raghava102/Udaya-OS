@@ -1,5 +1,5 @@
 #!/bin/sh
-# Turn the Debian + KDE Plasma chroot into Udaya OS.
+# Turn the Debian chroot into Udaya OS: Hyprland + the Udaya shell.
 set -e
 export DEBIAN_FRONTEND=noninteractive
 
@@ -41,21 +41,9 @@ for s in 64 128 256; do
 done
 gtk-update-icon-cache -f -q /usr/share/icons/hicolor 2>/dev/null || true
 
-# KDE "About this System": distro name, logo, links
-mkdir -p /etc/xdg
-cat > /etc/xdg/kcm-about-distrorc <<'EOF'
-[General]
-LogoPath=/usr/share/icons/hicolor/256x256/apps/udaya-logo.png
-Website=https://github.com/Raghava102/udaya-os
-Variant=Plasma
-EOF
-
 # ---- Login screen ------------------------------------------------------------
 echo /usr/bin/sddm > /etc/X11/default-display-manager
-if [ -d /usr/share/sddm/themes/breeze ]; then
-    printf '[General]\nbackground=/usr/share/wallpapers/Udaya/contents/images/1920x1080.png\ntype=image\n' \
-        > /usr/share/sddm/themes/breeze/theme.conf.user
-fi
+# the Udaya login theme (/usr/share/sddm/themes/udaya) and session (etc/sddm.conf.d)
 systemctl set-default graphical.target
 
 # ---- Installer: "Install Udaya OS" -----------------------------------------
@@ -71,30 +59,38 @@ done
 diag "installer" "$(grep -l -i calamares /usr/share/applications/*.desktop 2>&1)"
 
 
-# ---- udaya-shell: Quickshell 0.3 lives in trixie-backports ----------------
+# ---- The desktop: Hyprland + Quickshell, both from trixie-backports ----------
 echo "deb http://deb.debian.org/debian trixie-backports main" > /etc/apt/sources.list.d/udaya-backports.list
 apt-get update -q
-apt-get install -y -q -t trixie-backports quickshell \
-    || diag "udaya-shell" "quickshell could not be installed from trixie-backports"
+apt-get install -y -q -t trixie-backports hyprland hypridle xdg-desktop-portal-hyprland quickshell \
+    || { diag "desktop" "Hyprland/Quickshell could not be installed from trixie-backports"; exit 1; }
+apt-get install -y -q -t trixie-backports hyprsunset >/dev/null 2>&1 || diag "desktop" "no hyprsunset (the Warm switch won't work)"
+# one session at the login screen: "Udaya" (/usr/share/wayland-sessions/udaya.desktop)
+for f in /usr/share/wayland-sessions/hyprland*.desktop; do
+    if [ -f "$f" ]; then mv "$f" "$f.hidden"; fi
+done
+# blueman and nm-applet are started by /usr/lib/udaya/desktop, not autostart
+rm -f /etc/xdg/autostart/blueman.desktop /etc/xdg/autostart/nm-applet.desktop
+mkdir -p /etc/xdg/xdg-desktop-portal
+printf '[preferred]\ndefault=hyprland;gtk\n' > /etc/xdg/xdg-desktop-portal/hyprland-portals.conf
+# Check our Hyprland config the way Hyprland itself reads it
+VC=$(mktemp -d); cp -a /etc/skel/.config "$VC/"
+verify=$(HOME="$VC" XDG_RUNTIME_DIR="$VC" Hyprland --verify-config -c "$VC/.config/hypr/hyprland.conf" 2>&1 | tail -n 25)
+rm -rf "$VC"
+case "$verify" in
+    *"config ok"*) diag "Hyprland config" "config ok" ;;
+    *) diag "Hyprland config" "$verify" ;;
+esac
+diag "desktop" "hyprland $(dpkg-query -W -f '${Version}' hyprland), quickshell $(dpkg-query -W -f '${Version}' quickshell); sessions: $(ls /usr/share/wayland-sessions | tr '\n' ' ')"
 
 # ---- One welcome app, and Wayland-native typing ----------------------------
 # KDE's own Welcome Center would open on top of Udaya Welcome
 apt-get purge -y plasma-welcome >/dev/null 2>&1 || true
 rm -f /etc/xdg/autostart/org.kde.plasma-welcome*.desktop
-# KWin starts fcitx5 itself (kwinrc [Wayland] InputMethod); a second copy from
-# autostart is what shows fcitx's "Wayland Diagnose" warning
+# /usr/lib/udaya/desktop starts fcitx5; no second copy from autostart
 rm -f /etc/xdg/autostart/org.fcitx.Fcitx5.desktop /etc/xdg/autostart/fcitx5*.desktop
-# ...and the real cause of that warning: GTK_IM_MODULE / QT_IM_MODULE being set
-# in a Wayland session. Stop im-config exporting them, and clear them from
-# the session and from systemd's user environment before KWin starts.
+# GTK_IM_MODULE from im-config would show fcitx's "Wayland Diagnose" warning
 printf 'IM_CONFIG_DEFAULT_MODE=none\n' > /etc/default/im-config
-mkdir -p /etc/xdg/plasma-workspace/env
-cat > /etc/xdg/plasma-workspace/env/90-udaya-im.sh <<'IMEOF'
-# Udaya: on Wayland KWin hands keys to fcitx5 directly (text-input).
-unset GTK_IM_MODULE QT_IM_MODULE
-export XMODIFIERS=@im=fcitx
-systemctl --user unset-environment GTK_IM_MODULE QT_IM_MODULE 2>/dev/null || true
-IMEOF
 diag "welcome + input" "plasma-welcome: $(dpkg-query -W -f '${Status}' plasma-welcome 2>&1); autostart: $(ls /etc/xdg/autostart | tr '\n' ' ')"
 
 # ---- Safe by default ---------------------------------------------------------
@@ -124,12 +120,6 @@ systemctl enable earlyoom.service || true
 for unit in ModemManager.service cups-browsed.service; do
     systemctl disable "$unit" >/dev/null 2>&1 || true
 done
-
-# Plasma: no file indexer by default (biggest background CPU/disk user on old PCs)
-cat > /etc/xdg/baloofilerc <<'EOF'
-[Basic Settings]
-Indexing-Enabled=false
-EOF
 
 # Fast boot menu and quiet boot
 if [ -f /etc/default/grub ]; then
@@ -206,7 +196,9 @@ systemctl enable udaya-postinstall.service >/dev/null 2>&1 || true
 # Setup helpers nobody needs in the menu (they still run by name)
 mkdir -p /usr/local/share/applications
 for d in org.fcitx.fcitx5-migrator.desktop org.fcitx.fcitx5-qt5-gui-wrapper.desktop org.fcitx.fcitx5-qt6-gui-wrapper.desktop \
-         org.kde.drkonqi.coredump.gui.desktop org.kde.partitionmanager.desktop kbd-layout-viewer5.desktop; do
+         org.kde.drkonqi.coredump.gui.desktop org.kde.partitionmanager.desktop kbd-layout-viewer5.desktop \
+         foot-server.desktop footclient.desktop blueman-adapters.desktop \
+         xdg-desktop-portal-gtk.desktop udiskie.desktop org.kde.kdeconnect.app.desktop; do
     if [ -f "/usr/share/applications/$d" ]; then
         cp "/usr/share/applications/$d" "/usr/local/share/applications/$d"
         echo "NoDisplay=true" >> "/usr/local/share/applications/$d"
@@ -216,19 +208,6 @@ done
 # Plymouth splash early, so boot messages never show
 mkdir -p /etc/initramfs-tools/conf.d
 printf 'FRAMEBUFFER=y\n' > /etc/initramfs-tools/conf.d/udaya-splash
-
-# ---- Lock screen: Udaya "Reflection" ------------------------------------------
-# kscreenlocker loads LockScreen.qml from Plasma's desktop shell package; keep
-# Plasma's file beside it (dpkg-divert) and put ours in its place. If ours ever
-# fails to load, kscreenlocker falls back to its built-in locker.
-LS=/usr/share/plasma/shells/org.kde.plasma.desktop/contents/lockscreen/LockScreen.qml
-if [ -f /usr/share/udaya/lockscreen/LockScreen.qml ] && [ -d "$(dirname "$LS")" ]; then
-    dpkg-divert --quiet --add --rename --divert "$LS.plasma" "$LS"
-    cp /usr/share/udaya/lockscreen/LockScreen.qml "$LS"
-    diag "lock screen" "Udaya Reflection installed at $LS"
-else
-    diag "lock screen" "Plasma lock screen folder not found, kept Plasma's"
-fi
 
 # ---- Boot splash -------------------------------------------------------------
 if command -v plymouth-set-default-theme >/dev/null; then

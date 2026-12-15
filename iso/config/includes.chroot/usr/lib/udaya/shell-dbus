@@ -1,13 +1,10 @@
 #!/usr/bin/env python3
-"""org.udaya.Shell on the session bus:
-- KWin opens the Sunrise launcher with it when Meta is pressed on its own
-  (kwinrc [ModifierOnlyShortcuts] Meta=...)
-- the udaya-windows KWin script sends the open windows here; they are written
-  to ~/.cache/udaya/windows.json for the dock
-- it answers as org.kde.plasmashell /org/kde/osdService, so brightness and
-  volume changes (PowerDevil, volume keys) show the Udaya on-screen display;
-  events go to ~/.cache/udaya/osd.json
-Started by /usr/lib/udaya/desktop-shell."""
+"""Udaya OS session helper on the D-Bus session bus:
+- answers as org.kde.plasmashell /org/kde/osdService, so brightness and volume
+  changes (the Udaya key scripts, and apps that use Plasma's OSD) show the Udaya
+  on-screen display; events go to ~/.cache/udaya/osd.json for the shell
+- org.udaya.Shell ToggleLauncher / ToggleControlCenter, for other programs
+Started by /usr/lib/udaya/desktop."""
 import json
 import os
 import time
@@ -28,7 +25,6 @@ def ipc(target):
 
 
 CACHE = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "udaya"
-WINDOWS = CACHE / "windows.json"
 OSD = CACHE / "osd.json"
 
 
@@ -77,10 +73,6 @@ class Osd(dbus.service.Object):
 
 
 class Shell(dbus.service.Object):
-    @dbus.service.method("org.udaya.Shell", in_signature="s")
-    def SetWindows(self, data):
-        write(WINDOWS, str(data))
-
     @dbus.service.method("org.udaya.Shell")
     def ToggleLauncher(self):
         ipc("launcher")
@@ -94,7 +86,7 @@ DBusGMainLoop(set_as_default=True)
 bus = dbus.SessionBus()
 name = dbus.service.BusName("org.udaya.Shell", bus, do_not_queue=True)
 Shell(bus, "/Shell")
-# Plasma's OSD address: only free when plasmashell isn't running (Udaya desktop)
+# Plasma's OSD address (free: there is no plasmashell)
 try:
     osd_name = dbus.service.BusName("org.kde.plasmashell", bus, do_not_queue=True)
     Osd(bus, "/org/kde/osdService")
@@ -102,17 +94,4 @@ except dbus.exceptions.NameExistsException:
     pass
 
 
-def restart_window_script():
-    """Reload the KWin script so it reports the windows that are already open."""
-    try:
-        kwin = bus.get_object("org.kde.KWin", "/Scripting")
-        scripting = dbus.Interface(kwin, "org.kde.kwin.Scripting")
-        scripting.unloadScript("udaya-windows")
-        scripting.start()
-    except dbus.DBusException:
-        pass
-    return False
-
-
-GLib.timeout_add(500, restart_window_script)
 GLib.MainLoop().run()

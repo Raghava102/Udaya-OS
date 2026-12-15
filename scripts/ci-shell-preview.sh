@@ -1,73 +1,121 @@
 #!/bin/bash
-# Run udaya-shell under real Quickshell, headless, and take screenshots.
+# Run the Udaya desktop headless and take screenshots: real Hyprland (from
+# trixie-backports) with the Udaya config and keys, and the Udaya shell on top.
+# Falls back to headless sway if Hyprland can't start without a GPU.
 # Runs inside a debian:trixie container (.github/workflows/shell-preview.yml).
 # Output: preview/*.png and preview/*.log
 set -u
 cd "$(dirname "$0")/.." || exit 1
-OUT=preview
+ROOT=$PWD
+OUT=$ROOT/preview
 rm -rf "$OUT"; mkdir -p "$OUT"
 export DEBIAN_FRONTEND=noninteractive
 
 echo "deb http://deb.debian.org/debian trixie-backports main" > /etc/apt/sources.list.d/backports.list
 apt-get update -q > "$OUT/apt.log" 2>&1
-apt-get install -y -q -t trixie-backports quickshell >> "$OUT/apt.log" 2>&1 || { tail -30 "$OUT/apt.log"; exit 1; }
-apt-get install -y -q python3 sway grim fonts-inter fonts-noto-core papirus-icon-theme fonts-jetbrains-mono \
-    qt6-svg-plugins libgl1-mesa-dri libnotify-bin dbus-x11 fonts-noto-ui-core >> "$OUT/apt.log" 2>&1
-dpkg-query -W -f '${Package} ${Version}\n' quickshell sway > "$OUT/versions.log"
+apt-get install -y -q -t trixie-backports quickshell hyprland >> "$OUT/apt.log" 2>&1 || { tail -30 "$OUT/apt.log"; exit 1; }
+apt-get install -y -q python3 sway grim foot fonts-inter fonts-noto-core papirus-icon-theme fonts-jetbrains-mono \
+    qt6-svg-plugins libgl1-mesa-dri libegl-mesa0 mesa-utils libnotify-bin dbus-x11 fonts-noto-ui-core \
+    breeze-cursor-theme >> "$OUT/apt.log" 2>&1
+dpkg-query -W -f '${Package} ${Version}\n' quickshell hyprland sway > "$OUT/versions.log"
 
 export HOME=/root USER=root
 export XDG_RUNTIME_DIR=/tmp/xdg; mkdir -p "$XDG_RUNTIME_DIR"; chmod 700 "$XDG_RUNTIME_DIR"
-# a session bus, for notifications (UPower and PipeWire are simply absent here)
 eval "$(dbus-launch --sh-syntax)"
-# Quickshell reads the icon theme from QS_ICON_THEME when no desktop theme is set
 export QS_ICON_THEME=Papirus-Dark
+INC=$ROOT/iso/config/includes.chroot
 
-cat > /tmp/sway.conf <<'SWAY'
-output HEADLESS-1 resolution 1440x900 position 0 0
-default_border none
-SWAY
-WLR_BACKENDS=headless WLR_RENDERER=pixman WLR_LIBINPUT_NO_DEVICES=1 \
-  sway -c /tmp/sway.conf > "$OUT/sway.log" 2>&1 &
-for _ in $(seq 1 50); do ls "$XDG_RUNTIME_DIR"/wayland-* >/dev/null 2>&1 && break; sleep 0.2; done
-WAYLAND_DISPLAY=$(basename "$(ls "$XDG_RUNTIME_DIR"/wayland-? | head -n1)"); export WAYLAND_DISPLAY
+# ---- 1. The Hyprland config, checked by Hyprland itself ------------------------
+mkdir -p "$HOME/.config"
+cp -a "$INC/etc/skel/.config/." "$HOME/.config/"
+# use the repo copy of the Udaya defaults; no session helper in CI
+sed -e "s|/usr/share/udaya/hypr/udaya.conf|/tmp/udaya.conf|" -i "$HOME/.config/hypr/hyprland.conf"
+sed -e "s|^exec-once = .*|# (CI) no session helper|" \
+    -e "s|^monitor = .*|monitor = , 1440x900@60, 0x0, 1|" \
+    "$INC/usr/share/udaya/hypr/udaya.conf" > /tmp/udaya.conf
+Hyprland --verify-config -c "$HOME/.config/hypr/hyprland.conf" > "$OUT/hypr-verify.log" 2>&1
+echo "verify exit: $?" >> "$OUT/hypr-verify.log"
+
+# ---- 2. A compositor -------------------------------------------------------------
+COMP=none
+start_hyprland() {
+    HYPRLAND_HEADLESS_ONLY=1 AQ_BACKENDS=headless LIBGL_ALWAYS_SOFTWARE=1 \
+        Hyprland -c "$HOME/.config/hypr/hyprland.conf" > "$OUT/hyprland.log" 2>&1 &
+    for _ in $(seq 1 60); do
+        sig=$(ls "$XDG_RUNTIME_DIR/hypr" 2>/dev/null | head -n1)
+        [ -n "$sig" ] && [ -S "$XDG_RUNTIME_DIR/hypr/$sig/.socket.sock" ] && break
+        sleep 0.25
+    done
+    [ -n "${sig:-}" ] || return 1
+    export HYPRLAND_INSTANCE_SIGNATURE=$sig
+    hyprctl monitors 2>/dev/null | grep -q Monitor || hyprctl output create headless >> "$OUT/hyprland.log" 2>&1
+    sleep 1
+    hyprctl monitors >> "$OUT/hyprland.log" 2>&1
+    for _ in $(seq 1 20); do ls "$XDG_RUNTIME_DIR"/wayland-* >/dev/null 2>&1 && break; sleep 0.2; done
+    WAYLAND_DISPLAY=$(basename "$(ls "$XDG_RUNTIME_DIR"/wayland-? | head -n1)") || return 1
+    export WAYLAND_DISPLAY
+    hyprctl monitors 2>/dev/null | grep -q Monitor
+}
+start_sway() {
+    printf 'output HEADLESS-1 resolution 1440x900 position 0 0\ndefault_border none\n' > /tmp/sway.conf
+    WLR_BACKENDS=headless WLR_RENDERER=pixman WLR_LIBINPUT_NO_DEVICES=1 sway -c /tmp/sway.conf > "$OUT/sway.log" 2>&1 &
+    for _ in $(seq 1 50); do ls "$XDG_RUNTIME_DIR"/wayland-* >/dev/null 2>&1 && break; sleep 0.2; done
+    WAYLAND_DISPLAY=$(basename "$(ls "$XDG_RUNTIME_DIR"/wayland-? | head -n1)"); export WAYLAND_DISPLAY
+}
+if start_hyprland; then COMP=hyprland; else
+    pkill -x Hyprland; sleep 1; rm -f "$XDG_RUNTIME_DIR"/wayland-*
+    start_sway; COMP=sway
+fi
+echo "compositor: $COMP" | tee "$OUT/compositor.log"
 export QT_QUICK_BACKEND=software QT_QPA_PLATFORM=wayland
 
-SHELL_DIR=$PWD/shell
-for h in 6.7 12.5 17.6 21; do
-  UDAYA_DEMO_HOUR=$h qs -p "$SHELL_DIR" >> "$OUT/shell.log" 2>&1 &
-  QS=$!
-  sleep 8
-  grim "$OUT/desktop-$h.png" 2>> "$OUT/grim.log"
-  kill $QS; wait $QS 2>/dev/null; sleep 1
+SHELL_DIR=$ROOT/shell
+shot() { grim "$OUT/$1.png" 2>> "$OUT/grim.log"; }
+ipc() { qs -p "$SHELL_DIR" ipc call "$@" >> "$OUT/shell.log" 2>&1; }
+
+# ---- 3. The desktop at different hours (living sky, no photo) ---------------------
+for h in 6.7 17.6; do
+    UDAYA_DEMO_HOUR=$h qs -p "$SHELL_DIR" >> "$OUT/shell.log" 2>&1 &
+    QS=$!; sleep 8; shot "desktop-$h"
+    kill $QS; wait $QS 2>/dev/null; sleep 1
 done
 
-# A few themes (with a photo wallpaper if the wallpapers branch is checked out)
-for t in udaya tokyo-night nord deccan student; do
-  UDAYA_PREVIEW=1 UDAYA_THEME=$t UDAYA_DEMO_HOUR=7 qs -p "$SHELL_DIR" >> "$OUT/shell.log" 2>&1 &
-  QS=$!; sleep 5
-  grim "$OUT/theme-$t.png" 2>> "$OUT/grim.log"
-  kill $QS; wait $QS 2>/dev/null; sleep 0.5
+# ---- 4. A few themes ---------------------------------------------------------------
+for t in udaya tokyo-night deccan; do
+    UDAYA_PREVIEW=1 UDAYA_THEME=$t UDAYA_DEMO_HOUR=7 qs -p "$SHELL_DIR" >> "$OUT/shell.log" 2>&1 &
+    QS=$!; sleep 5; shot "theme-$t"
+    kill $QS; wait $QS 2>/dev/null; sleep 0.5
 done
 
-# Sunrise launcher and Control Center, opened over IPC like the Meta key does
+# ---- 5. The session: windows, launcher, Control Center, keys, lock -----------------
 UDAYA_DEMO_HOUR=7 qs -p "$SHELL_DIR" >> "$OUT/shell.log" 2>&1 &
 QS=$!; sleep 6
-qs -p "$SHELL_DIR" ipc call launcher toggle >> "$OUT/shell.log" 2>&1
-sleep 0.4; grim "$OUT/launcher-opening.png" 2>> "$OUT/grim.log"
-sleep 2.5; grim "$OUT/launcher.png" 2>> "$OUT/grim.log"
-qs -p "$SHELL_DIR" ipc call launcher toggle >> "$OUT/shell.log" 2>&1; sleep 1.5
-qs -p "$SHELL_DIR" ipc call control toggle >> "$OUT/shell.log" 2>&1
-sleep 1.5; grim "$OUT/control-center.png" 2>> "$OUT/grim.log"
+if [ "$COMP" = hyprland ]; then
+    # two terminals: tiled side by side, the dock shows them running
+    hyprctl dispatch exec "foot -T Terminal" >> "$OUT/hyprland.log" 2>&1
+    sleep 1.5
+    hyprctl dispatch exec "foot -T Notes" >> "$OUT/hyprland.log" 2>&1
+    sleep 2; shot "tiled-windows"
+    hyprctl clients >> "$OUT/hyprland.log" 2>&1
+    hyprctl dispatch workspace 2 >> "$OUT/hyprland.log" 2>&1; sleep 1.5
+fi
+ipc launcher toggle; sleep 0.4; shot launcher-opening
+sleep 2.5; shot launcher
+ipc launcher toggle; sleep 1.5
+ipc control toggle; sleep 1.5; shot control-center
+ipc control toggle; sleep 1
+ipc keys toggle; sleep 1.2; shot keys
+ipc keys toggle; sleep 1
 mkdir -p "$HOME/.cache/udaya"
-printf '[{"id":"{a}","title":"Home","app":"dolphin","desktop":"org.kde.dolphin","active":true,"minimized":false},{"id":"{b}","title":"VLC","app":"vlc","desktop":"vlc","active":false,"minimized":false}]' > "$HOME/.cache/udaya/windows.json"
 printf '{"kind":"volume","value":60,"text":"","t":%s}' "$(date +%s)" > "$HOME/.cache/udaya/osd.json"
-sleep 2.5; grim "$OUT/osd-and-running.png" 2>> "$OUT/grim.log"
+sleep 2.5; shot osd
 notify-send "Your apps are ready" "8 of 8 apps installed." 2>> "$OUT/shell.log" || true
-sleep 1.5; grim "$OUT/notification.png" 2>> "$OUT/grim.log"
+sleep 1.5; shot notification
+ipc lock lock; sleep 2.5; shot lock-screen
 kill $QS; wait $QS 2>/dev/null; sleep 1
 
-# Lite mode: same shell, no animations
+# ---- 6. Lite mode -------------------------------------------------------------------
 touch /run/udaya-lowmem
 UDAYA_DEMO_HOUR=7 qs -p "$SHELL_DIR" >> "$OUT/shell.log" 2>&1 &
-QS=$!; sleep 8; grim "$OUT/desktop-lite.png" 2>> "$OUT/grim.log"; kill $QS
+QS=$!; sleep 8; shot desktop-lite; kill $QS
 ls -la "$OUT"

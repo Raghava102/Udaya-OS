@@ -1,0 +1,6 @@
+[Desktop Entry]
+Name=Udaya
+Comment=The Udaya OS desktop (Hyprland)
+Exec=/usr/lib/udaya/session
+Type=Application
+DesktopNames=Hyprland

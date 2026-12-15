@@ -5,29 +5,43 @@ live-config-systemd
 calamares
 calamares-settings-debian
 sudo
+# a terminal that helps, like Ubuntu's
+bash-completion
+command-not-found
 
-# --- Desktop: KDE Plasma (minimal set, no full kde-standard bloat) ---
-kde-plasma-desktop
+# --- Desktop: Hyprland + the Udaya shell (Hyprland and Quickshell come from
+#     trixie-backports, see the 0100 hook). KDE apps stay: they run fine here. ---
 sddm
-sddm-theme-breeze
-plasma-nm
-plasma-pa
-plasma-discover
-plasma-discover-backend-flatpak
-kde-config-sddm
-kscreen
-powerdevil
-bluedevil
-print-manager
-konsole
+xserver-xorg-core
+xserver-xorg-input-libinput
+xwayland
+foot
 dolphin
 kate
 ark
 okular
 gwenview
-kde-spectacle
 kcalc
-partitionmanager
+plasma-discover
+plasma-discover-backend-flatpak
+plasma-integration
+breeze
+breeze-cursor-theme
+breeze-gtk-theme
+qt6-wayland
+polkit-kde-agent-1
+xdg-desktop-portal-gtk
+pavucontrol-qt
+network-manager-gnome
+blueman
+udiskie
+grim
+slurp
+wl-clipboard
+playerctl
+libnotify-bin
+xdg-user-dirs
+system-config-printer
 
 # --- Everyday apps ---
 firefox-esr
@@ -47,7 +61,7 @@ fcitx5
 fcitx5-m17n
 fcitx5-frontend-gtk3
 fcitx5-frontend-qt6
-kde-config-fcitx5
+fcitx5-config-qt
 m17n-db
 
 # --- Hardware support ---
@@ -64,7 +78,6 @@ mesa-vulkan-drivers
 network-manager
 bluez
 cups
-system-config-printer-common
 
 # --- Fast on low-end PCs ---
 zram-tools
@@ -93,13 +106,10 @@ spice-vdagent
 papirus-icon-theme
 fonts-inter
 fonts-jetbrains-mono
-# webp wallpapers in Qt/KDE
+# webp wallpapers in Qt
 qt6-image-formats-plugins
-kimageformat6-plugins
 curl
-# unlock the KDE wallet with the login password (no 'create a wallet' popup)
-libpam-kwallet5
-# Udaya shell: brightness, power modes, Meta key service
+# Udaya shell: brightness, power modes, on-screen display service
 brightnessctl
 power-profiles-daemon
 python3-dbus

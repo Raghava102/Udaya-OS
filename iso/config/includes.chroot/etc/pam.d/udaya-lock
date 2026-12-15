@@ -1,0 +1,2 @@
+# Udaya OS lock screen: unlock with the user's own password
+@include common-auth

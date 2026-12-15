@@ -12,8 +12,8 @@ Item {
         { id: "firefox-esr", name: "Firefox", color: "#e0573f", icon: "firefox-esr" },
         { id: "org.kde.discover", name: "App Store", color: "#2f9de0", icon: "plasmadiscover" },
         { id: "libreoffice-writer", name: "Writer", color: "#2f7fd0", icon: "libreoffice-writer" },
-        { id: "org.kde.konsole", name: "Terminal", color: "#3a3155", icon: "utilities-terminal" },
-        { id: "systemsettings", name: "Settings", color: "#7a7090", icon: "preferences-system" }
+        { id: "foot", name: "Terminal", color: "#3a3155", icon: "utilities-terminal" },
+        { id: "org.udaya.welcome", name: "Settings", color: "#7a7090", icon: "preferences-system" }
     ]
     // A field theme's apps (Developer, Student, ...) replace the default set
     property var fieldApps: null
@@ -36,8 +36,9 @@ Item {
     property bool muted: false
     property bool silent: false
     property bool h24: false
+    property bool showStatus: true    // off when the top bar shows wifi/battery/clock
 
-    // open windows from KWin: [{ id, title, app, desktop, active, minimized }]
+    // open windows (Wayland toplevels): [{ id, title, app, desktop, active, minimized }]
     property var windows: []
     // desktop id -> { name, icon } for running apps that aren't pinned
     property var entryInfo: function (id) { return null; }
@@ -175,6 +176,7 @@ Item {
 
             Rectangle {
                 id: status
+                visible: dock.showStatus
                 anchors.verticalCenter: parent.verticalCenter
                 width: statusRow.width + 20; height: 50; radius: 16
                 color: statusMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.1) : "transparent"

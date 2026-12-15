@@ -204,8 +204,11 @@ def run_quiet(*cmd):
         subprocess.Popen(list(cmd), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
-def kwrite(file, group, key, value):
-    run_quiet("kwriteconfig6", "--file", file, "--group", group, "--key", key, value)
+def save_language(value):
+    """LANGUAGE for the next login (read by /usr/lib/udaya/session)."""
+    conf = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "udaya"
+    conf.mkdir(parents=True, exist_ok=True)
+    (conf / "language").write_text(value + "\n")
 
 
 class Card(QtWidgets.QFrame):
@@ -426,7 +429,7 @@ class Welcome(QtWidgets.QWidget):
         self.lang = n
         self.retranslate()
         code = LANGS[n][0]
-        kwrite("plasma-localerc", "Translations", "LANGUAGE", LANG_ENV[code])
+        save_language(LANG_ENV[code])
         self.write_fcitx_profile(code)
 
     @staticmethod
@@ -483,13 +486,7 @@ class Welcome(QtWidgets.QWidget):
 
     @staticmethod
     def set_look(n):
-        scheme, icons = (("UdayaDark", "Papirus-Dark"), ("UdayaLight", "Papirus-Light"))[n]
-        run_quiet("plasma-apply-colorscheme", scheme)
-        for d in ("/usr/lib/x86_64-linux-gnu/libexec", "/usr/libexec", "/usr/lib/libexec"):
-            tool = Path(d) / "plasma-changeicons"
-            if tool.exists():
-                subprocess.Popen([str(tool), icons], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-                break
+        run_quiet("udaya-theme", "set", ("udaya", "flexoki-light")[n])
 
     # ----- page 3: apps
     def build_apps(self):

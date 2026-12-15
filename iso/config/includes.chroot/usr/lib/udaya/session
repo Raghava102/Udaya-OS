@@ -1,0 +1,13 @@
+#!/bin/sh
+# Udaya OS login session: Hyprland with the Udaya config.
+# Users from before (or made without /etc/skel) get the default config first.
+CONF="${XDG_CONFIG_HOME:-$HOME/.config}"
+for f in hypr/hyprland.conf hypr/hypridle.conf udaya/hypr-theme.conf udaya/foot-theme.ini foot/foot.ini; do
+    [ -e "$CONF/$f" ] || { mkdir -p "$(dirname "$CONF/$f")"; cp "/etc/skel/.config/$f" "$CONF/$f" 2>/dev/null; }
+done
+# language picked in Udaya Welcome
+[ -s "$CONF/udaya/language" ] && export LANGUAGE="$(cat "$CONF/udaya/language")"
+export XDG_CURRENT_DESKTOP=Hyprland XDG_SESSION_DESKTOP=Hyprland XDG_SESSION_TYPE=wayland
+# Hyprland 0.53+ ships a watchdog wrapper; older ones only the compositor
+command -v start-hyprland >/dev/null && exec start-hyprland
+exec Hyprland

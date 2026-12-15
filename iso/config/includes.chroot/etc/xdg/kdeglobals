@@ -14,5 +14,4 @@ activeFont=Inter,10,-1,5,600,0,0,0,0,0,0,0,0,0,0,1
 Theme=Papirus-Dark
 
 [KDE]
-LookAndFeelPackage=org.udaya.desktop
 widgetStyle=Breeze

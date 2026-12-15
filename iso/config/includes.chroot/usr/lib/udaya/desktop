@@ -1,0 +1,33 @@
+#!/bin/sh
+# Udaya OS: started once by Hyprland (exec-once in /usr/share/udaya/hypr/udaya.conf).
+# Starts the helpers, then runs the Udaya shell, restarting it if it stops with an error.
+CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/udaya"
+mkdir -p "$CACHE"
+[ -f "$CACHE/osd.json" ] || printf '{}' > "$CACHE/osd.json"
+
+# share the session's environment with D-Bus activated programs and portals
+dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP HYPRLAND_INSTANCE_SIGNATURE \
+    QT_QPA_PLATFORMTHEME QT_IM_MODULE XMODIFIERS 2>/dev/null
+
+/usr/lib/udaya/shell-dbus &                                 # on-screen display for volume/brightness
+for agent in /usr/lib/x86_64-linux-gnu/libexec/polkit-kde-authentication-agent-1 \
+             /usr/libexec/polkit-kde-authentication-agent-1; do
+    [ -x "$agent" ] && { "$agent" & break; }                 # password prompts (updates, disks)
+done
+fcitx5 -d --replace 2>/dev/null                             # Telugu / Hindi typing (Ctrl+Space)
+nm-applet --indicator >/dev/null 2>&1 &                     # Wi-Fi passwords + tray icon
+blueman-applet >/dev/null 2>&1 &                            # Bluetooth pairing
+command -v udiskie >/dev/null && udiskie --no-tray >/dev/null 2>&1 &   # USB drives mount by themselves
+# lock after a while idle (not in the live session: its user has no password to type)
+grep -q "boot=live" /proc/cmdline || { command -v hypridle >/dev/null && hypridle & }
+command -v udaya-firstrun >/dev/null && udaya-firstrun &    # theme, wallpaper, lite mode
+(sleep 4; udaya-welcome --autostart) &                      # first-time setup
+
+# The shell: bar, dock, launcher, control center, notifications, lock screen
+fails=0
+while :; do
+    qs -p /usr/share/udaya-shell && break
+    fails=$((fails + 1))
+    [ "$fails" -ge 3 ] && { notify-send -u critical "Udaya shell stopped" "Press Super+Return for a terminal." 2>/dev/null; break; }
+    sleep 2
+done

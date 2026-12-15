@@ -1,8 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=Switch desktop (Udaya ↔ classic KDE)
-Comment=Swap between the Udaya desktop and the classic KDE desktop
-Exec=udaya-shell toggle
-Icon=udaya-logo
-Categories=System;Settings;
-Keywords=udaya;shell;desktop;classic;kde;plasma;quickshell;

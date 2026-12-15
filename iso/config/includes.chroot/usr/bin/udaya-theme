@@ -5,8 +5,8 @@
 #   udaya-theme current         print the theme in use
 #   udaya-theme next            cycle to the next theme
 #   udaya-theme bg [next|list]  next wallpaper of this theme (Meta+Ctrl+Space)
-# Changes: wallpaper + dock (udaya-shell, live), Plasma wallpaper, KDE window
-# colours, accent colour, icons (dark/light) and the Konsole terminal colours.
+# Changes: wallpaper + shell (live), Hyprland window borders, app colours
+# (Qt/KDE apps via kdeglobals, GTK dark/light), icons and the terminal colours.
 THEMES=/usr/share/udaya-shell/themes
 WALLS=/usr/share/udaya/wallpapers
 CONF="${XDG_CONFIG_HOME:-$HOME/.config}"
@@ -47,9 +47,6 @@ walls() { # every wallpaper of a theme: shipped ones, then downloaded extras
 set_wall() {
     [ -n "$1" ] || { : > "$WSTATE"; return; }
     printf '%s\n' "$1" > "$WSTATE"          # udaya-shell crossfades to it
-    command -v plasma-apply-wallpaperimage >/dev/null && plasma-apply-wallpaperimage "$1" >/dev/null 2>&1
-    command -v kwriteconfig6 >/dev/null && kwriteconfig6 --file kscreenlockerrc --group Greeter --group Wallpaper \
-        --group org.kde.image --group General --key Image "file://$1"
 }
 
 bg() {
@@ -72,32 +69,70 @@ apply() {
     printf '%s\n' "$id" > "$STATE"          # udaya-shell picks this up live
     set_wall "$(walls "$id" | head -n1)"
 
-    scheme=$(field "$id" kdeScheme)
-    icons=$(field "$id" icons)
-    accent=$(field "$id" accent)
-    command -v plasma-apply-colorscheme >/dev/null && plasma-apply-colorscheme "$scheme" >/dev/null 2>&1
-    if command -v kwriteconfig6 >/dev/null; then
-        rgb=$(printf '%s' "$accent" | sed 's/#//' | sed 's/\(..\)\(..\)\(..\)/\1 \2 \3/' | while read -r r g b; do printf '%d,%d,%d' "0x$r" "0x$g" "0x$b"; done)
-        kwriteconfig6 --file kdeglobals --group General --key AccentColor "$rgb"
-        kwriteconfig6 --file kdeglobals --group General --key accentColorFromWallpaper false
+    python3 - "$THEMES/$id.json" "$CONF" <<'PY2'
+import configparser, json, sys
+from pathlib import Path
+theme = json.load(open(sys.argv[1])); conf = Path(sys.argv[2]); tid = theme["id"]
+hexrgb = lambda h: h.lstrip("#")[:6]
+
+# Hyprland window borders
+acc, mut = hexrgb(theme["accent"]), hexrgb(theme["muted"])
+(conf / "udaya").mkdir(parents=True, exist_ok=True)
+(conf / "udaya/hypr-theme.conf").write_text(
+    "# Written by udaya-theme: window border colours for the current theme\n"
+    "general {\n"
+    f"    col.active_border = rgba({acc}ff) rgba({hexrgb(theme.get('sun', theme['accent']))}ff) 45deg\n"
+    f"    col.inactive_border = rgba({mut}aa)\n"
+    "}\n")
+
+# terminal (foot) colours, from the theme's Konsole scheme
+term = Path(f"/usr/share/konsole/Udaya-{tid}.colorscheme")
+if term.exists():
+    cs = configparser.ConfigParser(interpolation=None); cs.read(term)
+    h = lambda sec: "%02x%02x%02x" % tuple(int(x) for x in cs[sec]["Color"].split(",")[:3])
+    lines = ["# Written by udaya-theme", "[colors]",
+             f"background={h('Background')}", f"foreground={h('Foreground')}"]
+    lines += [f"regular{i}={h(f'Color{i}')}" for i in range(8)]
+    lines += [f"bright{i}={h(f'Color{i}Intense')}" for i in range(8)]
+    lines += [f"selection-background={acc}", f"selection-foreground={h('Background')}"]
+    font = (theme.get("field") or {}).get("terminalFont")
+    if font:
+        lines = lines[:1] + ["[main]", f"font={font}:size=11"] + lines[1:]
+    (conf / "udaya/foot-theme.ini").write_text("\n".join(lines) + "\n")
+
+# Qt/KDE apps (Dolphin, Kate, ...): the theme's colour scheme into kdeglobals
+scheme = Path(f"/usr/share/color-schemes/{theme['kdeScheme']}.colors")
+kg = configparser.ConfigParser(interpolation=None, strict=False); kg.optionxform = str
+kg.read(conf / "kdeglobals")
+if scheme.exists():
+    sc = configparser.ConfigParser(interpolation=None, strict=False); sc.optionxform = str
+    sc.read(scheme)
+    for sec in sc.sections():
+        if sec.startswith("Colors:") or sec == "WM":
+            kg[sec] = dict(sc[sec])
+for sec in ("General", "Icons"):
+    if not kg.has_section(sec): kg.add_section(sec)
+kg["General"]["ColorScheme"] = theme["kdeScheme"]
+kg["General"]["AccentColor"] = ",".join(str(int(acc[i:i+2], 16)) for i in (0, 2, 4))
+kg["General"]["accentColorFromWallpaper"] = "false"
+kg["Icons"]["Theme"] = theme["icons"]
+with open(conf / "kdeglobals", "w") as f: kg.write(f, space_around_delimiters=False)
+
+# GTK apps (Firefox, ...): dark or light, and the same icons
+for v in ("gtk-3.0", "gtk-4.0"):
+    d = conf / v; d.mkdir(parents=True, exist_ok=True)
+    (d / "settings.ini").write_text("[Settings]\n"
+        f"gtk-application-prefer-dark-theme={1 if theme['dark'] else 0}\n"
+        f"gtk-icon-theme-name={theme['icons']}\n"
+        "gtk-cursor-theme-name=breeze_cursors\ngtk-font-name=Inter 10\n")
+PY2
+    if command -v gsettings >/dev/null; then
+        if [ "$(field "$id" dark)" = True ]; then cs=prefer-dark; else cs=prefer-light; fi
+        gsettings set org.gnome.desktop.interface color-scheme "$cs" 2>/dev/null
+        gsettings set org.gnome.desktop.interface icon-theme "$(field "$id" icons)" 2>/dev/null
     fi
-    for d in /usr/lib/x86_64-linux-gnu/libexec /usr/libexec /usr/lib/libexec; do
-        [ -x "$d/plasma-changeicons" ] && { "$d/plasma-changeicons" "$icons" >/dev/null 2>&1; break; }
-    done
-
-    # Konsole: one Udaya profile that follows the theme (field themes may set a font)
-    font=$(python3 -c 'import json,sys; f=json.load(open(sys.argv[1])).get("field") or {}; print(f.get("terminalFont") or "Monospace")' "$THEMES/$id.json")
-    mkdir -p "$HOME/.local/share/konsole"
-    cat > "$HOME/.local/share/konsole/Udaya.profile" <<EOF
-[Appearance]
-ColorScheme=Udaya-$id
-Font=$font,11
-
-[General]
-Name=Udaya
-Parent=FALLBACK/
-EOF
-    command -v kwriteconfig6 >/dev/null && kwriteconfig6 --file konsolerc --group "Desktop Entry" --key DefaultProfile Udaya.profile
+    # apply now: Hyprland borders, running terminals pick up colours on next open
+    command -v hyprctl >/dev/null && [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] && hyprctl reload >/dev/null 2>&1
     echo "Theme: $(field "$id" name)"
 }
 

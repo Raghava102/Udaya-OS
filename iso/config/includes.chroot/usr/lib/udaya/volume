@@ -1,6 +1,6 @@
 #!/bin/sh
-# Volume keys (registered as KDE global shortcuts by org.udaya.volume-*.desktop).
-# Changes the default output and shows the on-screen display (Udaya's or Plasma's).
+# Volume keys (Hyprland binds them, see /usr/share/udaya/hypr/udaya.conf).
+# Changes the default output and shows the on-screen display (the Udaya shell).
 case "$1" in
     up)   wpctl set-mute @DEFAULT_AUDIO_SINK@ 0; wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%+ ;;
     down) wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%- ;;

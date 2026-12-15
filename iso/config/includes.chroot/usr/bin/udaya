@@ -1,0 +1,86 @@
+#!/bin/sh
+# udaya: easy software and system commands for Udaya OS.
+#   udaya install <name>   install an app: Debian packages first, then Flathub
+#   udaya remove <name>    uninstall it
+#   udaya search <word>    look for apps in both places
+#   udaya update           update everything (system, apps, Flatpaks)
+#   udaya theme [id|next]  change the look (same as udaya-theme)
+#   udaya info             what is this computer running
+# Plain `sudo apt install <package>` works too, as on Ubuntu.
+set -u
+B=$(printf '\033[1m'); D=$(printf '\033[2m'); O=$(printf '\033[38;5;209m'); N=$(printf '\033[0m')
+say() { printf '%s==>%s %s\n' "$O" "$N" "$*"; }
+die() { printf 'udaya: %s\n' "$*" >&2; exit 1; }
+need() { [ $# -gt 0 ] || die "which app? e.g. udaya $CMD vlc"; }
+
+apt_has() { apt-cache show "$1" >/dev/null 2>&1; }
+flat_find() { # first Flathub app id whose name/id matches
+    flatpak search --columns=application "$1" 2>/dev/null | awk 'NF && $1 != "Application" {print $1; exit}'
+}
+
+CMD=${1:-help}; [ $# -gt 0 ] && shift
+case "$CMD" in
+    install|i)
+        need "$@"
+        for app in "$@"; do
+            if apt_has "$app"; then
+                say "Installing $B$app$N (Debian package)"
+                sudo apt-get install -y "$app" || exit 1
+            else
+                id=$(flat_find "$app")
+                [ -n "$id" ] || die "no app called '$app'. Try: udaya search $app"
+                say "Installing $B$id$N from Flathub"
+                flatpak install -y --noninteractive flathub "$id" || exit 1
+            fi
+        done
+        say "Done. Find it in the launcher (Super+Space)." ;;
+    remove|uninstall|rm)
+        need "$@"
+        for app in "$@"; do
+            if dpkg -s "$app" >/dev/null 2>&1; then
+                say "Removing $B$app$N"; sudo apt-get remove -y "$app"
+            else
+                id=$(flatpak list --app --columns=application | grep -i -m1 -- "$app")
+                [ -n "$id" ] || die "'$app' is not installed"
+                say "Removing $B$id$N"; flatpak uninstall -y "$id"
+            fi
+        done ;;
+    search|s)
+        need "$@"
+        printf '%sDebian packages%s  (udaya install <name>)\n' "$B" "$N"
+        apt-cache search --names-only -- "$*" | sort | head -n 15 | sed 's/^/  /'
+        printf '\n%sFlathub apps%s\n' "$B" "$N"
+        flatpak search --columns=name,application -- "$*" 2>/dev/null | head -n 10 | sed 's/^/  /'
+        ;;
+    update|upgrade|u)
+        say "Checking for updates"
+        sudo apt-get update -q || exit 1
+        say "Updating the system and apps"
+        sudo apt-get full-upgrade -y || exit 1
+        if command -v flatpak >/dev/null; then say "Updating Flatpak apps"; flatpak update -y --noninteractive; fi
+        sudo apt-get autoremove -y >/dev/null 2>&1
+        say "All up to date." ;;
+    theme) exec udaya-theme "${@:-list}" ;;
+    info)
+        . /etc/os-release
+        printf '%s%s%s\n' "$B" "$PRETTY_NAME" "$N"
+        printf '  base     Debian %s (%s)\n' "$(cat /etc/debian_version)" "$VERSION_CODENAME"
+        printf '  kernel   %s\n' "$(uname -r)"
+        printf '  desktop  Hyprland %s\n' "$(hyprctl version -j 2>/dev/null | sed -n 's/.*"tag": *"\([^"]*\)".*/\1/p' | head -n1)"
+        printf '  memory   %s\n' "$(free -h | awk '/^Mem/ {print $3 " used of " $2}')"
+        printf '  theme    %s\n' "$(udaya-theme current 2>/dev/null)" ;;
+    help|-h|--help|*)
+        cat <<EOF
+${B}udaya${N}: easy commands for Udaya OS
+
+  udaya install <app>    install an app (Debian first, then Flathub)
+  udaya remove <app>     uninstall an app
+  udaya search <word>    find apps
+  udaya update           update everything
+  udaya theme [id|next]  change the look
+  udaya info             about this computer
+
+${D}As on Ubuntu, 'sudo apt install <package>' works as well.${N}
+EOF
+        [ "$CMD" = help ] || [ "$CMD" = -h ] || [ "$CMD" = --help ] || exit 1 ;;
+esac

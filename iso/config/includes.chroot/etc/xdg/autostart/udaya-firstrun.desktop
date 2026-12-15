@@ -1,7 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=Udaya first-run setup
-Exec=/usr/bin/udaya-firstrun
-OnlyShowIn=KDE;
-NoDisplay=true
-X-KDE-autostart-phase=2

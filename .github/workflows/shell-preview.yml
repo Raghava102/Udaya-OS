@@ -1,4 +1,4 @@
-# Runs udaya-shell under real Quickshell (Debian 13, headless sway) and
+# Runs the Udaya desktop (Hyprland + udaya-shell, Debian 13, headless) and
 # publishes screenshots and logs to the `ci-preview` branch.
 name: Shell preview
 
@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ["shell/**", "scripts/ci-shell-preview.sh"]
+    paths: ["shell/**", "scripts/ci-shell-preview.sh", "iso/config/includes.chroot/usr/share/udaya/hypr/**", "iso/config/includes.chroot/etc/skel/**"]
 
 permissions:
   contents: write
@@ -33,6 +33,18 @@ jobs:
             exit 1
           fi
           echo "::notice title=udaya-shell::no QML errors"
+
+      - name: Check the Hyprland config
+        if: always()
+        run: |
+          f=preview/hypr-verify.log
+          [ -f "$f" ] || exit 0
+          cat "$f"
+          if grep -q "config ok" "$f"; then echo "::notice title=Hyprland config::config ok"; else
+            grep -iE "error|invalid|unknown" "$f" | head -10 | while IFS= read -r l; do echo "::error title=Hyprland config::${l:0:400}"; done
+            exit 1
+          fi
+          echo "::notice title=compositor::$(cat preview/compositor.log)"
 
       - name: Publish to ci-preview branch
         if: always()

@@ -1,61 +1,18 @@
 #!/bin/sh
-# Runs once per user at their first Plasma login: applies the Udaya look.
-# Later logins do nothing, so the user's own changes are kept.
-STAMP="${XDG_CONFIG_HOME:-$HOME/.config}/udaya/firstrun-done"
-[ -e "$STAMP" ] && exit 0
+# Runs at each login of the Udaya session (started by /usr/lib/udaya/desktop).
+# The first time: applies the Udaya theme and wallpaper. Every time: lite mode
+# on low-memory PCs. The user's own changes are kept.
+CONF="${XDG_CONFIG_HOME:-$HOME/.config}"
+STAMP="$CONF/udaya/firstrun-done"
 
-WALL=/usr/share/wallpapers/Udaya/contents/images/1920x1080.png
-
-# Give plasmashell a moment to come up
-sleep 3
-
-# The Udaya global theme: colours, icons, window style, splash
-command -v plasma-apply-lookandfeel >/dev/null && plasma-apply-lookandfeel --apply org.udaya.desktop >/dev/null 2>&1
-command -v plasma-apply-wallpaperimage >/dev/null && [ -f "$WALL" ] && plasma-apply-wallpaperimage "$WALL" >/dev/null 2>&1
-
-# Live session: no password to unlock a KDE wallet with, so don't use one
-# (otherwise connecting to Wi-Fi pops up "create a new wallet")
-if grep -q "boot=live" /proc/cmdline 2>/dev/null && command -v kwriteconfig6 >/dev/null; then
-    kwriteconfig6 --file kwalletrc --group Wallet --key Enabled false
-    kwriteconfig6 --file kwalletrc --group Wallet --key "First Use" false
-    # and no screen lock: the live user has no password to type
-    kwriteconfig6 --file kscreenlockerrc --group Daemon --key Autolock false
-    kwriteconfig6 --file kscreenlockerrc --group Daemon --key LockOnResume false
+if [ ! -e "$STAMP" ]; then
+    command -v udaya-theme >/dev/null && udaya-theme set "$(cat "$CONF/udaya/theme" 2>/dev/null || echo udaya)" >/dev/null 2>&1
+    xdg-user-dirs-update >/dev/null 2>&1
+    mkdir -p "$CONF/udaya"; touch "$STAMP"
 fi
 
-# Udaya theme + its first wallpaper (Omarchy-style shortcuts:
-# Meta+Ctrl+Space next wallpaper, Meta+Ctrl+Shift+Space next theme)
-command -v udaya-theme >/dev/null && udaya-theme set "$(cat "${XDG_CONFIG_HOME:-$HOME/.config}/udaya/theme" 2>/dev/null || echo udaya)" >/dev/null 2>&1
-if command -v kwriteconfig6 >/dev/null; then
-    kwriteconfig6 --file kglobalshortcutsrc --group services --group org.udaya.next-wallpaper.desktop --key _launch "Meta+Ctrl+Space"
-    kwriteconfig6 --file kglobalshortcutsrc --group services --group org.udaya.next-theme.desktop --key _launch "Meta+Ctrl+Shift+Space"
-    kwriteconfig6 --file kglobalshortcutsrc --group services --group org.udaya.control-center.desktop --key _launch "Meta+A"
-    for k in Up Down Mute; do
-        n=$(echo "$k" | tr 'A-Z' 'a-z')
-        kwriteconfig6 --file kglobalshortcutsrc --group services --group "org.udaya.volume-$n.desktop" --key _launch "Volume $k"
-    done
+# Lite mode (less than ~3 GB RAM, see /usr/lib/udaya/lowmem-detect, or the
+# Control Center's Lite switch): no blur, no animations, no gaps
+if [ -e /run/udaya-lowmem ] || [ "$(cat "$CONF/udaya/lite" 2>/dev/null)" = 1 ]; then
+    hyprctl --batch "keyword animations:enabled 0; keyword decoration:blur:enabled 0; keyword general:gaps_in 2; keyword general:gaps_out 4" >/dev/null 2>&1
 fi
-
-# Indian-language typing: fcitx5 as the input method (toggle with Ctrl+Space)
-if command -v kwriteconfig6 >/dev/null; then
-    kwriteconfig6 --file kwinrc --group Wayland --key InputMethod /usr/share/applications/org.fcitx.Fcitx5.desktop
-fi
-
-# Lite mode (less than ~3 GB RAM, see /usr/lib/udaya/lowmem-detect):
-# no blur, no animations, no phone-sync daemon running in the background
-if [ -e /run/udaya-lowmem ] && command -v kwriteconfig6 >/dev/null; then
-    kwriteconfig6 --file kdeglobals --group KDE --key AnimationDurationFactor 0
-    kwriteconfig6 --file kwinrc --group Plugins --key blurEnabled false
-    kwriteconfig6 --file kwinrc --group Plugins --key contrastEnabled false
-    kwriteconfig6 --file kwinrc --group Plugins --key slideEnabled false
-    kwriteconfig6 --file kwinrc --group Compositing --key LatencyPolicy High
-    if [ -f /etc/xdg/autostart/org.kde.kdeconnect.daemon.desktop ]; then
-        mkdir -p "${XDG_CONFIG_HOME:-$HOME/.config}/autostart"
-        printf '[Desktop Entry]\nHidden=true\n' \
-            > "${XDG_CONFIG_HOME:-$HOME/.config}/autostart/org.kde.kdeconnect.daemon.desktop"
-    fi
-    qdbus6 org.kde.KWin /KWin reconfigure >/dev/null 2>&1 || true
-fi
-
-mkdir -p "$(dirname "$STAMP")"
-touch "$STAMP"

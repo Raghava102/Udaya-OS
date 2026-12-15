@@ -1,6 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=Volume Down
-Exec=/usr/lib/udaya/volume down
-NoDisplay=true
-X-KDE-Shortcuts=Volume Down

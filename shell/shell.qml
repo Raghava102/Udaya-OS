@@ -1,14 +1,18 @@
-// udaya-shell: the Udaya OS desktop, run by Quickshell on top of KWin.
-// Start: qs -p /usr/share/udaya-shell
+// udaya-shell: the Udaya OS desktop, run by Quickshell on Hyprland.
+// Start: qs -p /usr/share/udaya-shell   (Hyprland runs it, see /usr/lib/udaya/session)
 //
 //   wallpaper + clock card   (Background layer, every screen)
-//   dock                     (Top layer, every screen)
-//   Sunrise launcher         (Overlay, Meta / dock sun / `qs ipc call launcher toggle`)
-//   Control Center           (Overlay, dock status / Meta+A / `qs ipc call control toggle`)
+//   top bar                  (workspaces, clock, tray, status; every screen)
+//   dock                     (Top layer, every screen; can be switched off)
+//   Sunrise launcher         (Overlay, Super+Space / `qs ipc call launcher toggle`)
+//   Control Center           (Overlay, bar status / Super+A / `qs ipc call control toggle`)
+//   key sheet                (Super+K / `qs ipc call keys toggle`)
+//   lock screen              (Wayland session lock + PAM / `qs ipc call lock lock`)
 //   notifications            (Overlay, top right)
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
+import Quickshell.Hyprland
 import Quickshell.Services.Pipewire
 import Quickshell.Services.UPower
 import Quickshell.Services.Mpris
@@ -104,7 +108,7 @@ ShellRoot {
         if (e && e.actions && e.actions[k]) e.actions[k].execute()
     }
     readonly property var favourites: ["org.kde.dolphin", "firefox-esr", "org.kde.discover", "libreoffice-writer", "vlc",
-                                       "libreoffice-calc", "org.udaya.welcome", "org.kde.konsole", "systemsettings"]
+                                       "libreoffice-calc", "org.udaya.welcome", "foot"]
 
     // Field themes bring their own dock apps; ones not installed are left out
     // (UDAYA_PREVIEW=1 keeps them all, for screenshots)
@@ -147,19 +151,41 @@ ShellRoot {
         }
     }
 
-    // open windows, from the udaya-windows KWin script (via org.udaya.Shell)
-    property var windows: []
-    FileView {
-        id: windowsFile
-        path: root.home + "/.cache/udaya/windows.json"
-        watchChanges: true; printErrors: false
-        onFileChanged: reload()
-        onLoaded: { try { root.windows = JSON.parse(text()) } catch (e) { } }
-    }
+    // open windows (Wayland foreign-toplevel list: works on any wlroots-style compositor)
+    readonly property var toplevels: ToplevelManager.toplevels.values
+    readonly property var windows: toplevels.map((t, i) => ({
+        id: String(i), title: t.title, app: t.appId, desktop: t.appId,
+        active: t.activated, minimized: t.minimized === true
+    }))
     function windowAction(id, what) {
-        const n = what === "minimize" ? 2 : 0
-        Quickshell.execDetached(["dbus-send", "--session", "--type=method_call", "--dest=org.kde.KWin", "/WindowsRunner",
-                                 "org.kde.krunner1.Run", "string:" + n + "_" + id, "string:"])
+        const t = toplevels[parseInt(id)]
+        if (!t) return
+        // Hyprland has no "minimised" state: clicking the app that's already in
+        // front just leaves it there
+        if (what !== "minimize") t.activate()
+    }
+
+    // workspaces 1..5 (more when used), from Hyprland
+    readonly property var workspaces: {
+        const ws = Hyprland.workspaces.values.filter(w => w.id > 0)
+        const focused = Hyprland.focusedWorkspace ? Hyprland.focusedWorkspace.id : 1
+        let max = 5
+        for (const w of ws) max = Math.max(max, w.id)
+        const out = []
+        for (let i = 1; i <= Math.min(max, 9); i++) {
+            const w = ws.find(x => x.id === i)
+            out.push({ id: i, active: i === focused,
+                       occupied: !!w && (w.toplevels ? w.toplevels.values.length > 0 : true) })
+        }
+        return out
+    }
+    function goWorkspace(id) { Hyprland.dispatch("workspace " + id) }
+
+    // the dock: on unless switched off (Tile mode = bar only, like Omarchy)
+    property bool showDock: true
+    FileView {
+        path: root.conf + "/dock"; watchChanges: true; printErrors: false
+        onLoaded: root.showDock = text().trim() !== "0"; onLoadFailed: root.showDock = true; onFileChanged: reload()
     }
 
     // tray icons of running apps
@@ -198,7 +224,7 @@ ShellRoot {
     // or a writer replaced it, read it again now and then
     Timer {
         interval: 2000; running: true; repeat: true
-        onTriggered: { windowsFile.reload(); osdFile.reload() }
+        onTriggered: osdFile.reload()
     }
 
     // ---- system state for the Control Center ------------------------------------
@@ -264,10 +290,7 @@ ShellRoot {
     function setWarm(on) {
         root.warm = on
         saveFlag("warm", on ? 1 : 0)
-        sh("kwriteconfig6 --file kwinrc --group NightColor --key Active " + on + " && " +
-           "kwriteconfig6 --file kwinrc --group NightColor --key Mode Constant && " +
-           "kwriteconfig6 --file kwinrc --group NightColor --key NightTemperature 3400 && " +
-           "dbus-send --session --type=method_call --dest=org.kde.KWin /KWin org.kde.KWin.reconfigure")
+        sh("pkill -x hyprsunset; " + (on ? "command -v hyprsunset >/dev/null && setsid hyprsunset -t 3600 >/dev/null 2>&1 &" : "true"))
     }
     function setSilent(on) { root.silent = on; saveFlag("silent", on ? 1 : 0) }
     function setLite(on) { root.userLite = on; saveFlag("lite", on ? 1 : 0) }
@@ -315,12 +338,14 @@ ShellRoot {
     }
     function action(what) {
         switch (what) {
-        case "lock": sh("loginctl lock-session"); break
-        case "settings": Quickshell.execDetached(["systemsettings"]); break
-        case "network": Quickshell.execDetached(["kcmshell6", "kcm_networkmanagement"]); break
-        case "bluetooth": Quickshell.execDetached(["kcmshell6", "kcm_bluetooth"]); break
-        case "restart": sh("dbus-send --session --type=method_call --dest=org.kde.Shutdown /Shutdown org.kde.Shutdown.logoutAndReboot || systemctl reboot"); break
-        case "off": sh("dbus-send --session --type=method_call --dest=org.kde.Shutdown /Shutdown org.kde.Shutdown.logoutAndShutdown || systemctl poweroff"); break
+        case "lock": root.lockNow(); break
+        case "settings": Quickshell.execDetached(["udaya-welcome"]); break
+        case "network": Quickshell.execDetached(["nm-connection-editor"]); break
+        case "bluetooth": Quickshell.execDetached(["blueman-manager"]); break
+        case "sound": Quickshell.execDetached(["pavucontrol-qt"]); break
+        case "logout": Hyprland.dispatch("exit"); break
+        case "restart": sh("systemctl reboot"); break
+        case "off": sh("systemctl poweroff"); break
         }
     }
     function intent(what) {
@@ -328,7 +353,7 @@ ShellRoot {
         switch (what) {
         case "wifi": action("network"); break
         case "bluetooth": action("bluetooth"); break
-        case "screenshot": Quickshell.execDetached(["spectacle"]); break
+        case "screenshot": Quickshell.execDetached(["/usr/lib/udaya/screenshot", "area"]); break
         case "music": {
             const p = apps.find(a => a.cats.indexOf("Player") >= 0 || a.cats.indexOf("Audio") >= 0)
             if (p) launch(p.id); break
@@ -384,6 +409,27 @@ ShellRoot {
     IpcHandler {
         target: "control"
         function toggle(): void { root.toggleControl() }
+    }
+    IpcHandler {
+        target: "keys"
+        function toggle(): void { root.toggleKeys() }
+    }
+    IpcHandler {
+        target: "lock"
+        function lock(): void { root.lockNow() }
+    }
+    function toggleKeys() {
+        if (keysWin.visible) { keys.close(); return }
+        if (launcherWin.visible) launcher.close()
+        if (ccWin.visible) cc.close()
+        keysWin.visible = true
+        keys.open()
+    }
+    function lockNow() {
+        if (launcherWin.visible) launcher.close()
+        if (ccWin.visible) cc.close()
+        if (keysWin.visible) keys.close()
+        sessionLock.locked = true
     }
     function toggleLauncher() {
         if (launcherWin.visible) { launcher.close(); return }
@@ -447,7 +493,36 @@ ShellRoot {
             }
 
             PanelWindow {
+                id: barWin
+                screen: perScreen.modelData
+                WlrLayershell.layer: WlrLayer.Top
+                WlrLayershell.namespace: "udaya-bar"
+                anchors { top: true; left: true; right: true }
+                implicitHeight: bar.implicitHeight
+                color: "transparent"
+                TopBar {
+                    id: bar
+                    anchors.fill: parent
+                    theme: root.theme
+                    workspaces: root.workspaces
+                    tray: root.tray
+                    netOn: root.wifi && !root.flight && root.network !== ""
+                    battery: root.battery
+                    charging: root.charging
+                    muted: root.muted
+                    volume: root.volume
+                    silent: root.silent
+                    now: root.now
+                    onWorkspace: (id) => root.goWorkspace(id)
+                    onLauncher: root.toggleLauncher()
+                    onControl: root.toggleControl()
+                    onTrayClicked: (i, b, x, y) => root.trayClick(i, b, x, y, barWin)
+                }
+            }
+
+            PanelWindow {
                 id: dockWin
+                visible: root.showDock
                 screen: perScreen.modelData
                 WlrLayershell.layer: WlrLayer.Top
                 WlrLayershell.namespace: "udaya-dock"
@@ -461,6 +536,7 @@ ShellRoot {
                     anchors.fill: parent
                     lite: root.lite
                     theme: root.theme
+                    showStatus: false               // the top bar shows it
                     fieldApps: root.fieldApps
                     netOn: root.wifi && !root.flight && root.network !== ""
                     battery: root.battery
@@ -474,7 +550,6 @@ ShellRoot {
                     }
                     onWindowAction: (id, what) => root.windowAction(id, what)
                     tray: root.tray
-                    onTrayClicked: (i, b, x, y) => root.trayClick(i, b, x, y, dockWin)
                     onLaunch: (appId) => root.launch(appId)
                     onLauncherRequested: root.toggleLauncher()
                     onControlRequested: root.toggleControl()
@@ -560,6 +635,48 @@ ShellRoot {
             }
             onAction: (w) => root.action(w)
             onClosed: ccWin.visible = false
+        }
+    }
+
+    // ---- the key sheet (Super+K) -------------------------------------------------------
+    PanelWindow {
+        id: keysWin
+        visible: false
+        screen: Quickshell.screens[0]
+        WlrLayershell.layer: WlrLayer.Overlay
+        WlrLayershell.namespace: "udaya-keys"
+        WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+        exclusionMode: ExclusionMode.Ignore
+        anchors { top: true; bottom: true; left: true; right: true }
+        color: "transparent"
+        KeysSheet {
+            id: keys
+            anchors.fill: parent
+            theme: root.theme
+            lite: root.lite
+            Keys.onEscapePressed: keys.close()
+            onClosed: keysWin.visible = false
+        }
+    }
+
+    // ---- the lock screen: "Reflection" on a Wayland session lock ------------------------
+    WlSessionLock {
+        id: sessionLock
+        locked: false
+        WlSessionLockSurface {
+            color: "black"
+            LockScreen {
+                id: lockView
+                anchors.fill: parent
+                standalone: false
+                locked: true
+                userName: root.userName
+                auth: lockAuth
+                onUnlocked: sessionLock.locked = false
+                Component.onCompleted: Qt.callLater(() => { lockView.reset(); lockView.viewVisible = true })
+            }
+            // one PAM conversation per screen, so each lock view answers only its own
+            PamAuth { id: lockAuth }
         }
     }
 

@@ -1,0 +1,9 @@
+[SddmGreeterTheme]
+Name=Udaya
+Description=Udaya OS login: sunrise over the horizon
+Author=Udaya OS
+Type=sddm-theme
+Version=1.0
+MainScript=Main.qml
+ConfigFile=theme.conf
+QtVersion=6

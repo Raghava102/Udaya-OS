@@ -1,0 +1,10 @@
+#!/bin/sh
+# Brightness keys (Udaya), with the on-screen display.  up | down
+case "$1" in
+    up) brightnessctl -q set 5%+ ;;
+    down) brightnessctl -q -n2 set 5%- ;;
+    *) echo "usage: $0 up|down" >&2; exit 2 ;;
+esac
+pct=$(brightnessctl -m | cut -d, -f4 | tr -d %)
+dbus-send --session --type=method_call --dest=org.kde.plasmashell /org/kde/osdService \
+    org.kde.osdService.brightnessChanged "int32:${pct:-0}" 2>/dev/null
