@@ -37,6 +37,28 @@ ShellRoot {
     property bool uefi: true
     property var disks: []
 
+    // ---- words in 8 languages (strings.json, made by i18n/make.py) ----------------
+    property var i18n: ({})
+    FileView {
+        path: Qt.resolvedUrl("strings.json").toString().replace("file://", ""); printErrors: false
+        onLoaded: { try { root.i18n = JSON.parse(text()).strings } catch (e) { root.i18n = {} } }
+    }
+    function tr(key) {
+        const row = i18n[key]
+        return row ? (row[language] || row.en) : key
+    }
+    // the engine reports progress in English; show it in the chosen language
+    readonly property var stepKeys: ({
+        "Starting": "p_disk", "Preparing the disk": "p_disk", "Making the file systems": "p_disk",
+        "Locking the disk with your password": "p_disk", "Mounting": "p_disk", "Copying Udaya OS": "p_copy",
+        "Setting up your system": "p_setup", "Language and keyboard": "p_setup", "Creating your account": "p_setup",
+        "Removing the live-USB tools": "p_setup", "Making the disk start up": "p_boot", "Installing the boot menu": "p_boot",
+        "Finishing": "p_finish", "Udaya OS is installed": "done_title"
+    })
+    function saveLanguage() {
+        Quickshell.execDetached(["sh", "-c", 'mkdir -p "$HOME/.config/udaya" && printf "%s\n" "$1" > "$HOME/.config/udaya/language"', "x", langObj.lang])
+    }
+
     readonly property var languages: [
         { id: "en", name: "English", native: "English", locale: "en_IN.UTF-8", lang: "en_IN:en" },
         { id: "te", name: "Telugu", native: "తెలుగు", locale: "te_IN", lang: "te:en" },
@@ -48,10 +70,10 @@ ShellRoot {
         { id: "bn", name: "Bengali", native: "বাংলা", locale: "bn_IN", lang: "bn:en" }
     ]
     readonly property var keyboards: [
-        { id: "us", name: "English (US)", note: "Most laptops in India" },
-        { id: "gb", name: "English (UK)", note: "£ above 3" },
-        { id: "in:eng", name: "English (India, with ₹)", note: "AltGr+4 types ₹" },
-        { id: "us:intl", name: "English (US, international)", note: "Accents with ' and \"" }
+        { id: "us", name: "English (US)", note: "" },
+        { id: "gb", name: "English (UK)", note: "£" },
+        { id: "in:eng", name: "English (India, ₹)", note: "AltGr+4 = ₹" },
+        { id: "us:intl", name: "English (US, international)", note: "é ü ñ" }
     ]
     readonly property var langObj: languages.find(l => l.id === language) || languages[0]
 
@@ -98,12 +120,12 @@ ShellRoot {
 
     // ---- checks ---------------------------------------------------------------------------
     readonly property string userError: {
-        if (!fullname.trim()) return "Type your name"
-        if (!/^[a-z_][a-z0-9_-]{0,31}$/.test(username)) return "Username: small letters and digits, starting with a letter"
-        if (["root", "daemon", "bin", "sys", "nobody", "udaya"].indexOf(username) >= 0) return "That username is taken by the system"
-        if (password.length < 4) return "Password: at least 4 characters"
-        if (password !== password2) return "The two passwords are different"
-        if (!/^[A-Za-z0-9][A-Za-z0-9-]{0,62}$/.test(hostname)) return "Computer name: letters, digits and -"
+        if (!fullname.trim()) return tr("e_name")
+        if (!/^[a-z_][a-z0-9_-]{0,31}$/.test(username)) return tr("e_user")
+        if (["root", "daemon", "bin", "sys", "nobody", "udaya"].indexOf(username) >= 0) return tr("e_taken")
+        if (password.length < 4) return tr("e_pass")
+        if (password !== password2) return tr("e_match")
+        if (!/^[A-Za-z0-9][A-Za-z0-9-]{0,62}$/.test(hostname)) return tr("e_host")
         return ""
     }
     function suggestUser(name) {
@@ -126,7 +148,7 @@ ShellRoot {
                 root.logLines = root.logLines.concat([line]).slice(-40)
                 let e
                 try { e = JSON.parse(line) } catch (err) { return }
-                if (e.pct !== undefined) { root.pct = e.pct; root.stepMsg = e.msg }
+                if (e.pct !== undefined) { root.pct = e.pct; root.stepMsg = root.stepKeys[e.msg] ? root.tr(root.stepKeys[e.msg]) : e.msg }
                 if (e.done) { root.pct = 100; root.page = 7 }
                 if (e.error) { root.errorMsg = e.error; root.page = 8 }
             }
@@ -134,7 +156,7 @@ ShellRoot {
         onExited: (code) => { if (code !== 0 && root.page === 6) { root.errorMsg = root.errorMsg || "The installer stopped (code " + code + ")"; root.page = 8 } }
     }
     function startInstall() {
-        page = 6; pct = 0; stepMsg = "Starting"; errorMsg = ""
+        page = 6; pct = 0; stepMsg = tr("p_disk"); errorMsg = ""; saveLanguage()
         if (demo) { demoTimer.start(); return }
         installer.running = true
         installer.write(JSON.stringify({
@@ -147,13 +169,14 @@ ShellRoot {
         id: demoTimer; interval: 120; repeat: true
         onTriggered: {
             root.pct = Math.min(100, root.pct + 1.3)
-            root.stepMsg = root.pct < 10 ? "Preparing the disk" : root.pct < 75 ? "Copying Udaya OS" : root.pct < 85 ? "Setting up your system" : "Installing the boot menu"
+            root.stepMsg = root.tr(root.pct < 10 ? "p_disk" : root.pct < 75 ? "p_copy" : root.pct < 85 ? "p_setup" : "p_boot")
             if (root.pct >= 100) { stop(); root.page = 7 }
         }
     }
 
     IpcHandler {
         target: "installer"
+        function lang(id: string): void { root.language = id }
         function page(n: int): void { root.page = n; if (n === 4) diskProbe.running = true }
         function demoFill(): void {
             root.fullname = "Vishnu Raghava"; root.password = "secret"; root.password2 = "secret"
@@ -197,13 +220,13 @@ ShellRoot {
                 spacing: 18
                 Text { anchors.horizontalCenter: parent.horizontalCenter; text: "ఉదయ"; color: win.accent; font.pixelSize: 30; font.family: "Noto Sans Telugu" }
                 Text { anchors.horizontalCenter: parent.horizontalCenter; text: "Udaya OS"; color: win.fg; font.pixelSize: 76; font.weight: Font.Light; font.family: "Inter" }
-                Text { anchors.horizontalCenter: parent.horizontalCenter; text: "A fresh start for your computer."; color: win.soft; font.pixelSize: 20; font.family: "Inter" }
+                Text { anchors.horizontalCenter: parent.horizontalCenter; text: root.tr("w_tag"); color: win.soft; font.pixelSize: 20; font.family: "Inter" }
                 Item { width: 1; height: 26 }
-                Btn { anchors.horizontalCenter: parent.horizontalCenter; text: "Install Udaya OS"; primary: true; wide: true; onClicked: { root.page = 1; diskProbe.running = true } }
-                Btn { anchors.horizontalCenter: parent.horizontalCenter; text: "Try it first"; wide: true; onClicked: Qt.quit() }
+                Btn { anchors.horizontalCenter: parent.horizontalCenter; text: root.tr("w_install"); primary: true; wide: true; onClicked: { root.page = 1; diskProbe.running = true } }
+                Btn { anchors.horizontalCenter: parent.horizontalCenter; text: root.tr("w_try"); wide: true; onClicked: { root.saveLanguage(); Qt.quit() } }
                 Text {
                     anchors.horizontalCenter: parent.horizontalCenter
-                    text: "Trying changes nothing on this computer. You can install from the launcher later."
+                    text: root.tr("w_try_note")
                     color: win.faint; font.pixelSize: 14; font.family: "Inter"
                 }
             }
@@ -227,7 +250,7 @@ ShellRoot {
                 Text { text: "Udaya OS"; color: win.fg; font.pixelSize: 22; font.weight: Font.DemiBold; font.family: "Inter" }
                 Item { width: 1; height: 8 }
                 Repeater {
-                    model: ["Language", "Time zone", "You", "Disk", "Install"]
+                    model: [root.tr("s_language"), root.tr("s_timezone"), root.tr("s_you"), root.tr("s_disk"), root.tr("s_install")]
                     Row {
                         required property string modelData
                         required property int index
@@ -261,8 +284,8 @@ ShellRoot {
                 Column {
                     visible: root.page === 1
                     width: parent.width; spacing: 14
-                    Title { text: "Your language" }
-                    Sub { text: "Menus and apps use it where they can. English stays as the backup." }
+                    Title { text: root.tr("lang_title") }
+                    Sub { text: root.tr("lang_sub") }
                     Flow {
                         width: parent.width; spacing: 10
                         Repeater {
@@ -275,8 +298,8 @@ ShellRoot {
                         }
                     }
                     Item { width: 1; height: 10 }
-                    Title { text: "Keyboard"; small: true }
-                    Sub { text: "Telugu, Hindi and other scripts are typed with Ctrl+Space on any of these." }
+                    Title { text: root.tr("kb_title"); small: true }
+                    Sub { text: root.tr("kb_sub") }
                     Flow {
                         width: parent.width; spacing: 10
                         Repeater {
@@ -288,16 +311,16 @@ ShellRoot {
                             }
                         }
                     }
-                    Sub { text: (root.keyboards.find(k => k.id === root.keyboard) || {}).note || ""; color: "#a99cc0" }
+                    Sub { text: root.keyboard === "us" ? root.tr("kb_us") : ((root.keyboards.find(k => k.id === root.keyboard) || {}).note || ""); color: "#a99cc0" }
                 }
 
                 // 2 time zone
                 Column {
                     visible: root.page === 2
                     width: parent.width; spacing: 14
-                    Title { text: "Where are you?" }
-                    Sub { text: "For the clock and the sunrise on your desktop." }
-                    Field { width: parent.width; placeholder: "Search a city, e.g. Kolkata, Dubai, London"; onEdited: (t) => root.zoneQuery = t }
+                    Title { text: root.tr("tz_title") }
+                    Sub { text: root.tr("tz_sub") }
+                    Field { width: parent.width; placeholder: root.tr("tz_search"); onEdited: (t) => root.zoneQuery = t }
                     Repeater {
                         model: root.zoneMatches
                         Choice {
@@ -315,20 +338,20 @@ ShellRoot {
                 Column {
                     visible: root.page === 3
                     width: parent.width; spacing: 12
-                    Title { text: "About you" }
-                    Sub { text: "One password for logging in, unlocking the disk and installing apps (sudo)." }
-                    Field { width: parent.width; label: "Your name"; text: root.fullname; onEdited: (t) => root.fullname = t }
+                    Title { text: root.tr("you_title") }
+                    Sub { text: root.tr("you_sub") }
+                    Field { width: parent.width; label: root.tr("f_name"); text: root.fullname; onEdited: (t) => root.fullname = t }
                     Row {
                         spacing: 14; width: parent.width
-                        Field { width: (parent.width - 14) / 2; label: "Username"; text: root.username; mono: true
+                        Field { width: (parent.width - 14) / 2; label: root.tr("f_user"); text: root.username; mono: true
                                 onEdited: (t) => { root.userEdited = true; root.username = t } }
-                        Field { width: (parent.width - 14) / 2; label: "Computer name"; text: root.hostname; mono: true
+                        Field { width: (parent.width - 14) / 2; label: root.tr("f_host"); text: root.hostname; mono: true
                                 onEdited: (t) => root.hostname = t }
                     }
                     Row {
                         spacing: 14; width: parent.width
-                        Field { width: (parent.width - 14) / 2; label: "Password"; secret: true; text: root.password; onEdited: (t) => root.password = t }
-                        Field { width: (parent.width - 14) / 2; label: "Password again"; secret: true; text: root.password2; onEdited: (t) => root.password2 = t }
+                        Field { width: (parent.width - 14) / 2; label: root.tr("f_pass"); secret: true; text: root.password; onEdited: (t) => root.password = t }
+                        Field { width: (parent.width - 14) / 2; label: root.tr("f_pass2"); secret: true; text: root.password2; onEdited: (t) => root.password2 = t }
                     }
                     Text {
                         text: root.userError && (root.fullname || root.password) ? root.userError : " "
@@ -340,8 +363,8 @@ ShellRoot {
                 Column {
                     visible: root.page === 4
                     width: parent.width; spacing: 12
-                    Title { text: "Where to install" }
-                    Sub { text: "Udaya takes the whole disk. Everything on it now will be erased." }
+                    Title { text: root.tr("disk_title") }
+                    Sub { text: root.tr("disk_sub") }
                     Repeater {
                         model: root.disks
                         Choice {
@@ -349,23 +372,22 @@ ShellRoot {
                             width: body.width
                             enabled: modelData.bigEnough
                             title: modelData.name + "  ·  " + root.gb(modelData.size)
-                            note: modelData.path + (modelData.removable ? "  ·  removable" : "") + (modelData.transport ? "  ·  " + modelData.transport.toUpperCase() : "") + (modelData.bigEnough ? "" : "  ·  too small (16 GB needed)")
+                            note: modelData.path + (modelData.removable ? "  ·  " + root.tr("disk_usb") : "") + (modelData.transport ? "  ·  " + modelData.transport.toUpperCase() : "") + (modelData.bigEnough ? "" : "  ·  " + root.tr("disk_small"))
                             selected: root.disk === modelData.path
                             onClicked: root.disk = modelData.path
                         }
                     }
                     Text {
                         visible: root.disks.length === 0
-                        text: diskProbe.running ? "Looking for disks…" : "No disk found. Is the disk connected? (Udaya's own USB is never shown.)"
+                        text: diskProbe.running ? root.tr("disk_looking") : root.tr("disk_none")
                         color: win.soft; font.pixelSize: 15; font.family: "Inter"
                     }
                     Item { width: 1; height: 6 }
                     Choice {
                         width: body.width
                         toggle: true
-                        title: "Lock the disk with my password (encryption)"
-                        note: root.encrypt ? "If the laptop is lost, nobody can read your files. You type the password once when it starts; use a wired keyboard for that, Bluetooth doesn't work yet at that moment."
-                                           : "Faster start, but anyone with the disk can read your files."
+                        title: root.tr("enc_title")
+                        note: root.encrypt ? root.tr("enc_on") : root.tr("enc_off")
                         selected: root.encrypt
                         onClicked: root.encrypt = !root.encrypt
                     }
@@ -375,23 +397,23 @@ ShellRoot {
                 Column {
                     visible: root.page === 5
                     width: parent.width; spacing: 10
-                    Title { text: "Ready to install" }
-                    Sub { text: "Check it once. After this, the disk is erased." }
+                    Title { text: root.tr("sum_title") }
+                    Sub { text: root.tr("sum_sub") }
                     Item { width: 1; height: 4 }
                     Repeater {
                         model: [
-                            ["Language", root.langObj.native + " · keyboard " + (root.keyboards.find(k => k.id === root.keyboard) || {}).name],
-                            ["Time zone", root.timezone],
-                            ["You", root.fullname + "  (" + root.username + ")  on  " + root.hostname],
-                            ["Disk", root.diskObj ? root.diskObj.name + " · " + root.gb(root.diskObj.size) + "  —  will be erased" : "none"],
-                            ["Encryption", root.encrypt ? "On: password at start, then straight to your desktop" : "Off: you log in at the login screen"],
-                            ["Snapshots", "On: Udaya saves the system before each update, so you can go back"]
+                            [root.tr("s_language"), root.langObj.native + " · " + (root.keyboards.find(k => k.id === root.keyboard) || {}).name],
+                            [root.tr("s_timezone"), root.timezone],
+                            [root.tr("s_you"), root.fullname + "  (" + root.username + ")  ·  " + root.hostname],
+                            [root.tr("s_disk"), root.diskObj ? root.diskObj.name + " · " + root.gb(root.diskObj.size) + "  —  " + root.tr("sum_erased") : "—"],
+                            [root.tr("sum_enc"), root.encrypt ? root.tr("sum_enc_on") : root.tr("sum_enc_off")],
+                            [root.tr("sum_snap"), root.tr("sum_snap_on")]
                         ]
                         Row {
                             required property var modelData
                             spacing: 18
                             Text { width: 120; text: modelData[0]; color: win.faint; font.pixelSize: 16; font.family: "Inter" }
-                            Text { width: body.width - 140; text: modelData[1]; color: modelData[0] === "Disk" ? win.warn : win.fg; wrapMode: Text.Wrap; font.pixelSize: 16; font.family: "Inter" }
+                            Text { width: body.width - 140; text: modelData[1]; color: modelData[0] === root.tr("s_disk") ? win.warn : win.fg; wrapMode: Text.Wrap; font.pixelSize: 16; font.family: "Inter" }
                         }
                     }
                 }
@@ -400,7 +422,7 @@ ShellRoot {
                 Column {
                     visible: root.page === 6
                     width: parent.width; spacing: 16
-                    Title { text: "Installing Udaya OS" }
+                    Title { text: root.tr("inst_title") }
                     Sub { text: root.stepMsg + " · " + Math.floor(root.pct) + "%" }
                     Rectangle {
                         width: parent.width; height: 10; radius: 5; color: Qt.rgba(1, 1, 1, 0.1)
@@ -419,16 +441,9 @@ ShellRoot {
                         id: slide
                         width: parent.width
                         property int n: Math.min(slides.length - 1, Math.floor(root.pct / (100 / slides.length)))
-                        readonly property var slides: [
-                            ["Super + Space", "opens the Sunrise launcher. Type an app, a file or 'wifi'."],
-                            ["Super + 1 … 9", "jump between workspaces. Windows tile side by side by themselves."],
-                            ["Super + A", "the Control Center: Wi-Fi, sound, brightness and modes like Study or Movie."],
-                            ["udaya install vlc", "in the terminal installs any app. sudo apt works too, like Ubuntu."],
-                            ["Ctrl + Space", "switches typing to తెలుగు, हिन्दी and more."],
-                            ["Super + K", "shows every shortcut, any time."]
+                        readonly property var slides: ["slide1", "slide2", "slide3", "slide4", "slide5"]
                         ]
-                        text: "<b>" + slides[n][0] + "</b>  " + slides[n][1]
-                        textFormat: Text.StyledText
+                        text: root.tr(slides[n])
                         color: win.soft; wrapMode: Text.Wrap; font.pixelSize: 20; font.family: "Inter"
                     }
                 }
@@ -437,17 +452,17 @@ ShellRoot {
                 Column {
                     visible: root.page === 7
                     width: parent.width; spacing: 16
-                    Title { text: "Udaya OS is installed 🌅" }
-                    Sub { text: "Take out the USB stick when the screen goes dark, then the computer starts Udaya." + (root.encrypt ? " Type your password when it asks: that's the disk lock." : "") }
+                    Title { text: root.tr("done_title") + " 🌅" }
+                    Sub { text: root.tr("done_sub") + (root.encrypt ? " " + root.tr("done_enc") : "") }
                 }
 
                 // 8 error
                 Column {
                     visible: root.page === 8
                     width: parent.width; spacing: 12
-                    Title { text: "Something went wrong" }
+                    Title { text: root.tr("err_title") }
                     Sub { text: root.errorMsg; color: win.warn }
-                    Sub { text: "Nothing was installed. Take a photo of this screen and send it to the Udaya project; then try again, or try Udaya without installing." }
+                    Sub { text: root.tr("err_sub") }
                     Text {
                         width: parent.width; height: 160; clip: true
                         text: root.logLines.slice(-8).join("\n")
@@ -462,25 +477,25 @@ ShellRoot {
                 spacing: 12
                 Btn {
                     visible: root.page >= 1 && root.page <= 5
-                    text: "Back"
+                    text: root.tr("b_back")
                     onClicked: root.page = root.page === 1 ? 0 : root.page - 1
                 }
                 Btn {
                     visible: root.page >= 1 && root.page <= 4
                     primary: true
-                    text: "Continue"
+                    text: root.tr("b_continue")
                     enabled: root.page !== 3 ? (root.page !== 4 || (root.diskObj && root.diskObj.bigEnough)) : root.userError === ""
                     onClicked: root.page += 1
                 }
                 Btn {
                     visible: root.page === 5
                     primary: true; danger: true
-                    text: "Erase disk and install"
+                    text: root.tr("b_install")
                     onClicked: root.startInstall()
                 }
-                Btn { visible: root.page === 7; primary: true; text: "Restart now"; onClicked: Quickshell.execDetached(["systemctl", "reboot"]) }
-                Btn { visible: root.page === 8; text: "Try Udaya instead"; onClicked: Qt.quit() }
-                Btn { visible: root.page === 8; primary: true; text: "Start over"; onClicked: { root.page = 4; diskProbe.running = true } }
+                Btn { visible: root.page === 7; primary: true; text: root.tr("b_restart"); onClicked: Quickshell.execDetached(["systemctl", "reboot"]) }
+                Btn { visible: root.page === 8; text: root.tr("b_try"); onClicked: { root.saveLanguage(); Qt.quit() } }
+                Btn { visible: root.page === 8; primary: true; text: root.tr("b_retry"); onClicked: { root.page = 4; diskProbe.running = true } }
             }
         }
     }

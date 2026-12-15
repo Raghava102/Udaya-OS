@@ -27,117 +27,50 @@ DEV_LOGO = Path(__file__).resolve().parents[5] / "assets/logo-256.png" if len(Pa
 IS_LIVE = "boot=live" in Path("/proc/cmdline").read_text() if Path("/proc/cmdline").exists() else False
 
 # ---------------------------------------------------------------- strings
-T = {
-    "step_language": ("Language", "భాష", "भाषा"),
-    "step_look": ("Look", "రూపం", "रूप"),
-    "step_apps": ("Apps", "యాప్‌లు", "ऐप्स"),
-    "step_safety": ("Safety", "భద్రత", "सुरक्षा"),
-    "step_done": ("Done", "పూర్తి", "हो गया"),
-    "welcome_title": ("Welcome to Udaya OS", "Udaya OS కి స్వాగతం", "Udaya OS में आपका स्वागत है"),
-    "welcome_sub": ("Let's set up your computer in a few steps.",
-                    "కొన్ని దశల్లో మీ కంప్యూటర్‌ను సిద్ధం చేద్దాం.",
-                    "कुछ आसान चरणों में अपना कंप्यूटर तैयार करें।"),
-    "choose_lang": ("Choose your language", "మీ భాషను ఎంచుకోండి", "अपनी भाषा चुनें"),
-    "lang_note": ("Typing in this language works right away with Ctrl + Space. "
-                  "Menus switch to it after you sign in again, where a translation exists.",
-                  "Ctrl + Space తో వెంటనే ఈ భాషలో టైప్ చేయవచ్చు. "
-                  "అనువాదం ఉన్న చోట, మళ్లీ లాగిన్ అయిన తర్వాత మెనూలు ఈ భాషలోకి మారుతాయి.",
-                  "Ctrl + Space से तुरंत इस भाषा में टाइप कर सकते हैं। "
-                  "जहाँ अनुवाद उपलब्ध है, दोबारा साइन इन करने पर मेनू इस भाषा में दिखेंगे।"),
-    "live_title": ("You're trying Udaya OS", "మీరు Udaya OS ని ప్రయత్నిస్తున్నారు", "आप Udaya OS आज़मा रहे हैं"),
-    "live_sub": ("Nothing on your computer changes until you install.",
-                 "ఇన్‌స్టాల్ చేసే వరకు మీ కంప్యూటర్‌లో ఏమీ మారదు.",
-                 "इंस्टॉल करने तक आपके कंप्यूटर में कुछ नहीं बदलता।"),
-    "install_os": ("Install Udaya OS", "Udaya OS ఇన్‌స్టాల్ చేయండి", "Udaya OS इंस्टॉल करें"),
-    "look_title": ("Pick your look", "మీకు నచ్చిన రూపం ఎంచుకోండి", "अपना रूप चुनें"),
-    "look_sub": ("You can change this any time in System Settings.",
-                 "System Settings లో ఎప్పుడైనా మార్చుకోవచ్చు.",
-                 "इसे System Settings में कभी भी बदल सकते हैं।"),
-    "dark": ("Dark", "డార్క్", "डार्क"),
-    "light": ("Light", "లైట్", "लाइट"),
-    "apps_title": ("Get your apps", "మీ యాప్‌లు పొందండి", "अपने ऐप्स पाएँ"),
-    "apps_sub": ("Pick packs to install from Flathub. You can add more any time from Discover.",
-                 "Flathub నుంచి ఇన్‌స్టాల్ చేయడానికి ప్యాక్‌లను ఎంచుకోండి. Discover నుంచి ఎప్పుడైనా మరిన్ని జోడించవచ్చు.",
-                 "Flathub से इंस्टॉल करने के लिए पैक चुनें। Discover से कभी भी और जोड़ सकते हैं।"),
-    "install_sel": ("Install selected", "ఎంచుకున్నవి ఇన్‌స్టాల్ చేయండి", "चुने हुए इंस्टॉल करें"),
-    "installing": ("Installing… this needs internet and can take a few minutes.",
-                   "ఇన్‌స్టాల్ అవుతోంది… దీనికి ఇంటర్నెట్ కావాలి, కొన్ని నిమిషాలు పట్టవచ్చు.",
-                   "इंस्टॉल हो रहा है… इसके लिए इंटरनेट चाहिए, कुछ मिनट लग सकते हैं।"),
-    "installed_ok": ("Done! Your new apps are in the launcher.",
-                     "పూర్తయింది! మీ కొత్త యాప్‌లు లాంచర్‌లో ఉన్నాయి.",
-                     "हो गया! आपके नए ऐप्स लॉन्चर में हैं।"),
-    "install_fail": ("Some apps could not be installed. Check your internet and try again.",
-                     "కొన్ని యాప్‌లు ఇన్‌స్టాల్ కాలేదు. ఇంటర్నెట్ చూసి మళ్లీ ప్రయత్నించండి.",
-                     "कुछ ऐप्स इंस्टॉल नहीं हो सके। इंटरनेट जाँचकर फिर कोशिश करें।"),
-    "installing_n": ("Installing {name} ({i} of {n}) · {pct}% {speed}",
-                     "{name} ఇన్‌స్టాల్ అవుతోంది ({i}/{n}) · {pct}% {speed}",
-                     "{name} इंस्टॉल हो रहा है ({i}/{n}) · {pct}% {speed}"),
-    "first_big": ("The first app also downloads shared parts (about 500 MB), so it takes longest. You can close this window: "
-                  "installing goes on and you'll get a notification.",
-                  "మొదటి యాప్‌తో పాటు అన్ని యాప్‌లకు కావాల్సిన భాగాలు (సుమారు 500 MB) కూడా డౌన్‌లోడ్ అవుతాయి, అందుకే దానికి ఎక్కువ సమయం పడుతుంది. "
-                  "ఈ విండో మూసినా ఇన్‌స్టాల్ కొనసాగుతుంది, పూర్తయ్యాక నోటిఫికేషన్ వస్తుంది.",
-                  "पहले ऐप के साथ सभी ऐप्स के साझा हिस्से (लगभग 500 MB) भी डाउनलोड होते हैं, इसलिए उसमें सबसे ज़्यादा समय लगता है। "
-                  "यह विंडो बंद कर सकते हैं: इंस्टॉल चलता रहेगा और पूरा होने पर सूचना मिलेगी।"),
-    "offline": ("You're offline. Connect to Wi-Fi first, then press Install.",
-                "మీరు ఆఫ్‌లైన్‌లో ఉన్నారు. ముందు Wi-Fi కనెక్ట్ చేసి, తర్వాత Install నొక్కండి.",
-                "आप ऑफ़लाइन हैं। पहले Wi-Fi से जुड़ें, फिर Install दबाएँ।"),
-    "wifi": ("Connect to Wi-Fi", "Wi-Fi కనెక్ట్ చేయండి", "Wi-Fi से जुड़ें"),
-    "live_note": ("You're trying Udaya: apps you add now are gone after a restart. Install Udaya first to keep them.",
-                  "మీరు Udaya ని ట్రై చేస్తున్నారు: ఇప్పుడు జోడించిన యాప్‌లు రీస్టార్ట్ తర్వాత పోతాయి. అవి ఉండాలంటే ముందు Udaya ని ఇన్‌స్టాల్ చేయండి.",
-                  "आप Udaya आज़मा रहे हैं: अभी जोड़े गए ऐप्स रीस्टार्ट के बाद हट जाएँगे। उन्हें रखने के लिए पहले Udaya इंस्टॉल करें।"),
-    "nothing_sel": ("Pick at least one pack first.", "ముందు కనీసం ఒక ప్యాక్ ఎంచుకోండి.", "पहले कम से कम एक पैक चुनें।"),
-    "soon": ("Coming soon", "త్వరలో", "जल्द आ रहा है"),
-    "safe_title": ("Safe by default", "మొదటి నుంచే సురక్షితం", "शुरू से ही सुरक्षित"),
-    "safe_sub": ("Udaya looks after the basics for you.",
-                 "ప్రాథమిక భద్రతను Udaya చూసుకుంటుంది.",
-                 "बुनियादी सुरक्षा का ध्यान Udaya रखता है।"),
-    "firewall": ("Firewall", "ఫైర్‌వాల్", "फ़ायरवॉल"),
-    "firewall_sub": ("Blocks unwanted connections from outside.",
-                     "బయటి నుంచి వచ్చే అనవసర కనెక్షన్లను ఆపుతుంది.",
-                     "बाहर से आने वाले अनचाहे कनेक्शन रोकता है।"),
-    "updates": ("Automatic security updates", "ఆటోమేటిక్ సెక్యూరిటీ అప్‌డేట్‌లు", "अपने-आप सुरक्षा अपडेट"),
-    "updates_sub": ("Installed quietly in the background.",
-                    "బ్యాక్‌గ్రౌండ్‌లో నిశ్శబ్దంగా ఇన్‌స్టాల్ అవుతాయి.",
-                    "पीछे चुपचाप इंस्टॉल होते हैं।"),
-    "on": ("On", "ఆన్", "चालू"),
-    "snapshot": ("Restore points", "రీస్టోర్ పాయింట్లు", "रीस्टोर पॉइंट"),
-    "snapshot_sub": ("If a change ever breaks something, go back to how it was.",
-                     "ఏదైనా మార్పు వల్ల సమస్య వస్తే, ముందున్నట్టే వెనక్కి వెళ్లవచ్చు.",
-                     "अगर कभी कोई बदलाव कुछ बिगाड़ दे, तो पहले जैसा वापस पाएँ।"),
-    "setup": ("Set up", "సెట్ చేయండి", "सेट करें"),
-    "done_title": ("You're all set", "అంతా సిద్ధం", "सब तैयार है"),
-    "tip1": ("Press the Meta (Windows) key to find any app.",
-             "ఏ యాప్ అయినా వెతకడానికి Meta (Windows) కీ నొక్కండి.",
-             "कोई भी ऐप ढूँढने के लिए Meta (Windows) की दबाएँ।"),
-    "tip2": ("Ctrl + Space switches your typing language.",
-             "Ctrl + Space తో టైపింగ్ భాష మారుతుంది.",
-             "Ctrl + Space से टाइपिंग की भाषा बदलती है।"),
-    "tip3": ("Discover is your app store.", "Discover మీ యాప్ స్టోర్.", "Discover आपका ऐप स्टोर है।"),
-    "tip4": ("Open Udaya Welcome again any time from the launcher.",
-             "లాంచర్ నుంచి ఎప్పుడైనా Udaya Welcome మళ్లీ తెరవవచ్చు.",
-             "लॉन्चर से Udaya Welcome कभी भी फिर खोल सकते हैं।"),
-    "start": ("Start using Udaya", "Udaya వాడటం మొదలుపెట్టండి", "Udaya इस्तेमाल करना शुरू करें"),
-    "next": ("Next", "తర్వాత", "आगे"),
-    "back": ("Back", "వెనక్కి", "पीछे"),
-    "show_startup": ("Show this at startup", "ప్రారంభంలో దీన్ని చూపించు", "शुरुआत में यह दिखाएँ"),
-}
+# 8 languages, shared with the Udaya Installer (made by i18n/make.py in the repo)
+def _load_strings():
+    for f in (Path("/usr/share/udaya/i18n.json"), Path(__file__).resolve().parents[5] / "i18n/strings.json"
+              if len(Path(__file__).resolve().parents) > 5 else None):
+        if f and f.exists():
+            return json.loads(f.read_text())
+    return {"langs": [{"id": "en", "native": "English", "hello": "Hello"}], "strings": {}}
+
+
+I18N = _load_strings()
+LANGS = [(l["id"], l["native"], l["hello"]) for l in I18N["langs"]]
+CODES = [c for c, _, _ in LANGS]
+# keys the Welcome app uses that the table names differently
+ALIAS = {"step_language": "s_language", "install_os": "w_install", "back": "b_back", "done_title": "done_title2"}
+FCITX_IM = {"te": "m17n_te_itrans", "hi": "m17n_hi_itrans", "ta": "m17n_ta_tamil99", "kn": "m17n_kn_itrans",
+            "ml": "m17n_ml_itrans", "mr": "m17n_mr_itrans", "bn": "m17n_bn_itrans"}
+LANG_ENV = {c: ("en_IN:en" if c == "en" else f"{c}:en_IN:en") for c in CODES}
+
+
+def saved_language():
+    """The language picked in the installer (or here before): index into LANGS."""
+    try:
+        first = (CONFIG / "udaya" / "language").read_text().strip().split(":")[0].split("_")[0]
+        return CODES.index(first) if first in CODES else 0
+    except OSError:
+        return 0
+
 
 PACKS = [
-    ("student", ("Student", "విద్యార్థి", "विद्यार्थी"), "GeoGebra · Anki · Xournal++",
+    ("student", "pk_student", "GeoGebra · Anki · Xournal++",
      ["org.geogebra.GeoGebra", "net.ankiweb.Anki", "com.github.xournalpp.xournalpp"]),
-    ("office", ("Office & Mail", "ఆఫీస్ & మెయిల్", "ऑफ़िस और मेल"), "Thunderbird · ONLYOFFICE",
+    ("office", "pk_office", "Thunderbird · ONLYOFFICE",
      ["org.mozilla.Thunderbird", "org.onlyoffice.desktopeditors"]),
-    ("creator", ("Creator", "క్రియేటర్", "क्रिएटर"), "GIMP · Kdenlive · Inkscape · OBS Studio",
+    ("creator", "pk_creator", "GIMP · Kdenlive · Inkscape · OBS Studio",
      ["org.gimp.GIMP", "org.kde.kdenlive", "org.inkscape.Inkscape", "com.obsproject.Studio"]),
-    ("gaming", ("Gaming", "గేమింగ్", "गेमिंग"), "Steam · Lutris · Heroic",
+    ("gaming", "pk_gaming", "Steam · Lutris · Heroic",
      ["com.valvesoftware.Steam", "net.lutris.Lutris", "com.heroicgameslauncher.hgl"]),
-    ("developer", ("Developer", "డెవలపర్", "डेवलपर"), "VS Code · PyCharm CE · Arduino IDE",
+    ("developer", "pk_developer", "VS Code · PyCharm CE · Arduino IDE",
      ["com.visualstudio.code", "com.jetbrains.PyCharm-Community", "cc.arduino.IDE2"]),
-    ("chat", ("Chat & Meetings", "చాట్ & మీటింగ్స్", "चैट और मीटिंग"), "Telegram · Zoom · Discord",
+    ("chat", "pk_chat", "Telegram · Zoom · Discord",
      ["org.telegram.desktop", "us.zoom.Zoom", "com.discordapp.Discord"]),
-    ("cyber", ("Cyber / SOC", "సైబర్ / SOC", "साइबर / SOC"), "Wireshark · Zenmap · KeePassXC",
+    ("cyber", "pk_cyber", "Wireshark · Zenmap · KeePassXC",
      ["org.wireshark.Wireshark", "org.nmap.Zenmap", "org.keepassxc.KeePassXC"]),
-    ("music", ("Music", "సంగీతం", "संगीत"), "Audacity · LMMS · Ardour",
+    ("music", "pk_music", "Audacity · LMMS · Ardour",
      ["org.audacityteam.Audacity", "io.lmms.LMMS", "org.ardour.Ardour"]),
 ]
 
@@ -152,9 +85,6 @@ APP_NAMES = {
     "org.audacityteam.Audacity": "Audacity", "io.lmms.LMMS": "LMMS", "org.ardour.Ardour": "Ardour",
 }
 
-LANGS = [("en", "English", "Hello"), ("te", "తెలుగు", "నమస్కారం"), ("hi", "हिन्दी", "नमस्ते")]
-FCITX_IM = {"te": "m17n_te_itrans", "hi": "m17n_hi_itrans"}
-LANG_ENV = {"en": "en_IN:en", "te": "te:en_IN:en", "hi": "hi:en_IN:en"}
 
 # ---------------------------------------------------------------- style
 QSS = """
@@ -252,7 +182,7 @@ class Card(QtWidgets.QFrame):
 class Welcome(QtWidgets.QWidget):
     def __init__(self):
         super().__init__()
-        self.lang = 0  # index into LANGS
+        self.lang = saved_language()  # index into LANGS
         self.setWindowTitle("Udaya Welcome")
         self.setWindowIcon(QtGui.QIcon.fromTheme("udaya-logo", QtGui.QIcon(self.logo_path())))
         self.resize(1000, 640)
@@ -329,7 +259,8 @@ class Welcome(QtWidgets.QWidget):
         return str(DEV_LOGO) if DEV_LOGO and DEV_LOGO.exists() else ""
 
     def tr_(self, key):
-        return T[key][self.lang]
+        row = I18N["strings"].get(ALIAS.get(key, key), {})
+        return row.get(CODES[self.lang]) or row.get("en") or key
 
     def bind(self, widget, key, setter="setText"):
         self.texts.append((widget, key, setter))
@@ -355,7 +286,7 @@ class Welcome(QtWidgets.QWidget):
         for lbl, key in zip(self.step_labels, self.step_keys):
             lbl.setText(self.tr_(key))
         for card, names in self.pack_cards:
-            card.title.setText(names[self.lang])
+            card.title.setText(self.tr_(names))
         self.android.title.setText("Android apps (Waydroid)")
         self.android.sub.setText(self.tr_("soon"))
         self.startup.setText(self.tr_("show_startup"))
@@ -408,18 +339,18 @@ class Welcome(QtWidgets.QWidget):
         lay.addWidget(self.label("welcome_sub", "sub"))
         lay.addSpacing(14)
         lay.addWidget(self.label("choose_lang", "cardTitle"))
-        row = QtWidgets.QHBoxLayout()
-        row.setSpacing(14)
+        row = QtWidgets.QGridLayout()
+        row.setSpacing(12)
         self.lang_group = QtWidgets.QButtonGroup(self)
         for n, (code, name, hello) in enumerate(LANGS):
             b = QtWidgets.QPushButton(f"{hello}\n{name}")
             b.setObjectName("choice")
             b.setCheckable(True)
-            b.setMinimumHeight(92)
-            b.setStyleSheet("font-size: 18px;")
-            b.setChecked(n == 0)
+            b.setMinimumHeight(78)
+            b.setStyleSheet("font-size: 17px;")
+            b.setChecked(n == self.lang)
             self.lang_group.addButton(b, n)
-            row.addWidget(b)
+            row.addWidget(b, n // 4, n % 4)
         self.lang_group.idClicked.connect(self.set_language)
         lay.addLayout(row)
         lay.addWidget(self.label("lang_note", "note"))
@@ -449,14 +380,7 @@ class Welcome(QtWidgets.QWidget):
         run_quiet("fcitx5-remote", "-r")
 
     def launch_installer(self):
-        for f in sorted(Path("/usr/share/applications").glob("*.desktop")):
-            text = f.read_text(errors="ignore")
-            if "calamares" in text.lower() or "install-debian" in text:
-                for line in text.splitlines():
-                    if line.startswith("Exec="):
-                        cmd = [a for a in shlex.split(line[5:]) if not a.startswith("%")]
-                        QtCore.QProcess.startDetached(cmd[0], cmd[1:])
-                        return
+        QtCore.QProcess.startDetached("qs", ["-p", "/usr/share/udaya-installer"])
 
     # ----- page 2: look
     def build_look(self):
@@ -498,7 +422,7 @@ class Welcome(QtWidgets.QWidget):
         grid.setSpacing(12)
         self.pack_cards = []
         for n, (key, names, sub, ids) in enumerate(PACKS):
-            c = Card(names[0], sub)
+            c = Card(self.tr_(names), sub)
             self.pack_cards.append((c, names))
             grid.addWidget(c, n // 3, n % 3)
         self.android = Card("Android apps (Waydroid)", "", enabled=False)
@@ -518,7 +442,7 @@ class Welcome(QtWidgets.QWidget):
         self.install_msg.setWordWrap(True)
         lay.addWidget(self.install_msg)
         self.wifi_btn = self.bind(QtWidgets.QPushButton(), "wifi")
-        self.wifi_btn.clicked.connect(lambda: run_quiet("kcmshell6", "kcm_networkmanagement"))
+        self.wifi_btn.clicked.connect(lambda: WifiDialog(self.tr_, self).exec())
         self.wifi_btn.setVisible(False)
         lay.addWidget(self.wifi_btn, 0, QtCore.Qt.AlignmentFlag.AlignLeft)
         if IS_LIVE:
@@ -638,7 +562,106 @@ def should_autostart():
     return "ShowAtStartup=true" in STATE.read_text()
 
 
+class WifiDialog(QtWidgets.QDialog):
+    """Pick a Wi-Fi network and type its password (nmcli underneath)."""
+    def __init__(self, tr, parent=None):
+        super().__init__(parent)
+        self.tr_ = tr
+        self.setWindowTitle(tr("wifi_title"))
+        self.setMinimumSize(460, 520)
+        lay = QtWidgets.QVBoxLayout(self)
+        lay.setContentsMargins(24, 22, 24, 20)
+        lay.setSpacing(12)
+        t = QtWidgets.QLabel(tr("wifi_title"))
+        t.setObjectName("title")
+        lay.addWidget(t)
+        self.list = QtWidgets.QListWidget()
+        self.list.setStyleSheet("QListWidget { background: #241d3a; border-radius: 12px; padding: 6px; font-size: 16px; }"
+                                "QListWidget::item { padding: 10px; border-radius: 8px; }"
+                                "QListWidget::item:selected { background: #ff8a4c; color: #2a1640; }")
+        lay.addWidget(self.list, 1)
+        self.pw = QtWidgets.QLineEdit()
+        self.pw.setEchoMode(QtWidgets.QLineEdit.EchoMode.Password)
+        self.pw.setPlaceholderText(tr("f_pass"))
+        self.pw.setMinimumHeight(44)
+        lay.addWidget(self.pw)
+        self.msg = QtWidgets.QLabel(tr("wifi_scan"))
+        self.msg.setObjectName("note")
+        self.msg.setWordWrap(True)
+        lay.addWidget(self.msg)
+        row = QtWidgets.QHBoxLayout()
+        close = QtWidgets.QPushButton(tr("close"))
+        close.clicked.connect(self.accept)
+        self.go = QtWidgets.QPushButton(tr("wifi_connect"))
+        self.go.setObjectName("primary")
+        self.go.clicked.connect(self.connect_)
+        row.addWidget(close)
+        row.addStretch(1)
+        row.addWidget(self.go)
+        lay.addLayout(row)
+        self.list.itemDoubleClicked.connect(lambda _: self.connect_())
+        self.list.currentItemChanged.connect(self.picked)
+        self.proc = QtCore.QProcess(self)
+        self.proc.finished.connect(self.done_)
+        run_quiet("nmcli", "radio", "wifi", "on")
+        QtCore.QTimer.singleShot(300, self.scan)
+
+    def scan(self):
+        out = subprocess.run(["nmcli", "-t", "-f", "IN-USE,SSID,SIGNAL,SECURITY", "dev", "wifi", "list", "--rescan", "yes"],
+                             capture_output=True, text=True).stdout
+        self.list.clear()
+        seen = set()
+        for line in out.splitlines():
+            parts = line.replace("\\:", "\x00").split(":")
+            if len(parts) < 4:
+                continue
+            inuse, ssid, signal, sec = [x.replace("\x00", ":") for x in parts[:4]]
+            if not ssid or ssid in seen:
+                continue
+            seen.add(ssid)
+            bars = "▂▄▆█"[:max(1, min(4, int(signal or 0) // 25 + 1))]
+            item = QtWidgets.QListWidgetItem(f"{'✓ ' if inuse == '*' else ''}{ssid}    {bars}{'  🔒' if sec and sec != '--' else ''}")
+            item.setData(Qt.ItemDataRole.UserRole, (ssid, bool(sec and sec != "--")))
+            self.list.addItem(item)
+        self.msg.setText("" if self.list.count() else self.tr_("wifi_scan"))
+        if not self.list.count():
+            QtCore.QTimer.singleShot(3000, self.scan)
+
+    def picked(self, item):
+        if item:
+            self.pw.setVisible(item.data(Qt.ItemDataRole.UserRole)[1])
+            self.pw.setFocus()
+
+    def connect_(self):
+        item = self.list.currentItem()
+        if not item or self.proc.state() != QtCore.QProcess.ProcessState.NotRunning:
+            return
+        ssid, secured = item.data(Qt.ItemDataRole.UserRole)
+        self.ssid = ssid
+        args = ["dev", "wifi", "connect", ssid] + (["password", self.pw.text()] if secured and self.pw.text() else [])
+        self.msg.setText("…")
+        self.go.setEnabled(False)
+        self.proc.start("nmcli", args)
+
+    def done_(self, code, _status):
+        self.go.setEnabled(True)
+        if code == 0:
+            self.msg.setText(self.tr_("wifi_ok").format(name=self.ssid))
+            QtCore.QTimer.singleShot(1200, self.accept)
+        else:
+            self.msg.setText(self.tr_("wifi_fail"))
+
+
 def main():
+    if "--wifi" in sys.argv:
+        app = QtWidgets.QApplication(sys.argv)
+        app.setDesktopFileName("org.udaya.welcome")
+        app.setStyleSheet(QSS)
+        lang = saved_language()
+        def tr(key):
+            row = I18N["strings"].get(key, {})
+            return row.get(CODES[lang]) or row.get("en") or key
+        return WifiDialog(tr).exec() and 0
     if not should_autostart():
         return 0
     app = QtWidgets.QApplication(sys.argv)
