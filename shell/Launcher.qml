@@ -152,7 +152,7 @@ Item {
     function runResult(r, i) {
         if (!r) {
             const t = query
-            startLaunch("Discover", "#2f9de0", "", Ic.I.bag, 720, 780, () => lx.searchStore(t))
+            startLaunch(lx.tr("d_store"), "#2f9de0", "", Ic.I.bag, 720, 780, () => lx.searchStore(t))
         } else if (r.kind === "app") {
             const id = r.id
             startLaunch(r.title, r.color, r.iconUrl, "", 720, 260 + i * 62, () => lx.launchApp(id))

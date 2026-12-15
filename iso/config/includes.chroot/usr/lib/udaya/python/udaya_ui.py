@@ -1,0 +1,188 @@
+"""Shared bits of Udaya's own apps (Settings, Welcome): words in the user's
+language and a style sheet made from the current theme, light or dark."""
+import json
+import os
+from pathlib import Path
+
+CONFIG = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config"))
+UDAYA = CONFIG / "udaya"
+THEMES = Path("/usr/share/udaya-shell/themes")
+_HERE = Path(__file__).resolve()
+_REPO = _HERE.parents[7] if len(_HERE.parents) > 7 else None   # running from the repo
+
+
+def _first(*paths):
+    for p in paths:
+        if p and p.exists():
+            return p
+    return None
+
+
+# ---------------------------------------------------------------- words
+def load_strings():
+    f = _first(Path("/usr/share/udaya/i18n.json"), _REPO / "i18n/strings.json" if _REPO else None)
+    if f:
+        return json.loads(f.read_text())
+    return {"langs": [{"id": "en", "native": "English", "hello": "Hello"}], "strings": {}}
+
+
+I18N = load_strings()
+LANGS = [(l["id"], l["native"], l["hello"]) for l in I18N["langs"]]
+CODES = [c for c, _, _ in LANGS]
+LANG_ENV = {c: ("en_IN:en" if c == "en" else f"{c}:en_IN:en") for c in CODES}
+
+
+def language():
+    try:
+        first = (UDAYA / "language").read_text().strip().split(":")[0].split("_")[0]
+        return first if first in CODES else "en"
+    except OSError:
+        return "en"
+
+
+def tr(key, code=None):
+    row = I18N["strings"].get(key, {})
+    return row.get(code or language()) or row.get("en") or key
+
+
+# ---------------------------------------------------------------- theme
+DEFAULT = {"id": "udaya", "name": "Udaya", "dark": True, "accent": "#ff8a4c", "bg": "#1c1730",
+           "surface": "#2a2342", "text": "#ece6f7", "muted": "#8f86a8"}
+
+
+def theme_dir():
+    return _first(THEMES, _REPO / "shell/themes" if _REPO else None) or THEMES
+
+
+def current_theme_id():
+    try:
+        return (UDAYA / "theme").read_text().strip() or "udaya"
+    except OSError:
+        return "udaya"
+
+
+def load_theme(tid=None):
+    try:
+        t = json.loads((theme_dir() / f"{tid or current_theme_id()}.json").read_text())
+        return {**DEFAULT, **t}
+    except (OSError, ValueError):
+        return dict(DEFAULT)
+
+
+def all_themes():
+    try:
+        return json.loads((theme_dir() / "index.json").read_text())
+    except (OSError, ValueError):
+        return [DEFAULT]
+
+
+def _rgb(h):
+    h = h.lstrip("#")[:6]
+    return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
+
+
+def mix(a, b, t):
+    """a blended toward b by t (0..1), as #rrggbb."""
+    ra, rb = _rgb(a), _rgb(b)
+    return "#%02x%02x%02x" % tuple(round(x + (y - x) * t) for x, y in zip(ra, rb))
+
+
+def luminance(h):
+    r, g, b = _rgb(h)
+    return (0.299 * r + 0.587 * g + 0.114 * b) / 255
+
+
+def palette(theme=None):
+    t = theme or load_theme()
+    dark = bool(t.get("dark", True))
+    bg, text, acc = t["bg"], t["text"], t["accent"]
+    surface = t.get("surface") or mix(bg, text, 0.08)
+    return {
+        "dark": dark, "bg": bg, "text": text, "accent": acc,
+        "side": mix(bg, "#000000" if dark else text, 0.18 if dark else 0.05),
+        "card": mix(bg, text, 0.06 if dark else 0.035),
+        "cardOn": mix(bg, acc, 0.14),
+        "line": mix(bg, text, 0.14),
+        "button": mix(bg, text, 0.1),
+        "hover": mix(bg, text, 0.16),
+        "sub": mix(text, bg, 0.25),
+        "note": mix(text, bg, 0.38),
+        "faint": mix(text, bg, 0.55),
+        "onAccent": "#16121f" if luminance(acc) > 0.6 else "#ffffff",
+        "accentHover": mix(acc, "#ffffff" if dark else "#000000", 0.15),
+        "surface": surface,
+    }
+
+
+def qss(p=None):
+    p = p or palette()
+    return f"""
+QWidget {{ background: {p['bg']}; color: {p['text']}; font-family: "Inter", "Noto Sans Telugu", "Noto Sans Devanagari", "Noto Sans Tamil", "Noto Sans Kannada", "Noto Sans Malayalam", "Noto Sans Bengali", sans-serif; font-size: 15px; }}
+#sidebar {{ background: {p['side']}; }}
+#stepLabel {{ color: {p['note']}; font-size: 15px; padding: 8px 14px; border-radius: 10px; background: transparent; }}
+#stepLabel[current="true"] {{ color: {p['onAccent']}; background: {p['accent']}; font-weight: 600; }}
+#stepLabel[doneStep="true"] {{ color: {p['text']}; }}
+QPushButton#nav {{ text-align: left; padding: 10px 14px; border-radius: 10px; background: transparent; border: none; color: {p['sub']}; font-size: 15px; }}
+QPushButton#nav:hover {{ background: {p['hover']}; color: {p['text']}; }}
+QPushButton#nav:checked {{ background: {p['accent']}; color: {p['onAccent']}; font-weight: 600; }}
+#title {{ font-size: 30px; font-weight: 700; background: transparent; }}
+#h2 {{ font-size: 18px; font-weight: 600; background: transparent; }}
+#sub {{ color: {p['sub']}; font-size: 15px; background: transparent; }}
+#note {{ color: {p['note']}; font-size: 13px; background: transparent; }}
+QPushButton {{ background: {p['button']}; border: 1px solid {p['line']}; border-radius: 10px; padding: 9px 20px; color: {p['text']}; }}
+QPushButton:hover {{ background: {p['hover']}; }}
+QPushButton:disabled {{ color: {p['faint']}; }}
+QPushButton#primary {{ background: {p['accent']}; color: {p['onAccent']}; border: none; font-weight: 600; }}
+QPushButton#primary:hover {{ background: {p['accentHover']}; }}
+QPushButton#switch {{ padding: 7px 16px; border-radius: 16px; background: {p['hover']}; color: {p['sub']}; font-weight: 600; border: none; }}
+QPushButton#switch:checked {{ background: {p['accent']}; color: {p['onAccent']}; }}
+QPushButton#choice {{ text-align: left; padding: 16px 18px; border-radius: 14px; background: {p['card']}; }}
+QPushButton#choice:checked {{ border: 2px solid {p['accent']}; background: {p['cardOn']}; }}
+QFrame#card {{ background: {p['card']}; border: 1px solid {p['line']}; border-radius: 14px; }}
+QFrame#card[checked="true"] {{ border: 2px solid {p['accent']}; background: {p['cardOn']}; }}
+QFrame#card QLabel, QFrame#card QCheckBox {{ background: transparent; }}
+QLabel#cardTitle {{ font-size: 16px; font-weight: 600; }}
+QLabel#cardSub {{ color: {p['note']}; font-size: 13px; }}
+QLabel#pill {{ background: {mix(p['bg'], '#5fd39a', 0.2)}; color: {'#5fd39a' if p['dark'] else '#1d7a4c'}; border-radius: 9px; padding: 3px 12px; font-size: 13px; font-weight: 600; }}
+QCheckBox {{ background: transparent; color: {p['sub']}; spacing: 10px; }}
+QCheckBox::indicator {{ width: 18px; height: 18px; border-radius: 5px; border: 1px solid {p['line']}; background: {p['card']}; }}
+QCheckBox::indicator:checked {{ background: {p['accent']}; border: 1px solid {p['accent']}; }}
+QProgressBar {{ background: {p['button']}; border: none; border-radius: 4px; height: 8px; }}
+QProgressBar::chunk {{ background: {p['accent']}; border-radius: 4px; }}
+QListWidget {{ background: {p['card']}; border: 1px solid {p['line']}; border-radius: 12px; padding: 6px; }}
+QListWidget::item {{ padding: 10px; border-radius: 8px; }}
+QListWidget::item:selected {{ background: {p['cardOn']}; color: {p['text']}; }}
+QListWidget::item:hover {{ background: {p['hover']}; }}
+QLineEdit, QComboBox {{ background: {p['card']}; border: 1px solid {p['line']}; border-radius: 10px; padding: 8px 12px; }}
+QLineEdit:focus, QComboBox:focus {{ border: 1px solid {p['accent']}; }}
+QComboBox QAbstractItemView {{ background: {p['card']}; selection-background-color: {p['cardOn']}; }}
+QSlider::groove:horizontal {{ height: 6px; border-radius: 3px; background: {p['button']}; }}
+QSlider::sub-page:horizontal {{ border-radius: 3px; background: {p['accent']}; }}
+QSlider::handle:horizontal {{ width: 18px; height: 18px; margin: -7px 0; border-radius: 9px; background: {p['accent']}; }}
+QScrollArea {{ border: none; }}
+QScrollBar:vertical {{ background: transparent; width: 10px; }}
+QScrollBar::handle:vertical {{ background: {p['line']}; border-radius: 5px; min-height: 30px; }}
+QScrollBar::add-line, QScrollBar::sub-line {{ height: 0; }}
+QToolTip {{ background: {p['card']}; color: {p['text']}; border: 1px solid {p['line']}; }}
+"""
+
+
+def watch_theme(app, on_change=None):
+    """Restyle the app when the theme file changes (udaya-theme set ...)."""
+    from PyQt6 import QtCore
+    UDAYA.mkdir(parents=True, exist_ok=True)
+    f = UDAYA / "theme"
+    if not f.exists():
+        f.write_text("udaya\n")
+    w = QtCore.QFileSystemWatcher([str(f), str(UDAYA)], app)
+
+    def changed(*_):
+        app.setStyleSheet(qss())
+        if str(f) not in w.files() and f.exists():
+            w.addPath(str(f))
+        if on_change:
+            on_change()
+    w.fileChanged.connect(changed)
+    w.directoryChanged.connect(changed)
+    app._udaya_theme_watch = w
+    return w

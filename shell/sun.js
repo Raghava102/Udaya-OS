@@ -29,7 +29,7 @@ function hhmm(mins, h24) {
     if (m === 60) { h = (h + 1) % 24; m = 0 }
     if (h24) return (h < 10 ? "0" : "") + h + ":" + (m < 10 ? "0" : "") + m
     const hh = h % 12 === 0 ? 12 : h % 12
-    return hh + ":" + (m < 10 ? "0" : "") + m
+    return hh + ":" + (m < 10 ? "0" : "") + m + (h < 12 ? " am" : " pm")
 }
 
 // [telugu, english] greeting for an hour

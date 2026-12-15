@@ -517,6 +517,8 @@ class Welcome(QtWidgets.QWidget):
         self.wifi_btn.setVisible(False)
         APPS_STATUS.unlink(missing_ok=True)
         cmd = ["systemd-run", "--user", "--collect", "--quiet", "--unit", f"udaya-apps-{os.getpid()}",
+               # no screen lock while apps download (hypridle honours this)
+               "systemd-inhibit", "--what=idle", "--who=Udaya Welcome", "--why=Installing apps",
                "/usr/lib/udaya/install-apps", *ids]
         if not QtCore.QProcess.startDetached(cmd[0], cmd[1:]):
             QtCore.QProcess.startDetached("/usr/lib/udaya/install-apps", ids)
@@ -743,11 +745,25 @@ class WifiDialog(QtWidgets.QDialog):
             self.msg.setText(self.tr_("wifi_fail"))
 
 
+def themed_qss():
+    """The current theme's colours (light or dark); the built-in dark look if that fails."""
+    try:
+        sys.path.insert(0, "/usr/lib/udaya/python")
+        import udaya_ui
+        return udaya_ui.qss()
+    except Exception:  # noqa: BLE001
+        return QSS
+
+
 def main():
+    if "--settings" in sys.argv:                 # old menu entries: the real Settings app
+        os.execvp("udaya-settings", ["udaya-settings"])
     if "--wifi" in sys.argv:
+        os.execvp("udaya-settings", ["udaya-settings", "--page", "wifi"])
+    if "--wifi-old" in sys.argv:
         app = QtWidgets.QApplication(sys.argv)
         app.setDesktopFileName("org.udaya.welcome")
-        app.setStyleSheet(QSS)
+        app.setStyleSheet(themed_qss())
         lang = saved_language()
         def tr(key):
             row = I18N["strings"].get(key, {})
@@ -758,7 +774,7 @@ def main():
     app = QtWidgets.QApplication(sys.argv)
     app.setApplicationName("Udaya Welcome")
     app.setDesktopFileName("org.udaya.settings" if "--settings" in sys.argv else "org.udaya.welcome")
-    app.setStyleSheet(QSS)
+    app.setStyleSheet(themed_qss())
     w = Welcome(settings="--settings" in sys.argv)
     w.show()
     return app.exec()

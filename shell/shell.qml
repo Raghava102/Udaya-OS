@@ -53,9 +53,8 @@ ShellRoot {
         onLoaded: { try { root.theme = JSON.parse(text()) } catch (e) { root.theme = null } }
         onLoadFailed: root.theme = null
     }
-    // light themes colour windows and the bar; the launcher, Control Center and key
-    // sheet stay on the dark sunrise look so they read well over any wallpaper
-    readonly property var overlayTheme: theme && theme.dark ? theme : null
+    // every surface follows the theme, light ones included
+    readonly property var overlayTheme: theme
     property string wallpaper: Quickshell.env("UDAYA_WALLPAPER") || _savedWallpaper
     property string _savedWallpaper: ""
     FileView {
@@ -111,6 +110,19 @@ ShellRoot {
             const lat = parseFloat(f[0]), lon = parseFloat(f[1])
             root.cityCoords = isNaN(lat) || isNaN(lon) ? null : { lat: lat, lon: lon }
         }
+    }
+    // desktop widgets: ~/.config/udaya/widgets, e.g. "clock calendar system"
+    property var widgets: ["clock"]
+    FileView {
+        path: root.conf + "/widgets"; watchChanges: true; printErrors: false
+        onLoaded: root.widgets = text().trim().split(/\s+/).filter(w => w)
+        onLoadFailed: root.widgets = ["clock"]; onFileChanged: reload()
+    }
+    // 12 or 24-hour clock everywhere (Settings > Language & region)
+    property bool h24: false
+    FileView {
+        path: root.conf + "/clock"; watchChanges: true; printErrors: false
+        onLoaded: root.h24 = text().trim() === "24"; onLoadFailed: root.h24 = false; onFileChanged: reload()
     }
     property date now: new Date()
     Timer { interval: 15000; running: true; repeat: true; onTriggered: root.now = new Date() }
@@ -284,7 +296,8 @@ ShellRoot {
     property string mode: "everyday"
     FileView { path: root.conf + "/silent"; printErrors: false; onLoaded: root.silent = text().trim() === "1" }
     FileView { path: root.conf + "/mode"; printErrors: false; onLoaded: root.mode = text().trim() || "everyday" }
-    FileView { path: root.conf + "/warm"; printErrors: false; onLoaded: root.warm = text().trim() === "1" }
+    // warm light comes back after a restart or a new login
+    FileView { path: root.conf + "/warm"; printErrors: false; onLoaded: { if (text().trim() === "1") root.setWarm(true) } }
 
     Process {
         id: probe
@@ -292,7 +305,8 @@ ShellRoot {
             "nmcli -t -f WIFI g 2>/dev/null | head -n1; " +
             "nmcli -t -f NAME,TYPE c show --active 2>/dev/null | grep -v ':loopback' | head -n1 | cut -d: -f1; " +
             "(bluetoothctl show 2>/dev/null | grep -q 'Powered: yes') && echo bt-on || echo bt-off; " +
-            "brightnessctl -m 2>/dev/null | head -n1 | cut -d, -f4"]
+            "brightnessctl -m 2>/dev/null | head -n1 | cut -d, -f4; " +
+            "nmcli -t -f WWAN,WIFI radio 2>/dev/null | grep -q enabled && echo air-off || echo air-on"]
         stdout: StdioCollector {
             onStreamFinished: {
                 const l = text.split("\n")
@@ -301,6 +315,7 @@ ShellRoot {
                 root.bluetooth = (l[2] || "").trim() === "bt-on"
                 const b = parseInt((l[3] || "").replace("%", ""))
                 root.brightness = isNaN(b) ? -1 : b / 100
+                root.flight = (l[4] || "").trim() === "air-on"
             }
         }
     }
@@ -326,7 +341,12 @@ ShellRoot {
         sh("pkill -x hyprsunset; " + (on ? "command -v hyprsunset >/dev/null && setsid hyprsunset -t 3600 >/dev/null 2>&1 &" : "true"))
     }
     function setSilent(on) { root.silent = on; saveFlag("silent", on ? 1 : 0) }
-    function setLite(on) { root.userLite = on; saveFlag("lite", on ? 1 : 0) }
+    function setLite(on) {
+        root.userLite = on; saveFlag("lite", on ? 1 : 0)
+        // the windows too: no animations, blur or shadows when Lite is on
+        sh(on ? "hyprctl --batch 'keyword animations:enabled 0; keyword decoration:blur:enabled 0; keyword decoration:shadow:enabled 0' >/dev/null"
+              : "hyprctl reload >/dev/null")
+    }
     function setBluetooth(on) {
         root.bluetooth = on
         sh(on ? "rfkill unblock bluetooth; sleep 0.5; bluetoothctl power on" : "bluetoothctl power off")
@@ -372,10 +392,11 @@ ShellRoot {
     function action(what) {
         switch (what) {
         case "lock": root.lockNow(); break
-        case "settings": Quickshell.execDetached(["udaya-welcome", "--settings"]); break
-        case "network": Quickshell.execDetached(["udaya-welcome", "--wifi"]); break
-        case "bluetooth": Quickshell.execDetached(["blueman-manager"]); break
-        case "sound": Quickshell.execDetached(["pavucontrol-qt"]); break
+        case "settings": Quickshell.execDetached(["udaya-settings"]); break
+        case "network": Quickshell.execDetached(["udaya-settings", "--page", "wifi"]); break
+        case "bluetooth": Quickshell.execDetached(["udaya-settings", "--page", "bluetooth"]); break
+        case "sound": Quickshell.execDetached(["udaya-settings", "--page", "sound"]); break
+        case "themes": root.toggleThemes(); break
         case "logout": Hyprland.dispatch("exit"); break
         case "restart": sh("systemctl reboot"); break
         case "off": sh("systemctl poweroff"); break
@@ -391,7 +412,7 @@ ShellRoot {
             const p = apps.find(a => a.cats.indexOf("Player") >= 0 || a.cats.indexOf("Audio") >= 0)
             if (p) launch(p.id); break
         }
-        case "theme-next": Quickshell.execDetached(["udaya-theme", "next"]); break
+        case "theme-next": root.toggleThemes(); break
         case "updates": Quickshell.execDetached(["plasma-discover", "--mode", "update"]); break
         case "store": Quickshell.execDetached(["plasma-discover"]); break
         }
@@ -438,6 +459,7 @@ ShellRoot {
         target: "launcher"
         function toggle(): void { root.toggleLauncher() }
         function open(): void { if (!launcherWin.visible) root.toggleLauncher() }
+        function show(cat: string): void { if (!launcherWin.visible) root.toggleLauncher(); launcher.cat = cat; launcher.sel = 0 }
     }
     IpcHandler {
         target: "control"
@@ -446,6 +468,16 @@ ShellRoot {
     IpcHandler {
         target: "keys"
         function toggle(): void { root.toggleKeys() }
+    }
+    IpcHandler {
+        target: "settings"
+        function warm(on: bool): void { root.setWarm(on) }
+        function lite(on: bool): void { root.setLite(on) }
+        function mode(name: string): void { root.applyMode(name) }
+    }
+    IpcHandler {
+        target: "themes"
+        function toggle(): void { root.toggleThemes() }
     }
     IpcHandler {
         target: "lock"
@@ -457,6 +489,14 @@ ShellRoot {
         if (ccWin.visible) cc.close()
         keysWin.visible = true
         keys.open()
+    }
+    function toggleThemes() {
+        if (themesWin.visible) { themes.close(); return }
+        if (launcherWin.visible) launcher.close()
+        if (ccWin.visible) cc.close()
+        if (keysWin.visible) keys.close()
+        themesWin.visible = true
+        themes.open()
     }
     function lockNow() {
         if (launcherWin.visible) launcher.close()
@@ -514,16 +554,35 @@ ShellRoot {
                         }
                     }
                 }
-                ClockCard {
-                    tr: root.tr
-                    loc: root.loc
+                // desktop widgets, top left; Settings > Widgets turns each on or off
+                Flow {
                     x: 56; y: 56
-                    now: root.now
-                    userName: root.userName
-                    lat: root.coords ? root.coords.lat : 17.38
-                    lon: root.coords ? root.coords.lon : 78.48
-                    theme: root.theme
-                    lite: root.lite
+                    width: 380; height: parent.height - 56 - 120
+                    flow: Flow.TopToBottom; spacing: 16
+                    ClockCard {
+                        visible: root.widgets.indexOf("clock") >= 0
+                        h24: root.h24
+                        tr: root.tr
+                        loc: root.loc
+                        now: root.now
+                        userName: root.userName
+                        lat: root.coords ? root.coords.lat : 17.38
+                        lon: root.coords ? root.coords.lon : 78.48
+                        theme: root.theme
+                        lite: root.lite
+                    }
+                    CalendarCard {
+                        visible: root.widgets.indexOf("calendar") >= 0
+                        now: root.now
+                        loc: root.loc
+                        theme: root.theme
+                    }
+                    SystemCard {
+                        visible: root.widgets.indexOf("system") >= 0
+                        tr: root.tr
+                        theme: root.theme
+                        lite: root.lite
+                    }
                 }
             }
 
@@ -536,6 +595,7 @@ ShellRoot {
                 implicitHeight: bar.implicitHeight
                 color: "transparent"
                 TopBar {
+                    h24: root.h24
                     id: bar
                     tr: root.tr
                     loc: root.loc
@@ -569,6 +629,7 @@ ShellRoot {
                 implicitHeight: dock.implicitHeight
                 color: "transparent"
                 Dock {
+                    h24: root.h24
                     id: dock
                     tr: root.tr
                     loc: root.loc
@@ -609,6 +670,7 @@ ShellRoot {
         anchors { top: true; bottom: true; left: true; right: true }
         color: "transparent"
         Launcher {
+            h24: root.h24
             id: launcher
             tr: root.tr
             loc: root.loc
@@ -704,6 +766,27 @@ ShellRoot {
         }
     }
 
+    // ---- the theme picker (Super+Ctrl+Shift+Space) -------------------------------------
+    PanelWindow {
+        id: themesWin
+        visible: false
+        screen: Quickshell.screens[0]
+        WlrLayershell.layer: WlrLayer.Overlay
+        WlrLayershell.namespace: "udaya-themes"
+        WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+        exclusionMode: ExclusionMode.Ignore
+        anchors { top: true; bottom: true; left: true; right: true }
+        color: "transparent"
+        ThemePicker {
+            id: themes
+            tr: root.tr
+            anchors.fill: parent
+            current: root.themeId
+            lite: root.lite
+            onClosed: themesWin.visible = false
+        }
+    }
+
     // ---- the lock screen: "Reflection" on a Wayland session lock ------------------------
     WlSessionLock {
         id: sessionLock
@@ -711,6 +794,7 @@ ShellRoot {
         WlSessionLockSurface {
             color: "black"
             LockScreen {
+                h24: root.h24
                 id: lockView
                 tr: root.tr
                 loc: root.loc

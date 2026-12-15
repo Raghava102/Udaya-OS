@@ -33,6 +33,9 @@ Item {
     readonly property string greetKey: { const h = now.getHours(); return h >= 4 && h < 12 ? "g_morning" : h < 16 && h >= 12 ? "g_afternoon" : h >= 16 && h < 20 ? "g_evening" : "g_night" }
     readonly property bool english: tr("g_morning") === "Good morning"
     readonly property color accent: theme ? theme.accent : "#ffb347"
+    readonly property color ink: theme ? theme.text : "#fff5eb"
+    readonly property bool light: theme ? theme.dark === false : false
+    function ink_(a) { return Qt.rgba(ink.r, ink.g, ink.b, light ? Math.min(1, a * 1.4) : a) }
 
     width: 380
     height: col.implicitHeight + 52
@@ -40,8 +43,8 @@ Item {
     Rectangle {
         anchors.fill: parent
         radius: 24
-        color: Qt.rgba(0.08, 0.055, 0.16, 0.66)
-        border.color: Qt.rgba(1, 0.9, 0.82, 0.16)
+        color: card.theme ? Qt.rgba(Qt.color(card.theme.bg).r, Qt.color(card.theme.bg).g, Qt.color(card.theme.bg).b, card.light ? 0.86 : 0.7) : Qt.rgba(0.08, 0.055, 0.16, 0.66)
+        border.color: card.ink_(0.16)
     }
 
     Column {
@@ -52,7 +55,7 @@ Item {
 
         Text {
             text: card.tr(card.greetKey) + (card.userName ? ", " + card.userName : "")
-            color: "#fff5eb"
+            color: card.ink
             font.family: "Inter"
             font.pixelSize: 30
             font.weight: Font.Bold
@@ -61,13 +64,13 @@ Item {
         }
         Text {
             text: card.loc.toString(card.now, "dddd, d MMMM")
-            color: Qt.rgba(1, 0.94, 0.89, 0.8)
+            color: card.ink_(0.8)
             font.family: "Inter"
             font.pixelSize: 15
         }
         Text {
             text: card.h24 ? Qt.formatTime(card.now, "HH:mm") : Qt.formatTime(card.now, "h:mm")
-            color: "#fff5eb"
+            color: card.ink
             font.family: "Inter"
             font.pixelSize: 76
             font.weight: Font.DemiBold
@@ -82,7 +85,7 @@ Item {
                 anchors.fill: parent
                 preferredRendererType: Shape.CurveRenderer
                 ShapePath {
-                    strokeColor: Qt.rgba(1, 0.94, 0.89, 0.35)
+                    strokeColor: card.ink_(0.35)
                     strokeWidth: 2
                     strokeStyle: ShapePath.DashLine
                     dashPattern: [2, 3]
@@ -91,7 +94,7 @@ Item {
                     PathQuad { x: 310; y: 74; controlX: 160; controlY: -8 }
                 }
                 ShapePath {
-                    strokeColor: Qt.rgba(1, 0.94, 0.89, 0.25)
+                    strokeColor: card.ink_(0.25)
                     strokeWidth: 1
                     fillColor: "transparent"
                     startX: 0; startY: 74
@@ -109,7 +112,7 @@ Item {
                 Text {                  // the moon
                     visible: !card.daytime
                     anchors.centerIn: parent
-                    text: "☾"; color: "#dfe6ff"; font.pixelSize: 22; font.family: "Noto Sans Symbols 2"
+                    text: "☾"; color: card.light ? card.accent : "#dfe6ff"; font.pixelSize: 22; font.family: "Noto Sans Symbols 2"
                 }
                 Rectangle {
                     anchors.centerIn: parent
@@ -128,9 +131,9 @@ Item {
 
         Item {
             width: 320; height: 36
-            Text { anchors.horizontalCenter: parent.horizontalCenter; y: 20; text: card.phase; color: Qt.rgba(1, 0.94, 0.89, 0.6); font.family: "Inter"; font.pixelSize: 12 }
-            Text { anchors.left: parent.left; text: card.tr("sunrise") + " " + Sun.hhmm(card.sun.rise, true); color: Qt.rgba(1, 0.94, 0.89, 0.8); font.family: "Inter"; font.pixelSize: 13 }
-            Text { anchors.right: parent.right; text: card.tr("sunset") + " " + Sun.hhmm(card.sun.set, true); color: Qt.rgba(1, 0.94, 0.89, 0.8); font.family: "Inter"; font.pixelSize: 13 }
+            Text { anchors.horizontalCenter: parent.horizontalCenter; y: 20; text: card.phase; color: card.ink_(0.6); font.family: "Inter"; font.pixelSize: 12 }
+            Text { anchors.left: parent.left; text: card.tr("sunrise") + " " + Sun.hhmm(card.sun.rise, card.h24); color: card.ink_(0.8); font.family: "Inter"; font.pixelSize: 13 }
+            Text { anchors.right: parent.right; text: card.tr("sunset") + " " + Sun.hhmm(card.sun.set, card.h24); color: card.ink_(0.8); font.family: "Inter"; font.pixelSize: 13 }
         }
     }
 

@@ -123,6 +123,7 @@ for v in ("gtk-3.0", "gtk-4.0"):
     d = conf / v; d.mkdir(parents=True, exist_ok=True)
     (d / "settings.ini").write_text("[Settings]\n"
         f"gtk-application-prefer-dark-theme={1 if theme['dark'] else 0}\n"
+        f"gtk-theme-name={'Breeze-Dark' if theme['dark'] else 'Breeze'}\n"
         f"gtk-icon-theme-name={theme['icons']}\n"
         "gtk-cursor-theme-name=breeze_cursors\ngtk-font-name=Inter 10\n")
 PY2
@@ -130,6 +131,22 @@ PY2
         if [ "$(field "$id" dark)" = True ]; then cs=prefer-dark; else cs=prefer-light; fi
         gsettings set org.gnome.desktop.interface color-scheme "$cs" 2>/dev/null
         gsettings set org.gnome.desktop.interface icon-theme "$(field "$id" icons)" 2>/dev/null
+        if [ "$cs" = prefer-dark ]; then gt=Breeze-Dark; else gt=Breeze; fi
+        gsettings set org.gnome.desktop.interface gtk-theme "$gt" 2>/dev/null
+    fi
+    # apps that are open right now: KDE/Qt apps repaint with the new colours and icons
+    if command -v dbus-send >/dev/null; then
+        for t in 0 2 4; do
+            dbus-send --session --type=signal /KGlobalSettings org.kde.KGlobalSettings.notifyChange "int32:$t" int32:0 2>/dev/null
+        done
+        dbus-send --session --type=signal /KIconLoader org.kde.KIconLoader.iconChanged int32:0 2>/dev/null
+    fi
+    # running foot terminals: new colours for the open windows too (foot >= 1.16 reads OSC colours)
+    if [ -r "$CONF/udaya/foot-theme.ini" ]; then
+        bgc=$(sed -n 's/^background=//p' "$CONF/udaya/foot-theme.ini"); fgc=$(sed -n 's/^foreground=//p' "$CONF/udaya/foot-theme.ini")
+        for pts in /dev/pts/[0-9]*; do
+            [ -O "$pts" ] && [ -n "$bgc" ] && printf '\033]11;#%s\033\\\033]10;#%s\033\\' "$bgc" "$fgc" > "$pts" 2>/dev/null
+        done
     fi
     # apply now: Hyprland borders, running terminals pick up colours on next open
     command -v hyprctl >/dev/null && [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] && hyprctl reload >/dev/null 2>&1

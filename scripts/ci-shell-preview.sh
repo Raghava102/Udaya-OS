@@ -14,7 +14,7 @@ export DEBIAN_FRONTEND=noninteractive
 echo "deb http://deb.debian.org/debian trixie-backports main" > /etc/apt/sources.list.d/backports.list
 apt-get update -q > "$OUT/apt.log" 2>&1
 apt-get install -y -q -t trixie-backports quickshell hyprland >> "$OUT/apt.log" 2>&1 || { tail -30 "$OUT/apt.log"; exit 1; }
-apt-get install -y -q python3 sway grim foot fonts-inter fonts-noto-core papirus-icon-theme fonts-jetbrains-mono \
+apt-get install -y -q python3 python3-pyqt6 sway grim foot fonts-inter fonts-noto-core papirus-icon-theme fonts-jetbrains-mono \
     qt6-svg-plugins libgl1-mesa-dri libegl-mesa0 mesa-utils libnotify-bin dbus-x11 fonts-noto-ui-core \
     breeze-cursor-theme >> "$OUT/apt.log" 2>&1
 dpkg-query -W -f '${Package} ${Version}\n' quickshell hyprland sway > "$OUT/versions.log"
@@ -124,6 +124,26 @@ ipc launcher toggle; sleep 3; shot te-launcher; ipc launcher toggle; sleep 1.5
 ipc control toggle; sleep 1.5; shot te-control-center; ipc control toggle; sleep 1
 ipc keys toggle; sleep 1.2; shot te-keys; ipc keys toggle
 kill $QS; wait $QS 2>/dev/null; rm -f "$HOME/.config/udaya/language"
+
+# ---- 5c. A light theme everywhere, all widgets, theme picker, "All" apps, Settings ------
+printf 'catppuccin-latte\n' > "$HOME/.config/udaya/theme"
+printf 'clock calendar system\n' > "$HOME/.config/udaya/widgets"
+UDAYA_DEMO_HOUR=21 qs -p "$SHELL_DIR" >> "$OUT/shell.log" 2>&1 &
+QS=$!; sleep 7; shot light-desktop-widgets
+ipc control toggle; sleep 1.5; shot light-control-center; ipc control toggle; sleep 1
+ipc launcher show All; sleep 3; shot launcher-all-apps; ipc launcher toggle; sleep 1.5
+ipc themes toggle; sleep 2; shot theme-picker; ipc themes toggle; sleep 1
+if python3 -c 'import PyQt6' 2>/dev/null; then
+    for pg in bluetooth appearance widgets; do
+        QT_QPA_PLATFORM=wayland python3 "$INC/usr/bin/udaya-settings" --page $pg >> "$OUT/settings.log" 2>&1 &
+        SP=$!; sleep 4; shot "settings-light-$pg"; kill $SP; wait $SP 2>/dev/null
+    done
+    printf 'udaya\n' > "$HOME/.config/udaya/theme"; printf 'te:en\n' > "$HOME/.config/udaya/language"
+    QT_QPA_PLATFORM=wayland python3 "$INC/usr/bin/udaya-settings" --page appearance >> "$OUT/settings.log" 2>&1 &
+    SP=$!; sleep 4; shot settings-te-appearance; kill $SP; wait $SP 2>/dev/null
+fi
+kill $QS; wait $QS 2>/dev/null
+rm -f "$HOME/.config/udaya/theme" "$HOME/.config/udaya/widgets" "$HOME/.config/udaya/language"
 
 # ---- 5b. Lite mode -------------------------------------------------------------------
 touch /run/udaya-lowmem

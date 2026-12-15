@@ -41,6 +41,10 @@ Item {
 
     property string phase: "hidden"         // hidden | open | closing
     readonly property color accent: theme ? theme.accent : "#ff8a4c"
+    readonly property color ink: theme ? theme.text : "#fff5eb"          // words and lines
+    readonly property bool light: theme ? theme.dark === false : false
+    readonly property color onAccent: (0.299 * accent.r + 0.587 * accent.g + 0.114 * accent.b) > 0.6 ? "#1a1430" : "#ffffff"
+    function ink_(a) { return Qt.rgba(ink.r, ink.g, ink.b, light ? Math.min(1, a * 1.6) : a) }
     readonly property var modes: [
         { id: "everyday", name: tr("m_everyday"), icon: Ic.I.sun, note: tr("m_everyday_s") },
         { id: "focus", name: tr("m_focus"), icon: Ic.I.focus, note: tr("m_focus_s") },
@@ -70,7 +74,7 @@ Item {
         height: body.implicitHeight + 44
         radius: 28
         color: cc.theme ? Qt.rgba(Qt.color(cc.theme.bg).r, Qt.color(cc.theme.bg).g, Qt.color(cc.theme.bg).b, 0.94) : Qt.rgba(0.094, 0.075, 0.165, 0.94)
-        border.color: Qt.rgba(1, 0.86, 0.75, 0.18)
+        border.color: cc.ink_(0.18)
         transformOrigin: Item.TopRight
         opacity: 0
         scale: 0.85
@@ -89,12 +93,12 @@ Item {
                 Column {
                     Text {
                         text: cc.tr(Sun.greetingKey(cc.now.getHours())) + (cc.userName ? ", " + cc.userName : "")
-                        color: "#fff5eb"; font.family: "Inter"; font.pixelSize: 18; font.weight: Font.Bold
+                        color: cc.ink; font.family: "Inter"; font.pixelSize: 18; font.weight: Font.Bold
                     }
                     Text {
                         text: [cc.loc.toString(cc.now, "ddd d MMM"), cc.flight ? cc.tr("cc_flightmode") : (cc.network || (cc.wifi ? cc.tr("cc_notconn") : cc.tr("cc_wifioff"))),
                                cc.battery >= 0 ? cc.battery + "% battery" + (cc.charging ? ", charging" : "") : ""].filter(x => x).join(" · ")
-                        color: Qt.rgba(1, 0.94, 0.89, 0.7); font.family: "Inter"; font.pixelSize: 12
+                        color: cc.ink_(0.7); font.family: "Inter"; font.pixelSize: 12
                     }
                 }
                 Item {   // battery ring
@@ -109,12 +113,12 @@ Item {
                         onPaint: {
                             const g = getContext("2d"); g.reset()
                             g.lineWidth = 4; g.lineCap = "round"
-                            g.strokeStyle = Qt.rgba(1, 1, 1, 0.12); g.beginPath(); g.arc(20, 20, 16, Math.PI * 0.75, Math.PI * 2.25); g.stroke()
+                            g.strokeStyle = cc.ink_(0.12); g.beginPath(); g.arc(20, 20, 16, Math.PI * 0.75, Math.PI * 2.25); g.stroke()
                             g.strokeStyle = v < 0.2 && !cc.charging ? "#ff6b61" : String(cc.accent)
                             g.beginPath(); g.arc(20, 20, 16, Math.PI * 0.75, Math.PI * (0.75 + 1.5 * v)); g.stroke()
                         }
                     }
-                    Text { anchors.centerIn: parent; text: cc.battery; color: "#fff5eb"; font.family: "Inter"; font.pixelSize: 11; font.weight: Font.Bold }
+                    Text { anchors.centerIn: parent; text: cc.battery; color: cc.ink; font.family: "Inter"; font.pixelSize: 11; font.weight: Font.Bold }
                 }
             }
 
@@ -148,12 +152,12 @@ Item {
                             x: (index % 3) * (modeGrid.colW + 10)
                             y: Math.floor(index / 3) * 86
                             width: modeGrid.colW; height: 76; radius: 18
-                            color: on ? "transparent" : modeMouse.containsMouse ? Qt.rgba(1, 0.96, 0.92, 0.11) : Qt.rgba(1, 0.96, 0.92, 0.06)
-                            border.color: on ? "transparent" : Qt.rgba(1, 0.94, 0.89, 0.12)
-                            LineIcon { x: 14; y: 12; width: 18; height: 18; d: modelData.icon; color: parent.on ? "#1a1430" : "#fff5eb" }
+                            color: on ? "transparent" : modeMouse.containsMouse ? cc.ink_(0.11) : cc.ink_(0.06)
+                            border.color: on ? "transparent" : cc.ink_(0.12)
+                            LineIcon { x: 14; y: 12; width: 18; height: 18; d: modelData.icon; color: parent.on ? cc.onAccent : cc.ink }
                             Text {
                                 x: 14; anchors.bottom: parent.bottom; anchors.bottomMargin: 12
-                                text: modelData.name; color: parent.on ? "#1a1430" : "#fff5eb"
+                                text: modelData.name; color: parent.on ? cc.onAccent : cc.ink
                                 font.family: "Inter"; font.pixelSize: 14; font.weight: Font.DemiBold
                             }
                             MouseArea { id: modeMouse; anchors.fill: parent; hoverEnabled: true; onClicked: cc.pickMode(modelData.id) }
@@ -163,7 +167,7 @@ Item {
                 Text {
                     width: parent.width; wrapMode: Text.WordWrap
                     text: cc.modeIndex >= 0 ? cc.modes[cc.modeIndex].note : cc.tr("cc_custom")
-                    color: Qt.rgba(1, 0.94, 0.89, 0.72); font.family: "Inter"; font.pixelSize: 12
+                    color: cc.ink_(0.72); font.family: "Inter"; font.pixelSize: 12
                 }
             }
 
@@ -186,9 +190,9 @@ Item {
                         Rectangle {
                             anchors.horizontalCenter: parent.horizontalCenter
                             width: 52; height: 52; radius: 26
-                            color: modelData.on ? cc.accent : orbMouse.containsMouse ? Qt.rgba(1, 0.96, 0.92, 0.14) : Qt.rgba(1, 0.96, 0.92, 0.08)
+                            color: modelData.on ? cc.accent : orbMouse.containsMouse ? cc.ink_(0.14) : cc.ink_(0.08)
                             border.width: modelData.on ? 0 : 1
-                            border.color: Qt.rgba(1, 0.94, 0.89, 0.14)
+                            border.color: cc.ink_(0.14)
                             Behavior on color { ColorAnimation { duration: 200 } }
                             Rectangle {          // glow ring when on
                                 anchors.centerIn: parent
@@ -197,7 +201,7 @@ Item {
                                 border.width: 6; border.color: Qt.rgba(Qt.color(cc.accent).r, Qt.color(cc.accent).g, Qt.color(cc.accent).b, 0.22)
                                 visible: modelData.on
                             }
-                            LineIcon { anchors.centerIn: parent; width: 20; height: 20; d: modelData.icon; color: modelData.on ? "#1a1430" : "#fff5eb" }
+                            LineIcon { anchors.centerIn: parent; width: 20; height: 20; d: modelData.icon; color: modelData.on ? cc.onAccent : cc.ink }
                             MouseArea {
                                 id: orbMouse
                                 anchors.fill: parent; hoverEnabled: true
@@ -211,17 +215,26 @@ Item {
                         }
                         Text {
                             anchors.horizontalCenter: parent.horizontalCenter
-                            text: modelData.name; color: "#fff5eb"; font.family: "Inter"; font.pixelSize: 11; font.weight: Font.Medium
+                            text: modelData.name; color: cc.ink; font.family: "Inter"; font.pixelSize: 11; font.weight: Font.Medium
                         }
                     }
                 }
             }
-            Text {
-                visible: cc.wifi && !cc.flight
-                text: cc.tr("cc_choose")
-                color: cc.accent; font.family: "Inter"; font.pixelSize: 12; font.weight: Font.DemiBold
-                topPadding: -8
-                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: cc.action("network") }
+            // straight to the details: networks, devices, themes
+            Row {
+                spacing: 8
+                Repeater {
+                    model: [{ id: "network", t: cc.tr("cc_choose") }, { id: "bluetooth", t: cc.tr("cc_devices") },
+                            { id: "themes", t: cc.tr("th_title") }]
+                    Rectangle {
+                        required property var modelData
+                        height: 30; width: linkText.implicitWidth + 26; radius: 15
+                        color: linkMouse.containsMouse ? cc.ink_(0.14) : cc.ink_(0.07)
+                        border.color: cc.ink_(0.12)
+                        Text { id: linkText; anchors.centerIn: parent; text: modelData.t + "  ›"; color: cc.accent; font.family: "Inter"; font.pixelSize: 12; font.weight: Font.DemiBold }
+                        MouseArea { id: linkMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { cc.action(modelData.id); cc.close() } }
+                    }
+                }
             }
 
             // sliders
@@ -234,7 +247,7 @@ Item {
                     required property var modelData
                     visible: modelData.show
                     width: body.width; height: 46; radius: 14
-                    color: Qt.rgba(1, 0.96, 0.92, 0.07)
+                    color: cc.ink_(0.07)
                     property real v: Math.max(0, Math.min(1, modelData.value))
                     Rectangle {
                         width: Math.max(parent.width * 0.16, (parent.width - 64) * parent.v); height: parent.height; radius: 14
@@ -246,12 +259,12 @@ Item {
                     }
                     Row {
                         x: 14; anchors.verticalCenter: parent.verticalCenter; spacing: 8
-                        LineIcon { width: 16; height: 16; d: modelData.icon; color: "#1a1430"; anchors.verticalCenter: parent.verticalCenter }
-                        Text { text: modelData.name; color: "#1a1430"; font.family: "Inter"; font.pixelSize: 13; font.weight: Font.DemiBold }
+                        LineIcon { width: 16; height: 16; d: modelData.icon; color: cc.onAccent; anchors.verticalCenter: parent.verticalCenter }
+                        Text { text: modelData.name; color: cc.onAccent; font.family: "Inter"; font.pixelSize: 13; font.weight: Font.DemiBold }
                     }
                     Text {
                         anchors.right: parent.right; anchors.rightMargin: 14; anchors.verticalCenter: parent.verticalCenter
-                        text: Math.round(parent.v * 100) + "%"; color: "#fff5eb"; font.family: "Inter"; font.pixelSize: 13; font.weight: Font.DemiBold
+                        text: Math.round(parent.v * 100) + "%"; color: cc.ink; font.family: "Inter"; font.pixelSize: 13; font.weight: Font.DemiBold
                     }
                     MouseArea {
                         anchors.fill: parent
@@ -273,7 +286,7 @@ Item {
             Rectangle {
                 visible: cc.media !== null
                 width: parent.width; height: 64; radius: 16
-                color: Qt.rgba(1, 0.96, 0.92, 0.07)
+                color: cc.ink_(0.07)
                 Rectangle {
                     x: 10; anchors.verticalCenter: parent.verticalCenter
                     width: 44; height: 44; radius: 10; clip: true
@@ -282,8 +295,8 @@ Item {
                 }
                 Column {
                     x: 66; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 66 - 110
-                    Text { width: parent.width; elide: Text.ElideRight; text: cc.media ? cc.media.title : ""; color: "#fff5eb"; font.family: "Inter"; font.pixelSize: 13; font.weight: Font.DemiBold }
-                    Text { width: parent.width; elide: Text.ElideRight; text: cc.media ? cc.media.artist : ""; color: Qt.rgba(1, 0.94, 0.89, 0.65); font.family: "Inter"; font.pixelSize: 11 }
+                    Text { width: parent.width; elide: Text.ElideRight; text: cc.media ? cc.media.title : ""; color: cc.ink; font.family: "Inter"; font.pixelSize: 13; font.weight: Font.DemiBold }
+                    Text { width: parent.width; elide: Text.ElideRight; text: cc.media ? cc.media.artist : ""; color: cc.ink_(0.65); font.family: "Inter"; font.pixelSize: 11 }
                 }
                 Row {
                     anchors.right: parent.right; anchors.rightMargin: 10; anchors.verticalCenter: parent.verticalCenter; spacing: 4
@@ -294,7 +307,7 @@ Item {
                             width: modelData.big ? 36 : 30; height: width; radius: width / 2
                             anchors.verticalCenter: parent.verticalCenter
                             color: modelData.big ? cc.accent : "transparent"
-                            LineIcon { anchors.centerIn: parent; width: 14; height: 14; d: modelData.i; color: modelData.big ? "#1a1430" : "#fff5eb" }
+                            LineIcon { anchors.centerIn: parent; width: 14; height: 14; d: modelData.i; color: modelData.big ? cc.onAccent : cc.ink }
                             MouseArea { anchors.fill: parent; onClicked: cc.media_(modelData.w) }
                         }
                     }
@@ -311,12 +324,12 @@ Item {
                         required property var modelData
                         property bool armed: false
                         width: (body.width - 24) / 4; height: 38; radius: 12
-                        color: armed ? "#ff6b61" : pwMouse.containsMouse ? Qt.rgba(1, 0.96, 0.92, 0.12) : Qt.rgba(1, 0.96, 0.92, 0.06)
-                        border.color: Qt.rgba(1, 0.94, 0.89, 0.12)
+                        color: armed ? "#ff6b61" : pwMouse.containsMouse ? cc.ink_(0.12) : cc.ink_(0.06)
+                        border.color: cc.ink_(0.12)
                         Row {
                             anchors.centerIn: parent; spacing: 6
-                            LineIcon { width: 14; height: 14; d: modelData.i; color: parent.parent.armed ? "#1a1430" : cc.accent; anchors.verticalCenter: parent.verticalCenter }
-                            Text { text: parent.parent.armed ? cc.tr("sure") : modelData.n; color: parent.parent.armed ? "#1a1430" : "#fff5eb"; font.family: "Inter"; font.pixelSize: 12; font.weight: Font.DemiBold }
+                            LineIcon { width: 14; height: 14; d: modelData.i; color: parent.parent.armed ? cc.onAccent : cc.accent; anchors.verticalCenter: parent.verticalCenter }
+                            Text { text: parent.parent.armed ? cc.tr("sure") : modelData.n; color: parent.parent.armed ? cc.onAccent : cc.ink; font.family: "Inter"; font.pixelSize: 12; font.weight: Font.DemiBold }
                         }
                         Timer { id: disarm; interval: 3000; onTriggered: parent.armed = false }
                         MouseArea {

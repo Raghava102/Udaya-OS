@@ -1,0 +1,962 @@
+#!/usr/bin/python3
+"""Udaya Settings: one place for everything you change on Udaya OS.
+
+Wi-Fi, Bluetooth (find, pair, connect, send files), display, sound, themes and
+wallpaper, desktop widgets, language, city and clock, safety and updates, and
+about this computer. It follows the theme (light or dark) and the language.
+
+    udaya-settings [--page wifi|bluetooth|display|sound|appearance|widgets|language|safety|about]
+"""
+import os
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+sys.path.insert(0, "/usr/lib/udaya/python")
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib/udaya/python"))
+import udaya_ui as U  # noqa: E402
+
+from PyQt6 import QtCore, QtGui, QtWidgets  # noqa: E402
+
+Qt = QtCore.Qt
+SHELL = ["qs", "-p", "/usr/share/udaya-shell", "ipc", "call"]
+LOGO = "/usr/share/icons/hicolor/256x256/apps/udaya-logo.png"
+
+
+def tr(key):
+    return U.tr(key)
+
+
+def run(*cmd, timeout=8):
+    try:
+        return subprocess.run(list(cmd), capture_output=True, text=True, timeout=timeout).stdout
+    except (OSError, subprocess.SubprocessError):
+        return ""
+
+
+def detach(*cmd):
+    if shutil.which(cmd[0]) or cmd[0].startswith("/"):
+        QtCore.QProcess.startDetached(cmd[0], list(cmd[1:]))
+
+
+def save(name, text):
+    U.UDAYA.mkdir(parents=True, exist_ok=True)
+    (U.UDAYA / name).write_text(text + "\n")
+
+
+def read(name, default=""):
+    try:
+        return (U.UDAYA / name).read_text().strip()
+    except OSError:
+        return default
+
+
+class Job(QtCore.QObject):
+    """Run a command without freezing the window; call back with its output."""
+    def __init__(self, parent):
+        super().__init__(parent)
+        self.procs = []
+
+    def __call__(self, cmd, done=None):
+        p = QtCore.QProcess(self)
+        p.setProcessChannelMode(QtCore.QProcess.ProcessChannelMode.MergedChannels)
+
+        def finished(code, _status):
+            out = bytes(p.readAll()).decode(errors="replace")
+            self.procs.remove(p)
+            p.deleteLater()
+            if done:
+                done(code, out)
+        p.finished.connect(finished)
+        self.procs.append(p)
+        p.start(cmd[0], cmd[1:])
+        return p
+
+
+# ---------------------------------------------------------------- little widgets
+def label(text, name=None, wrap=True):
+    w = QtWidgets.QLabel(text)
+    if name:
+        w.setObjectName(name)
+    w.setWordWrap(wrap)
+    return w
+
+
+def card():
+    f = QtWidgets.QFrame()
+    f.setObjectName("card")
+    lay = QtWidgets.QHBoxLayout(f)
+    lay.setContentsMargins(18, 14, 18, 14)
+    lay.setSpacing(14)
+    return f, lay
+
+
+def switch(on=False):
+    b = QtWidgets.QPushButton()
+    b.setObjectName("switch")
+    b.setCheckable(True)
+    b.setMinimumWidth(92)
+    b.setCursor(Qt.CursorShape.PointingHandCursor)
+
+    def paint(v):
+        b.setText(("●  " if v else "○  ") + tr("on" if v else "off"))
+    b.toggled.connect(paint)
+    b.setChecked(on)
+    paint(on)
+    return b
+
+
+def row_card(title, sub, widget):
+    f, lay = card()
+    col = QtWidgets.QVBoxLayout()
+    col.setSpacing(2)
+    col.addWidget(label(title, "cardTitle"))
+    if sub:
+        col.addWidget(label(sub, "cardSub"))
+    lay.addLayout(col, 1)
+    if widget is not None:
+        lay.addWidget(widget, 0, Qt.AlignmentFlag.AlignVCenter)
+    return f
+
+
+def button(text, primary=False, cb=None):
+    b = QtWidgets.QPushButton(text)
+    if primary:
+        b.setObjectName("primary")
+    b.setCursor(Qt.CursorShape.PointingHandCursor)
+    if cb:
+        b.clicked.connect(cb)
+    return b
+
+
+class Page(QtWidgets.QScrollArea):
+    def __init__(self, title, sub=""):
+        super().__init__()
+        self.setWidgetResizable(True)
+        inner = QtWidgets.QWidget()
+        self.lay = QtWidgets.QVBoxLayout(inner)
+        self.lay.setContentsMargins(40, 34, 40, 30)
+        self.lay.setSpacing(12)
+        self.lay.addWidget(label(title, "title"))
+        if sub:
+            self.lay.addWidget(label(sub, "sub"))
+        self.lay.addSpacing(6)
+        self.setWidget(inner)
+        self.job = Job(self)
+
+    def add(self, w):
+        self.lay.addWidget(w)
+        return w
+
+    def end(self):
+        self.lay.addStretch(1)
+
+    def shown(self):          # the page came on screen
+        pass
+
+    def hidden(self):
+        pass
+
+
+# ---------------------------------------------------------------- Wi-Fi
+def nm_split(line):
+    return [x.replace("\x00", ":") for x in line.replace("\\:", "\x00").split(":")]
+
+
+class WifiPage(Page):
+    def __init__(self):
+        super().__init__(tr("wifi"), tr("st_wifi_sub"))
+        self.radio = switch(True)
+        self.radio.clicked.connect(self.set_radio)
+        self.add(row_card(tr("wifi"), tr("st_wifi_radio"), self.radio))
+        self.status = self.add(label("", "sub"))
+        self.portal = button(tr("wifi_signin"), True, lambda: detach("xdg-open", "http://neverssl.com"))
+        self.portal.hide()
+        self.add(self.portal)
+        top = QtWidgets.QHBoxLayout()
+        top.addWidget(label(tr("st_networks"), "h2"), 1)
+        self.scan_btn = button(tr("st_refresh"), cb=lambda: self.scan(True))
+        top.addWidget(self.scan_btn)
+        self.lay.addLayout(top)
+        self.list = QtWidgets.QListWidget()
+        self.list.setMinimumHeight(280)
+        self.list.currentItemChanged.connect(self.picked)
+        self.list.itemDoubleClicked.connect(lambda _: self.connect_())
+        self.add(self.list)
+        self.pw = QtWidgets.QLineEdit()
+        self.pw.setEchoMode(QtWidgets.QLineEdit.EchoMode.Password)
+        self.pw.setPlaceholderText(tr("f_pass"))
+        self.pw.returnPressed.connect(self.connect_)
+        self.add(self.pw)
+        btns = QtWidgets.QHBoxLayout()
+        self.forget_btn = button(tr("st_forget"), cb=self.forget)
+        self.disc_btn = button(tr("st_disconnect"), cb=self.disconnect)
+        self.go = button(tr("wifi_connect"), True, self.connect_)
+        btns.addWidget(self.forget_btn)
+        btns.addWidget(self.disc_btn)
+        btns.addStretch(1)
+        btns.addWidget(self.go)
+        self.lay.addLayout(btns)
+        self.msg = self.add(label("", "note"))
+        self.add(button(tr("st_advanced"), cb=lambda: detach("nm-connection-editor")))
+        self.end()
+        self.timer = QtCore.QTimer(self, interval=8000, timeout=lambda: self.scan(False))
+
+    def shown(self):
+        self.scan(True)
+        self.timer.start()
+
+    def hidden(self):
+        self.timer.stop()
+
+    def set_radio(self, on):
+        self.job(["nmcli", "radio", "wifi", "on" if on else "off"], lambda *_: QtCore.QTimer.singleShot(1500, lambda: self.scan(True)))
+
+    def scan(self, rescan):
+        radio = run("nmcli", "-t", "-f", "WIFI", "g").strip()
+        self.radio.blockSignals(True)
+        self.radio.setChecked(radio == "enabled")
+        self.radio.blockSignals(False)
+        self.list.setEnabled(radio == "enabled")
+        conn = run("nmcli", "-t", "networking", "connectivity", "check").strip()
+        self.portal.setVisible(conn == "portal")
+        self.job(["nmcli", "-t", "-f", "IN-USE,SSID,SIGNAL,SECURITY", "dev", "wifi", "list", "--rescan", "yes" if rescan else "auto"],
+                 self.fill)
+
+    def fill(self, _code, out):
+        keep = self.current_ssid()
+        self.list.clear()
+        seen, active = set(), ""
+        for line in out.splitlines():
+            parts = nm_split(line)
+            if len(parts) < 4:
+                continue
+            inuse, ssid, signal, sec = parts[:4]
+            if not ssid or ssid in seen:
+                continue
+            seen.add(ssid)
+            locked = bool(sec and sec != "--")
+            bars = "▂▄▆█"[:max(1, min(4, int(signal or 0) // 25 + 1))]
+            item = QtWidgets.QListWidgetItem(f"{'✓  ' if inuse == '*' else '    '}{ssid}     {bars}{'  🔒' if locked else ''}")
+            item.setData(Qt.ItemDataRole.UserRole, (ssid, locked, inuse == "*"))
+            self.list.addItem(item)
+            if inuse == "*":
+                active = ssid
+            if ssid == keep:
+                self.list.setCurrentItem(item)
+        self.status.setText(tr("st_connected_to").replace("{}", active) if active else tr("cc_notconn"))
+        if not self.list.count():
+            self.msg.setText(tr("wifi_scan"))
+
+    def current_ssid(self):
+        it = self.list.currentItem()
+        return it.data(Qt.ItemDataRole.UserRole)[0] if it else ""
+
+    def picked(self, item, _prev=None):
+        if not item:
+            return
+        ssid, locked, on = item.data(Qt.ItemDataRole.UserRole)
+        known = ssid in run("nmcli", "-t", "-f", "NAME", "connection", "show").splitlines()
+        self.pw.setVisible(locked and not known and not on)
+        self.disc_btn.setVisible(on)
+        self.forget_btn.setVisible(known)
+        self.go.setVisible(not on)
+
+    def connect_(self):
+        it = self.list.currentItem()
+        if not it:
+            return
+        ssid, locked, on = it.data(Qt.ItemDataRole.UserRole)
+        known = ssid in run("nmcli", "-t", "-f", "NAME", "connection", "show").splitlines()
+        if known:
+            cmd = ["nmcli", "connection", "up", "id", ssid]
+        else:
+            cmd = ["nmcli", "dev", "wifi", "connect", ssid] + (["password", self.pw.text()] if locked else [])
+        self.msg.setText(tr("st_connecting").replace("{}", ssid))
+        self.go.setEnabled(False)
+
+        def done(code, out):
+            self.go.setEnabled(True)
+            self.pw.clear()
+            self.msg.setText(tr("wifi_ok") if code == 0 else tr("wifi_fail") + "\n" + out.strip()[-160:])
+            self.scan(False)
+        self.job(cmd, done)
+
+    def disconnect(self):
+        dev = next((l.split(":")[0] for l in run("nmcli", "-t", "-f", "DEVICE,TYPE", "dev").splitlines() if l.endswith(":wifi")), "")
+        if dev:
+            self.job(["nmcli", "dev", "disconnect", dev], lambda *_: self.scan(False))
+
+    def forget(self):
+        ssid = self.current_ssid()
+        if ssid:
+            self.job(["nmcli", "connection", "delete", "id", ssid], lambda *_: self.scan(False))
+
+
+# ---------------------------------------------------------------- Bluetooth
+BT_ICON = {"audio-headset": "🎧", "audio-headphones": "🎧", "audio-card": "🔊", "input-keyboard": "⌨", "input-mouse": "🖱",
+           "input-gaming": "🎮", "phone": "📱", "computer": "💻", "input-tablet": "✎"}
+BT_LIST = ("bluetoothctl devices | while read -r _ mac name; do i=$(bluetoothctl info \"$mac\"); "
+           "printf '%s|%s|%s|%s|%s\\n' \"$mac\" \"$name\" \"$(echo \"$i\" | grep -c 'Paired: yes')\" "
+           "\"$(echo \"$i\" | grep -c 'Connected: yes')\" \"$(echo \"$i\" | sed -n 's/^[[:space:]]*Icon: //p')\"; done")
+
+
+class BluetoothPage(Page):
+    def __init__(self):
+        super().__init__("Bluetooth", tr("st_bt_sub"))
+        self.power = switch(False)
+        self.power.clicked.connect(self.set_power)
+        self.add(row_card("Bluetooth", tr("st_bt_power"), self.power))
+        top = QtWidgets.QHBoxLayout()
+        top.addWidget(label(tr("st_devices"), "h2"), 1)
+        self.find_btn = button(tr("st_find"), True, self.find)
+        top.addWidget(self.find_btn)
+        self.lay.addLayout(top)
+        self.state = self.add(label("", "note"))
+        self.list = QtWidgets.QListWidget()
+        self.list.setMinimumHeight(260)
+        self.list.currentItemChanged.connect(lambda *_: self.update_buttons())
+        self.list.itemDoubleClicked.connect(lambda _: self.primary_action())
+        self.add(self.list)
+        btns = QtWidgets.QHBoxLayout()
+        self.forget_btn = button(tr("st_forget"), cb=lambda: self.act("remove"))
+        self.send_btn = button(tr("st_sendfile"), cb=self.send_file)
+        self.main_btn = button(tr("st_pair"), True, self.primary_action)
+        btns.addWidget(self.forget_btn)
+        btns.addWidget(self.send_btn)
+        btns.addStretch(1)
+        btns.addWidget(self.main_btn)
+        self.lay.addLayout(btns)
+        self.add(label(tr("st_bt_tip"), "note"))
+        self.add(button(tr("st_receive"), cb=self.receive))
+        self.end()
+        self.devices = []
+        self.scanning = None
+        self.timer = QtCore.QTimer(self, interval=2500, timeout=self.refresh)
+
+    def shown(self):
+        self.refresh()
+        self.timer.start()
+
+    def hidden(self):
+        self.timer.stop()
+        if self.scanning:
+            self.scanning.kill()
+
+    def set_power(self, on):
+        cmd = "rfkill unblock bluetooth; sleep 0.6; bluetoothctl power on" if on else "bluetoothctl power off"
+        self.job(["sh", "-c", cmd], lambda *_: (self.refresh(), on and self.find()))
+
+    def find(self):
+        if self.scanning:
+            return
+        if not self.power.isChecked():
+            self.power.setChecked(True)
+            self.set_power(True)
+            return
+        self.find_btn.setEnabled(False)
+        self.state.setText(tr("st_searching"))
+
+        def done(*_):
+            self.scanning = None
+            self.find_btn.setEnabled(True)
+            self.state.setText(tr("st_bt_found").replace("{}", str(len(self.devices))))
+            self.refresh()
+        self.scanning = self.job(["bluetoothctl", "--timeout", "25", "scan", "on"], done)
+
+    def refresh(self):
+        show = run("bluetoothctl", "show")
+        on = "Powered: yes" in show
+        self.power.blockSignals(True)
+        self.power.setChecked(on)
+        self.power.blockSignals(False)
+        self.find_btn.setEnabled(on and not self.scanning)
+        if not show.strip():
+            self.state.setText(tr("st_bt_none"))
+        elif not on:
+            self.state.setText(tr("st_bt_off"))
+        self.job(["sh", "-c", BT_LIST], self.fill)
+
+    def fill(self, _code, out):
+        keep = self.selected()
+        devs = []
+        for line in out.splitlines():
+            f = line.split("|")
+            if len(f) < 5 or not re.match(r"^[0-9A-F:]{17}$", f[0]):
+                continue
+            mac, name, paired, conn, icon = f[0], f[1], f[2] == "1", f[3] == "1", f[4].strip()
+            if name.replace("-", ":") == mac:          # unnamed devices: not useful to pick
+                continue
+            devs.append((mac, name, paired, conn, icon))
+        devs.sort(key=lambda d: (not d[3], not d[2], d[1].lower()))
+        self.devices = devs
+        self.list.clear()
+        for mac, name, paired, conn, icon in devs:
+            st = tr("st_connected") if conn else tr("st_paired") if paired else tr("st_available")
+            it = QtWidgets.QListWidgetItem(f"{BT_ICON.get(icon, '•')}   {name}      —  {st}")
+            it.setData(Qt.ItemDataRole.UserRole, (mac, name, paired, conn))
+            self.list.addItem(it)
+            if keep and keep[0] == mac:
+                self.list.setCurrentItem(it)
+        self.update_buttons()
+
+    def selected(self):
+        it = self.list.currentItem()
+        return it.data(Qt.ItemDataRole.UserRole) if it else None
+
+    def update_buttons(self):
+        d = self.selected()
+        self.main_btn.setEnabled(bool(d))
+        self.forget_btn.setVisible(bool(d and d[2]))
+        self.send_btn.setVisible(bool(d and d[3]))
+        if d:
+            self.main_btn.setText(tr("st_disconnect") if d[3] else tr("st_connect") if d[2] else tr("st_pair"))
+
+    def primary_action(self):
+        d = self.selected()
+        if not d:
+            return
+        mac, _name, paired, conn = d
+        if conn:
+            self.act("disconnect")
+        elif paired:
+            self.act("connect")
+        else:
+            self.act("pair")
+
+    def act(self, what):
+        d = self.selected()
+        if not d:
+            return
+        mac, name = d[0], d[1]
+        cmd = {"pair": f"bluetoothctl --timeout 20 pair {mac} && bluetoothctl trust {mac} && bluetoothctl --timeout 15 connect {mac}",
+               "connect": f"bluetoothctl --timeout 15 connect {mac}",
+               "disconnect": f"bluetoothctl disconnect {mac}",
+               "remove": f"bluetoothctl remove {mac}"}[what]
+        self.state.setText(tr("st_working").replace("{}", name))
+        self.main_btn.setEnabled(False)
+
+        def done(code, out):
+            ok = code == 0 and "Failed" not in out and "not available" not in out
+            self.state.setText((tr("st_done") if ok else tr("st_failed")) + ("" if ok else "  " + out.strip().splitlines()[-1][:120] if out.strip() else ""))
+            self.refresh()
+        self.job(["sh", "-c", cmd], done)
+
+    def send_file(self):
+        d = self.selected()
+        if not d:
+            return
+        files, _ = QtWidgets.QFileDialog.getOpenFileNames(self, tr("st_sendfile"), str(Path.home()))
+        if files:
+            detach("blueman-sendto", f"--device={d[0]}", *files)
+
+    def receive(self):
+        detach("blueman-manager")
+
+
+# ---------------------------------------------------------------- Display
+class DisplayPage(Page):
+    SCALES = [("100%", "1"), ("125%", "1.25"), ("150%", "1.5"), ("175%", "1.75"), ("200%", "2")]
+
+    def __init__(self):
+        super().__init__(tr("st_display"), tr("st_display_sub"))
+        self.bright = QtWidgets.QSlider(Qt.Orientation.Horizontal)
+        self.bright.setRange(5, 100)
+        self.bright.setMinimumWidth(260)
+        self.bright.valueChanged.connect(lambda v: self.later.start())
+        self.later = QtCore.QTimer(self, singleShot=True, interval=150,
+                                   timeout=lambda: detach("brightnessctl", "-q", "set", f"{self.bright.value()}%"))
+        self.bright_card = self.add(row_card(tr("cc_bright"), "", self.bright))
+        self.warm = switch(read("warm") == "1")
+        self.warm.clicked.connect(lambda on: detach(*SHELL, "settings", "warm", "true" if on else "false"))
+        self.add(row_card(tr("cc_warm"), tr("st_warm_sub"), self.warm))
+        self.scale = QtWidgets.QComboBox()
+        for name, _v in self.SCALES:
+            self.scale.addItem(name)
+        cur = re.search(r",\s*([\d.]+|auto)\s*$", read("monitors.conf").splitlines()[-1] if read("monitors.conf") else "")
+        val = cur.group(1) if cur else "auto"
+        for i, (_n, v) in enumerate(self.SCALES):
+            if v == val:
+                self.scale.setCurrentIndex(i)
+        self.scale.activated.connect(self.set_scale)
+        self.add(row_card(tr("st_scale"), tr("st_scale_sub"), self.scale))
+        self.lite = switch(read("lite") == "1")
+        self.lite.clicked.connect(lambda on: detach(*SHELL, "settings", "lite", "true" if on else "false"))
+        self.add(row_card(tr("cc_lite"), tr("st_lite_sub"), self.lite))
+        self.end()
+
+    def shown(self):
+        out = run("brightnessctl", "-m").split(",")
+        if len(out) > 3 and out[3].strip().rstrip("%").isdigit():
+            self.bright.blockSignals(True)
+            self.bright.setValue(int(out[3].strip().rstrip("%")))
+            self.bright.blockSignals(False)
+            self.bright_card.show()
+        else:
+            self.bright_card.hide()
+
+    def set_scale(self, i):
+        v = self.SCALES[i][1]
+        save("monitors.conf", "# Written by Udaya Settings\nmonitor = , preferred, auto, " + v)
+        detach("hyprctl", "keyword", "monitor", f",preferred,auto,{v}")
+
+
+# ---------------------------------------------------------------- Sound
+def wpctl_section(status, kind):
+    """[(id, name, default)] for Sinks or Sources under Audio in `wpctl status`."""
+    out, inside, audio = [], False, False
+    for line in status.splitlines():
+        s = line.strip(" │├└─")
+        if line.startswith("Audio"):
+            audio = True
+        elif line and not line[0].isspace() and not line.startswith(("│", "├", "└")) and audio and not line.startswith("Audio"):
+            audio = False
+        if not audio:
+            continue
+        if s.endswith(kind + ":"):
+            inside = True
+            continue
+        if inside:
+            if not s or s.endswith(":"):
+                inside = False
+                continue
+            m = re.match(r"(\*)?\s*(\d+)\.\s+(.*?)(\s+\[vol:.*)?$", s)
+            if m:
+                out.append((m.group(2), m.group(3).strip(), bool(m.group(1))))
+    return out
+
+
+class SoundPage(Page):
+    def __init__(self):
+        super().__init__(tr("cc_sound"), tr("st_sound_sub"))
+        self.vol = QtWidgets.QSlider(Qt.Orientation.Horizontal)
+        self.vol.setRange(0, 100)
+        self.vol.setMinimumWidth(260)
+        self.vol.valueChanged.connect(lambda v: detach("wpctl", "set-volume", "@DEFAULT_AUDIO_SINK@", f"{v / 100:.2f}"))
+        self.add(row_card(tr("st_volume"), "", self.vol))
+        self.mute = switch(False)
+        self.mute.clicked.connect(lambda on: detach("wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "1" if on else "0"))
+        self.add(row_card(tr("cc_muted"), "", self.mute))
+        self.add(label(tr("st_output"), "h2"))
+        self.outs = QtWidgets.QListWidget()
+        self.outs.setMaximumHeight(170)
+        self.outs.itemClicked.connect(lambda it: self.set_default(it))
+        self.add(self.outs)
+        self.add(label(tr("st_input"), "h2"))
+        self.ins = QtWidgets.QListWidget()
+        self.ins.setMaximumHeight(150)
+        self.ins.itemClicked.connect(lambda it: self.set_default(it))
+        self.add(self.ins)
+        self.add(button(tr("st_advanced"), cb=lambda: detach("pavucontrol-qt")))
+        self.end()
+
+    def shown(self):
+        v = run("wpctl", "get-volume", "@DEFAULT_AUDIO_SINK@")
+        m = re.search(r"([\d.]+)", v)
+        self.vol.blockSignals(True)
+        self.vol.setValue(round(float(m.group(1)) * 100) if m else 50)
+        self.vol.blockSignals(False)
+        self.mute.blockSignals(True)
+        self.mute.setChecked("MUTED" in v)
+        self.mute.blockSignals(False)
+        st = run("wpctl", "status")
+        for lst, kind in ((self.outs, "Sinks"), (self.ins, "Sources")):
+            lst.clear()
+            for sid, name, default in wpctl_section(st, kind):
+                it = QtWidgets.QListWidgetItem(("✓   " if default else "      ") + name)
+                it.setData(Qt.ItemDataRole.UserRole, sid)
+                lst.addItem(it)
+
+    def set_default(self, it):
+        self.job(["wpctl", "set-default", it.data(Qt.ItemDataRole.UserRole)], lambda *_: self.shown())
+
+
+# ---------------------------------------------------------------- Appearance
+class ThemeTile(QtWidgets.QPushButton):
+    def __init__(self, t, current):
+        super().__init__()
+        self.tid = t["id"]
+        self.setCheckable(True)
+        self.setChecked(t["id"] == current)
+        self.setFixedSize(176, 118)
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.setToolTip(t["name"])
+        self.t = t
+        self.setText("")
+
+    def paintEvent(self, _e):
+        p = QtGui.QPainter(self)
+        p.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing)
+        t = self.t
+        r = QtCore.QRectF(self.rect()).adjusted(3, 3, -3, -3)
+        path = QtGui.QPainterPath()
+        path.addRoundedRect(r, 14, 14)
+        p.fillPath(path, QtGui.QColor(t["bg"]))
+        # little window
+        w = QtCore.QRectF(r.x() + 16, r.y() + 14, r.width() - 32, 44)
+        wp = QtGui.QPainterPath()
+        wp.addRoundedRect(w, 8, 8)
+        p.fillPath(wp, QtGui.QColor(U.mix(t["bg"], "#ffffff" if t.get("dark", True) else "#000000", 0.1)))
+        p.fillRect(QtCore.QRectF(w.x() + 10, w.y() + 10, 48, 6), QtGui.QColor(t["accent"]))
+        p.fillRect(QtCore.QRectF(w.x() + 10, w.y() + 22, 90, 5), QtGui.QColor(U.mix(t["bg"], "#ffffff" if t.get("dark", True) else "#000000", 0.4)))
+        p.setPen(QtGui.QColor("#ffffff" if t.get("dark", True) else "#1d1d1d"))
+        f = p.font()
+        f.setPixelSize(14)
+        f.setWeight(QtGui.QFont.Weight.DemiBold)
+        p.setFont(f)
+        p.drawText(QtCore.QRectF(r.x() + 14, r.bottom() - 40, r.width() - 28, 30),
+                   Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter, t["name"])
+        pen = QtGui.QPen(QtGui.QColor(t["accent"] if self.isChecked() else U.mix(t["bg"], "#888888", 0.5)))
+        pen.setWidthF(3.5 if self.isChecked() else 1)
+        p.setPen(pen)
+        p.drawPath(path)
+        if self.isChecked():
+            p.setBrush(QtGui.QColor(t["accent"]))
+            p.setPen(Qt.PenStyle.NoPen)
+            p.drawEllipse(QtCore.QPointF(r.right() - 18, r.bottom() - 20), 10, 10)
+            p.setPen(QtGui.QColor("#ffffff"))
+            p.drawText(QtCore.QRectF(r.right() - 28, r.bottom() - 30, 20, 20), Qt.AlignmentFlag.AlignCenter, "✓")
+
+
+class AppearancePage(Page):
+    def __init__(self):
+        super().__init__(tr("st_appearance"), tr("st_appearance_sub"))
+        top = QtWidgets.QHBoxLayout()
+        top.addWidget(button(tr("st_picker"), True, lambda: detach(*SHELL, "themes", "toggle")))
+        top.addWidget(button(tr("k_wall"), cb=lambda: detach("udaya-theme", "bg", "next")))
+        top.addWidget(button(tr("st_ownpic"), cb=self.own_picture))
+        top.addStretch(1)
+        self.lay.addLayout(top)
+        self.filter = QtWidgets.QButtonGroup(self)
+        frow = QtWidgets.QHBoxLayout()
+        for i, key in enumerate(("lg_all", "dark", "light")):
+            b = QtWidgets.QPushButton(tr(key))
+            b.setObjectName("switch")
+            b.setCheckable(True)
+            b.setChecked(i == 0)
+            self.filter.addButton(b, i)
+            frow.addWidget(b)
+        frow.addStretch(1)
+        self.filter.idClicked.connect(lambda _i: self.fill())
+        self.lay.addLayout(frow)
+        self.grid_box = QtWidgets.QWidget()
+        self.grid = QtWidgets.QGridLayout(self.grid_box)
+        self.grid.setSpacing(14)
+        self.grid.setContentsMargins(0, 6, 0, 6)
+        self.add(self.grid_box)
+        self.add(label(tr("st_theme_note"), "note"))
+        self.end()
+        self.tiles = []
+        self.fill()
+
+    def fill(self):
+        for t in self.tiles:
+            t.setParent(None)
+        self.tiles = []
+        cur = U.current_theme_id()
+        f = self.filter.checkedId()
+        themes = [t for t in U.all_themes() if f == 0 or (f == 1) == bool(t.get("dark", True))]
+        cols = max(2, (self.viewport().width() - 80) // 190)
+        for i, t in enumerate(themes):
+            tile = ThemeTile({**U.load_theme(t["id"]), **t}, cur)
+            tile.clicked.connect(lambda _c, tid=t["id"]: self.apply(tid))
+            self.grid.addWidget(tile, i // cols, i % cols)
+            self.tiles.append(tile)
+
+    def resizeEvent(self, e):
+        super().resizeEvent(e)
+        QtCore.QTimer.singleShot(0, self.fill)
+
+    def apply(self, tid):
+        self.job(["udaya-theme", "set", tid], lambda *_: self.fill())
+
+    def own_picture(self):
+        f, _ = QtWidgets.QFileDialog.getOpenFileName(self, tr("st_ownpic"), str(Path.home() / "Pictures"),
+                                                     "Images (*.png *.jpg *.jpeg *.webp)")
+        if f:
+            save("wallpaper", f)
+
+
+# ---------------------------------------------------------------- Widgets
+class WidgetsPage(Page):
+    ALL = [("clock", "wg_clock", "wg_clock_sub"), ("calendar", "wg_calendar", "wg_calendar_sub"),
+           ("system", "wg_system", "wg_system_sub")]
+
+    def __init__(self):
+        super().__init__(tr("st_widgets"), tr("st_widgets_sub"))
+        on = read("widgets", "clock").split() if (U.UDAYA / "widgets").exists() else ["clock"]
+        self.sw = {}
+        for wid, t, s in self.ALL:
+            b = switch(wid in on)
+            b.clicked.connect(lambda _c: self.store())
+            self.sw[wid] = b
+            self.add(row_card(tr(t), tr(s), b))
+        self.add(label(tr("st_dock"), "h2"))
+        self.dock = switch(read("dock", "1") != "0")
+        self.dock.clicked.connect(lambda on: save("dock", "1" if on else "0"))
+        self.add(row_card(tr("st_dock"), tr("st_dock_sub"), self.dock))
+        self.end()
+
+    def store(self):
+        save("widgets", " ".join(w for w, *_ in self.ALL if self.sw[w].isChecked()))
+
+
+# ---------------------------------------------------------------- Language & region
+CITIES = [("Hyderabad", 17.385, 78.487), ("Visakhapatnam", 17.687, 83.218), ("Vijayawada", 16.506, 80.648),
+          ("Warangal", 17.968, 79.594), ("Tirupati", 13.628, 79.419), ("Bengaluru", 12.972, 77.594),
+          ("Chennai", 13.083, 80.270), ("Coimbatore", 11.017, 76.956), ("Madurai", 9.925, 78.120),
+          ("Kochi", 9.931, 76.267), ("Thiruvananthapuram", 8.524, 76.936), ("Mysuru", 12.296, 76.639),
+          ("Mumbai", 19.076, 72.878), ("Pune", 18.520, 73.857), ("Nagpur", 21.146, 79.088),
+          ("Ahmedabad", 23.023, 72.571), ("Jaipur", 26.912, 75.787), ("Delhi", 28.614, 77.209),
+          ("Chandigarh", 30.733, 76.779), ("Lucknow", 26.847, 80.947), ("Patna", 25.594, 85.137),
+          ("Bhopal", 23.260, 77.413), ("Kolkata", 22.573, 88.364), ("Bhubaneswar", 20.296, 85.825),
+          ("Guwahati", 26.144, 91.736), ("Dhaka", 23.810, 90.413), ("Colombo", 6.927, 79.861),
+          ("Kathmandu", 27.717, 85.324), ("Dubai", 25.205, 55.271), ("Singapore", 1.352, 103.820),
+          ("London", 51.507, -0.128), ("New York", 40.713, -74.006), ("San Francisco", 37.775, -122.419),
+          ("Toronto", 43.653, -79.383), ("Sydney", -33.869, 151.209)]
+FCITX_IM = {"te": "m17n_te_itrans", "hi": "m17n_hi_itrans", "ta": "m17n_ta_tamil99", "kn": "m17n_kn_itrans",
+            "ml": "m17n_ml_itrans", "mr": "m17n_mr_itrans", "bn": "m17n_bn_itrans"}
+
+
+class LanguagePage(Page):
+    def __init__(self, restyle):
+        super().__init__(tr("st_language"), tr("lang_sub"))
+        self.restyle = restyle
+        self.langs = QtWidgets.QComboBox()
+        cur = U.language()
+        for code, native, _hello in U.LANGS:
+            self.langs.addItem(native, code)
+            if code == cur:
+                self.langs.setCurrentIndex(self.langs.count() - 1)
+        self.langs.activated.connect(self.set_lang)
+        self.add(row_card(tr("s_language"), tr("lang_note"), self.langs))
+        self.city = QtWidgets.QComboBox()
+        self.city.addItem(tr("st_city_auto"), "")
+        loc = read("location")
+        for name, lat, lon in CITIES:
+            self.city.addItem(name, f"{lat} {lon} {name}")
+            if loc.endswith(" " + name):
+                self.city.setCurrentIndex(self.city.count() - 1)
+        self.city.activated.connect(self.set_city)
+        self.add(row_card(tr("st_city"), tr("st_city_sub"), self.city))
+        self.h24 = switch(read("clock") == "24")
+        self.h24.clicked.connect(lambda on: save("clock", "24" if on else "12"))
+        self.add(row_card(tr("st_24h"), tr("st_24h_sub"), self.h24))
+        self.tz = QtWidgets.QComboBox()
+        self.tz.setEditable(True)
+        self.tz.setMinimumWidth(240)
+        zones = run("timedatectl", "list-timezones").split()
+        curtz = run("timedatectl", "show", "-p", "Timezone", "--value").strip()
+        self.tz.addItems(zones or [curtz or "Asia/Kolkata"])
+        if curtz:
+            self.tz.setCurrentText(curtz)
+        self.tz.activated.connect(lambda _i: self.job(["timedatectl", "set-timezone", self.tz.currentText()]))
+        self.add(row_card(tr("s_timezone"), tr("tz_sub"), self.tz))
+        self.end()
+
+    def set_lang(self, i):
+        code = self.langs.itemData(i)
+        save("language", U.LANG_ENV[code])
+        items = ["keyboard-us"] + ([FCITX_IM[code]] if code in FCITX_IM else [FCITX_IM["te"], FCITX_IM["hi"]])
+        lines = ["[Groups/0]", "Name=Default", "Default Layout=us", "DefaultIM=keyboard-us", ""]
+        for n, im in enumerate(items):
+            lines += [f"[Groups/0/Items/{n}]", f"Name={im}", "Layout=", ""]
+        lines += ["[GroupOrder]", "0=Default", ""]
+        try:
+            prof = U.CONFIG / "fcitx5" / "profile"
+            prof.parent.mkdir(parents=True, exist_ok=True)
+            prof.write_text("\n".join(lines))
+            detach("fcitx5-remote", "-r")
+        except OSError:
+            pass
+        self.restyle(rebuild=True)
+
+    def set_city(self, i):
+        v = self.city.itemData(i)
+        if v:
+            save("location", v)
+        else:
+            try:
+                (U.UDAYA / "location").unlink()
+            except OSError:
+                pass
+
+
+# ---------------------------------------------------------------- Safety & updates
+class SafetyPage(Page):
+    def __init__(self):
+        super().__init__(tr("st_safety"), tr("safe_sub"))
+        self.btns = {}
+        for what, t, s in (("firewall", "firewall", "firewall_sub"), ("updates", "updates", "updates_sub")):
+            b = switch(False)
+            b.clicked.connect(lambda on, w=what: self.set(w, on))
+            self.btns[what] = b
+            self.add(row_card(tr(t), tr(s), b))
+        self.add(row_card(tr("snapshot"), tr("snapshot_sub"), button(tr("setup"), cb=lambda: detach("timeshift-launcher"))))
+        self.add(label(tr("safe_pw"), "note"))
+        self.add(label(tr("st_updates"), "h2"))
+        row = QtWidgets.QHBoxLayout()
+        row.addWidget(button(tr("st_update_now"), True, lambda: detach(
+            "foot", "-T", "Udaya update", "sh", "-c", "udaya update; echo; read -p 'Enter ↵' x")))
+        row.addWidget(button(tr("li_updates"), cb=lambda: detach("plasma-discover", "--mode", "update")))
+        row.addStretch(1)
+        self.lay.addLayout(row)
+        self.end()
+        self.proc = QtCore.QProcess(self)
+        self.proc.finished.connect(lambda *_: self.shown())
+
+    def shown(self):
+        out = run("/usr/lib/udaya/safety", "status")
+        st = dict(kv.split("=", 1) for kv in out.split() if "=" in kv)
+        for w, b in self.btns.items():
+            b.blockSignals(True)
+            b.setChecked(st.get(w) == "on")
+            b.blockSignals(False)
+            b.toggled.emit(b.isChecked())
+            b.setEnabled(True)
+
+    def set(self, what, on):
+        if self.proc.state() != QtCore.QProcess.ProcessState.NotRunning:
+            return
+        for b in self.btns.values():
+            b.setEnabled(False)
+        self.proc.start("pkexec", ["/usr/lib/udaya/safety", what, "on" if on else "off"])
+
+
+# ---------------------------------------------------------------- About
+class AboutPage(Page):
+    def __init__(self):
+        super().__init__(tr("st_about"))
+        head = QtWidgets.QHBoxLayout()
+        logo = QtWidgets.QLabel()
+        if Path(LOGO).exists():
+            logo.setPixmap(QtGui.QPixmap(LOGO).scaled(96, 96, Qt.AspectRatioMode.KeepAspectRatio,
+                                                      Qt.TransformationMode.SmoothTransformation))
+        head.addWidget(logo)
+        col = QtWidgets.QVBoxLayout()
+        osr = {}
+        try:
+            for line in Path("/etc/os-release").read_text().splitlines():
+                if "=" in line:
+                    k, v = line.split("=", 1)
+                    osr[k] = v.strip('"')
+        except OSError:
+            pass
+        col.addWidget(label(osr.get("PRETTY_NAME", "Udaya OS"), "title"))
+        col.addWidget(label(tr("w_tag"), "sub"))
+        head.addLayout(col, 1)
+        self.lay.addLayout(head)
+        cpu = next((l.split(":", 1)[1].strip() for l in run("lscpu").splitlines() if l.startswith("Model name")), "—")
+        mem = next((int(l.split()[1]) for l in Path("/proc/meminfo").read_text().splitlines() if l.startswith("MemTotal")), 0)
+        df = run("df", "-h", "--output=size,avail", "/").splitlines()
+        disk = " / ".join(df[1].split()) if len(df) > 1 else "—"
+        hypr = run("hyprctl", "version").splitlines()
+        for k, v in ((tr("st_cpu"), cpu), (tr("wg_memory"), f"{mem / 1048576:.1f} GB"), (tr("wg_disk"), disk + " " + tr("st_free")),
+                     ("Linux", os.uname().release), (tr("st_desktop"), (hypr[0][:60] if hypr else "Hyprland") + " · Quickshell")):
+            self.add(row_card(k, v, None))
+        row = QtWidgets.QHBoxLayout()
+        row.addWidget(button(tr("k_title"), cb=lambda: detach(*SHELL, "keys", "toggle")))
+        row.addWidget(button("Udaya Welcome", cb=lambda: detach("udaya-welcome")))
+        row.addStretch(1)
+        self.lay.addLayout(row)
+        self.end()
+
+
+# ---------------------------------------------------------------- the window
+PAGES = [("wifi", None, "📶"), ("bluetooth", None, "ᛒ"), ("display", "st_display", "☀"), ("sound", "cc_sound", "🔊"),
+         ("appearance", "st_appearance", "🎨"), ("widgets", "st_widgets", "▦"), ("language", "st_language", "अ"),
+         ("safety", "st_safety", "🛡"), ("about", "st_about", "ⓘ")]
+
+
+class Settings(QtWidgets.QWidget):
+    def __init__(self, start="wifi"):
+        super().__init__()
+        self.setWindowTitle(tr("d_settings"))
+        self.start = start
+        self.build()
+
+    def build(self):
+        if self.layout():
+            QtWidgets.QWidget().setLayout(self.layout())     # drop the old one
+        lay = QtWidgets.QHBoxLayout(self)
+        lay.setContentsMargins(0, 0, 0, 0)
+        lay.setSpacing(0)
+        side = QtWidgets.QFrame()
+        side.setObjectName("sidebar")
+        side.setFixedWidth(250)
+        sl = QtWidgets.QVBoxLayout(side)
+        sl.setContentsMargins(16, 22, 16, 16)
+        sl.setSpacing(4)
+        t = label(tr("d_settings"), "title")
+        t.setStyleSheet("font-size: 24px; padding: 0 8px 12px 8px;")
+        sl.addWidget(t)
+        self.search = QtWidgets.QLineEdit()
+        self.search.setPlaceholderText("🔍  " + tr("st_search"))
+        self.search.textChanged.connect(self.filter)
+        sl.addWidget(self.search)
+        sl.addSpacing(8)
+        self.stack = QtWidgets.QStackedWidget()
+        self.navs = QtWidgets.QButtonGroup(self)
+        self.pages = []
+        makers = {"wifi": WifiPage, "bluetooth": BluetoothPage, "display": DisplayPage, "sound": SoundPage,
+                  "appearance": AppearancePage, "widgets": WidgetsPage, "language": lambda: LanguagePage(self.restyle),
+                  "safety": SafetyPage, "about": AboutPage}
+        for i, (pid, key, icon) in enumerate(PAGES):
+            b = QtWidgets.QPushButton(f"{icon}    {tr(key) if key else ('Wi-Fi' if pid == 'wifi' else 'Bluetooth')}")
+            b.setObjectName("nav")
+            b.setCheckable(True)
+            b.setCursor(Qt.CursorShape.PointingHandCursor)
+            b.pid = pid
+            self.navs.addButton(b, i)
+            sl.addWidget(b)
+            page = makers[pid]()
+            self.pages.append(page)
+            self.stack.addWidget(page)
+        sl.addStretch(1)
+        self.navs.idClicked.connect(self.go)
+        lay.addWidget(side)
+        lay.addWidget(self.stack, 1)
+        ids = [p for p, *_ in PAGES]
+        self.go(ids.index(self.start) if self.start in ids else 0)
+
+    def go(self, i):
+        cur = self.stack.currentWidget()
+        if cur and cur is not self.pages[i]:
+            cur.hidden()
+        self.navs.button(i).setChecked(True)
+        self.stack.setCurrentIndex(i)
+        self.start = PAGES[i][0]
+        self.pages[i].shown()
+
+    def filter(self, text):
+        text = text.lower().strip()
+        for b in self.navs.buttons():
+            b.setVisible(not text or text in b.text().lower())
+
+    def restyle(self, rebuild=False):
+        QtWidgets.QApplication.instance().setStyleSheet(U.qss())
+        if rebuild:
+            QtCore.QTimer.singleShot(0, self.build)
+
+
+def main():
+    start = "wifi"
+    if "--page" in sys.argv:
+        i = sys.argv.index("--page")
+        start = sys.argv[i + 1] if i + 1 < len(sys.argv) else start
+    app = QtWidgets.QApplication(sys.argv)
+    app.setApplicationName("Udaya Settings")
+    app.setDesktopFileName("org.udaya.settings")
+    app.setStyleSheet(U.qss())
+    w = Settings(start)
+    U.watch_theme(app, lambda: [p.fill() for p in w.pages if isinstance(p, AppearancePage)])
+    scr = app.primaryScreen().availableGeometry()
+    w.resize(min(1100, int(scr.width() * 0.8)), min(760, int(scr.height() * 0.85)))
+    w.show()
+    return app.exec()
+
+
+if __name__ == "__main__":
+    sys.exit(main())

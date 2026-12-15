@@ -30,6 +30,7 @@ Item {
     property string message: ""
     property var tr: function (k) { return k }      // words in the user's language (from shell.qml)
     property var loc: Qt.locale()
+    property bool h24: false
     property bool unlocking: false
 
     readonly property real horizon: height * 0.62
@@ -184,7 +185,7 @@ Item {
         id: clock
         anchors.horizontalCenter: parent.horizontalCenter
         y: root.horizon - height + font.pixelSize * 0.18
-        text: Qt.formatTime(root.now, "hh:mm")
+        text: Qt.formatTime(root.now, root.h24 ? "HH:mm" : "h:mm")
         color: "#fff8f0"
         font.family: "Inter"; font.pixelSize: Math.min(root.height * 0.22, 240); font.weight: Font.Light
         font.letterSpacing: -4
