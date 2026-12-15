@@ -161,6 +161,18 @@ if [ -f /etc/default/grub ]; then
     setkey GRUB_GFXMODE auto
     setkey GRUB_CMDLINE_LINUX_DEFAULT '"quiet splash loglevel=3 rd.udev.log_level=3 udev.log_level=3 vt.global_cursor_default=0 nowatchdog"'
 fi
+# The same in grub.d too: the installer may (re)install GRUB and write a fresh
+# /etc/default/grub, but it never touches this file
+mkdir -p /etc/default/grub.d
+cat > /etc/default/grub.d/udaya.cfg <<'GREOF'
+# Udaya OS boot menu
+GRUB_DISTRIBUTOR="Udaya OS"
+GRUB_TIMEOUT_STYLE=hidden
+GRUB_TIMEOUT=2
+GRUB_BACKGROUND=/usr/share/udaya/branding/boot-background.png
+GRUB_GFXMODE=auto
+GRUB_CMDLINE_LINUX_DEFAULT="quiet splash loglevel=3 rd.udev.log_level=3 udev.log_level=3 vt.global_cursor_default=0 nowatchdog"
+GREOF
 # Debian's theme script would paint the menu blue over our background
 [ -f /etc/grub.d/05_debian_theme ] && chmod -x /etc/grub.d/05_debian_theme
 
