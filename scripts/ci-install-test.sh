@@ -1,0 +1,57 @@
+#!/bin/bash
+# Install Udaya OS from the ISO into a QEMU VM with no questions asked
+# (udaya-autoinstall: install.json on a UDAYACFG drive), then start the
+# installed disk and take screenshots. Usage: ci-install-test.sh <iso> <outdir> [encrypt]
+set -u
+ISO=$1; OUT=$2; ENC=${3:-false}
+mkdir -p "$OUT"
+FW=/usr/share/OVMF/OVMF_CODE_4M.fd; VARS=/usr/share/OVMF/OVMF_VARS_4M.fd
+[ -f "$FW" ] || { FW=/usr/share/OVMF/OVMF_CODE.fd; VARS=/usr/share/OVMF/OVMF_VARS.fd; }
+cp "$VARS" /tmp/vars.fd
+qemu-img create -f qcow2 /tmp/disk.qcow2 24G >/dev/null
+
+# the answers
+mkdir -p /tmp/cfg
+cat > /tmp/cfg/install.json <<JSON
+{"disk": "/dev/vda", "encrypt": $ENC, "fullname": "Udaya Test", "username": "test", "password": "udaya123",
+ "hostname": "udaya-ci", "timezone": "Asia/Kolkata", "keyboard": "us", "locale": "en_IN.UTF-8", "language": "en_IN:en"}
+JSON
+rm -f /tmp/cfg.img; mkfs.vfat -C -n UDAYACFG /tmp/cfg.img 8192 >/dev/null
+mcopy -i /tmp/cfg.img /tmp/cfg/install.json ::/
+
+ACCEL="-accel tcg"; [ -w /dev/kvm ] && ACCEL="-enable-kvm -cpu host"
+common="-m 4096 -smp 4 $ACCEL -drive if=pflash,format=raw,readonly=on,file=$FW -drive if=pflash,format=raw,file=/tmp/vars.fd -vga virtio -display none"
+
+shot() { echo "screendump /tmp/s.ppm" | socat - UNIX-CONNECT:/tmp/mon.sock >/dev/null 2>&1; sleep 1; convert /tmp/s.ppm "$OUT/$1.png" 2>/dev/null; }
+
+echo "== installing (encrypt=$ENC)"
+qemu-system-x86_64 $common -cdrom "$ISO" -boot d \
+  -drive file=/tmp/disk.qcow2,if=virtio,format=qcow2 \
+  -drive file=/tmp/cfg.img,if=virtio,format=raw \
+  -monitor unix:/tmp/mon.sock,server,nowait -serial file:"$OUT/install-serial.log" &
+QEMU=$!
+t=0
+while kill -0 $QEMU 2>/dev/null; do
+  sleep 20; t=$((t + 20))
+  case $t in 120|300|600) shot "install-$t" ;; esac
+  [ $t -ge 2700 ] && { echo "install timed out"; shot install-timeout; kill $QEMU; break; }
+done
+mcopy -i /tmp/cfg.img ::/udaya-install.log "$OUT/udaya-install.log" 2>/dev/null
+tail -5 "$OUT/udaya-install.log" 2>/dev/null
+grep -q '"done": true' "$OUT/udaya-install.log" 2>/dev/null || { echo "::error title=install::the unattended install did not finish"; exit 1; }
+echo "::notice title=install::installed in about $t s"
+
+echo "== first start of the installed disk"
+qemu-system-x86_64 $common -drive file=/tmp/disk.qcow2,if=virtio,format=qcow2 \
+  -monitor unix:/tmp/mon.sock,server,nowait -serial file:"$OUT/boot-serial.log" &
+QEMU=$!
+if [ "$ENC" = true ]; then
+  sleep 50; shot boot-disk-password
+  # type the disk password at the unlock prompt
+  for k in u d a y a 1 2 3 ret; do echo "sendkey $k" | socat - UNIX-CONNECT:/tmp/mon.sock >/dev/null; sleep 0.3; done
+fi
+sleep 90; shot boot-90s
+sleep 60; shot boot-150s
+echo "system_powerdown" | socat - UNIX-CONNECT:/tmp/mon.sock >/dev/null
+sleep 20; kill $QEMU 2>/dev/null
+ls -la "$OUT"
