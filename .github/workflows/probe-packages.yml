@@ -7,9 +7,13 @@ on:
       packages:
         description: "Packages (space separated)"
         default: "hyprland hyprlock hypridle hyprpaper xdg-desktop-portal-hyprland waybar uwsm quickshell foot kitty"
+      why:
+        description: "Also: which of our packages pull in this one"
+        default: ""
 
 jobs:
   probe:
+    if: ${{ github.event.inputs.why == '' }}
     runs-on: ubuntu-latest
     steps:
       - name: apt-cache policy in Debian 13
@@ -21,3 +25,23 @@ jobs:
               echo "== $p"; apt-cache policy "$p" | sed -n "2,3p;/^ *[0-9]/p" | head -8
               echo "::notice title=$p::$(apt-cache madison "$p" | awk "{print \$3\" (\"\$5\")\"}" | tr "\n" " ")"
             done'
+
+  why:
+    # Which of our packages pull in <why> (with Recommends, as live-build does)
+    if: ${{ github.event.inputs.why != '' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Trace ${{ github.event.inputs.why }}
+        run: |
+          sudo docker run --rm -v "$PWD":/src debian:trixie bash -c '
+            echo "deb http://deb.debian.org/debian trixie-backports main" > /etc/apt/sources.list.d/bp.list
+            apt-get update -qq >/dev/null 2>&1
+            for p in $(grep -v "^#" /src/iso/config/package-lists/udaya.list.chroot | grep .); do
+              if apt-get install -s -qq "$p" 2>/dev/null | grep -q "^Inst ${{ github.event.inputs.why }} "; then
+                echo "::warning title=pulls ${{ github.event.inputs.why }}::$p"
+              fi
+            done
+            for p in hyprland quickshell xdg-desktop-portal-hyprland; do
+              apt-get install -s -qq -t trixie-backports "$p" 2>/dev/null | grep -q "^Inst ${{ github.event.inputs.why }} " && echo "::warning title=pulls ${{ github.event.inputs.why }}::$p (backports)"
+            done; true'
