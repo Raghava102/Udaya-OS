@@ -89,13 +89,13 @@ PICKS = {
                "m:mesh-radio-node-mountain", "c:CL"],
     "coast": ["c:IN", "c:MV", "s:the-pier-shack", "c:SC", "c:MU", "s:fishing-boat-galley", "c:TH", "c:PH", "s:the-oyster-shed",
             "c:FJ", "c:CV", "s:the-rooftop-bar"],
-    "diya": ["c:IN", "c:NP", "s:houseboat-of-lanterns", "c:KH", "s:the-bell-tower", "c:MM", "s:the-lamp-shop", "c:LA",
-                 "s:candle-and-circuit", "c:BD", "s:pigeon-loft-lantern", "c:LK"],
+    "diya": ["s:the-lamp-shop", "s:houseboat-of-lanterns", "s:candle-and-circuit", "c:IN", "s:pigeon-loft-lantern", "c:KH",
+             "s:the-bell-tower", "c:MM", "s:izakaya-of-wet-lanterns", "c:LA", "s:the-ramen-alley", "c:BD"],
     "metro": ["s:the-lighthouse-and-the-city", "c:IN", "s:the-rooftop-bar", "c:HK", "s:bathtub-with-a-skyline", "c:AE", "s:the-midnight-bus",
                "c:QA", "s:rooftop-cinema", "c:MC", "s:subway-entrance-kiosk", "c:US"],
     "gulabi": ["c:IN", "c:MA", "c:JO", "s:the-lamp-shop", "c:OM", "c:UZ", "s:the-map-room", "c:EG", "s:the-kite-workshop",
                "c:TN", "s:dovecote-tower", "c:SA"],
-    "dunes": ["c:IN", "c:OM", "c:NE", "c:SA", "c:JO", "c:MA", "c:NA", "c:DZ", "s:the-observatory-shed", "c:MR", "c:LY", "c:ML"],
+    "dunes": ["c:IN", "c:NE", "c:OM", "c:SA", "c:JO", "c:MA", "c:NA", "c:DZ", "s:the-observatory-shed", "c:MR", "c:LY", "c:ML"],
     # Fields
     "developer": ["m:tiling-window-manager-desk", "m:home-lab-server-rack", "m:linux-desktop-3d-cube", "m:mechanical-keyboard-custom",
                   "m:split-ergonomic-keyboard", "s:hacker-loft-of-monitors", "m:risc-v-dev-board", "m:tiling-desktop-minimal-setup",
@@ -123,7 +123,7 @@ PICKS = {
 
 
 # Indian mood themes: India's own master goes 4th, so each opens with its own look
-for _t in ("deccan", "backwaters", "himalaya", "coast", "diya", "metro", "gulabi", "dunes"):
+for _t in ("deccan", "backwaters", "himalaya", "coast", "metro", "gulabi", "dunes"):
     _k = PICKS[_t]; _k.remove("c:IN"); _k.insert(3, "c:IN")
 
 

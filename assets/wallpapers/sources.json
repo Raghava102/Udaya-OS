@@ -2318,10 +2318,10 @@
   ],
   "diya": [
    {
-    "id": "omarchy-country-NP-Nepal-2K",
-    "name": "Nepal",
-    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-NP-Nepal-2K.webp",
-    "master_sha256": "d92ebb359dc4be5049ff047b98e156726d42a94867aeb6fec919fe332a42a5e8"
+    "id": "omarchy-shelter-096-the-lamp-shop-2K",
+    "name": "the lamp shop",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/shelters/omarchy-shelter-096-the-lamp-shop-2K.webp",
+    "master_sha256": "6cd8f061fd4ffde6c678b535ef54318542e670794a35a7992098b29d91b0bb7b"
    },
    {
     "id": "omarchy-shelter-134-houseboat-of-lanterns-2K",
@@ -2330,16 +2330,28 @@
     "master_sha256": "f48ff4f6b49cf6447be3c650e7f379243352d737b34af6651370cd2e8bc93741"
    },
    {
-    "id": "omarchy-country-KH-Cambodia-2K",
-    "name": "Cambodia",
-    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-KH-Cambodia-2K.webp",
-    "master_sha256": "692218cb6a66248363bd1a3977457b8c2c347b16afe246cfa0aa41dc66a5fd4c"
+    "id": "omarchy-shelter-079-candle-and-circuit-2K",
+    "name": "candle and circuit",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/shelters/omarchy-shelter-079-candle-and-circuit-2K.webp",
+    "master_sha256": "636cb34f9f5c96bb8a4aa0d7849728b2c4af5b17c96125113e9d0c68475b39b2"
    },
    {
     "id": "omarchy-country-IN-India-2K",
     "name": "India",
     "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-IN-India-2K.webp",
     "master_sha256": "f856a44836803eaa1765231c7428c4671b792a3067c139946a922a5105eb77d8"
+   },
+   {
+    "id": "omarchy-shelter-148-pigeon-loft-lantern-2K",
+    "name": "pigeon loft lantern",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/shelters/omarchy-shelter-148-pigeon-loft-lantern-2K.webp",
+    "master_sha256": "9e96ae3fdf919b86943f47efe50c59dfc843737754fa1ebf59b635b6e00990ad"
+   },
+   {
+    "id": "omarchy-country-KH-Cambodia-2K",
+    "name": "Cambodia",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-KH-Cambodia-2K.webp",
+    "master_sha256": "692218cb6a66248363bd1a3977457b8c2c347b16afe246cfa0aa41dc66a5fd4c"
    },
    {
     "id": "omarchy-shelter-056-the-bell-tower-2K",
@@ -2354,10 +2366,10 @@
     "master_sha256": "54081a669429b39bd27cc28d25397a31b77bc56964e0ef7964adad5d76bfc191"
    },
    {
-    "id": "omarchy-shelter-096-the-lamp-shop-2K",
-    "name": "the lamp shop",
-    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/shelters/omarchy-shelter-096-the-lamp-shop-2K.webp",
-    "master_sha256": "6cd8f061fd4ffde6c678b535ef54318542e670794a35a7992098b29d91b0bb7b"
+    "id": "omarchy-shelter-214-izakaya-of-wet-lanterns-2K",
+    "name": "izakaya of wet lanterns",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/shelters/omarchy-shelter-214-izakaya-of-wet-lanterns-2K.webp",
+    "master_sha256": "e820dfc5e7a251814ff156e3f72b03432eec919d91c41cb1bc18b35c7d6b7d27"
    },
    {
     "id": "omarchy-country-LA-Laos-2K",
@@ -2366,28 +2378,16 @@
     "master_sha256": "22f6c11f7a8b7458a606da1deb1b176c6d753908eb2054806f6d89052249a35f"
    },
    {
-    "id": "omarchy-shelter-079-candle-and-circuit-2K",
-    "name": "candle and circuit",
-    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/shelters/omarchy-shelter-079-candle-and-circuit-2K.webp",
-    "master_sha256": "636cb34f9f5c96bb8a4aa0d7849728b2c4af5b17c96125113e9d0c68475b39b2"
+    "id": "omarchy-shelter-158-the-ramen-alley-2K",
+    "name": "the ramen alley",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/shelters/omarchy-shelter-158-the-ramen-alley-2K.webp",
+    "master_sha256": "34b36664b58fa0f8cdbdadbd95734b8f9a881d64d88fcc5b0e0e3286eae7f51a"
    },
    {
     "id": "omarchy-country-BD-Bangladesh-2K",
     "name": "Bangladesh",
     "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-BD-Bangladesh-2K.webp",
     "master_sha256": "275120279f486e0b94be048e93f2731372e7bda56199b2d2dbc358e7b0555052"
-   },
-   {
-    "id": "omarchy-shelter-148-pigeon-loft-lantern-2K",
-    "name": "pigeon loft lantern",
-    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/shelters/omarchy-shelter-148-pigeon-loft-lantern-2K.webp",
-    "master_sha256": "9e96ae3fdf919b86943f47efe50c59dfc843737754fa1ebf59b635b6e00990ad"
-   },
-   {
-    "id": "omarchy-country-LK-Sri-Lanka-2K",
-    "name": "Sri Lanka",
-    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-LK-Sri-Lanka-2K.webp",
-    "master_sha256": "9d1efeaefbd09a3740f90b1149907b34572e6d14e6892448353289c13d6f547a"
    }
   ],
   "metro": [
@@ -2540,16 +2540,16 @@
   ],
   "dunes": [
    {
-    "id": "omarchy-country-OM-Oman-2K",
-    "name": "Oman",
-    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-OM-Oman-2K.webp",
-    "master_sha256": "8c85fe90b9efd6cd88b4c4b003738719e335c6616eba6ac1d6f8b9d980083ab8"
-   },
-   {
     "id": "omarchy-country-NE-Niger-2K",
     "name": "Niger",
     "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-NE-Niger-2K.webp",
     "master_sha256": "a2c788c4bdda922a76c5abdfe88636c1c3111c451e42e9ccd66b3658932c2e77"
+   },
+   {
+    "id": "omarchy-country-OM-Oman-2K",
+    "name": "Oman",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-OM-Oman-2K.webp",
+    "master_sha256": "8c85fe90b9efd6cd88b4c4b003738719e335c6616eba6ac1d6f8b9d980083ab8"
    },
    {
     "id": "omarchy-country-SA-Saudi-Arabia-2K",
