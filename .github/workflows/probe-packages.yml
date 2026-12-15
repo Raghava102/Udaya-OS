@@ -1,0 +1,23 @@
+# Which versions of some packages Debian has, per release (manual run).
+name: Probe packages
+
+on:
+  workflow_dispatch:
+    inputs:
+      packages:
+        description: "Packages (space separated)"
+        default: "hyprland hyprlock hypridle hyprpaper xdg-desktop-portal-hyprland waybar uwsm quickshell foot kitty"
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: apt-cache policy in Debian 13
+        run: |
+          sudo docker run --rm debian:trixie bash -c '
+            printf "deb http://deb.debian.org/debian trixie-backports main\ndeb http://deb.debian.org/debian sid main\n" > /etc/apt/sources.list.d/extra.list
+            apt-get update -qq >/dev/null 2>&1
+            for p in ${{ github.event.inputs.packages }}; do
+              echo "== $p"; apt-cache policy "$p" | sed -n "2,3p;/^ *[0-9]/p" | head -8
+              echo "::notice title=$p::$(apt-cache madison "$p" | awk "{print \$3\" (\"\$5\")\"}" | tr "\n" " ")"
+            done'
