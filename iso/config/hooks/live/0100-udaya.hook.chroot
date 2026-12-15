@@ -211,17 +211,53 @@ done
 mkdir -p /etc/initramfs-tools/conf.d
 printf 'FRAMEBUFFER=y\n' > /etc/initramfs-tools/conf.d/udaya-splash
 
-# ---- Boot splash: Udaya's logo under the PC maker's logo, not "debian 13" ----
-for f in /usr/share/plymouth/debian-logo.png /usr/share/plymouth/themes/spinner/watermark.png; do
-    if [ -e "$f" ] || [ "$f" = /usr/share/plymouth/debian-logo.png ]; then
-        dpkg-divert --quiet --add --rename --divert "$f.debian" "$f" 2>/dev/null || true
-        mkdir -p "$(dirname "$f")"
-        cp "$BRAND/logo-64.png" "$f"
-    fi
-done
+# ---- Boot splash: our own Plymouth theme "udaya": the PC maker's logo, a
+# spinner and the Udaya logo under it (also on the disk-password screen).
+# Debian's themes draw "debian 13" there.
+T=/usr/share/plymouth/themes/udaya
+if [ -d /usr/share/plymouth/themes/spinner ]; then
+    rm -rf "$T"; mkdir -p "$T"
+    cp -L /usr/share/plymouth/themes/spinner/*.png "$T/" 2>/dev/null || true
+    rm -f "$T/watermark.png"; cp "$BRAND/logo-64.png" "$T/watermark.png"
+    cat > "$T/udaya.plymouth" <<'PLYEOF'
+[Plymouth Theme]
+Name=Udaya
+Description=Udaya OS: the maker's logo, a spinner and the Udaya sun
+ModuleName=two-step
+
+[two-step]
+Font=Inter Bold 12
+TitleFont=Inter Light 30
+ImageDir=/usr/share/plymouth/themes/udaya
+DialogHorizontalAlignment=.5
+DialogVerticalAlignment=.75
+TitleHorizontalAlignment=.5
+TitleVerticalAlignment=.382
+HorizontalAlignment=.5
+VerticalAlignment=.75
+WatermarkHorizontalAlignment=.5
+WatermarkVerticalAlignment=.96
+Transition=none
+TransitionDuration=0.0
+BackgroundStartColor=0x0b0a24
+BackgroundEndColor=0x0b0a24
+MessageBelowAnimation=true
+UseFirmwareBackground=true
+
+[boot-up]
+UseEndAnimation=false
+
+[shutdown]
+UseEndAnimation=false
+
+[reboot]
+UseEndAnimation=false
+PLYEOF
+fi
 # ---- Boot splash -------------------------------------------------------------
 if command -v plymouth-set-default-theme >/dev/null; then
-    plymouth-set-default-theme bgrt 2>/dev/null || plymouth-set-default-theme spinner || true
+    plymouth-set-default-theme udaya 2>/dev/null || plymouth-set-default-theme bgrt 2>/dev/null || true
+    diag "boot splash" "plymouth theme: $(plymouth-set-default-theme)"
     update-initramfs -u || true
 fi
 
