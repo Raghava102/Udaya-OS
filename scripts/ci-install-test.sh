@@ -30,6 +30,8 @@ qemu-system-x86_64 $common -cdrom "$ISO" -boot d \
   -drive file=/tmp/cfg.img,if=virtio,format=raw \
   -monitor unix:/tmp/mon.sock,server,nowait -serial file:"$OUT/install-serial.log" &
 QEMU=$!
+# in case the boot menu waits: press Enter
+sleep 15; echo "sendkey ret" | socat - UNIX-CONNECT:/tmp/mon.sock >/dev/null 2>&1
 t=0
 while kill -0 $QEMU 2>/dev/null; do
   sleep 20; t=$((t + 20))

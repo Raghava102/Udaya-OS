@@ -66,6 +66,16 @@ for bl in grub-pc isolinux; do
     cp "$ROOT/assets/boot-background.png" "$dst/splash.png"
 done
 
+# Boot menu waits 3 s, then starts Udaya by itself (live-build's GRUB menu
+# otherwise waits for Enter forever)
+for cfg in "$ISO/config/bootloaders/grub-pc/config.cfg" "$ISO/config/bootloaders/grub-pc/grub.cfg"; do
+    [ -f "$cfg" ] || continue
+    sed -i -E '/^\s*set timeout(_style)?=/d' "$cfg"
+    printf '\nset timeout=3\nset timeout_style=menu\n' >> "$cfg"
+    echo "::notice title=boot menu::timeout 3 s in $(basename "$cfg")"
+    break
+done
+
 # Boot menu wording: "Udaya OS" title and "Try Udaya OS" entries instead of
 # live-build's "Live Boot Menu with GRUB" / "Live system". Only touches the
 # throwaway build container's copy of live-build.
