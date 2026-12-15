@@ -90,7 +90,7 @@ Item {
             text: card.h24 ? Qt.formatTime(card.now, "HH:mm") : Qt.formatTime(card.now, "h:mm")
             color: card.ink
             font.family: "Inter"
-            font.pixelSize: 76
+            font.pixelSize: 68
             font.weight: Font.DemiBold
             font.letterSpacing: -2
             topPadding: 6
@@ -99,9 +99,9 @@ Item {
         // the horizon window: a small sky that follows the real time of day
         Rectangle {
             id: win
-            width: 324; height: 112; radius: 16
+            width: 324; height: 100; radius: 16
             clip: true
-            readonly property real hy: 84                       // the horizon
+            readonly property real hy: 74                       // the horizon
             // sun by day, moon by night, 0..1 along the sky
             readonly property real t: card.daytime ? card.progress : card.nightProgress
             readonly property real lift: Math.sin(Math.PI * t)
@@ -173,23 +173,23 @@ Item {
                 ShapePath {
                     strokeWidth: 0; strokeColor: "transparent"
                     fillColor: Qt.tint(card.hillFar, card.daytime ? "#22ffffff" : "#00000000")
-                    startX: 0; startY: 82
-                    PathQuad { x: 120; y: 74; controlX: 54; controlY: 62 }
-                    PathQuad { x: 230; y: 78; controlX: 176; controlY: 88 }
-                    PathQuad { x: 324; y: 70; controlX: 280; controlY: 64 }
-                    PathLine { x: 324; y: 112 }
-                    PathLine { x: 0; y: 112 }
-                    PathLine { x: 0; y: 82 }
+                    startX: 0; startY: 70
+                    PathQuad { x: 120; y: 62; controlX: 54; controlY: 50 }
+                    PathQuad { x: 230; y: 66; controlX: 176; controlY: 76 }
+                    PathQuad { x: 324; y: 58; controlX: 280; controlY: 52 }
+                    PathLine { x: 324; y: 100 }
+                    PathLine { x: 0; y: 100 }
+                    PathLine { x: 0; y: 70 }
                 }
                 ShapePath {
                     strokeWidth: 0; strokeColor: "transparent"
                     fillColor: card.hillNear
-                    startX: 0; startY: 98
-                    PathQuad { x: 150; y: 92; controlX: 80; controlY: 82 }
-                    PathQuad { x: 324; y: 90; controlX: 240; controlY: 104 }
-                    PathLine { x: 324; y: 112 }
-                    PathLine { x: 0; y: 112 }
-                    PathLine { x: 0; y: 98 }
+                    startX: 0; startY: 86
+                    PathQuad { x: 150; y: 80; controlX: 80; controlY: 70 }
+                    PathQuad { x: 324; y: 78; controlX: 240; controlY: 92 }
+                    PathLine { x: 324; y: 100 }
+                    PathLine { x: 0; y: 100 }
+                    PathLine { x: 0; y: 86 }
                 }
             }
             Rectangle {          // keeps the edge crisp on every wallpaper

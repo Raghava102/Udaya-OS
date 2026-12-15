@@ -62,6 +62,7 @@ start_sway() {
     for _ in $(seq 1 50); do ls "$XDG_RUNTIME_DIR"/wayland-* >/dev/null 2>&1 && break; sleep 0.2; done
     WAYLAND_DISPLAY=$(basename "$(ls "$XDG_RUNTIME_DIR"/wayland-? | head -n1)"); export WAYLAND_DISPLAY
 }
+mkdir -p "$HOME/.config/udaya"; printf 'monitor = , preferred, auto, 1\n' > "$HOME/.config/udaya/monitors.conf"
 if start_hyprland; then COMP=hyprland; else
     pkill -x Hyprland; sleep 1; rm -f "$XDG_RUNTIME_DIR"/wayland-*
     start_sway; COMP=sway
