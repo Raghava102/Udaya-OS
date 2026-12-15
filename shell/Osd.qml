@@ -5,6 +5,7 @@ import "icons.js" as Ic
 Item {
     id: osd
     property var theme: null
+    readonly property color ink: theme ? theme.text : "#fff5eb"
     property bool lite: false
     property string kind: "volume"       // volume | brightness | keyboard | microphone | text
     property int value: -1               // percent, -1 for text only
@@ -32,7 +33,7 @@ Item {
         LineIcon {
             x: 20; anchors.verticalCenter: parent.verticalCenter
             width: 22; height: 22
-            color: "#fff5eb"
+            color: osd.ink
             d: osd.kind === "brightness" || osd.kind === "keyboard" ? Ic.I.bright
                : osd.kind === "volume" ? (osd.value === 0 ? Ic.I.mute : Ic.I.volume)
                : osd.kind === "microphone" ? Ic.I.bell : Ic.I.sun
@@ -51,13 +52,13 @@ Item {
         Text {
             visible: osd.value >= 0
             anchors.right: parent.right; anchors.rightMargin: 18; anchors.verticalCenter: parent.verticalCenter
-            text: osd.value + "%"; color: "#fff5eb"; font.family: "Inter"; font.pixelSize: 14; font.weight: Font.DemiBold
+            text: osd.value + "%"; color: osd.ink; font.family: "Inter"; font.pixelSize: 14; font.weight: Font.DemiBold
         }
         Text {
             visible: osd.value < 0
             x: 58; width: parent.width - 76; anchors.verticalCenter: parent.verticalCenter
             elide: Text.ElideRight
-            text: osd.text; color: "#fff5eb"; font.family: "Inter"; font.pixelSize: 15; font.weight: Font.DemiBold
+            text: osd.text; color: osd.ink; font.family: "Inter"; font.pixelSize: 15; font.weight: Font.DemiBold
         }
     }
     NumberAnimation { id: fadeIn; target: box; property: "opacity"; to: 1; duration: 150 }

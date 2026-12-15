@@ -6,6 +6,7 @@ Item {
     id: toasts
     property var items: []
     property var theme: null
+    readonly property color ink: theme ? theme.text : "#fff5eb"
     property bool lite: false
     signal activated(int key)
     signal dismissed(int key)
@@ -57,26 +58,26 @@ Item {
                         Text {
                             width: parent.width; elide: Text.ElideRight
                             text: toast.modelData.app || ""
-                            color: Qt.rgba(1, 0.94, 0.89, 0.6); font.family: "Inter"; font.pixelSize: 11
+                            color: Qt.rgba(toasts.ink.r, toasts.ink.g, toasts.ink.b, 0.6); font.family: "Inter"; font.pixelSize: 11
                         }
                         Text {
                             width: parent.width; elide: Text.ElideRight
                             text: toast.modelData.summary || ""
-                            color: "#fff5eb"; font.family: "Inter"; font.pixelSize: 14; font.weight: Font.DemiBold
+                            color: toasts.ink; font.family: "Inter"; font.pixelSize: 14; font.weight: Font.DemiBold
                         }
                         Text {
                             width: parent.width; wrapMode: Text.WordWrap; maximumLineCount: 3; elide: Text.ElideRight
                             text: toast.modelData.body || ""
                             visible: text !== ""
                             textFormat: Text.PlainText
-                            color: Qt.rgba(1, 0.94, 0.89, 0.8); font.family: "Inter"; font.pixelSize: 12
+                            color: Qt.rgba(toasts.ink.r, toasts.ink.g, toasts.ink.b, 0.8); font.family: "Inter"; font.pixelSize: 12
                         }
                     }
                 }
                 MouseArea { anchors.fill: parent; onClicked: toasts.activated(toast.modelData.key) }
                 Text {
                     anchors.right: parent.right; anchors.top: parent.top; anchors.margins: 10
-                    text: "✕"; color: Qt.rgba(1, 0.94, 0.89, 0.6); font.pixelSize: 13
+                    text: "✕"; color: Qt.rgba(toasts.ink.r, toasts.ink.g, toasts.ink.b, 0.6); font.pixelSize: 13
                     MouseArea { anchors.fill: parent; anchors.margins: -8; onClicked: toasts.dismissed(toast.modelData.key) }
                 }
             }

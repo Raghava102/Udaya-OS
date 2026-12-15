@@ -58,6 +58,8 @@ Item {
     readonly property real selAngle: angleOf(sel - offAnim)
     readonly property var results: query.trim() ? search(query) : []
     readonly property color accent: theme ? theme.accent : "#ff8a4c"
+    // the launcher is always a sky at dusk: light themes lend it their dark ink colour
+    readonly property color deep: theme ? (theme.dark === false ? Qt.darker(theme.text, 1.6) : theme.bg) : "#0e0a22"
     readonly property var greet: Sun.greeting(now.getHours())
 
     function angleOf(i) { return 160 - (i + pad) * step }
@@ -172,8 +174,8 @@ Item {
                 focalX: centerX; focalY: centerY
                 centerRadius: Math.max(lx.width, lx.height) * 0.75
                 GradientStop { position: 0.0; color: "#7a3f7c" }
-                GradientStop { position: 0.55; color: lx.theme ? Qt.tint(lx.theme.bg, "#552e2158") : "#2e2158" }
-                GradientStop { position: 1.0; color: lx.theme ? lx.theme.bg : "#0e0a22" }
+                GradientStop { position: 0.55; color: lx.theme ? Qt.tint(lx.deep, "#552e2158") : "#2e2158" }
+                GradientStop { position: 1.0; color: lx.theme ? lx.deep : "#0e0a22" }
             }
             PathRectangle { x: 0; y: 0; width: lx.width; height: lx.height }
         }
