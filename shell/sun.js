@@ -55,3 +55,11 @@ function zoneCoords(tabText, zone) {
     }
     return null
 }
+
+// the key of that greeting in strings.json (g_morning, g_afternoon, g_evening, g_night)
+function greetingKey(hour) {
+    if (hour >= 4 && hour < 12) return "g_morning"
+    if (hour >= 12 && hour < 16) return "g_afternoon"
+    if (hour >= 16 && hour < 20) return "g_evening"
+    return "g_night"
+}

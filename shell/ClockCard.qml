@@ -116,9 +116,9 @@ Item {
         }
 
         Item {
-            width: 320; height: 18
+            width: 320; height: 36
+            Text { anchors.horizontalCenter: parent.horizontalCenter; y: 20; text: card.phase; color: Qt.rgba(1, 0.94, 0.89, 0.6); font.family: "Inter"; font.pixelSize: 12 }
             Text { anchors.left: parent.left; text: card.tr("sunrise") + " " + Sun.hhmm(card.sun.rise, card.h24); color: Qt.rgba(1, 0.94, 0.89, 0.8); font.family: "Inter"; font.pixelSize: 13 }
-            Text { anchors.horizontalCenter: parent.horizontalCenter; text: card.phase; color: Qt.rgba(1, 0.94, 0.89, 0.8); font.family: "Inter"; font.pixelSize: 13 }
             Text { anchors.right: parent.right; text: card.tr("sunset") + " " + Sun.hhmm(card.sun.set, card.h24); color: Qt.rgba(1, 0.94, 0.89, 0.8); font.family: "Inter"; font.pixelSize: 13 }
         }
     }

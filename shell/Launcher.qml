@@ -360,7 +360,7 @@ Item {
             Column {
                 x: 56; y: 48; spacing: 2
                 Text {
-                    text: lx.greet[0] + (lx.userName ? ", " + lx.userName : "")
+                    text: lx.tr(Sun.greetingKey(lx.now.getHours())) + (lx.userName ? ", " + lx.userName : "")
                     color: "#fff5eb"; font.family: "Noto Sans Telugu"; font.pixelSize: 28; font.weight: Font.Bold
                 }
                 Text {
@@ -692,7 +692,7 @@ Item {
                     onTextChanged: lx.query = text
                     Text {
                         visible: !search_.text
-                        text: "Search or say it… పాట పెట్టు"
+                        text: lx.tr("l_search")
                         color: Qt.rgba(0.16, 0.08, 0.12, 0.6)
                         font: search_.font
                     }
@@ -718,7 +718,7 @@ Item {
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
                 y: 900 - 26 - 14
-                text: "← → or scroll to browse · Tab for groups · Enter open · Esc close"
+                text: lx.tr("l_hint")
                 color: Qt.rgba(0.24, 0.08, 0.08, 0.8); font.family: "Inter"; font.pixelSize: 12; font.weight: Font.DemiBold
             }
         }

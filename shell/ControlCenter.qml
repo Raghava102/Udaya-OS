@@ -88,7 +88,7 @@ Item {
                 width: parent.width; height: 44
                 Column {
                     Text {
-                        text: Sun.greeting(cc.now.getHours())[1] + (cc.userName ? ", " + cc.userName : "")
+                        text: cc.tr(Sun.greetingKey(cc.now.getHours())) + (cc.userName ? ", " + cc.userName : "")
                         color: "#fff5eb"; font.family: "Inter"; font.pixelSize: 18; font.weight: Font.Bold
                     }
                     Text {
