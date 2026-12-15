@@ -58,3 +58,19 @@ sleep 60; shot boot-150s
 echo "system_powerdown" | socat - UNIX-CONNECT:/tmp/mon.sock >/dev/null
 sleep 20; kill $QEMU 2>/dev/null
 ls -la "$OUT"
+
+# Look inside the installed disk (plain install only): did the desktop start?
+if [ "$ENC" != true ]; then
+  sudo modprobe nbd max_part=8 && sudo qemu-nbd -c /dev/nbd0 /tmp/disk.qcow2 && sleep 2
+  sudo mkdir -p /mnt/ud && sudo mount -o ro,subvol=@home /dev/nbd0p3 /mnt/ud 2>/dev/null && {
+    sudo cp /mnt/ud/test/.cache/udaya/shell.log "$OUT/shell.log" 2>/dev/null
+    sudo chmod a+r "$OUT/shell.log" 2>/dev/null
+    if grep -qiE "ERROR|failed to load" "$OUT/shell.log" 2>/dev/null; then
+      grep -iE "ERROR|failed to load" "$OUT/shell.log" | head -5 | while IFS= read -r l; do echo "::error title=installed desktop::${l:0:300}"; done
+      sudo umount /mnt/ud; sudo qemu-nbd -d /dev/nbd0; exit 1
+    fi
+    echo "::notice title=installed desktop::shell log has no errors ($(wc -l < "$OUT/shell.log" 2>/dev/null || echo 0) lines)"
+    sudo umount /mnt/ud
+  }
+  sudo qemu-nbd -d /dev/nbd0 >/dev/null 2>&1
+fi
