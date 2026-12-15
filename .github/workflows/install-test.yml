@@ -1,0 +1,53 @@
+# Install an already-built ISO into a QEMU VM (no rebuild). Screenshots and logs
+# go to the ci-install-<encrypt> branch.
+name: Install test
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "Run id of a 'Build Udaya OS ISO' run"
+        required: true
+  workflow_call:
+    inputs:
+      run_id:
+        type: string
+        required: true
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  install:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        encrypt: [false, true]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v5
+        with:
+          name: udaya-os-iso
+          path: out
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ github.token }}
+      - name: QEMU, UEFI firmware and KVM
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q qemu-system-x86 qemu-utils ovmf mtools dosfstools socat imagemagick
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm || true
+      - name: Install and start Udaya (encrypt=${{ matrix.encrypt }})
+        run: ./scripts/ci-install-test.sh "$(ls out/*.iso)" install-test ${{ matrix.encrypt }}
+      - name: Publish screenshots and logs (ci-install-${{ matrix.encrypt }} branch)
+        if: always()
+        run: |
+          [ -d install-test ] || exit 0
+          cd install-test
+          git init -q && git config user.name udaya-ci && git config user.email udaya-ci@users.noreply.github.com
+          git checkout -q -b ci-install-${{ matrix.encrypt }}
+          git add -A && git commit -q -m "Install test (encrypt=${{ matrix.encrypt }})"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ci-install-${{ matrix.encrypt }}

@@ -56,6 +56,8 @@ apt-get update -q
 apt-get install -y -q -t trixie-backports hyprland hypridle xdg-desktop-portal-hyprland quickshell \
     || { diag "desktop" "Hyprland/Quickshell could not be installed from trixie-backports"; exit 1; }
 apt-get install -y -q -t trixie-backports hyprsunset >/dev/null 2>&1 || diag "desktop" "no hyprsunset (the Warm switch won't work)"
+# Hyprland's own dialogs (and no yellow "hyprland-guiutils is missing" banner)
+apt-get install -y -q -t trixie-backports hyprland-guiutils >/dev/null 2>&1 || diag "desktop" "no hyprland-guiutils in backports"
 # one session at the login screen: "Udaya" (/usr/share/wayland-sessions/udaya.desktop)
 for f in /usr/share/wayland-sessions/hyprland*.desktop; do
     if [ -f "$f" ]; then mv "$f" "$f.hidden"; fi
@@ -209,6 +211,14 @@ done
 mkdir -p /etc/initramfs-tools/conf.d
 printf 'FRAMEBUFFER=y\n' > /etc/initramfs-tools/conf.d/udaya-splash
 
+# ---- Boot splash: Udaya's logo under the PC maker's logo, not "debian 13" ----
+for f in /usr/share/plymouth/debian-logo.png /usr/share/plymouth/themes/spinner/watermark.png; do
+    if [ -e "$f" ] || [ "$f" = /usr/share/plymouth/debian-logo.png ]; then
+        dpkg-divert --quiet --add --rename --divert "$f.debian" "$f" 2>/dev/null || true
+        mkdir -p "$(dirname "$f")"
+        cp "$BRAND/logo-64.png" "$f"
+    fi
+done
 # ---- Boot splash -------------------------------------------------------------
 if command -v plymouth-set-default-theme >/dev/null; then
     plymouth-set-default-theme bgrt 2>/dev/null || plymouth-set-default-theme spinner || true

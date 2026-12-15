@@ -33,7 +33,7 @@ QEMU=$!
 t=0
 while kill -0 $QEMU 2>/dev/null; do
   sleep 20; t=$((t + 20))
-  case $t in 120|300|600) shot "install-$t" ;; esac
+  case $t in 60|120|240|420|900|1800) shot "install-$t" ;; esac
   [ $t -ge 2700 ] && { echo "install timed out"; shot install-timeout; kill $QEMU; break; }
 done
 mcopy -i /tmp/cfg.img ::/udaya-install.log "$OUT/udaya-install.log" 2>/dev/null
