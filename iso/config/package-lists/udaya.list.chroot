@@ -2,9 +2,21 @@
 live-boot
 live-config
 live-config-systemd
-calamares
-calamares-settings-debian
 sudo
+# --- What the Udaya Installer needs: disks, encryption, copy, boot menu ---
+gdisk
+parted
+dosfstools
+btrfs-progs
+cryptsetup
+cryptsetup-initramfs
+squashfs-tools
+locales
+grub-efi-amd64
+grub-efi-amd64-signed
+shim-signed
+grub-pc-bin
+efibootmgr
 # a terminal that helps, like Ubuntu's
 bash-completion
 command-not-found

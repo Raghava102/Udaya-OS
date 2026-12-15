@@ -115,6 +115,19 @@ sleep 1.5; shot notification
 ipc lock lock; sleep 2.5; shot lock-screen
 kill $QS; wait $QS 2>/dev/null; sleep 1
 
+# ---- 6. The Udaya Installer (demo mode: no disk is touched) ----------------------------
+IDIR=/tmp/udaya-installer; rm -rf "$IDIR"; mkdir -p "$IDIR"
+cp "$ROOT"/installer/*.qml "$ROOT/shell/Sky.qml" "$IDIR/"
+iipc() { qs -p "$IDIR" ipc call installer "$@" >> "$OUT/installer.log" 2>&1; }
+UDAYA_ENGINE="$INC/usr/lib/udaya/installer/engine" UDAYA_INSTALLER_DEMO=1 qs -p "$IDIR" >> "$OUT/installer.log" 2>&1 &
+QI=$!; sleep 6; shot installer-0-welcome
+"$INC/usr/lib/udaya/installer/engine" --disks > "$OUT/engine-disks.json" 2>> "$OUT/installer.log"
+iipc demoFill
+for n in 1 2 3 4 5; do iipc page $n; sleep 1.2; shot "installer-$n"; done
+iipc page 6; sleep 1; shot installer-6-progress
+iipc page 7; sleep 1; shot installer-7-done
+kill $QI; wait $QI 2>/dev/null
+
 # ---- 6. Lite mode -------------------------------------------------------------------
 touch /run/udaya-lowmem
 UDAYA_DEMO_HOUR=7 qs -p "$SHELL_DIR" >> "$OUT/shell.log" 2>&1 &

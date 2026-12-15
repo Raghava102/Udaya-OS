@@ -1,0 +1,13 @@
+[Unit]
+Description=Udaya OS: unattended install (only with a UDAYACFG drive attached)
+ConditionKernelCommandLine=boot=live
+After=local-fs.target systemd-udev-settle.service
+Wants=systemd-udev-settle.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/udaya/installer/autoinstall
+StandardOutput=journal+console
+
+[Install]
+WantedBy=multi-user.target

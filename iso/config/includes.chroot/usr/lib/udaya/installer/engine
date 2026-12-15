@@ -1,0 +1,449 @@
+#!/usr/bin/env python3
+"""Udaya Installer engine: puts Udaya OS on a whole disk.
+
+Run as root from the live system:
+    engine --config install.json        (or the JSON on stdin)
+    engine --disks                      list the disks it could install to (JSON)
+    engine --check --config install.json  only check the settings
+
+Progress goes to stdout as one JSON object per line:
+    {"step": "copy", "pct": 42, "msg": "Copying Udaya OS"}
+    {"done": true}            or        {"error": "..."}
+
+install.json:
+    {"disk": "/dev/nvme0n1", "encrypt": true,
+     "fullname": "Vishnu Raghava", "username": "vr", "password": "...",
+     "hostname": "udaya", "timezone": "Asia/Kolkata", "keyboard": "us",
+     "locale": "en_IN.UTF-8", "language": "te:en"}
+
+Layout (whole disk, GPT):
+    UEFI:  1 GiB EFI (FAT32) | 1 GiB /boot (ext4) | rest: [LUKS2 ->] btrfs @ @home
+    BIOS:  1 MiB BIOS boot   | 1 GiB /boot (ext4) | rest: [LUKS2 ->] btrfs @ @home
+"""
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+TARGET = Path("/mnt/udaya-target")
+MAPPER = "udaya-root"
+SQUASHFS_CANDIDATES = ["/run/live/medium/live/filesystem.squashfs", "/lib/live/mount/medium/live/filesystem.squashfs"]
+UEFI = Path("/sys/firmware/efi").is_dir()
+MIN_BYTES = 16 * 1024 ** 3
+# packages that only make sense on the live USB
+LIVE_ONLY = ["live-boot", "live-boot-initramfs-tools", "live-config", "live-config-systemd", "live-tools",
+             "calamares", "calamares-settings-debian"]
+GROUPS = ["sudo", "adm", "cdrom", "plugdev", "netdev", "audio", "video", "lpadmin", "bluetooth", "scanner", "users"]
+
+# ---------------------------------------------------------------------------- output
+
+
+def emit(**kw):
+    print(json.dumps(kw, ensure_ascii=False), flush=True)
+
+
+def progress(step, pct, msg):
+    emit(step=step, pct=round(pct, 1), msg=msg)
+
+
+class Fail(Exception):
+    pass
+
+
+def run(cmd, input=None, check=True, chroot=False):
+    if chroot:
+        cmd = ["chroot", str(TARGET)] + cmd
+    r = subprocess.run(cmd, input=input, capture_output=True, text=True)
+    if check and r.returncode != 0:
+        err = (r.stderr or r.stdout or "").strip()
+        raise Fail(f"{' '.join(cmd[:4])} failed: {err[-400:]}")
+    return r.stdout
+
+
+def log(msg):
+    print(msg, file=sys.stderr, flush=True)
+
+# ---------------------------------------------------------------------------- disks
+
+
+def live_medium_disk():
+    """The USB stick Udaya is running from: never offered, never touched."""
+    for line in Path("/proc/mounts").read_text().splitlines():
+        dev, mnt = line.split()[:2]
+        if mnt in ("/run/live/medium", "/lib/live/mount/medium") and dev.startswith("/dev/"):
+            parent = run(["lsblk", "-nrpo", "PKNAME", dev], check=False).strip()
+            return parent or dev
+    return None
+
+
+def disks():
+    data = json.loads(run(["lsblk", "-J", "-b", "-p", "-o", "NAME,SIZE,MODEL,TYPE,TRAN,RM,RO,VENDOR"]))
+    skip = live_medium_disk()
+    out = []
+    for d in data.get("blockdevices", []):
+        if d.get("type") != "disk" or d.get("ro") in (True, "1") or d["name"] == skip:
+            continue
+        if re.match(r"/dev/(loop|zram|sr|ram)", d["name"]):
+            continue
+        size = int(d.get("size") or 0)
+        name = " ".join(x for x in [(d.get("vendor") or "").strip(), (d.get("model") or "").strip()] if x) or d["name"]
+        out.append({"path": d["name"], "size": size, "name": name, "transport": d.get("tran") or "",
+                    "removable": d.get("rm") in (True, "1"), "bigEnough": size >= MIN_BYTES})
+    return out
+
+
+def partitions(disk):
+    run(["partprobe", disk], check=False)
+    run(["udevadm", "settle"], check=False)
+    for _ in range(20):
+        parts = [l.split()[0] for l in run(["lsblk", "-nrpo", "NAME,TYPE", disk]).splitlines() if l.split()[1] == "part"]
+        if len(parts) >= 3:
+            return parts
+        time.sleep(0.5)
+    raise Fail("the new partitions did not show up")
+
+
+def uuid(dev):
+    return run(["blkid", "-s", "UUID", "-o", "value", dev]).strip()
+
+# ---------------------------------------------------------------------------- checks
+
+
+def check(cfg):
+    need = ["disk", "username", "password"]
+    missing = [k for k in need if not cfg.get(k)]
+    if missing:
+        raise Fail("missing: " + ", ".join(missing))
+    if not re.fullmatch(r"[a-z_][a-z0-9_-]{0,31}", cfg["username"]):
+        raise Fail("the username can use small letters, digits, - and _ (start with a letter)")
+    if cfg["username"] in ("root", "udaya-live", "daemon", "bin", "sys", "nobody"):
+        raise Fail(f"'{cfg['username']}' is taken by the system")
+    host = cfg.get("hostname") or "udaya"
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9-]{0,62}", host):
+        raise Fail("the computer name can use letters, digits and -")
+    known = {d["path"]: d for d in disks()}
+    if cfg["disk"] not in known:
+        raise Fail(f"{cfg['disk']} is not a disk Udaya can install to")
+    if not known[cfg["disk"]]["bigEnough"]:
+        raise Fail("this disk is too small: Udaya needs at least 16 GB")
+    if not squashfs():
+        raise Fail("can't find the Udaya system image on the USB (are you running the live USB?)")
+    tz = cfg.get("timezone") or "Asia/Kolkata"
+    if not Path("/usr/share/zoneinfo", tz).is_file():
+        raise Fail(f"unknown time zone {tz}")
+
+
+def squashfs():
+    for c in SQUASHFS_CANDIDATES:
+        if Path(c).is_file():
+            return c
+    return None
+
+# ---------------------------------------------------------------------------- steps
+
+
+def release(disk):
+    """Unmount/close anything that lives on the disk."""
+    run(["swapoff", "-a"], check=False)
+    for line in reversed(Path("/proc/mounts").read_text().splitlines()):
+        dev, mnt = line.split()[:2]
+        if dev.startswith(disk) or mnt.startswith(str(TARGET)):
+            run(["umount", "-lf", mnt], check=False)
+    if Path(f"/dev/mapper/{MAPPER}").exists():
+        run(["cryptsetup", "close", MAPPER], check=False)
+    # other dm-crypt/LVM devices on this disk
+    for l in run(["lsblk", "-nrpo", "NAME,TYPE", disk], check=False).splitlines():
+        name, typ = l.split()[:2]
+        if typ == "crypt":
+            run(["cryptsetup", "close", name], check=False)
+        elif typ == "lvm":
+            run(["dmsetup", "remove", name], check=False)
+
+
+def partition(disk):
+    progress("disk", 2, "Preparing the disk")
+    run(["wipefs", "-af", disk])
+    run(["sgdisk", "--zap-all", disk])
+    if UEFI:
+        run(["sgdisk", "-n1:0:+1G", "-t1:ef00", "-c1:EFI", "-n2:0:+1G", "-t2:8300", "-c2:boot",
+             "-n3:0:0", "-t3:8304", "-c3:udaya", disk])
+    else:
+        run(["sgdisk", "-n1:0:+1M", "-t1:ef02", "-c1:bios", "-n2:0:+1G", "-t2:8300", "-c2:boot",
+             "-n3:0:0", "-t3:8304", "-c3:udaya", disk])
+    return partitions(disk)
+
+
+def luks_memory_kib():
+    avail = 0
+    for line in Path("/proc/meminfo").read_text().splitlines():
+        if line.startswith("MemAvailable:"):
+            avail = int(line.split()[1])
+    # argon2 memory: up to 1 GiB, at most a third of free RAM (2 GB PCs)
+    return max(65536, min(1048576, avail // 3))
+
+
+def make_filesystems(cfg, parts):
+    progress("disk", 5, "Making the file systems")
+    p1, p2, p3 = parts[:3]
+    if UEFI:
+        run(["mkfs.vfat", "-F", "32", "-n", "EFI", p1])
+    run(["mkfs.ext4", "-F", "-q", "-L", "boot", p2])
+    root = p3
+    if cfg.get("encrypt", True):
+        progress("disk", 7, "Locking the disk with your password")
+        pw = cfg["password"]
+        run(["cryptsetup", "luksFormat", "--type", "luks2", "--batch-mode", "--label", "udaya-luks",
+             "--pbkdf", "argon2id", "--pbkdf-memory", str(luks_memory_kib()), "--key-file", "-", p3], input=pw)
+        run(["cryptsetup", "open", "--allow-discards", "--key-file", "-", p3, MAPPER], input=pw)
+        root = f"/dev/mapper/{MAPPER}"
+    run(["mkfs.btrfs", "-f", "-q", "-L", "udaya", root])
+    return root
+
+
+BTRFS_OPTS = "compress=zstd:1,noatime"
+
+
+def mount_target(parts, root):
+    progress("disk", 9, "Mounting")
+    TARGET.mkdir(parents=True, exist_ok=True)
+    run(["mount", root, str(TARGET)])
+    for sv in ("@", "@home"):
+        run(["btrfs", "subvolume", "create", str(TARGET / sv)])
+    run(["umount", str(TARGET)])
+    run(["mount", "-o", f"subvol=@,{BTRFS_OPTS}", root, str(TARGET)])
+    (TARGET / "home").mkdir(exist_ok=True)
+    run(["mount", "-o", f"subvol=@home,{BTRFS_OPTS}", root, str(TARGET / "home")])
+    (TARGET / "boot").mkdir(exist_ok=True)
+    run(["mount", parts[1], str(TARGET / "boot")])
+    if UEFI:
+        (TARGET / "boot/efi").mkdir(parents=True, exist_ok=True)
+        run(["mount", parts[0], str(TARGET / "boot/efi")])
+
+
+def copy_system():
+    """Unpack the live system image onto the disk (10% -> 75%)."""
+    src = squashfs()
+    progress("copy", 10, "Copying Udaya OS")
+    p = subprocess.Popen(["unsquashfs", "-f", "-percentage", "-d", str(TARGET), src],
+                         stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, bufsize=1)
+    last = -1
+    for line in p.stdout:
+        m = re.search(r"(\d+)\s*$", line.strip())
+        if m:
+            v = int(m.group(1))
+            if v != last and 0 <= v <= 100:
+                last = v
+                progress("copy", 10 + v * 0.65, "Copying Udaya OS")
+    if p.wait() != 0:
+        raise Fail("copying failed: " + p.stderr.read()[-400:])
+    # the live system's own boot files are not ours to keep
+    for f in ("etc/machine-id",):
+        (TARGET / f).write_text("")
+    Path(TARGET / "var/lib/dbus/machine-id").unlink(missing_ok=True)
+
+
+def bind_mounts(on=True):
+    pts = ["dev", "dev/pts", "proc", "sys", "run"]
+    if UEFI:
+        pts.append("sys/firmware/efi/efivars")
+    if on:
+        for m in pts:
+            (TARGET / m).mkdir(parents=True, exist_ok=True)
+            run(["mount", "--bind", f"/{m}", str(TARGET / m)], check=m != "sys/firmware/efi/efivars")
+    else:
+        for m in reversed(pts):
+            run(["umount", "-lf", str(TARGET / m)], check=False)
+
+
+def write(path, text, mode=None):
+    p = TARGET / path.lstrip("/")
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(text)
+    if mode is not None:
+        p.chmod(mode)
+
+
+def configure(cfg, parts, root):
+    progress("setup", 76, "Setting up your system")
+    enc = cfg.get("encrypt", True)
+    host = cfg.get("hostname") or "udaya"
+    tz = cfg.get("timezone") or "Asia/Kolkata"
+    locale = cfg.get("locale") or "en_IN.UTF-8"
+    kb = cfg.get("keyboard") or "us"
+    root_uuid = uuid(root)
+
+    fstab = ["# Udaya OS (written by the installer)",
+             f"UUID={root_uuid}  /      btrfs  subvol=@,{BTRFS_OPTS}  0 0",
+             f"UUID={root_uuid}  /home  btrfs  subvol=@home,{BTRFS_OPTS}  0 0",
+             f"UUID={uuid(parts[1])}  /boot  ext4  defaults,noatime  0 2"]
+    if UEFI:
+        fstab.append(f"UUID={uuid(parts[0])}  /boot/efi  vfat  umask=0077  0 1")
+    write("/etc/fstab", "\n".join(fstab) + "\n")
+    if enc:
+        write("/etc/crypttab", f"{MAPPER} UUID={uuid(parts[2])} none luks,discard\n")
+    else:
+        write("/etc/crypttab", "")
+
+    write("/etc/hostname", host + "\n")
+    write("/etc/hosts", f"127.0.0.1\tlocalhost\n127.0.1.1\t{host}\n::1\tlocalhost ip6-localhost ip6-loopback\n")
+
+    tzp = TARGET / "etc/localtime"
+    tzp.unlink(missing_ok=True)
+    tzp.symlink_to(f"/usr/share/zoneinfo/{tz}")
+    write("/etc/timezone", tz + "\n")
+
+    progress("setup", 78, "Language and keyboard")
+    gen = {"en_US.UTF-8", "en_IN.UTF-8", "te_IN UTF-8", "hi_IN UTF-8", locale}
+    lines = []
+    for g in sorted(gen):
+        lines.append(g if " " in g else f"{g} UTF-8")
+    write("/etc/locale.gen", "\n".join(sorted(set(lines))) + "\n")
+    run(["locale-gen"], chroot=True, check=False)
+    write("/etc/default/locale", f"LANG={locale}\n")
+    layout, _, variant = kb.partition(":")
+    write("/etc/default/keyboard", f'XKBMODEL="pc105"\nXKBLAYOUT="{layout}"\nXKBVARIANT="{variant}"\nXKBOPTIONS=""\nBACKSPACE="guess"\n')
+    write("/etc/X11/xorg.conf.d/00-keyboard.conf",
+          'Section "InputClass"\n    Identifier "system-keyboard"\n    MatchIsKeyboard "on"\n'
+          f'    Option "XkbLayout" "{layout}"\n' + (f'    Option "XkbVariant" "{variant}"\n' if variant else "") + "EndSection\n")
+
+    progress("setup", 80, "Creating your account")
+    user = cfg["username"]
+    groups = [g for g in GROUPS if run(["getent", "group", g], chroot=True, check=False).strip()]
+    run(["useradd", "-m", "-s", "/bin/bash", "-c", cfg.get("fullname") or user, "-G", ",".join(groups), user], chroot=True)
+    run(["chpasswd"], input=f"{user}:{cfg['password']}\n", chroot=True)
+    run(["passwd", "-l", "root"], chroot=True, check=False)        # sudo, like Ubuntu
+    home = TARGET / "home" / user
+    hypr = home / ".config/hypr/hyprland.conf"
+    if hypr.exists() and layout != "us":
+        hypr.write_text(hypr.read_text() + f"\ninput:kb_layout = {layout}" + (f"\ninput:kb_variant = {variant}" if variant else "") + "\n")
+    if cfg.get("language"):
+        (home / ".config/udaya").mkdir(parents=True, exist_ok=True)
+        (home / ".config/udaya/language").write_text(cfg["language"] + "\n")
+    run(["chown", "-R", f"{user}:{user}", f"/home/{user}"], chroot=True)
+
+    # straight to the desktop after the disk password; otherwise the login screen
+    if enc:
+        write("/etc/sddm.conf.d/20-udaya-autologin.conf",
+              f"# The disk password already proved it's you (Udaya installer)\n[Autologin]\nUser={user}\nSession=udaya.desktop\nRelogin=false\n")
+
+    progress("setup", 82, "Removing the live-USB tools")
+    present = [p for p in LIVE_ONLY if run(["dpkg-query", "-W", "-f", "${Status}", p], chroot=True, check=False).startswith("install ok")]
+    if present:
+        run(["env", "DEBIAN_FRONTEND=noninteractive", "apt-get", "purge", "-y", "-q"] + present, chroot=True, check=False)
+    run(["systemctl", "disable", "udaya-autoinstall.service"], chroot=True, check=False)
+    for f in (TARGET / "usr/share/applications").glob("*.desktop"):
+        if re.search(r"calamares|udaya-installer|install-debian", f.name):
+            f.unlink(missing_ok=True)
+
+    snapshots(root_uuid, uuid(parts[2]) if enc else "")
+
+
+def snapshots(root_uuid, luks_uuid):
+    """Timeshift on btrfs: a snapshot before each software update (at most one per 30 min)."""
+    write("/etc/timeshift/timeshift.json", json.dumps({
+        "backup_device_uuid": root_uuid, "parent_device_uuid": luks_uuid, "do_first_run": "false",
+        "btrfs_mode": "true", "include_btrfs_home_for_backup": "false", "include_btrfs_home_for_restore": "false",
+        "stop_cron_emails": "true", "schedule_monthly": "false", "schedule_weekly": "true", "schedule_daily": "true",
+        "schedule_hourly": "false", "schedule_boot": "false", "count_monthly": "2", "count_weekly": "3",
+        "count_daily": "5", "count_hourly": "6", "count_boot": "5", "snapshot_size": "0", "snapshot_count": "0",
+        "date_format": "%Y-%m-%d %H:%M:%S", "exclude": [], "exclude-apps": []}, indent=2) + "\n")
+    write("/usr/lib/udaya/snapshot-before-update", """#!/bin/sh
+# Udaya: Timeshift snapshot before apt changes the system (at most every 30 min)
+command -v timeshift >/dev/null || exit 0
+stamp=/var/lib/udaya/last-snapshot
+mkdir -p /var/lib/udaya
+[ -f "$stamp" ] && [ $(( $(date +%s) - $(stat -c %Y "$stamp") )) -lt 1800 ] && exit 0
+touch "$stamp"
+timeshift --create --scripted --tags O --comments "Before software changes" >/dev/null 2>&1 || true
+exit 0
+""", 0o755)
+    write("/etc/apt/apt.conf.d/80udaya-snapshot",
+          '// Udaya: snapshot the system before installing or updating software\n'
+          'DPkg::Pre-Invoke { "/usr/lib/udaya/snapshot-before-update"; };\n')
+
+
+def bootloader(disk):
+    progress("boot", 85, "Making the disk start up")
+    boot = TARGET / "boot"
+    if not list(boot.glob("vmlinuz-*")):          # kernel kept only on the USB: copy it over
+        for k in Path("/run/live/medium/live").glob("vmlinuz*"):
+            ver = run(["ls", "/lib/modules"], chroot=True).split()[-1]
+            shutil.copy(k, boot / f"vmlinuz-{ver}")
+            break
+    run(["update-initramfs", "-c", "-k", "all"], chroot=True, check=False)
+    run(["update-initramfs", "-u", "-k", "all"], chroot=True)
+    progress("boot", 92, "Installing the boot menu")
+    if UEFI:
+        base = ["grub-install", "--target=x86_64-efi", "--efi-directory=/boot/efi", "--bootloader-id=udaya"]
+        sb = ["--uefi-secure-boot"] if Path(TARGET, "usr/lib/shim/shimx64.efi.signed").exists() else ["--no-uefi-secure-boot"]
+        run(base + sb + ["--recheck"], chroot=True)
+        # also the fallback path: some PCs (many Lenovo) only start EFI/BOOT/BOOTX64.EFI
+        run(base + sb + ["--removable"], chroot=True, check=False)
+    else:
+        run(["grub-install", "--target=i386-pc", "--recheck", disk], chroot=True)
+    run(["update-grub"], chroot=True)
+
+
+def finish():
+    progress("finish", 98, "Finishing")
+    run(["sync"])
+    bind_mounts(False)
+    for m in ("boot/efi", "boot", "home", ""):
+        run(["umount", "-lf", str(TARGET / m)], check=False)
+    if Path(f"/dev/mapper/{MAPPER}").exists():
+        run(["cryptsetup", "close", MAPPER], check=False)
+
+
+def install(cfg):
+    check(cfg)
+    disk = cfg["disk"]
+    release(disk)
+    parts = partition(disk)
+    root = make_filesystems(cfg, parts)
+    mount_target(parts, root)
+    copy_system()
+    bind_mounts(True)
+    try:
+        configure(cfg, parts, root)
+        bootloader(disk)
+    finally:
+        finish()
+    progress("finish", 100, "Udaya OS is installed")
+    emit(done=True)
+
+# ---------------------------------------------------------------------------- main
+
+
+def main():
+    args = sys.argv[1:]
+    if "--disks" in args:
+        print(json.dumps({"uefi": UEFI, "disks": disks()}))
+        return 0
+    if "--config" in args:
+        cfg = json.loads(Path(args[args.index("--config") + 1]).read_text())
+    else:
+        cfg = json.loads(sys.stdin.readline() or "{}")
+    if os.geteuid() != 0:
+        emit(error="the installer must run as root")
+        return 1
+    try:
+        if "--check" in args:
+            check(cfg)
+            emit(ok=True)
+        else:
+            install(cfg)
+    except Fail as e:
+        emit(error=str(e))
+        return 1
+    except Exception as e:  # anything unexpected: say it plainly
+        emit(error=f"{type(e).__name__}: {e}")
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -31,6 +31,11 @@ mkdir -p "$ISO/config/includes.chroot/usr/share/udaya-shell"
 cp "$ROOT"/shell/*.qml "$ISO/config/includes.chroot/usr/share/udaya-shell/"
 cp -r "$ROOT/shell/themes" "$ISO/config/includes.chroot/usr/share/udaya-shell/"
 
+# Udaya Installer (Quickshell QML), with the living sky from the shell
+rm -rf "$ISO/config/includes.chroot/usr/share/udaya-installer"
+mkdir -p "$ISO/config/includes.chroot/usr/share/udaya-installer"
+cp "$ROOT"/installer/*.qml "$ROOT/shell/Sky.qml" "$ISO/config/includes.chroot/usr/share/udaya-installer/"
+
 # Theme wallpapers: the first 6 of every theme from the `wallpapers` branch
 # (built by .github/workflows/wallpapers.yml; the rest: udaya-wallpapers more)
 WP="$ISO/config/includes.chroot/usr/share/udaya/wallpapers"

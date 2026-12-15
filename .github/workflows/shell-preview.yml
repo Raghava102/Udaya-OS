@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ["shell/**", "scripts/ci-shell-preview.sh", "iso/config/includes.chroot/usr/share/udaya/hypr/**", "iso/config/includes.chroot/etc/skel/**"]
+    paths: ["shell/**", "installer/**", "iso/config/includes.chroot/usr/lib/udaya/installer/**", "scripts/ci-shell-preview.sh", "iso/config/includes.chroot/usr/share/udaya/hypr/**", "iso/config/includes.chroot/etc/skel/**"]
 
 permissions:
   contents: write
@@ -28,6 +28,7 @@ jobs:
         run: |
           f=preview/shell.log
           [ -f "$f" ] || exit 0
+          cat preview/installer.log >> "$f" 2>/dev/null
           if grep -v -i pipewire "$f" | grep -E "ERROR|qml:.*(Error|is not a type|not installed|Cannot assign)" | head -10 | tee /dev/stderr | grep -q .; then
             grep -v -i pipewire "$f" | grep -E "ERROR|qml:.*(Error|is not a type|not installed|Cannot assign)" | head -10 | while IFS= read -r l; do echo "::error title=udaya-shell::${l:0:400}"; done
             exit 1

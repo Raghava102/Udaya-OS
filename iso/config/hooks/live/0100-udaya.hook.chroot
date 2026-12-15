@@ -46,18 +46,9 @@ echo /usr/bin/sddm > /etc/X11/default-display-manager
 # the Udaya login theme (/usr/share/sddm/themes/udaya) and session (etc/sddm.conf.d)
 systemctl set-default graphical.target
 
-# ---- Installer: "Install Udaya OS" -----------------------------------------
-if [ -d /etc/calamares/branding/debian ]; then
-    rm -rf /etc/calamares/branding/udaya
-    cp -a /etc/calamares/branding/debian /etc/calamares/branding/udaya
-    python3 "$BRAND/calamares-rebrand.py" /etc/calamares/branding/udaya
-    sed -i 's/^branding:.*/branding: udaya/' /etc/calamares/settings.conf
-fi
-for f in $(grep -l -i -E 'calamares|install-debian' /usr/share/applications/*.desktop 2>/dev/null); do
-    sed -i -E 's/^(Name(\[[^]]*\])?)=.*/\1=Install Udaya OS/; s/^(GenericName(\[[^]]*\])?)=.*/\1=Install Udaya OS/; s/^Icon=.*/Icon=udaya-logo/' "$f"
-done
-diag "installer" "$(grep -l -i calamares /usr/share/applications/*.desktop 2>&1)"
-
+# ---- Installer: the Udaya Installer (/usr/share/udaya-installer, engine in
+# /usr/lib/udaya/installer). Unattended installs for CI: udaya-autoinstall.service
+systemctl enable udaya-autoinstall.service
 
 # ---- The desktop: Hyprland + Quickshell, both from trixie-backports ----------
 echo "deb http://deb.debian.org/debian trixie-backports main" > /etc/apt/sources.list.d/udaya-backports.list
@@ -183,9 +174,8 @@ cat > /usr/lib/udaya/postinstall <<'PIEOF'
 #!/bin/sh
 # Udaya: first boot of an installed system
 grep -q "boot=live" /proc/cmdline && exit 0
-DEBIAN_FRONTEND=noninteractive apt-get purge -y calamares calamares-settings-debian >/dev/null 2>&1 || true
 for f in /usr/share/applications/*.desktop; do
-    grep -qi -E 'calamares|install-debian' "$f" 2>/dev/null && rm -f "$f"
+    grep -qi -E 'udaya-installer' "$f" 2>/dev/null && rm -f "$f"
 done
 systemctl disable udaya-postinstall.service >/dev/null 2>&1 || true
 PIEOF

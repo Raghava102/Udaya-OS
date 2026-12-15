@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Install Udaya OS
+Comment=Put Udaya OS on this computer
+Exec=qs -p /usr/share/udaya-installer
+Icon=udaya-logo
+Categories=System;
+Keywords=install;installer;setup;disk;

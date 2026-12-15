@@ -1,0 +1,16 @@
+#!/bin/sh
+# Udaya: install without questions when a drive labelled UDAYACFG with
+# install.json is attached to the live system (used by CI tests; like
+# Omarchy's "cidata" drive). Powers off when done.
+dev=/dev/disk/by-label/UDAYACFG
+[ -e "$dev" ] || exit 0
+mkdir -p /run/udaya-cfg
+mount -o ro "$dev" /run/udaya-cfg || exit 1
+[ -f /run/udaya-cfg/install.json ] || exit 0
+echo "Udaya autoinstall: starting" > /dev/console
+/usr/lib/udaya/installer/engine --config /run/udaya-cfg/install.json 2>&1 | tee /dev/console /var/log/udaya-install.log
+cp /var/log/udaya-install.log /run/udaya-cfg/ 2>/dev/null
+umount /run/udaya-cfg
+grep -q '"done": true' /var/log/udaya-install.log && echo "Udaya autoinstall: DONE" > /dev/console || echo "Udaya autoinstall: FAILED" > /dev/console
+sleep 2
+systemctl poweroff
