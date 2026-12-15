@@ -22,6 +22,12 @@ Item {
     readonly property real progress: sun.rise === null ? 0.5
         : Math.max(0, Math.min(1, (minutes - sun.rise) / (sun.set - sun.rise)))
     readonly property bool daytime: sun.rise !== null && minutes >= sun.rise && minutes <= sun.set
+    // at night the moon walks the same arc, from sunset to the next sunrise
+    readonly property real nightProgress: sun.rise === null ? 0.5 : (() => {
+        const nightLen = 1440 - (sun.set - sun.rise)
+        const since = minutes > sun.set ? minutes - sun.set : minutes + 1440 - sun.set
+        return Math.max(0, Math.min(1, since / nightLen))
+    })()
     readonly property string phase: tr(!daytime ? (minutes < sun.rise ? "sun_before" : "sun_after")
         : progress < 0.15 ? "sun_rising" : progress > 0.85 ? "sun_setting" : "sun_up")
     readonly property string greetKey: { const h = now.getHours(); return h >= 4 && h < 12 ? "g_morning" : h < 16 && h >= 12 ? "g_afternoon" : h >= 16 && h < 20 ? "g_evening" : "g_night" }
@@ -94,17 +100,22 @@ Item {
             }
             // point on the quadratic curve for today's progress
             Rectangle {
-                readonly property real t: card.progress
+                readonly property real t: card.daytime ? card.progress : card.nightProgress
                 readonly property real px: (1 - t) * (1 - t) * 10 + 2 * (1 - t) * t * 160 + t * t * 310
                 readonly property real py: (1 - t) * (1 - t) * 74 + 2 * (1 - t) * t * (-8) + t * t * 74
                 x: px - 8; y: py - 8
                 width: 16; height: 16; radius: 8
-                color: card.daytime ? "#ffb347" : "#cfd8ff"
+                color: card.daytime ? "#ffb347" : "transparent"
+                Text {                  // the moon
+                    visible: !card.daytime
+                    anchors.centerIn: parent
+                    text: "☾"; color: "#dfe6ff"; font.pixelSize: 22; font.family: "Noto Sans Symbols 2"
+                }
                 Rectangle {
                     anchors.centerIn: parent
                     width: 30; height: 30; radius: 15
-                    color: parent.color
-                    opacity: 0.25
+                    color: card.daytime ? "#ffb347" : "#cfd8ff"
+                    opacity: card.daytime ? 0.25 : 0.12
                     SequentialAnimation on scale {
                         running: !card.lite && card.daytime
                         loops: Animation.Infinite
@@ -118,8 +129,8 @@ Item {
         Item {
             width: 320; height: 36
             Text { anchors.horizontalCenter: parent.horizontalCenter; y: 20; text: card.phase; color: Qt.rgba(1, 0.94, 0.89, 0.6); font.family: "Inter"; font.pixelSize: 12 }
-            Text { anchors.left: parent.left; text: card.tr("sunrise") + " " + Sun.hhmm(card.sun.rise, card.h24); color: Qt.rgba(1, 0.94, 0.89, 0.8); font.family: "Inter"; font.pixelSize: 13 }
-            Text { anchors.right: parent.right; text: card.tr("sunset") + " " + Sun.hhmm(card.sun.set, card.h24); color: Qt.rgba(1, 0.94, 0.89, 0.8); font.family: "Inter"; font.pixelSize: 13 }
+            Text { anchors.left: parent.left; text: card.tr("sunrise") + " " + Sun.hhmm(card.sun.rise, true); color: Qt.rgba(1, 0.94, 0.89, 0.8); font.family: "Inter"; font.pixelSize: 13 }
+            Text { anchors.right: parent.right; text: card.tr("sunset") + " " + Sun.hhmm(card.sun.set, true); color: Qt.rgba(1, 0.94, 0.89, 0.8); font.family: "Inter"; font.pixelSize: 13 }
         }
     }
 

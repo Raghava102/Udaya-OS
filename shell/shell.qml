@@ -95,11 +95,22 @@ ShellRoot {
         }
     }
     property string timeZone: ""
-    property var coords: null
+    property var zoneCoords: null
+    property var cityCoords: null       // Settings > Language & region > City: "lat lon Name"
+    readonly property var coords: cityCoords || zoneCoords
     FileView { path: "/etc/timezone"; printErrors: false; onLoaded: root.timeZone = text().trim() }
     FileView {
         path: "/usr/share/zoneinfo/zone1970.tab"; printErrors: false
-        onLoaded: root.coords = Sun.zoneCoords(text(), root.timeZone || "Asia/Kolkata")
+        onLoaded: root.zoneCoords = Sun.zoneCoords(text(), root.timeZone || "Asia/Kolkata")
+    }
+    FileView {
+        path: root.conf + "/location"; watchChanges: true; printErrors: false
+        onFileChanged: reload(); onLoadFailed: root.cityCoords = null
+        onLoaded: {
+            const f = text().trim().split(/\s+/)
+            const lat = parseFloat(f[0]), lon = parseFloat(f[1])
+            root.cityCoords = isNaN(lat) || isNaN(lon) ? null : { lat: lat, lon: lon }
+        }
     }
     property date now: new Date()
     Timer { interval: 15000; running: true; repeat: true; onTriggered: root.now = new Date() }

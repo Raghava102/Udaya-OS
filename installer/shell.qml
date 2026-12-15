@@ -223,12 +223,6 @@ ShellRoot {
                 Text { anchors.horizontalCenter: parent.horizontalCenter; text: root.tr("w_tag"); color: win.soft; font.pixelSize: 20; font.family: "Inter" }
                 Item { width: 1; height: 26 }
                 Btn { anchors.horizontalCenter: parent.horizontalCenter; text: root.tr("w_install"); primary: true; wide: true; onClicked: { root.page = 1; diskProbe.running = true } }
-                Btn { anchors.horizontalCenter: parent.horizontalCenter; text: root.tr("w_try"); wide: true; onClicked: { root.saveLanguage(); Qt.quit() } }
-                Text {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    text: root.tr("w_try_note")
-                    color: win.faint; font.pixelSize: 14; font.family: "Inter"
-                }
             }
         }
 
@@ -493,7 +487,6 @@ ShellRoot {
                     onClicked: root.startInstall()
                 }
                 Btn { visible: root.page === 7; primary: true; text: root.tr("b_restart"); onClicked: Quickshell.execDetached(["systemctl", "reboot"]) }
-                Btn { visible: root.page === 8; text: root.tr("b_try"); onClicked: { root.saveLanguage(); Qt.quit() } }
                 Btn { visible: root.page === 8; primary: true; text: root.tr("b_retry"); onClicked: { root.page = 4; diskProbe.running = true } }
             }
         }

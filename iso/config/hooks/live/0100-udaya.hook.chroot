@@ -91,6 +91,32 @@ for l in te hi-in ta kn ml mr bn; do
     apt-get install -y -q "firefox-esr-l10n-$l" >/dev/null 2>&1 || diag "languages" "no firefox-esr-l10n-$l"
 done
 
+# ---- KDE apps under plain Udaya names (Files, App Store, Text Editor, ...) ----
+# Copies in /usr/local/share/applications win over /usr/share; updates keep them.
+for p in kdeconnect plasma-browser-integration; do
+    if dpkg -s "$p" >/dev/null 2>&1; then apt-get purge -y -q "$p" >/dev/null 2>&1 || diag "names" "could not remove $p"; fi
+done
+python3 - <<'PYEOF'
+import json, re
+from pathlib import Path
+words = json.loads(Path("/usr/share/udaya/i18n.json").read_text())["strings"]
+names = {"org.kde.dolphin": "d_files", "org.kde.discover": "d_store", "org.kde.kate": "d_editor",
+         "org.kde.okular": "d_docs", "org.kde.gwenview": "d_photos", "org.kde.kcalc": "d_calc", "org.kde.ark": "d_archive"}
+out = Path("/usr/local/share/applications"); out.mkdir(parents=True, exist_ok=True)
+for app, key in names.items():
+    src = Path(f"/usr/share/applications/{app}.desktop")
+    if not src.exists():
+        continue
+    head, sep, rest = src.read_text().partition("[Desktop Action")
+    head = re.sub(r"^(Name|GenericName)(\[[^\]]+\])?=.*\n", "", head, flags=re.M)
+    row = words[key]
+    lines = [f"Name={row['en']}"] + [f"Name[{c}]={t}" for c, t in row.items() if c != "en"]
+    head = head.replace("[Desktop Entry]\n", "[Desktop Entry]\n" + "\n".join(lines) + "\n", 1)
+    (out / src.name).write_text(head + sep + rest)
+print("renamed:", ", ".join(names))
+PYEOF
+diag "names" "KDE apps renamed for Udaya"
+
 # ---- One welcome app, and Wayland-native typing ----------------------------
 # KDE's own Welcome Center would open on top of Udaya Welcome
 apt-get purge -y plasma-welcome >/dev/null 2>&1 || true

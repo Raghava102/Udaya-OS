@@ -469,7 +469,7 @@ Item {
             id: arc
             width: 1440; height: 900
             transform: Translate { x: lx.px * -14; y: lx.py * -9 }
-            opacity: lx.query ? 0 : 1
+            opacity: lx.query || lx.cat === "All" ? 0 : 1
             visible: opacity > 0
             Behavior on opacity { NumberAnimation { duration: 300 } }
 
@@ -581,6 +581,52 @@ Item {
                     border.color: Qt.rgba(1, 0.78, 0.59, 0.7)
                     Text { anchors.centerIn: parent; anchors.verticalCenterOffset: -2; text: modelData.t; color: "#fff5eb"; font.pixelSize: 26; font.family: "Inter" }
                     MouseArea { anchors.fill: parent; enabled: parent.can; onClicked: lx.go(modelData.d) }
+                }
+            }
+        }
+
+        // ---- "All": every app on this computer, in a grid that scrolls ---------------------
+        GridView {
+            id: allGrid
+            x: 150; y: 236; width: 1140; height: 520
+            visible: opacity > 0.01
+            opacity: lx.cat === "All" && !lx.query ? chrome.opacity : 0
+            Behavior on opacity { NumberAnimation { duration: 250 } }
+            clip: true
+            cellWidth: 1140 / 8; cellHeight: 128
+            model: lx.cat === "All" ? lx.names : []
+            boundsBehavior: Flickable.StopAtBounds
+            delegate: Item {
+                required property var modelData
+                required property int index
+                width: allGrid.cellWidth; height: allGrid.cellHeight
+                readonly property bool on: index === lx.sel
+                Rectangle {
+                    id: gTile
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    y: 8; width: 68; height: 68; radius: 22
+                    readonly property color base: modelData.color || "#6b5bd6"
+                    color: Qt.tint(Qt.rgba(0.16, 0.12, 0.3, 0.92), Qt.rgba(base.r, base.g, base.b, 0.6))
+                    border.color: parent.on || gMouse.containsMouse ? lx.accent : Qt.rgba(1, 1, 1, 0.12)
+                    border.width: parent.on ? 2 : 1
+                    scale: gMouse.containsMouse ? 1.08 : 1
+                    Behavior on scale { NumberAnimation { duration: 120 } }
+                    Image { anchors.centerIn: parent; width: 42; height: 42; sourceSize: Qt.size(84, 84); source: modelData.icon || ""; asynchronous: true }
+                }
+                Text {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    y: 84; width: parent.width - 12
+                    text: modelData.name; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight
+                    color: "#fff5eb"; font.pixelSize: 14; font.family: "Inter"
+                }
+                MouseArea {
+                    id: gMouse
+                    anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                    onClicked: {
+                        const pt = mapToItem(stage, width / 2, 42)
+                        const id = modelData.id
+                        lx.startLaunch(modelData.name, modelData.color, modelData.icon, "", pt.x, pt.y, () => lx.launchApp(id))
+                    }
                 }
             }
         }
@@ -707,6 +753,10 @@ Item {
                         } else if (!lx.query && e.key === Qt.Key_Left) {
                             e.accepted = true
                             if (lx.sel - 1 < lx.off) lx.go(-1); else lx.sel = Math.max(0, lx.sel - 1)
+                        } else if (!lx.query && lx.cat === "All" && (e.key === Qt.Key_Up || e.key === Qt.Key_Down)) {
+                            e.accepted = true
+                            lx.sel = Math.max(0, Math.min(lx.names.length - 1, lx.sel + (e.key === Qt.Key_Down ? 8 : -8)))
+                            allGrid.positionViewAtIndex(lx.sel, GridView.Contain)
                         } else if (!lx.query && e.key === Qt.Key_Tab) {
                             e.accepted = true
                             const i = (lx.cats.indexOf(lx.cat) + 1) % lx.cats.length
