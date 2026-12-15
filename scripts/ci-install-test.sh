@@ -12,9 +12,11 @@ qemu-img create -f qcow2 /tmp/disk.qcow2 24G >/dev/null
 
 # the answers
 mkdir -p /tmp/cfg
+# plain install in English, encrypted one in Telugu
+if [ "$ENC" = true ]; then LANGV="te:en"; LOC="te_IN.UTF-8"; else LANGV="en_IN:en"; LOC="en_IN.UTF-8"; fi
 cat > /tmp/cfg/install.json <<JSON
 {"disk": "/dev/vda", "encrypt": $ENC, "fullname": "Udaya Test", "username": "test", "password": "udaya123",
- "hostname": "udaya-ci", "timezone": "Asia/Kolkata", "keyboard": "us", "locale": "en_IN.UTF-8", "language": "en_IN:en"}
+ "hostname": "udaya-ci", "timezone": "Asia/Kolkata", "keyboard": "us", "locale": "$LOC", "language": "$LANGV"}
 JSON
 rm -f /tmp/cfg.img; mkfs.vfat -C -n UDAYACFG /tmp/cfg.img 8192 >/dev/null
 mcopy -i /tmp/cfg.img /tmp/cfg/install.json ::/
