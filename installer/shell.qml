@@ -154,7 +154,7 @@ ShellRoot {
 
     IpcHandler {
         target: "installer"
-        function page(n: int): void { root.page = n }
+        function page(n: int): void { root.page = n; if (n === 4) diskProbe.running = true }
         function demoFill(): void {
             root.fullname = "Vishnu Raghava"; root.password = "secret"; root.password2 = "secret"
         }
@@ -277,16 +277,18 @@ ShellRoot {
                     Item { width: 1; height: 10 }
                     Title { text: "Keyboard"; small: true }
                     Sub { text: "Telugu, Hindi and other scripts are typed with Ctrl+Space on any of these." }
-                    Repeater {
-                        model: root.keyboards
-                        Choice {
-                            required property var modelData
-                            width: body.width
-                            title: modelData.name; note: modelData.note
-                            selected: root.keyboard === modelData.id
-                            onClicked: root.keyboard = modelData.id
+                    Flow {
+                        width: parent.width; spacing: 10
+                        Repeater {
+                            model: root.keyboards
+                            Chip {
+                                required property var modelData
+                                text: modelData.name; selected: root.keyboard === modelData.id
+                                onClicked: root.keyboard = modelData.id
+                            }
                         }
                     }
+                    Sub { text: (root.keyboards.find(k => k.id === root.keyboard) || {}).note || ""; color: "#a99cc0" }
                 }
 
                 // 2 time zone
@@ -521,7 +523,7 @@ ShellRoot {
         signal clicked()
         width: t.implicitWidth + 36; height: 44; radius: 22
         color: selected ? "#ff8a4c" : (cm.containsMouse ? Qt.rgba(1, 1, 1, 0.14) : Qt.rgba(1, 1, 1, 0.07))
-        Text { id: t; anchors.centerIn: parent; text: c.text; color: c.selected ? "#2a1640" : "#fff5eb"; font.pixelSize: 18; font.family: "Noto Sans" }
+        Text { id: t; anchors.centerIn: parent; text: c.text; color: c.selected ? "#2a1640" : "#fff5eb"; font.pixelSize: 17; font.family: "Noto Sans" }
         MouseArea { id: cm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: c.clicked() }
     }
     component Choice: Rectangle {
