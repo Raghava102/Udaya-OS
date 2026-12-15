@@ -70,7 +70,9 @@ echo "compositor: $COMP" | tee "$OUT/compositor.log"
 cp "$XDG_RUNTIME_DIR"/hypr/*/hyprland.log "$OUT/hyprland-full.log" 2>/dev/null
 export QT_QUICK_BACKEND=software QT_QPA_PLATFORM=wayland
 
-SHELL_DIR=$ROOT/shell
+# exactly what the ISO ships (catches files missing from the copy)
+"$ROOT/scripts/stage-shell.sh" /tmp/udaya-shell /tmp/udaya-installer
+SHELL_DIR=/tmp/udaya-shell
 shot() { grim "$OUT/$1.png" 2>> "$OUT/grim.log"; }
 ipc() { qs -p "$SHELL_DIR" ipc call "$@" >> "$OUT/shell.log" 2>&1; }
 
@@ -120,8 +122,7 @@ UDAYA_DEMO_HOUR=7 qs -p "$SHELL_DIR" >> "$OUT/shell.log" 2>&1 &
 QS=$!; sleep 8; shot desktop-lite; kill $QS; wait $QS 2>/dev/null; rm -f /run/udaya-lowmem
 
 # ---- 6. The Udaya Installer (demo mode: no disk is touched) ----------------------------
-IDIR=/tmp/udaya-installer; rm -rf "$IDIR"; mkdir -p "$IDIR"
-cp "$ROOT"/installer/*.qml "$ROOT/shell/Sky.qml" "$IDIR/"
+IDIR=/tmp/udaya-installer
 iipc() { qs -p "$IDIR" ipc call installer "$@" >> "$OUT/installer.log" 2>&1; }
 UDAYA_ENGINE="$INC/usr/lib/udaya/installer/engine" UDAYA_INSTALLER_DEMO=1 qs -p "$IDIR" >> "$OUT/installer.log" 2>&1 &
 QI=$!; sleep 6; shot installer-0-welcome

@@ -340,7 +340,7 @@ ShellRoot {
         switch (what) {
         case "lock": root.lockNow(); break
         case "settings": Quickshell.execDetached(["udaya-welcome"]); break
-        case "network": Quickshell.execDetached(["nm-connection-editor"]); break
+        case "network": Quickshell.execDetached(["udaya-welcome", "--wifi"]); break
         case "bluetooth": Quickshell.execDetached(["blueman-manager"]); break
         case "sound": Quickshell.execDetached(["pavucontrol-qt"]); break
         case "logout": Hyprland.dispatch("exit"); break

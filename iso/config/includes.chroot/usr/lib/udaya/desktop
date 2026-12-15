@@ -30,11 +30,17 @@ command -v udiskie >/dev/null && udiskie --no-tray >/dev/null 2>&1 &
 command -v udaya-firstrun >/dev/null && udaya-firstrun &    # theme, wallpaper, lite mode
 (sleep 4; udaya-welcome --autostart) &                      # first-time setup
 
-# The shell: bar, dock, launcher, control center, notifications, lock screen
+# The shell: bar, dock, launcher, control center, notifications, lock screen.
+# Its messages go to ~/.cache/udaya/shell.log. If it can't start, open a
+# terminal that says so (there is no notification pop-up without the shell).
 fails=0
 while :; do
-    qs -p /usr/share/udaya-shell && break
+    qs -p /usr/share/udaya-shell >> "$CACHE/shell.log" 2>&1 && break
     fails=$((fails + 1))
-    [ "$fails" -ge 3 ] && { notify-send -u critical "Udaya shell stopped" "Press Super+Return for a terminal." 2>/dev/null; break; }
+    if [ "$fails" -ge 3 ]; then
+        foot -T "Udaya" sh -c 'echo "The Udaya desktop could not start. Its log:"; echo; tail -n 30 ~/.cache/udaya/shell.log;
+            echo; echo "Super+Return opens a terminal, Super+W closes this. Please send a photo of this to the Udaya project."; exec bash' &
+        break
+    fi
     sleep 2
 done

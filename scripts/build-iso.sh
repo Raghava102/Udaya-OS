@@ -25,16 +25,11 @@ cp "$ROOT/assets/wallpaper-3840x2160.png" \
    "$ISO/config/includes.chroot/usr/share/wallpapers/Udaya/contents/images/3840x2160.png"
 cp "$ROOT/VERSION" "$ISO/config/includes.chroot/usr/share/udaya/VERSION"
 
-# udaya-shell (Quickshell QML), without the preview harness
-rm -rf "$ISO/config/includes.chroot/usr/share/udaya-shell"
-mkdir -p "$ISO/config/includes.chroot/usr/share/udaya-shell"
-cp "$ROOT"/shell/*.qml "$ISO/config/includes.chroot/usr/share/udaya-shell/"
-cp -r "$ROOT/shell/themes" "$ISO/config/includes.chroot/usr/share/udaya-shell/"
-
-# Udaya Installer (Quickshell QML), with the living sky from the shell
-rm -rf "$ISO/config/includes.chroot/usr/share/udaya-installer"
-mkdir -p "$ISO/config/includes.chroot/usr/share/udaya-installer"
-cp "$ROOT"/installer/*.qml "$ROOT/shell/Sky.qml" "$ISO/config/includes.chroot/usr/share/udaya-installer/"
+# udaya-shell and the Udaya Installer (Quickshell QML + JS), without the preview harness
+"$ROOT/scripts/stage-shell.sh" "$ISO/config/includes.chroot/usr/share/udaya-shell" \
+    "$ISO/config/includes.chroot/usr/share/udaya-installer"
+mkdir -p "$ISO/config/includes.chroot/usr/share/udaya"
+[ -f "$ROOT/i18n/strings.json" ] && cp "$ROOT/i18n/strings.json" "$ISO/config/includes.chroot/usr/share/udaya/i18n.json"
 
 # Theme wallpapers: the first 6 of every theme from the `wallpapers` branch
 # (built by .github/workflows/wallpapers.yml; the rest: udaya-wallpapers more)
