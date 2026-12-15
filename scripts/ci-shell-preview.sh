@@ -68,7 +68,7 @@ if start_hyprland; then COMP=hyprland; else
 fi
 echo "compositor: $COMP" | tee "$OUT/compositor.log"
 cp "$XDG_RUNTIME_DIR"/hypr/*/hyprland.log "$OUT/hyprland-full.log" 2>/dev/null
-export QT_QUICK_BACKEND=software QT_QPA_PLATFORM=wayland
+export QT_QUICK_BACKEND=software QT_QPA_PLATFORM=wayland TZ=Asia/Kolkata
 
 # exactly what the ISO ships (catches files missing from the copy)
 "$ROOT/scripts/stage-shell.sh" /tmp/udaya-shell /tmp/udaya-installer
@@ -77,7 +77,7 @@ shot() { grim "$OUT/$1.png" 2>> "$OUT/grim.log"; }
 ipc() { qs -p "$SHELL_DIR" ipc call "$@" >> "$OUT/shell.log" 2>&1; }
 
 # ---- 3. The desktop at different hours (living sky, no photo) ---------------------
-for h in 6.7 17.6; do
+for h in 6.3 12 17.3 18.2 22; do
     UDAYA_DEMO_HOUR=$h qs -p "$SHELL_DIR" >> "$OUT/shell.log" 2>&1 &
     QS=$!; sleep 8; shot "desktop-$h"
     kill $QS; wait $QS 2>/dev/null; sleep 1

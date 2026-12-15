@@ -124,8 +124,15 @@ ShellRoot {
         path: root.conf + "/clock"; watchChanges: true; printErrors: false
         onLoaded: root.h24 = text().trim() === "24"; onLoadFailed: root.h24 = false; onFileChanged: reload()
     }
-    property date now: new Date()
-    Timer { interval: 15000; running: true; repeat: true; onTriggered: root.now = new Date() }
+    // UDAYA_DEMO_HOUR=17.6 pins the clock to that hour (previews)
+    readonly property real demoHour: Quickshell.env("UDAYA_DEMO_HOUR") ? Number(Quickshell.env("UDAYA_DEMO_HOUR")) : -1
+    function clockNow() {
+        const d = new Date()
+        if (demoHour >= 0) d.setHours(Math.floor(demoHour), Math.round((demoHour % 1) * 60), 0)
+        return d
+    }
+    property date now: clockNow()
+    Timer { interval: 15000; running: true; repeat: true; onTriggered: root.now = root.clockNow() }
 
     // ---- apps -----------------------------------------------------------------
     readonly property var palette: ["#6b5bd6", "#e0573f", "#2f9de0", "#2f7fd0", "#f08a24", "#1f9a60", "#d94f7a", "#3a6fd6", "#b8463c", "#2c7a5a", "#8a5bd6", "#c2457a"]
