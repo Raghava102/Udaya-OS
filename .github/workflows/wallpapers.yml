@@ -17,6 +17,12 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - run: pip install pillow numpy
+      - name: Keep the themes that are not being rebuilt
+        if: github.event.inputs.only != ''
+        run: |
+          git clone -q --depth 1 -b wallpapers "https://github.com/${{ github.repository }}.git" out || mkdir -p out
+          rm -rf out/.git
+          for t in $(echo "${{ github.event.inputs.only }}" | tr ',' ' '); do rm -rf "out/$t"; done
       - run: python3 scripts/build-wallpapers.py out --only "${{ github.event.inputs.only }}"
       - name: Credits
         run: |
