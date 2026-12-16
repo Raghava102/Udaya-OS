@@ -97,6 +97,7 @@ loadfont $prefix/udaya-theme/udaya-bold-44.pf2
 set color_normal=white/black
 set menu_color_normal=white/black
 set menu_color_highlight=white/black
+background_image $prefix/udaya-theme/background.png
 set theme=$prefix/udaya-theme/theme.txt
 export theme
 GRUBEOF

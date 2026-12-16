@@ -1,0 +1,13 @@
+#!/bin/sh
+# Boot menu wording, after live-build has written its menus: "Start Udaya OS"
+# instead of "Live system (amd64)", plain words instead of "fail-safe mode".
+for f in boot/grub/grub.cfg boot/grub/*.cfg isolinux/*.cfg; do
+    [ -f "$f" ] || continue
+    sed -i -E \
+        -e 's/(Live system|Start Udaya OS|Try Udaya OS) \(amd64 fail-safe mode\)/Start Udaya OS (safe graphics)/g' \
+        -e 's/(Live system|Start Udaya OS|Try Udaya OS) \(fail-safe mode\)/Start Udaya OS (safe graphics)/g' \
+        -e 's/(Live system|Start Udaya OS|Try Udaya OS) \(amd64\)/Start Udaya OS/g' \
+        -e 's/(Live system|Try Udaya OS)/Start Udaya OS/g' \
+        -e 's/Utilities\.\.\./More options/g' "$f"
+done
+grep -ho 'menuentry "[^"]*"' boot/grub/grub.cfg 2>/dev/null | head -5 || :
