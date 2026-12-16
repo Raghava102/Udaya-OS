@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ["shell/**", "installer/**", "iso/config/includes.chroot/usr/lib/udaya/installer/**", "scripts/ci-shell-preview.sh", "iso/config/includes.chroot/usr/share/udaya/hypr/**", "iso/config/includes.chroot/etc/skel/**"]
+    paths: ["shell/**", "installer/**", "iso/config/includes.chroot/usr/lib/udaya/installer/**", "scripts/ci-shell-preview.sh", "scripts/build-hyprbars.sh", "iso/config/includes.chroot/usr/lib/udaya/titlebars", "iso/config/includes.chroot/usr/share/udaya/hypr/**", "iso/config/includes.chroot/etc/skel/**"]
 
 permissions:
   contents: write
