@@ -35,5 +35,11 @@ var I = {
     palette: "M12 3a9 9 0 1 0 0 18c1 0 2-1 2-2s-1-2 0-3 3 0 4-1 3-3 3-5c0-4-4-7-9-7zM7.5 11h.01M10.5 7.5h.01M15.5 7.5h.01",
     update: "M20 11A8 8 0 1 0 18 17M20 4v7h-7",
     doc: "M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6",
-    x: "M6 6l12 12M18 6L6 18"
+    x: "M6 6l12 12M18 6L6 18",
+    briefcase: "M4 8h16v11H4zM9 8V5h6v3M4 13h16",
+    headphones: "M4 15v-3a8 8 0 0 1 16 0v3M4 15h3v5H4zM17 15h3v5h-3z",
+    wrench: "M14.5 5.5a4 4 0 0 0 5 5L12 18l-2 2l-4-4l2-2l7.5-7.5a4 4 0 0 1-1-1zM7 17l-3 3",
+    grid: "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z",
+    sparkle: "M12 3l2 6l6 2l-6 2l-2 6l-2-6l-6-2l6-2z",
+    equal: "M5 9h14M5 15h14"
 }

@@ -154,7 +154,25 @@ ShellRoot {
         }
         return out
     }
+    // which apps you open, and at what part of the day: the launcher's inner orbit
+    // puts what you usually need right now closest to the sun
+    property var usage: ({})
+    FileView {
+        id: usageFile
+        path: root.conf + "/usage.json"; printErrors: false
+        onLoaded: { try { root.usage = JSON.parse(text()) } catch (e) { root.usage = {} } }
+    }
+    function remember(id) {
+        const u = Object.assign({}, root.usage)
+        const r = u[id] || { n: 0, h: [0, 0, 0, 0] }
+        r.n += 1
+        r.h[Math.floor(new Date().getHours() / 6)] += 1      // night, morning, afternoon, evening
+        u[id] = r
+        root.usage = u
+        usageFile.setText(JSON.stringify(u))
+    }
     function launch(id) {
+        root.remember(id)
         const e = DesktopEntries.byId(id)
         if (e) e.execute(); else Quickshell.execDetached(["gtk-launch", id])
     }
@@ -415,6 +433,7 @@ ShellRoot {
     }
     function intent(what) {
         if (what.indexOf("mode:") === 0) { applyMode(what.slice(5)); return }
+        if (what.indexOf("copy:") === 0) { Quickshell.execDetached(["wl-copy", what.slice(5)]); return }
         switch (what) {
         case "wifi": action("network"); break
         case "bluetooth": action("bluetooth"); break
@@ -424,6 +443,9 @@ ShellRoot {
             if (p) launch(p.id); break
         }
         case "theme-next": root.toggleThemes(); break
+        case "sound": action("sound"); break
+        case "settings": action("settings"); break
+        case "safety": Quickshell.execDetached(["udaya-settings", "--page", "safety"]); break
         case "updates": Quickshell.execDetached(["plasma-discover", "--mode", "update"]); break
         case "store": Quickshell.execDetached(["plasma-discover"]); break
         }
@@ -471,6 +493,7 @@ ShellRoot {
         function toggle(): void { root.toggleLauncher() }
         function open(): void { if (!launcherWin.visible) root.toggleLauncher() }
         function all(): void { if (!launcherWin.visible) root.toggleLauncher(); launcher.cat = "All"; launcher.sel = 0 }
+        function find(text: string): void { if (!launcherWin.visible) root.toggleLauncher(); launcher.setQuery(text) }
     }
     IpcHandler {
         target: "control"
@@ -688,6 +711,7 @@ ShellRoot {
             anchors.fill: parent
             apps: root.apps
             favourites: root.favourites
+            usage: root.usage
             recent: root.recent
             userName: root.userName
             theme: root.overlayTheme
