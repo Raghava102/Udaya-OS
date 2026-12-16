@@ -18,8 +18,10 @@ Item {
     // the next widget in the stack goes under this one (while this one is still in the stack)
     readonly property real stackBottom: shown && !place ? defaultY + height + 16 : defaultY
     visible: shown
-    width: inner.childrenRect.width
-    height: inner.childrenRect.height
+    // sized by the card inside (childrenRect lags behind cards that grow after loading)
+    readonly property Item card: inner.children.length > 0 ? inner.children[0] : null
+    width: card ? card.width : 0
+    height: card ? card.height : 0
     readonly property real dw: desk ? desk.width : 1920
     readonly property real dh: desk ? desk.height : 1080
     readonly property real baseX: place ? place.x * dw : 56

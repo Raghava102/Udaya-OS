@@ -14,6 +14,13 @@ Item {
     property var theme: null
     property real mx: 0
     property real my: 0
+    // as wide as the longest line (so nothing is cut), within limits
+    readonly property real widest: {
+        let w = 0
+        for (const it of items) if (it.label) { measure.text = it.label; w = Math.max(w, measure.implicitWidth) }
+        return w
+    }
+    Text { id: measure; visible: false; font.pixelSize: 14; font.family: "Inter" }
     signal closed()
 
     readonly property color bg: theme ? Qt.alpha(theme.dock.pill, 0.97) : "#211b38"
@@ -38,7 +45,7 @@ Item {
     Rectangle {
         id: box
         focus: cm.open
-        width: 232
+        width: Math.min(320, Math.max(220, widest + 56))
         height: col.implicitHeight + 12
         x: Math.max(8, Math.min(cm.mx, cm.width - width - 8))
         y: cm.my + height + 8 > cm.height ? Math.max(8, cm.my - height) : cm.my
