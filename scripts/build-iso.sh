@@ -61,6 +61,48 @@ for bl in grub-pc isolinux; do
     cp "$ROOT/assets/boot-background.png" "$dst/splash.png"
 done
 
+# Our own boot menu theme: sharp 1920x1080 background (the old one was 640x480
+# and came out blurry), large centred menu, a countdown, and an invisible
+# terminal box (GRUB drew a big black box there while Udaya loaded).
+if [ -d "$ISO/config/bootloaders/grub-pc" ]; then
+    command -v grub-mkfont >/dev/null || apt-get install -y -q grub-common >/dev/null
+    [ -f /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf ] || apt-get install -y -q fonts-dejavu-core >/dev/null
+    TH="$ISO/config/bootloaders/grub-pc/udaya-theme"
+    rm -rf "$TH"; mkdir -p "$TH"
+    cp "$ROOT"/assets/grub/* "$TH/"
+    cp "$ROOT/assets/wallpaper-1920x1080.png" "$TH/background.png"
+    for sz in 16 20 22; do
+        grub-mkfont -s $sz -n Udaya -o "$TH/udaya-$sz.pf2" /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
+    done
+    for sz in 22 44; do
+        grub-mkfont -s $sz -n Udaya -b -o "$TH/udaya-bold-$sz.pf2" /usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf
+    done
+    # the sharp picture behind the menu everywhere live-build uses its splash too
+    cp "$ROOT/assets/wallpaper-1920x1080.png" "$ISO/config/bootloaders/grub-pc/splash.png"
+    # appended to grub.cfg, after live-build's own settings, so ours win
+    cat >> "$ISO/config/bootloaders/grub-pc/grub.cfg" <<'GRUBEOF'
+
+# ---- Udaya OS boot menu ----
+insmod all_video
+insmod gfxterm
+insmod png
+set gfxmode=1920x1080,1600x900,1366x768,1280x720,auto
+set gfxpayload=keep
+terminal_output gfxterm
+loadfont $prefix/udaya-theme/udaya-16.pf2
+loadfont $prefix/udaya-theme/udaya-20.pf2
+loadfont $prefix/udaya-theme/udaya-22.pf2
+loadfont $prefix/udaya-theme/udaya-bold-22.pf2
+loadfont $prefix/udaya-theme/udaya-bold-44.pf2
+set color_normal=white/black
+set menu_color_normal=white/black
+set menu_color_highlight=white/black
+set theme=$prefix/udaya-theme/theme.txt
+export theme
+GRUBEOF
+    echo "::notice title=boot menu::Udaya GRUB theme with $(ls "$TH"/*.pf2 | wc -l) fonts"
+fi
+
 # Boot menu waits 3 s, then starts Udaya by itself (live-build's GRUB menu
 # otherwise waits for Enter forever)
 for cfg in "$ISO/config/bootloaders/grub-pc/config.cfg" "$ISO/config/bootloaders/grub-pc/grub.cfg"; do
@@ -77,8 +119,11 @@ done
 for f in $(grep -rlE "Live Boot Menu|Live system" /usr/lib/live/build /usr/share/live/build "$ISO/config/bootloaders" 2>/dev/null); do
     sed -i -e 's/Live Boot Menu with GRUB/Udaya OS/g' \
            -e 's/Live Boot Menu with Syslinux/Udaya OS/g' \
-           -e 's/Live system (fail-safe mode)/Try Udaya OS (safe graphics)/g' \
-           -e 's/Live system/Try Udaya OS/g' "$f" || true
+           -e 's/Live system (\([a-z0-9]*\) fail-safe mode)/Start Udaya OS (safe graphics)/g' \
+           -e 's/Live system (fail-safe mode)/Start Udaya OS (safe graphics)/g' \
+           -e 's/Live system (\([a-z0-9]*\))/Start Udaya OS/g' \
+           -e 's/Live system/Start Udaya OS/g' \
+           -e 's/Utilities\.\.\./More options…/g' "$f" || true
     echo "::notice title=boot menu::renamed entries in $f"
 done
 

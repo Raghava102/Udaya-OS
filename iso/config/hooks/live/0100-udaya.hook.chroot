@@ -250,6 +250,30 @@ for d in org.fcitx.fcitx5-migrator.desktop org.fcitx.fcitx5-qt5-gui-wrapper.desk
     fi
 done
 
+# No black screen between the boot splash and the desktop: Plymouth leaves its
+# last picture up until Hyprland draws its first frame
+mkdir -p /etc/systemd/system/plymouth-quit.service.d
+cat > /etc/systemd/system/plymouth-quit.service.d/udaya.conf <<'EOF'
+[Service]
+ExecStart=
+ExecStart=-/usr/bin/plymouth quit --retain-splash
+EOF
+
+# How long the installed system takes to boot, written once per boot (small;
+# the install test reads it; `cat /var/log/udaya/boot-time.txt` for anyone)
+cat > /etc/systemd/system/udaya-boot-time.service <<'EOF'
+[Unit]
+Description=Record how long Udaya took to boot
+After=graphical.target
+[Service]
+Type=oneshot
+ExecStartPre=/bin/sleep 20
+ExecStart=/bin/sh -c 'mkdir -p /var/log/udaya; { systemd-analyze; echo; systemd-analyze blame | head -n 25; echo; systemd-analyze critical-chain; } > /var/log/udaya/boot-time.txt 2>&1'
+[Install]
+WantedBy=graphical.target
+EOF
+systemctl enable udaya-boot-time.service >/dev/null 2>&1 || :
+
 # Plymouth splash early, so boot messages never show
 mkdir -p /etc/initramfs-tools/conf.d
 printf 'FRAMEBUFFER=y\n' > /etc/initramfs-tools/conf.d/udaya-splash
@@ -261,7 +285,7 @@ T=/usr/share/plymouth/themes/udaya
 if [ -d /usr/share/plymouth/themes/spinner ]; then
     rm -rf "$T"; mkdir -p "$T"
     cp -L /usr/share/plymouth/themes/spinner/*.png "$T/" 2>/dev/null || true
-    rm -f "$T/watermark.png"; cp "$BRAND/logo-64.png" "$T/watermark.png"
+    rm -f "$T/watermark.png"; cp "$BRAND/logo-128.png" "$T/watermark.png"
     cat > "$T/udaya.plymouth" <<'PLYEOF'
 [Plymouth Theme]
 Name=Udaya

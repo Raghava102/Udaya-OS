@@ -32,9 +32,16 @@ qemu-system-x86_64 $common -cdrom "$ISO" -boot d \
   -drive file=/tmp/cfg.img,if=virtio,format=raw \
   -monitor unix:/tmp/mon.sock,server,nowait -serial file:"$OUT/install-serial.log" &
 QEMU=$!
-# in case the boot menu waits: press Enter
-sleep 15; echo "sendkey ret" | socat - UNIX-CONNECT:/tmp/mon.sock >/dev/null 2>&1
-t=0
+# boot timeline: a picture every second from the boot menu to the desktop
+# (Enter pressed at 3 s, like a person would)
+mkdir -p "$OUT/boot"
+for i in $(seq -w 1 60); do
+  [ "$i" = 03 ] && echo "sendkey ret" | socat - UNIX-CONNECT:/tmp/mon.sock >/dev/null 2>&1
+  echo "screendump /tmp/b.ppm" | socat - UNIX-CONNECT:/tmp/mon.sock >/dev/null 2>&1
+  sleep 1; convert /tmp/b.ppm -resize 480x "$OUT/boot/$i.jpg" 2>/dev/null
+done
+montage "$OUT"/boot/*.jpg -tile 6x -geometry +2+2 -pointsize 14 -label '%t s' "$OUT/boot-timeline.jpg" 2>/dev/null || true
+t=60
 while kill -0 $QEMU 2>/dev/null; do
   sleep 20; t=$((t + 20))
   case $t in 60|120|240|420|900|1800) shot "install-$t" ;; esac
@@ -76,6 +83,8 @@ if [ "$ENC" != true ]; then
       echo "== alternatives"; ls -la /mnt/ur/etc/alternatives/ | grep -i -E "plymouth|logo" 2>&1
       echo "== initrd"; for i in /mnt/ub/initrd.img-*; do echo "$i"; lsinitramfs "$i" | grep -E "plymouth/(themes|.*png)" | head -60; done
     } > "$OUT/splash.txt" 2>&1
+    sudo cp /mnt/ur/var/log/udaya/boot-time.txt "$OUT/boot-time.txt" 2>/dev/null && sudo chmod a+r "$OUT/boot-time.txt" \
+      && echo "::notice title=installed boot::$(head -n1 "$OUT/boot-time.txt")"
     sudo cp /mnt/ur/usr/share/plymouth/debian-logo.png "$OUT/initrd-debian-logo.png" 2>/dev/null
     sudo umount /mnt/ub /mnt/ur
   fi
