@@ -28,6 +28,14 @@ INC=$ROOT/iso/config/includes.chroot
 # ---- 1. The Hyprland config, checked by Hyprland itself ------------------------
 mkdir -p "$HOME/.config"
 cp -a "$INC/etc/skel/.config/." "$HOME/.config/"
+# title bars (hyprbars), built for this very Hyprland, as the ISO does
+if bash "$ROOT/scripts/build-hyprbars.sh" /tmp/hyprbars >> "$OUT/apt.log" 2>&1; then
+    export UDAYA_HYPRBARS_DIR=/tmp/hyprbars UDAYA_HYPR_SHARE="$INC/usr/share/udaya/hypr"
+    [ "$(sh "$INC/usr/lib/udaya/titlebars")" = on ] && export UDAYA_TITLEBARS=1
+else
+    echo "# (CI) hyprbars did not build" > "$HOME/.config/udaya/plugins.conf"
+fi
+echo "titlebars: ${UDAYA_TITLEBARS:-0}" >> "$OUT/versions.log"
 # use the repo copy of the Udaya defaults; no session helper in CI
 sed -e "s|/usr/share/udaya/hypr/udaya.conf|/tmp/udaya.conf|" -i "$HOME/.config/hypr/hyprland.conf"
 sed -e "s|^exec-once = .*|# (CI) no session helper|" \

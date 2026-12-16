@@ -24,3 +24,4 @@ iso/config/includes.chroot/usr/share/plasma/look-and-feel/org.udaya.desktop/cont
 iso/config/includes.chroot/usr/share/udaya-shell/
 preview/
 wallpapers-src/
+iso/config/includes.chroot/usr/lib/udaya/hyprland/hyprbars.*

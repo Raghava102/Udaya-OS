@@ -85,6 +85,19 @@ acc, mut = hexrgb(theme["accent"]), hexrgb(theme["muted"])
     f"    col.inactive_border = rgba({mut}aa)\n"
     "}\n")
 
+# window title bars (hyprbars): the theme's own background and text
+def _mix(a, b, t):
+    a, b = [int(a[i:i + 2], 16) for i in (0, 2, 4)], [int(b[i:i + 2], 16) for i in (0, 2, 4)]
+    return "%02x%02x%02x" % tuple(round(x + (y - x) * t) for x, y in zip(a, b))
+bg_, tx_ = hexrgb(theme["bg"]), hexrgb(theme["text"])
+(conf / "udaya/hyprbars-theme.conf").write_text(
+    "# Written by udaya-theme: title bar colours for the current theme\n"
+    "plugin {\n    hyprbars {\n"
+    f"        bar_color = rgb({_mix(bg_, tx_, 0.04)})\n"
+    f"        col.text = rgb({tx_})\n"
+    f"        inactive_button_color = rgba({_mix(bg_, tx_, 0.3)}ff)\n"
+    "    }\n}\n")
+
 # terminal (foot) colours, from the theme's Konsole scheme
 term = Path(f"/usr/share/konsole/Udaya-{tid}.colorscheme")
 if term.exists():

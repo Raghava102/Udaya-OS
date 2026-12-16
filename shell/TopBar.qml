@@ -128,41 +128,6 @@ Item {
             }
         }
 
-        // minimised windows: a chip; click to see them, click one to bring it back
-        Rectangle {
-            visible: bar.minimized.length > 0
-            anchors.verticalCenter: parent.verticalCenter
-            height: 20; radius: 10
-            width: minRow.implicitWidth + 16
-            color: minMouse.containsMouse || bar.showMin ? Qt.rgba(bar.fg.r, bar.fg.g, bar.fg.b, 0.14) : Qt.rgba(bar.fg.r, bar.fg.g, bar.fg.b, 0.07)
-            Row {
-                id: minRow
-                anchors.centerIn: parent; spacing: 5
-                Rectangle { width: 8; height: 2; radius: 1; color: "#febc2e"; anchors.verticalCenter: parent.verticalCenter }
-                Text { text: bar.minimized.length; color: bar.fg; font.family: "JetBrains Mono"; font.pixelSize: 11; anchors.verticalCenter: parent.verticalCenter }
-            }
-            MouseArea { id: minMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: bar.showMin = !bar.showMin }
-        }
-        Repeater {
-            model: bar.showMin ? bar.minimized : []
-            Rectangle {
-                required property var modelData
-                anchors.verticalCenter: parent.verticalCenter
-                height: 20; radius: 10
-                width: Math.min(mT.implicitWidth, 150) + 18
-                color: rMouse.containsMouse ? bar.accent : Qt.rgba(bar.fg.r, bar.fg.g, bar.fg.b, 0.1)
-                Text {
-                    id: mT; anchors.centerIn: parent
-                    width: Math.min(implicitWidth, 150); elide: Text.ElideRight
-                    text: modelData.title || modelData.cls
-                    color: rMouse.containsMouse ? bar.bg : bar.fg; font.family: "Inter"; font.pixelSize: 11
-                }
-                MouseArea {
-                    id: rMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                    onClicked: { bar.restore(modelData.address); if (bar.minimized.length <= 1) bar.showMin = false }
-                }
-            }
-        }
     }
 
     // middle: clock
@@ -178,6 +143,45 @@ Item {
         anchors.right: parent.right; anchors.rightMargin: 12
         anchors.verticalCenter: parent.verticalCenter
         spacing: 12
+        Row {
+            spacing: 6
+            anchors.verticalCenter: parent.verticalCenter
+            // minimised windows: a chip; click to see them, click one to bring it back
+            Rectangle {
+                visible: bar.minimized.length > 0
+                anchors.verticalCenter: parent.verticalCenter
+                height: 20; radius: 10
+                width: minRow.implicitWidth + 16
+                color: minMouse.containsMouse || bar.showMin ? Qt.rgba(bar.fg.r, bar.fg.g, bar.fg.b, 0.14) : Qt.rgba(bar.fg.r, bar.fg.g, bar.fg.b, 0.07)
+                Row {
+                    id: minRow
+                    anchors.centerIn: parent; spacing: 5
+                    Rectangle { width: 8; height: 2; radius: 1; color: "#febc2e"; anchors.verticalCenter: parent.verticalCenter }
+                    Text { text: bar.minimized.length; color: bar.fg; font.family: "JetBrains Mono"; font.pixelSize: 11; anchors.verticalCenter: parent.verticalCenter }
+                }
+                MouseArea { id: minMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: bar.showMin = !bar.showMin }
+            }
+            Repeater {
+                model: bar.showMin ? bar.minimized : []
+                Rectangle {
+                    required property var modelData
+                    anchors.verticalCenter: parent.verticalCenter
+                    height: 20; radius: 10
+                    width: Math.min(mT.implicitWidth, 150) + 18
+                    color: rMouse.containsMouse ? bar.accent : Qt.rgba(bar.fg.r, bar.fg.g, bar.fg.b, 0.1)
+                    Text {
+                        id: mT; anchors.centerIn: parent
+                        width: Math.min(implicitWidth, 150); elide: Text.ElideRight
+                        text: modelData.title || modelData.cls
+                        color: rMouse.containsMouse ? bar.bg : bar.fg; font.family: "Inter"; font.pixelSize: 11
+                    }
+                    MouseArea {
+                        id: rMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                        onClicked: { bar.restore(modelData.address); if (bar.minimized.length <= 1) bar.showMin = false }
+                    }
+                }
+            }
+        }
         Repeater {
             model: bar.tray
             Image {

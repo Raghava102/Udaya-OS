@@ -44,6 +44,12 @@ jobs:
           sudo docker image prune --all --force
           df -h /
 
+      - name: Title bar plugin (hyprbars) for Debian's Hyprland
+        run: |
+          sudo docker run --rm -v "$PWD":/src -w /src debian:trixie \
+            bash scripts/build-hyprbars.sh iso/config/includes.chroot/usr/lib/udaya/hyprland
+          ls -l iso/config/includes.chroot/usr/lib/udaya/hyprland
+
       - name: Build ISO in a Debian 13 container
         run: |
           sudo docker run --rm --privileged \

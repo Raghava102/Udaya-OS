@@ -1,0 +1,24 @@
+#!/bin/sh
+# Title bars on every window (close · minimise · maximise), from Hyprland's
+# hyprbars plugin. Writes ~/.config/udaya/plugins.conf, which udaya.conf
+# sources. The plugin only loads into the exact Hyprland it was built for:
+# after a Hyprland update that does not match, bars stay off and the top bar
+# shows the buttons instead, so nothing breaks.
+#   titlebars            -> prints "on" or "off"
+CONF="${XDG_CONFIG_HOME:-$HOME/.config}/udaya"
+DIR="${UDAYA_HYPRBARS_DIR:-/usr/lib/udaya/hyprland}"
+SHARE="${UDAYA_HYPR_SHARE:-/usr/share/udaya/hypr}"
+mkdir -p "$CONF"
+[ -e "$CONF/hyprbars-theme.conf" ] || cp "$SHARE/hyprbars-theme.conf" "$CONF/hyprbars-theme.conf" 2>/dev/null || :
+want=$(cat "$DIR/hyprbars.version" 2>/dev/null)
+have=$(dpkg-query -W -f '${Version}' hyprland 2>/dev/null); have=${have%%+*}; have=${have%%~*}
+if [ -f "$DIR/hyprbars.so" ] && [ -n "$want" ] && [ "$want" = "$have" ] && [ ! -e "$CONF/no-titlebars" ]; then
+    { echo "# Written by /usr/lib/udaya/titlebars: title bars are on"
+      echo "plugin = $DIR/hyprbars.so"
+      cat "$SHARE/hyprbars.conf"
+      echo "source = $CONF/hyprbars-theme.conf"; } > "$CONF/plugins.conf"
+    echo on
+else
+    echo "# Written by /usr/lib/udaya/titlebars: title bars are off (plugin missing or Hyprland $have != $want)" > "$CONF/plugins.conf"
+    echo off
+fi

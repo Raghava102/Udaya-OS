@@ -244,6 +244,9 @@ ShellRoot {
     // in a hidden workspace ("special:minimized") until you bring them back from
     // the dock or the top bar. The keys still work: Super+W, Super+M, Super+F.
     readonly property var activeWin: ToplevelManager.activeToplevel
+    // every window has its own title bar with the buttons (hyprbars); without it
+    // the top bar shows them for the window in front
+    readonly property bool titlebars: Quickshell.env("UDAYA_TITLEBARS") === "1"
     property var minimized: []               // [{ address, title, cls }]
     function minimizedOf(t) { return t ? minimized.find(m => m.title === t.title && m.cls === t.appId) || null : null }
     readonly property bool hasWin: activeWin !== null && activeWin !== undefined && !minimizedOf(activeWin)
@@ -676,7 +679,7 @@ ShellRoot {
                     anchors.fill: parent
                     theme: root.theme
                     workspaces: root.workspaces
-                    winTitle: root.hasWin ? (root.activeWin.title || root.activeWin.appId || "") : ""
+                    winTitle: root.hasWin && !root.titlebars ? (root.activeWin.title || root.activeWin.appId || "") : ""
                     minimized: root.minimized
                     onWinClose: root.winClose()
                     onWinMinimize: root.winMinimize()

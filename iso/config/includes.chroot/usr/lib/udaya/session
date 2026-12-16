@@ -5,6 +5,8 @@ CONF="${XDG_CONFIG_HOME:-$HOME/.config}"
 for f in hypr/hyprland.conf hypr/hypridle.conf udaya/hypr-theme.conf udaya/foot-theme.ini udaya/monitors.conf foot/foot.ini; do
     [ -e "$CONF/$f" ] || { mkdir -p "$(dirname "$CONF/$f")"; cp "/etc/skel/.config/$f" "$CONF/$f" 2>/dev/null; }
 done
+# close / minimise / maximise on every window (when the plugin fits this Hyprland)
+[ "$(/usr/lib/udaya/titlebars)" = on ] && export UDAYA_TITLEBARS=1
 # language picked in Udaya Welcome
 [ -s "$CONF/udaya/language" ] && export LANGUAGE="$(cat "$CONF/udaya/language")"
 export XDG_CURRENT_DESKTOP=Hyprland XDG_SESSION_DESKTOP=Hyprland XDG_SESSION_TYPE=wayland
