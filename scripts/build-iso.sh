@@ -72,10 +72,10 @@ if [ -d "$ISO/config/bootloaders/grub-pc" ]; then
     rm -rf "$TH"; mkdir -p "$TH"
     cp "$ROOT"/assets/grub/* "$TH/"
     cp "$ROOT/assets/wallpaper-1920x1080.png" "$TH/background.png"
-    for sz in 16 20 22; do
+    for sz in 14 18 20; do
         grub-mkfont -s $sz -n Udaya -o "$TH/udaya-$sz.pf2" /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
     done
-    for sz in 22 44; do
+    for sz in 20 36; do
         grub-mkfont -s $sz -n Udaya -b -o "$TH/udaya-bold-$sz.pf2" /usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf
     done
     # the sharp picture behind the menu everywhere live-build uses its splash too
@@ -87,14 +87,14 @@ if [ -d "$ISO/config/bootloaders/grub-pc" ]; then
 insmod all_video
 insmod gfxterm
 insmod png
-set gfxmode=1920x1080,1600x900,1366x768,1280x720,auto
+set gfxmode=auto
 set gfxpayload=keep
 terminal_output gfxterm
-loadfont $prefix/udaya-theme/udaya-16.pf2
+loadfont $prefix/udaya-theme/udaya-14.pf2
+loadfont $prefix/udaya-theme/udaya-18.pf2
 loadfont $prefix/udaya-theme/udaya-20.pf2
-loadfont $prefix/udaya-theme/udaya-22.pf2
-loadfont $prefix/udaya-theme/udaya-bold-22.pf2
-loadfont $prefix/udaya-theme/udaya-bold-44.pf2
+loadfont $prefix/udaya-theme/udaya-bold-20.pf2
+loadfont $prefix/udaya-theme/udaya-bold-36.pf2
 set color_normal=white/black
 set menu_color_normal=white/black
 set menu_color_highlight=white/black
@@ -110,8 +110,8 @@ fi
 for cfg in "$ISO/config/bootloaders/grub-pc/config.cfg" "$ISO/config/bootloaders/grub-pc/grub.cfg"; do
     [ -f "$cfg" ] || continue
     sed -i -E '/^\s*set timeout(_style)?=/d' "$cfg"
-    printf '\nset timeout=3\nset timeout_style=menu\n' >> "$cfg"
-    echo "::notice title=boot menu::timeout 3 s in $(basename "$cfg")"
+    printf '\nset timeout=2\nset timeout_style=menu\n' >> "$cfg"
+    echo "::notice title=boot menu::timeout 2 s in $(basename "$cfg")"
     break
 done
 

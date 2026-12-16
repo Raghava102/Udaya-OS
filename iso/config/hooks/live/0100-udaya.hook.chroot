@@ -175,9 +175,13 @@ if [ -f /etc/default/grub ]; then
 fi
 # A stuck service may hold up shutdown for 10 s, not 90 s
 mkdir -p /etc/systemd/system.conf.d
-printf '[Manager]\nDefaultTimeoutStopSec=10s\n' > /etc/systemd/system.conf.d/10-udaya-fast.conf
+# ... and a missing disk or device holds up start-up for 20 s at most, not 90 s
+printf '[Manager]\nDefaultTimeoutStopSec=10s\nDefaultTimeoutStartSec=20s\nDefaultDeviceTimeoutSec=20s\n' > /etc/systemd/system.conf.d/10-udaya-fast.conf
 # Don't wait for the network before the desktop
-systemctl mask NetworkManager-wait-online.service >/dev/null 2>&1 || true
+systemctl mask NetworkManager-wait-online.service systemd-networkd-wait-online.service >/dev/null 2>&1 || true
+# Nothing to hibernate to (no swap disk, memory is squeezed with zram): don't look for one at boot
+mkdir -p /etc/initramfs-tools/conf.d
+printf 'RESUME=none\n' > /etc/initramfs-tools/conf.d/resume
 # Package-list refresh: not in the first minutes after boot
 for t in apt-daily apt-daily-upgrade; do
     mkdir -p /etc/systemd/system/$t.timer.d

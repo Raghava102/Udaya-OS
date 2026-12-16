@@ -34,6 +34,8 @@ Item {
     property var loc: Qt.locale()
 
     // ---- outputs ----------------------------------------------------------------
+    property var pinned: []          // desktop ids in the dock
+    signal togglePin(string id)
     signal launchApp(string id)
     signal launchAction(string id, int index)
     signal openRecent(string url)
@@ -420,8 +422,10 @@ Item {
                         acceptedButtons: Qt.LeftButton | Qt.RightButton
                         onEntered: lx.sel = lx.picks.indexOf(rowItem.modelData)
                         onClicked: (m) => {
-                            if (m.button === Qt.RightButton && rowItem.modelData.kind === "app" && rowItem.modelData.actions.length) {
-                                lx.launchAction(rowItem.modelData.id, 0); lx.close(); return
+                            if (m.button === Qt.RightButton) {
+                                const p = rowItem.mapToItem(lx, m.x, m.y)
+                                lx.rowMenu(rowItem.modelData, p.x, p.y)
+                                return
                             }
                             lx.run(rowItem.modelData)
                         }
@@ -490,7 +494,8 @@ Item {
                         width: parent.width; spacing: 8
                         Repeater {
                             model: !detail.r ? []
-                                 : detail.r.kind === "app" ? [{ t: lx.tr("l_open") + "  ↵", k: -1 }].concat(detail.r.actions.slice(0, 4).map((a, i) => ({ t: a, k: i })))
+                                 : detail.r.kind === "app" ? [{ t: lx.tr("l_open") + "  ↵", k: -1 }].concat(detail.r.actions.slice(0, 3).map((a, i) => ({ t: a, k: i })))
+                                                              .concat([{ t: lx.pinned.indexOf(detail.r.id) >= 0 ? lx.tr("m_unpin") : lx.tr("m_pin"), k: -3 }])
                                  : detail.r.kind === "file" ? [{ t: lx.tr("l_open") + "  ↵", k: -1 }, { t: lx.tr("d_files"), k: -2 }]
                                  : [{ t: (detail.r.kind === "calc" ? lx.tr("l_copyshort") : lx.tr("l_open")) + "  ↵", k: -1 }]
                             Rectangle {
@@ -507,6 +512,7 @@ Item {
                                         const r = detail.r
                                         if (modelData.k === -1) lx.run(r)
                                         else if (modelData.k === -2) { lx.intent("reveal:" + r.url); lx.close() }
+                                        else if (modelData.k === -3) lx.togglePin(r.id)
                                         else { lx.launchAction(r.id, modelData.k); lx.close() }
                                     }
                                 }
@@ -603,4 +609,20 @@ Item {
         NumberAnimation { target: panel; property: "scale"; to: 0.97; duration: 150; easing.type: Easing.InCubic }
         onStopped: lx.finish()
     }
+
+    // right-click on a row: the same things as the buttons on the right, plus Pin to dock
+    function rowMenu(r, x, y) {
+        if (!r || r.kind === "header") return
+        const items = [{ label: tr("l_open"), icon: Ic.I.play, run: () => lx.run(r) }]
+        if (r.kind === "app") {
+            r.actions.slice(0, 4).forEach((a, i) => items.push({ label: a, icon: Ic.I.plus, run: () => { lx.launchAction(r.id, i); lx.close() } }))
+            items.push({ sep: true })
+            const on = pinned.indexOf(r.id) >= 0
+            items.push({ label: on ? tr("m_unpin") : tr("m_pin"), icon: Ic.I.pin, run: () => lx.togglePin(r.id) })
+        } else if (r.kind === "file") {
+            items.push({ label: tr("d_files"), icon: Ic.I.folder, run: () => { lx.intent("reveal:" + r.url); lx.close() } })
+        }
+        rowCm.openAt(x, y, items)
+    }
+    ContextMenu { id: rowCm; theme: lx.theme; onClosed: search_.forceActiveFocus() }
 }

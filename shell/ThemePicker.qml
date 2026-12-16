@@ -51,7 +51,6 @@ Item {
 
     function selectCurrent() {
         for (let i = 0; i < themes.length; i++) if (themes[i].id === current) { sel = i; break }
-        selAnim = sel
     }
     function open() {
         wallProbe.running = true
@@ -89,6 +88,16 @@ Item {
             anchors.fill: parent
             color: Qt.rgba(0.02, 0.02, 0.04, 0.72)
             MouseArea { anchors.fill: parent; onClicked: tp.close() }
+        }
+        // scroll (mouse wheel or two fingers on the touchpad) moves one card at a time
+        WheelHandler {
+            property real acc: 0
+            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+            onWheel: (ev) => {
+                acc += (Math.abs(ev.angleDelta.x) > Math.abs(ev.angleDelta.y) ? -ev.angleDelta.x : -ev.angleDelta.y)
+                while (acc >= 120) { acc -= 120; tp.sel = Math.min(tp.themes.length - 1, tp.sel + 1) }
+                while (acc <= -120) { acc += 120; tp.sel = Math.max(0, tp.sel - 1) }
+            }
         }
 
         Text {

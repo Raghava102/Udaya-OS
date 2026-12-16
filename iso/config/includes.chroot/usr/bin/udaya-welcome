@@ -136,8 +136,14 @@ def online():
 
 
 def open_signin_page():
-    """Any plain-http page: the Wi-Fi's sign-in page takes its place."""
-    QtCore.QProcess.startDetached("xdg-open", ["http://neverssl.com"])
+    """Any plain-http page: the Wi-Fi's sign-in page takes its place. The helper
+    opens it in front of every window (Welcome floats, so a normal browser
+    window would open behind it) and closes it again after sign-in."""
+    QtCore.QProcess.startDetached("/usr/lib/udaya/signin-page", ["open", "http://neverssl.com"])
+
+
+def close_signin_page():
+    QtCore.QProcess.startDetached("/usr/lib/udaya/signin-page", ["close"])
 
 
 def run_quiet(*cmd):
@@ -189,6 +195,11 @@ class Card(QtWidgets.QFrame):
         if self._checkable:
             self.setChecked(not self._checked)
 
+    def lock(self, on=True):
+        """Picked and sent to install: it can't be changed any more."""
+        self._checkable = not on
+        self.setCursor(Qt.CursorShape.ArrowCursor if on else Qt.CursorShape.PointingHandCursor)
+
 
 class Welcome(QtWidgets.QWidget):
     def __init__(self, settings=False):
@@ -201,7 +212,10 @@ class Welcome(QtWidgets.QWidget):
         scr = QtGui.QGuiApplication.primaryScreen()
         avail = scr.availableGeometry() if scr else QtCore.QRect(0, 0, 1366, 768)
         self.resize(min(1040, int(avail.width() * 0.82)), min(660, int(avail.height() * 0.80)))
-        self.setMinimumSize(720, 500)
+        # never wider or taller than the screen; the pages scroll when it is small
+        self.setMinimumSize(min(640, int(avail.width() * 0.9)), min(440, int(avail.height() * 0.8)))
+        self.setMaximumSize(avail.width(), avail.height())
+        self.installing = False
 
         root = QtWidgets.QHBoxLayout(self)
         root.setContentsMargins(0, 0, 0, 0)
@@ -348,6 +362,10 @@ class Welcome(QtWidgets.QWidget):
             return
         self.back_btn.setVisible(i > 0)
         self.next_btn.setText(self.tr_("start") if last else self.tr_("next"))
+        # apps are downloading: wait here (nothing picked: Next stays on)
+        busy = self.installing and self.stack.currentWidget() is getattr(self, "apps_page", None)
+        self.next_btn.setEnabled(not busy)
+        self.next_btn.setToolTip(self.tr_("wait_install") if busy else "")
 
     def on_next(self):
         if self.stack.currentIndex() == self.stack.count() - 1:
@@ -456,6 +474,7 @@ class Welcome(QtWidgets.QWidget):
     # ----- page 3: apps
     def build_apps(self):
         lay = self.page()
+        self.apps_page = self.stack.widget(self.stack.count() - 1)
         lay.addWidget(self.label("apps_title", "title"))
         lay.addWidget(self.label("apps_sub", "sub"))
         lay.addSpacing(6)
@@ -484,7 +503,7 @@ class Welcome(QtWidgets.QWidget):
         lay.addWidget(self.install_msg)
         self.wifi_btn = self.bind(QtWidgets.QPushButton(), "wifi")
         self.wifi_portal = False
-        self.wifi_btn.clicked.connect(lambda: open_signin_page() if self.wifi_portal else WifiDialog(self.tr_, self).exec())
+        self.wifi_btn.clicked.connect(self.wifi_clicked)
         self.wifi_btn.setVisible(False)
         lay.addWidget(self.wifi_btn, 0, QtCore.Qt.AlignmentFlag.AlignLeft)
         if IS_LIVE:
@@ -494,19 +513,89 @@ class Welcome(QtWidgets.QWidget):
         self.poll.setInterval(500)
         self.poll.timeout.connect(self.show_install_status)
         if APPS_STATUS.exists():       # an install still running from before
+            self.set_installing(True)
             self.poll.start()
+        # Wi-Fi sign-in (college, office, hotel): watch until we are online
+        self.portal_wait = QtCore.QTimer(self)
+        self.portal_wait.setInterval(2500)
+        self.portal_wait.timeout.connect(self.check_portal)
+        self.portal_tries = 0
+        self.netcheck = QtCore.QProcess(self)
+        self.netcheck.finished.connect(self.portal_result)
+        self.want_install = False
+
+    def set_installing(self, on):
+        self.installing = on
+        for c, _ in self.pack_cards:
+            if on:
+                if c.isChecked():
+                    c.lock(True)         # picked: fixed, it will be installed
+                else:
+                    c.setEnabled(False)  # not picked: can't add while this runs
+            else:
+                c.setEnabled(True)
+                c.lock(c.isChecked())    # installed ones stay ticked
+        self.update_nav()
+
+    def wifi_clicked(self):
+        if self.wifi_portal:
+            self.start_signin()
+            return
+        if WifiDialog(self.tr_, self).exec():
+            # connected: maybe this Wi-Fi has a sign-in page; then open it straight away
+            QtCore.QTimer.singleShot(1500, self.after_wifi)
+
+    def after_wifi(self):
+        net = connectivity()
+        if net == "portal":
+            self.wifi_portal = True
+            self.wifi_btn.setText(self.tr_("wifi_signin"))
+            self.start_signin()
+        elif net in ("full", "unknown") and self.want_install:
+            self.install_packs()
+
+    def start_signin(self):
+        open_signin_page()
+        self.install_msg.setText(self.tr_("wifi_wait"))
+        self.portal_tries = 0
+        self.portal_wait.start()
+
+    def check_portal(self):
+        if self.netcheck.state() == QtCore.QProcess.ProcessState.NotRunning:
+            self.netcheck.start("nmcli", ["-t", "networking", "connectivity", "check"])
+
+    def portal_result(self, *_):
+        net = bytes(self.netcheck.readAllStandardOutput()).decode().strip()
+        if net == "full":
+            self.portal_wait.stop()
+            close_signin_page()
+            self.wifi_portal = False
+            self.wifi_btn.setVisible(False)
+            self.install_msg.setText(self.tr_("wifi_in"))
+            self.raise_()
+            self.activateWindow()
+            if self.want_install:
+                QtCore.QTimer.singleShot(800, self.install_packs)
+            return
+        self.portal_tries += 1
+        if self.portal_tries == 24:            # a minute and still not in: the password was probably wrong
+            self.install_msg.setText(self.tr_("wifi_still") + "\n" + self.tr_("wifi_wait"))
 
     def install_packs(self):
         ids = [i for (c, _), (_, _, _, pids) in zip(self.pack_cards, PACKS) if c.isChecked() for i in pids]
         if not ids:
             self.install_msg.setText(self.tr_("nothing_sel"))
             return
+        if self.installing:
+            return
+        self.want_install = True
         net = connectivity()
         if net == "portal":
             self.install_msg.setText(self.tr_("wifi_portal"))
             self.wifi_btn.setText(self.tr_("wifi_signin"))
             self.wifi_btn.setVisible(True)
             self.wifi_portal = True
+            self.start_signin()
             return
         if net not in ("full", "unknown"):
             self.install_msg.setText(self.tr_("offline"))
@@ -522,7 +611,9 @@ class Welcome(QtWidgets.QWidget):
                "/usr/lib/udaya/install-apps", *ids]
         if not QtCore.QProcess.startDetached(cmd[0], cmd[1:]):
             QtCore.QProcess.startDetached("/usr/lib/udaya/install-apps", ids)
+        self.want_install = False
         self.install_btn.setEnabled(False)
+        self.set_installing(True)
         self.progress.setVisible(True)
         self.progress.setRange(0, 1000)
         self.progress.setValue(0)
@@ -540,6 +631,7 @@ class Welcome(QtWidgets.QWidget):
         if st.get("state") == "done":
             self.poll.stop()
             self.install_btn.setEnabled(True)
+            self.set_installing(False)
             self.progress.setValue(1000)
             failed = [APP_NAMES.get(a, a) for a in st.get("failed", [])]
             self.install_msg.setText(self.tr_("install_fail") + "  (" + ", ".join(failed) + ")" if failed

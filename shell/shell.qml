@@ -20,6 +20,7 @@ import Quickshell.Services.Notifications
 import Quickshell.Services.SystemTray
 import QtQuick
 import "sun.js" as Sun
+import "icons.js" as Ic
 
 ShellRoot {
     id: root
@@ -186,6 +187,7 @@ ShellRoot {
     // Field themes bring their own dock apps; ones not installed are left out
     // (UDAYA_PREVIEW=1 keeps them all, for screenshots)
     readonly property var fieldApps: {
+        const loaded = DesktopEntries.applications.values.length   // re-check once the app list has loaded
         if (!theme || !theme.field) return null
         const keepAll = Quickshell.env("UDAYA_PREVIEW") === "1"
         const out = []
@@ -195,6 +197,84 @@ ShellRoot {
             out.push({ id: a.id, name: a.name, color: a.color, icon: entry && entry.icon ? entry.icon : a.id })
         }
         return out
+    }
+
+    // ---- the dock's apps: the user's own pins (right-click > Pin to dock), else the theme's, else ours
+    readonly property var defaultDockIds: ["org.kde.dolphin", "firefox-esr", "org.kde.discover", "libreoffice-writer", "foot", "org.udaya.settings"]
+    property var pins: null          // null until the user pins or unpins something
+    FileView {
+        id: pinsFile
+        path: root.conf + "/dock-pins.json"; watchChanges: true; printErrors: false
+        onLoaded: { try { const v = JSON.parse(text()); root.pins = Array.isArray(v) ? v : null } catch (e) { root.pins = null } }
+        onLoadFailed: root.pins = null
+        onFileChanged: reload()
+    }
+    readonly property var dockApps: {
+        const loaded = DesktopEntries.applications.values.length
+        if (pins === null) return fieldApps && fieldApps.length ? fieldApps : null
+        const out = []
+        for (const id of pins) {
+            const e = DesktopEntries.byId(id)
+            if (!e) continue
+            out.push({ id: id, name: e.name, color: colorFor(id), icon: e.icon || id })
+        }
+        return out
+    }
+    readonly property var dockIds: pins !== null ? pins
+                                  : (fieldApps && fieldApps.length ? fieldApps.map(a => a.id) : defaultDockIds)
+    function isPinned(id) { return dockIds.indexOf(id) >= 0 }
+    function togglePin(id) {
+        const list = dockIds.slice()
+        const i = list.indexOf(id)
+        if (i >= 0) list.splice(i, 1); else list.push(id)
+        root.pins = list
+        pinsFile.setText(JSON.stringify(list))
+    }
+    function closeWindows(ids) { for (const id of ids) { const t = toplevels[parseInt(id)]; if (t) t.close() } }
+    // what a right-click on a dock app offers
+    function dockMenuItems(appId, winIds) {
+        const e = DesktopEntries.byId(appId)
+        const items = [{ label: winIds.length ? tr("m_newwin") : tr("l_open"), icon: Ic.I.plus, run: () => root.launch(appId) }]
+        if (e && e.actions) e.actions.slice(0, 3).forEach(a => items.push({ label: a.name, icon: Ic.I.play, run: () => a.execute() }))
+        items.push({ sep: true })
+        items.push({ label: isPinned(appId) ? tr("m_unpin") : tr("m_pin"), icon: Ic.I.pin, run: () => root.togglePin(appId) })
+        if (winIds.length)
+            items.push({ label: winIds.length > 1 ? tr("m_closeall").replace("{n}", winIds.length) : tr("m_close"),
+                         icon: Ic.I.x, danger: true, run: () => root.closeWindows(winIds) })
+        return items
+    }
+
+    // ---- desktop widgets: drag to move, right-click to remove ------------------------
+    FileView {
+        id: widgetsFile
+        path: root.conf + "/widgets"; printErrors: false
+    }
+    function removeWidget(id) {
+        const w = root.widgets.filter(x => x !== id)
+        root.widgets = w
+        widgetsFile.setText(w.join(" ") + "\n")
+    }
+    // where each widget sits, as a share of the screen (so it stays put on any screen size)
+    property var widgetPos: ({})
+    FileView {
+        id: widgetPosFile
+        path: root.conf + "/widget-places.json"; printErrors: false
+        onLoaded: { try { root.widgetPos = JSON.parse(text()) } catch (e) { root.widgetPos = {} } }
+    }
+    function placeWidget(id, fx, fy) {
+        const p = Object.assign({}, root.widgetPos)
+        if (fx < 0) delete p[id]; else p[id] = { x: fx, y: fy }
+        root.widgetPos = p
+        widgetPosFile.setText(JSON.stringify(p))
+    }
+    function desktopMenuItems() {
+        return [
+            { label: tr("m_theme"), icon: Ic.I.palette, run: () => root.toggleThemes() },
+            { label: tr("m_widgets"), icon: Ic.I.grid, run: () => Quickshell.execDetached(["udaya-settings", "--page", "widgets"]) },
+            { label: tr("m_display"), icon: Ic.I.bright, run: () => Quickshell.execDetached(["udaya-settings", "--page", "display"]) },
+            { sep: true },
+            { label: tr("d_settings"), icon: Ic.I.gear, run: () => Quickshell.execDetached(["udaya-settings"]) }
+        ]
     }
 
     // recent files ("Jump back in")
@@ -272,10 +352,13 @@ ShellRoot {
         }
     }
     Timer { id: minTimer; interval: 250; onTriggered: minProbe.running = true }
+    Timer { id: fitTimer; interval: 400; onTriggered: Quickshell.execDetached(["/usr/lib/udaya/fit-windows"]) }
     Connections {
         target: Hyprland
         function onRawEvent(ev) {
             if (["movewindow", "movewindowv2", "closewindow", "openwindow", "activespecial"].indexOf(ev.name) >= 0) minTimer.restart()
+            // windows bigger than the screen (small laptops, a new monitor) are made to fit
+            if (["openwindow", "monitoradded", "monitoraddedv2", "monitorremoved", "changefloatingmode"].indexOf(ev.name) >= 0) fitTimer.restart()
         }
     }
     Component.onCompleted: { minTimer.start(); loginLockProbe.running = true }
@@ -562,6 +645,15 @@ ShellRoot {
         target: "themes"
         function toggle(): void { root.toggleThemes() }
     }
+    property string demoMenu: ""
+    IpcHandler {
+        target: "menu"
+        function dock(): void { root.demoMenu = ""; root.demoMenu = "dock" }
+        function desktop(): void { root.demoMenu = ""; root.demoMenu = "desktop" }
+        function widget(): void { root.demoMenu = ""; root.demoMenu = "widget" }
+        function pin(id: string): void { root.togglePin(id) }
+        function close(): void { root.demoMenu = "close" }
+    }
     IpcHandler {
         target: "lock"
         function lock(): void { root.lockNow() }
@@ -637,34 +729,61 @@ ShellRoot {
                         }
                     }
                 }
-                // desktop widgets, top left; Settings > Widgets turns each on or off
-                Flow {
-                    x: 56; y: 56
-                    width: 380; height: parent.height - 56 - 120
-                    flow: Flow.TopToBottom; spacing: 16
-                    ClockCard {
-                        visible: root.widgets.indexOf("clock") >= 0
-                        h24: root.h24
-                        tr: root.tr
-                        loc: root.loc
-                        now: root.now
-                        userName: root.userName
-                        lat: root.coords ? root.coords.lat : 17.38
-                        lon: root.coords ? root.coords.lon : 78.48
-                        theme: root.theme
-                        lite: root.lite
+                // right-click on the wallpaper: theme, widgets, display, settings
+                MouseArea {
+                    anchors.fill: parent
+                    acceptedButtons: Qt.RightButton
+                    onClicked: (m) => deskCm.openAt(m.x, m.y, root.desktopMenuItems())
+                }
+                // desktop widgets: top left at first; drag one to move it, right-click to remove it.
+                // Places are kept as a share of the screen, so they fit any screen or monitor.
+                Item {
+                    id: desk
+                    anchors.fill: parent
+                    WidgetFrame {
+                        id: wClock; wid: "clock"; host: root; desk: desk; menu: deskCm
+                        defaultY: 56
+                        ClockCard {
+                            h24: root.h24
+                            tr: root.tr
+                            loc: root.loc
+                            now: root.now
+                            userName: root.userName
+                            lat: root.coords ? root.coords.lat : 17.38
+                            lon: root.coords ? root.coords.lon : 78.48
+                            theme: root.theme
+                            lite: root.lite
+                        }
                     }
-                    CalendarCard {
-                        visible: root.widgets.indexOf("calendar") >= 0
-                        now: root.now
-                        loc: root.loc
-                        theme: root.theme
+                    WidgetFrame {
+                        id: wCal; wid: "calendar"; host: root; desk: desk; menu: deskCm
+                        defaultY: wClock.stackBottom
+                        CalendarCard {
+                            now: root.now
+                            loc: root.loc
+                            theme: root.theme
+                        }
                     }
-                    SystemCard {
-                        visible: root.widgets.indexOf("system") >= 0
-                        tr: root.tr
-                        theme: root.theme
-                        lite: root.lite
+                    WidgetFrame {
+                        wid: "system"; host: root; desk: desk; menu: deskCm
+                        defaultY: wCal.stackBottom
+                        SystemCard {
+                            tr: root.tr
+                            theme: root.theme
+                            lite: root.lite
+                        }
+                    }
+                }
+                ContextMenu { id: deskCm; theme: root.theme }
+                // previews (CI): qs ipc call menu dock|desktop|widget
+                Connections {
+                    target: root
+                    function onDemoMenuChanged() {
+                        if (perScreen.modelData !== Quickshell.screens[0]) return
+                        if (root.demoMenu === "close") { dockCm.close(); deskCm.close() }
+                        else if (root.demoMenu === "dock") dock.appMenu("firefox-esr", true, [], dockWin.width / 2 - 60, 60)
+                        else if (root.demoMenu === "desktop") deskCm.openAt(desk.width * 0.55, desk.height * 0.4, root.desktopMenuItems())
+                        else if (root.demoMenu === "widget") wClock.showMenu(120, 60)
                     }
                 }
             }
@@ -706,6 +825,20 @@ ShellRoot {
                 }
             }
 
+            // the dock's right-click menu: a see-through layer over the whole screen while it is open
+            PanelWindow {
+                id: dockMenuWin
+                visible: false
+                screen: perScreen.modelData
+                WlrLayershell.layer: WlrLayer.Overlay
+                WlrLayershell.namespace: "udaya-menu"
+                WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
+                exclusionMode: ExclusionMode.Ignore
+                anchors { top: true; bottom: true; left: true; right: true }
+                color: "transparent"
+                ContextMenu { id: dockCm; theme: root.theme; onClosed: dockMenuWin.visible = false }
+            }
+
             PanelWindow {
                 id: dockWin
                 visible: root.showDock
@@ -726,7 +859,13 @@ ShellRoot {
                     lite: root.lite
                     theme: root.theme
                     showStatus: false               // the top bar shows it
-                    fieldApps: root.fieldApps
+                    fieldApps: root.dockApps
+                    onAppMenu: (appId, pinned, winIds, x, y) => {
+                        const sx = (perScreen.modelData.width - dockWin.width) / 2 + x
+                        const sy = perScreen.modelData.height - dockWin.height + y
+                        dockMenuWin.visible = true
+                        dockCm.openAt(sx, sy - 12, root.dockMenuItems(appId, winIds))
+                    }
                     netOn: root.wifi && !root.flight && root.network !== ""
                     battery: root.battery
                     muted: root.muted
@@ -765,6 +904,8 @@ ShellRoot {
             loc: root.loc
             anchors.fill: parent
             apps: root.apps
+            pinned: root.dockIds
+            onTogglePin: (id) => root.togglePin(id)
             favourites: root.favourites
             usage: root.usage
             recent: root.recent

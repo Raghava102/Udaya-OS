@@ -146,6 +146,11 @@ ipc control toggle; sleep 1.5; shot light-control-center; ipc control toggle; sl
 ipc launcher all; sleep 3; shot launcher-all-apps; ipc launcher toggle; sleep 1.5
 ipc launcher find movie; sleep 2; shot launcher-light-movie; ipc launcher toggle; sleep 1
 ipc themes toggle; sleep 2; shot theme-picker; ipc themes toggle; sleep 1
+# right-click menus (Windows-like): dock app, desktop, widget; then pin an app and see the dock
+ipc menu dock; sleep 1.2; shot menu-dock; ipc menu close; sleep 0.5
+ipc menu desktop; sleep 1.2; shot menu-desktop; ipc menu close; sleep 0.5
+ipc menu widget; sleep 1.2; shot menu-widget; ipc menu close; sleep 0.5
+ipc menu pin foot; ipc menu pin org.udaya.welcome; sleep 1.5; shot dock-pinned
 if python3 -c 'import PyQt6' 2>/dev/null; then
     for pg in bluetooth appearance widgets; do
         QT_QPA_PLATFORM=wayland python3 "$INC/usr/bin/udaya-settings" --page $pg >> "$OUT/settings.log" 2>&1 &

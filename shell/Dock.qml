@@ -17,7 +17,7 @@ Item {
     ]
     // A field theme's apps (Developer, Student, ...) replace the default set
     property var fieldApps: null
-    readonly property var shownApps: fieldApps && fieldApps.length ? fieldApps : apps
+    readonly property var shownApps: fieldApps !== null && fieldApps !== undefined ? fieldApps : apps   // [] = the user unpinned everything
     // Theme icon name -> image URL ("" = draw a letter tile)
     property var iconSource: function (name) { return ""; }
     property bool lite: false
@@ -46,6 +46,8 @@ Item {
     property var entryInfo: function (id) { return null; }
 
     signal launch(string appId)
+    // right-click on an app: (id, is it pinned, its window ids, x, y in this item)
+    signal appMenu(string appId, bool pinned, var winIds, real x, real y)
     signal launcherRequested()
     signal controlRequested()
     signal windowAction(string windowId, string what)   // activate | minimize
@@ -153,6 +155,7 @@ Item {
                     active: ws.some(w => w.active && !w.minimized)
                     accent: dock.accent
                     onClicked: dock.clickApp(modelData.id)
+                    onMenu: (x, y) => dock.appMenu(modelData.id, true, ws.map(w => w.id), x, y)
                 }
             }
 
@@ -171,6 +174,7 @@ Item {
                     active: ws.some(w => w.active && !w.minimized)
                     accent: dock.accent
                     onClicked: dock.clickApp(modelData.id)
+                    onMenu: (x, y) => dock.appMenu(modelData.id, false, ws.map(w => w.id), x, y)
                 }
             }
 
@@ -240,6 +244,7 @@ Item {
         property color accent: "#ff8a4c"
         default property alias content: holder.data
         signal clicked()
+        signal menu(real x, real y)
 
         width: 48; height: 48
         anchors.verticalCenter: parent ? parent.verticalCenter : undefined
@@ -302,7 +307,11 @@ Item {
             anchors.fill: parent
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
-            onClicked: tile.clicked()
+            acceptedButtons: Qt.LeftButton | Qt.RightButton
+            onClicked: (m) => {
+                if (m.button === Qt.RightButton) { const p = tile.mapToItem(dock, m.x, m.y); tile.menu(p.x, p.y) }
+                else tile.clicked()
+            }
         }
     }
 }

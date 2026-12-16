@@ -1,48 +1,48 @@
-# Udaya OS boot menu (GRUB). Centred, large, readable; a countdown; no black
-# box while Udaya loads (the terminal box is invisible).
+# Udaya OS boot menu (GRUB). Laid out in percentages so it fits any screen:
+# 16:9, 16:10, 4:3, laptop or monitor, at the screen's own resolution.
 title-text: ""
 desktop-image: "background.png"
 desktop-image-scale-method: "crop"
 desktop-color: "#14102a"
-terminal-font: "Udaya Regular 20"
-terminal-left: "50%-300"
-terminal-top: "100%-80"
-terminal-width: "600"
-terminal-height: "60"
+terminal-font: "Udaya Regular 18"
+terminal-left: "25%"
+terminal-top: "90%"
+terminal-width: "50%"
+terminal-height: "8%"
 terminal-border: "0"
 terminal-box: "term_*.png"
 
 + label {
-    top = 24%
+    top = 18%
     left = 0
     width = 100%
-    height = 60
+    height = 48
     align = "center"
     text = "Udaya OS"
-    font = "Udaya Bold 44"
+    font = "Udaya Bold 36"
     color = "#ffffff"
 }
 + label {
-    top = 24%+64
+    top = 18%+52
     left = 0
     width = 100%
-    height = 30
+    height = 26
     align = "center"
     text = "A fresh start for your computer"
-    font = "Udaya Regular 20"
+    font = "Udaya Regular 18"
     color = "#d9cfee"
 }
 + boot_menu {
-    left = 50%-260
-    width = 520
-    top = 44%
-    height = 200
-    item_font = "Udaya Regular 22"
+    left = 30%
+    width = 40%
+    top = 38%
+    height = 160
+    item_font = "Udaya Regular 20"
     item_color = "#e6def5"
-    selected_item_font = "Udaya Bold 22"
+    selected_item_font = "Udaya Bold 20"
     selected_item_color = "#ffffff"
-    item_height = 48
-    item_padding = 18
+    item_height = 40
+    item_padding = 4
     item_spacing = 8
     item_icon_space = 0
     icon_width = 0
@@ -52,22 +52,22 @@ terminal-box: "term_*.png"
 }
 + label {
     id = "__timeout__"
-    top = 74%
-    left = 0
-    width = 100%
-    height = 30
-    align = "center"
-    text = "Udaya starts in %d s"
-    font = "Udaya Regular 20"
-    color = "#ffd27a"
-}
-+ label {
-    top = 74%+34
+    top = 66%
     left = 0
     width = 100%
     height = 26
     align = "center"
+    text = "Udaya starts in %d s"
+    font = "Udaya Regular 18"
+    color = "#ffd27a"
+}
++ label {
+    top = 66%+30
+    left = 0
+    width = 100%
+    height = 22
+    align = "center"
     text = "↑ ↓ choose   ·   Enter start"
-    font = "Udaya Regular 16"
+    font = "Udaya Regular 14"
     color = "#b9add4"
 }

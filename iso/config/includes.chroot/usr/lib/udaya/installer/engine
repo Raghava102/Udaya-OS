@@ -388,6 +388,8 @@ def bootloader(disk):
             ver = run(["ls", "/lib/modules"], chroot=True).split()[-1]
             shutil.copy(k, boot / f"vmlinuz-{ver}")
             break
+    # no hibernation disk: the start-up must not wait ~30 s looking for one
+    write("/etc/initramfs-tools/conf.d/resume", "RESUME=none\n")
     run(["update-initramfs", "-c", "-k", "all"], chroot=True, check=False)
     run(["update-initramfs", "-u", "-k", "all"], chroot=True)
     progress("boot", 92, "Installing the boot menu")

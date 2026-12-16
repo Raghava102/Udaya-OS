@@ -1,0 +1,58 @@
+#!/usr/bin/python3
+"""Keep floating windows on screen, whatever the screen size.
+
+Some apps open at a fixed size that is bigger than a small laptop screen
+(or move to a smaller monitor). Each floating window that does not fit
+the usable part of its monitor (minus the top bar and the dock) is made
+to fit and centred. Run by the Udaya shell when a window opens and when
+a monitor is plugged in or out.
+"""
+import json
+import subprocess
+
+
+def hypr(*args):
+    try:
+        return json.loads(subprocess.run(["hyprctl", "-j", *args], capture_output=True, text=True, timeout=4).stdout)
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return []
+
+
+def main():
+    mons = {}
+    for m in hypr("monitors"):
+        scale = m.get("scale") or 1
+        w, h = m["width"] / scale, m["height"] / scale
+        if m.get("transform", 0) % 2:
+            w, h = h, w
+        l, t, r, b = (m.get("reserved") or [0, 0, 0, 0])[:4]
+        # usable area: below the bar, above the dock (the dock floats ~96 px tall)
+        b = max(b, 96)
+        mons[m["id"]] = (m["x"] + l, m["y"] + t, w - l - r, h - t - b)
+    cmds = []
+    for c in hypr("clients"):
+        if not c.get("floating") or c.get("fullscreen") or c.get("pinned"):
+            continue
+        if not c.get("mapped", True) or str(c.get("workspace", {}).get("name", "")).startswith("special"):
+            continue
+        area = mons.get(c.get("monitor"))
+        if not area:
+            continue
+        ax, ay, aw, ah = area
+        (x, y), (w, h) = c["at"], c["size"]
+        too_big = w > aw or h > ah
+        off = x < ax - 4 or y < ay - 4 or x + w > ax + aw + 4 or y + h > ay + ah + 4
+        if not too_big and not off:
+            continue
+        nw, nh = int(min(w, aw * 0.94)), int(min(h, ah * 0.94))
+        nx, ny = int(ax + (aw - nw) / 2), int(ay + (ah - nh) / 2)
+        a = c["address"]
+        if too_big:
+            cmds.append(f"dispatch resizewindowpixel exact {nw} {nh},address:{a}")
+        cmds.append(f"dispatch movewindowpixel exact {nx} {ny},address:{a}")
+    if cmds:
+        subprocess.run(["hyprctl", "--batch", " ; ".join(cmds)], capture_output=True, timeout=4)
+
+
+if __name__ == "__main__":
+    main()
