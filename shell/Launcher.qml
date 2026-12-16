@@ -173,6 +173,7 @@ Item {
             return out
         }
         let list = apps.filter(a => has(a, g.cats))
+        if (!list.length) list = apps.slice()          // nothing for this goal yet: your most used apps
         list.sort((x, y) => score(y) - score(x) || x.name.localeCompare(y.name))
         for (const a of list.slice(0, 6)) out.push(appRow(a))
         const quick = []
