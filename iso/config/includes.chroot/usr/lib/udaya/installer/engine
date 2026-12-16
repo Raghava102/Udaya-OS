@@ -336,10 +336,13 @@ def configure(cfg, parts, root):
     except (OSError, ValueError, KeyError):
         pass
 
-    # straight to the desktop after the disk password; otherwise the login screen
-    if enc:
-        write("/etc/sddm.conf.d/20-udaya-autologin.conf",
-              f"# The disk password already proved it's you (Udaya installer)\n[Autologin]\nUser={user}\nSession=udaya.desktop\nRelogin=false\n")
+    # Straight to the desktop, fast. With disk encryption the disk password
+    # already proved it's you; without it the desktop starts behind the Udaya
+    # lock screen, which asks for your password (nothing works until then).
+    write("/etc/sddm.conf.d/20-udaya-autologin.conf",
+          f"# Udaya installer: start the desktop at once\n[Autologin]\nUser={user}\nSession=udaya.desktop\nRelogin=false\n")
+    if not enc:
+        write("/etc/udaya/lock-at-login", "# Udaya: the desktop starts locked; your password opens it\n")
 
     progress("setup", 82, "Removing the live-USB tools")
     present = [p for p in LIVE_ONLY if run(["dpkg-query", "-W", "-f", "${Status}", p], chroot=True, check=False).startswith("install ok")]

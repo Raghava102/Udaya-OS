@@ -169,7 +169,7 @@ done
 
 # Fast boot menu and quiet boot
 if [ -f /etc/default/grub ]; then
-    sed -i -E 's/^GRUB_TIMEOUT=.*/GRUB_TIMEOUT=2/' /etc/default/grub
+    sed -i -E 's/^GRUB_TIMEOUT=.*/GRUB_TIMEOUT=0/' /etc/default/grub
     sed -i -E 's/^GRUB_CMDLINE_LINUX_DEFAULT=.*/GRUB_CMDLINE_LINUX_DEFAULT="quiet splash loglevel=3 nowatchdog"/' /etc/default/grub
     sed -i -E 's/^#?GRUB_DISTRIBUTOR=.*/GRUB_DISTRIBUTOR="Udaya OS"/' /etc/default/grub
 fi
@@ -192,7 +192,7 @@ if [ -f /etc/default/grub ]; then
         else echo "$1=$2" >> /etc/default/grub; fi
     }
     setkey GRUB_TIMEOUT_STYLE hidden
-    setkey GRUB_TIMEOUT 2
+    setkey GRUB_TIMEOUT 0
     setkey GRUB_BACKGROUND /usr/share/udaya/branding/boot-background.png
     setkey GRUB_GFXMODE auto
     setkey GRUB_CMDLINE_LINUX_DEFAULT '"quiet splash loglevel=3 rd.udev.log_level=3 udev.log_level=3 vt.global_cursor_default=0 nowatchdog"'
@@ -204,11 +204,14 @@ cat > /etc/default/grub.d/udaya.cfg <<'GREOF'
 # Udaya OS boot menu
 GRUB_DISTRIBUTOR="Udaya OS"
 GRUB_TIMEOUT_STYLE=hidden
-GRUB_TIMEOUT=2
-GRUB_BACKGROUND=/usr/share/udaya/branding/boot-background.png
+GRUB_TIMEOUT=0
+GRUB_RECORDFAIL_TIMEOUT=2
+GRUB_BACKGROUND=/usr/share/udaya/branding/boot-background-1920.png
 GRUB_GFXMODE=auto
 GRUB_CMDLINE_LINUX_DEFAULT="quiet splash loglevel=3 rd.udev.log_level=3 udev.log_level=3 vt.global_cursor_default=0 nowatchdog"
 GREOF
+# no "Loading Linux ..." / "Loading initial ramdisk ..." words over the picture
+sed -i '/echo.*\$(echo "\$message" | grub_quote)/d' /etc/grub.d/10_linux 2>/dev/null || :
 # Debian's theme script would paint the menu blue over our background
 [ -f /etc/grub.d/05_debian_theme ] && chmod -x /etc/grub.d/05_debian_theme
 

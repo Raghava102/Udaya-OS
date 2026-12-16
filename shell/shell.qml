@@ -278,7 +278,13 @@ ShellRoot {
             if (["movewindow", "movewindowv2", "closewindow", "openwindow", "activespecial"].indexOf(ev.name) >= 0) minTimer.restart()
         }
     }
-    Component.onCompleted: minTimer.start()
+    Component.onCompleted: { minTimer.start(); loginLockProbe.running = true }
+    // no disk encryption: the session starts locked (once; not again if the shell restarts)
+    Process {
+        id: loginLockProbe
+        command: ["sh", "-c", "[ -e /etc/udaya/lock-at-login ] && [ ! -e \"$XDG_RUNTIME_DIR/udaya-unlocked\" ] && echo lock"]
+        stdout: StdioCollector { onStreamFinished: if (text.trim() === "lock") root.lockNow() }
+    }
 
     // workspaces 1..5 (more when used), from Hyprland
     readonly property var workspaces: {
@@ -887,7 +893,11 @@ ShellRoot {
                 locked: true
                 userName: root.userName
                 auth: lockAuth
-                onUnlocked: sessionLock.locked = false
+                onUnlocked: {
+                    sessionLock.locked = false
+                    // the first unlock of the session opens the keyboard shortcuts too
+                    Quickshell.execDetached(["sh", "-c", "touch \"$XDG_RUNTIME_DIR/udaya-unlocked\"; hyprctl dispatch submap reset"])
+                }
                 Component.onCompleted: Qt.callLater(() => { lockView.reset(); lockView.viewVisible = true })
             }
             // one PAM conversation per screen, so each lock view answers only its own

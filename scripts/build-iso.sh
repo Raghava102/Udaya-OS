@@ -19,6 +19,7 @@ command -v lb >/dev/null || { echo "build-iso: live-build missing - apt install 
 mkdir -p "$ISO/config/includes.chroot/usr/share/udaya/branding" \
          "$ISO/config/includes.chroot/usr/share/wallpapers/Udaya/contents/images"
 cp "$ROOT"/assets/logo-*.png "$ROOT"/assets/welcome.png "$ROOT"/assets/boot-background.png "$ISO/config/includes.chroot/usr/share/udaya/branding/"
+cp "$ROOT/assets/wallpaper-1920x1080.png" "$ISO/config/includes.chroot/usr/share/udaya/branding/boot-background-1920.png"
 cp "$ROOT/assets/wallpaper-1920x1080.png" \
    "$ISO/config/includes.chroot/usr/share/wallpapers/Udaya/contents/images/1920x1080.png"
 cp "$ROOT/assets/wallpaper-3840x2160.png" \
