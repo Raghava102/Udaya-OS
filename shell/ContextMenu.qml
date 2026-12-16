@@ -88,7 +88,7 @@ Item {
                             elide: Text.ElideRight
                             text: modelData.label || ""
                             color: modelData.danger ? "#ff8a8d" : cm.fg
-                            font.pixelSize: 13.5
+                            font.pixelSize: 14
                             font.family: "Inter"
                         }
                         MouseArea {
