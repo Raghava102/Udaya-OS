@@ -100,6 +100,7 @@ if [ "$COMP" = hyprland ]; then
     sleep 1.5
     hyprctl dispatch exec "foot -T Notes" >> "$OUT/hyprland.log" 2>&1
     sleep 2; shot "tiled-windows"
+    hyprctl dispatch movetoworkspacesilent special:minimized >> "$OUT/hyprland.log" 2>&1; sleep 1.5; shot "window-minimized"
     hyprctl clients >> "$OUT/hyprland.log" 2>&1
     hyprctl dispatch workspace 2 >> "$OUT/hyprland.log" 2>&1; sleep 1.5
 fi

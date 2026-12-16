@@ -858,7 +858,8 @@ class AboutPage(Page):
             self.add(row_card(k, v, None))
         row = QtWidgets.QHBoxLayout()
         row.addWidget(button(tr("k_title"), cb=lambda: detach(*SHELL, "keys", "toggle")))
-        row.addWidget(button("Udaya Welcome", cb=lambda: detach("udaya-welcome")))
+        if "Done=true" not in read("welcome.conf"):        # setup finished: Welcome is gone for good
+            row.addWidget(button("Udaya Welcome", cb=lambda: detach("udaya-welcome")))
         row.addStretch(1)
         self.lay.addLayout(row)
         self.end()

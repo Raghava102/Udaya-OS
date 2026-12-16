@@ -145,7 +145,7 @@ ShellRoot {
         for (const e of DesktopEntries.applications.values) {
             if (e.noDisplay) continue
             out.push({
-                id: e.id, name: e.name, generic: e.genericName || "",
+                id: e.id, name: e.name, generic: e.genericName || "", comment: e.comment || "",
                 icon: e.icon ? Quickshell.iconPath(e.icon, true) : "",
                 color: colorFor(e.id), cats: e.categories || [],
                 keywords: (e.keywords || []).join(" "),
@@ -154,8 +154,8 @@ ShellRoot {
         }
         return out
     }
-    // which apps you open, and at what part of the day: the launcher's inner orbit
-    // puts what you usually need right now closest to the sun
+    // which apps you open, and at what part of the day: the launcher puts what
+    // you usually need right now first
     property var usage: ({})
     FileView {
         id: usageFile
@@ -233,10 +233,49 @@ ShellRoot {
     function windowAction(id, what) {
         const t = toplevels[parseInt(id)]
         if (!t) return
-        // Hyprland has no "minimised" state: clicking the app that's already in
-        // front just leaves it there
-        if (what !== "minimize") t.activate()
+        const m = minimizedOf(t)
+        if (what === "minimize") { if (!m) winMinimize(); return }
+        if (m) { restoreWin(m.address); return }
+        t.activate()
     }
+
+    // ---- close / minimise / maximise for the window in front -----------------------
+    // Hyprland has no title bars and no "minimised" state: minimised windows wait
+    // in a hidden workspace ("special:minimized") until you bring them back from
+    // the dock or the top bar. The keys still work: Super+W, Super+M, Super+F.
+    readonly property var activeWin: ToplevelManager.activeToplevel
+    property var minimized: []               // [{ address, title, cls }]
+    function minimizedOf(t) { return t ? minimized.find(m => m.title === t.title && m.cls === t.appId) || null : null }
+    readonly property bool hasWin: activeWin !== null && activeWin !== undefined && !minimizedOf(activeWin)
+    function winClose() { Hyprland.dispatch("killactive") }
+    function winMinimize() { Hyprland.dispatch("movetoworkspacesilent special:minimized"); minTimer.restart() }
+    function winMaximize() { Hyprland.dispatch("fullscreen 1") }
+    function restoreWin(addr) {
+        const ws = Hyprland.focusedWorkspace ? Hyprland.focusedWorkspace.id : 1
+        Hyprland.dispatch("movetoworkspace " + ws + ",address:" + addr)
+        Hyprland.dispatch("focuswindow address:" + addr)
+        minTimer.restart()
+    }
+    Process {
+        id: minProbe
+        command: ["hyprctl", "clients", "-j"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    root.minimized = JSON.parse(text).filter(c => c.workspace && c.workspace.name === "special:minimized")
+                        .map(c => ({ address: c.address, title: c.title, cls: c["class"] }))
+                } catch (e) { root.minimized = [] }
+            }
+        }
+    }
+    Timer { id: minTimer; interval: 250; onTriggered: minProbe.running = true }
+    Connections {
+        target: Hyprland
+        function onRawEvent(ev) {
+            if (["movewindow", "movewindowv2", "closewindow", "openwindow", "activespecial"].indexOf(ev.name) >= 0) minTimer.restart()
+        }
+    }
+    Component.onCompleted: minTimer.start()
 
     // workspaces 1..5 (more when used), from Hyprland
     readonly property var workspaces: {
@@ -434,6 +473,7 @@ ShellRoot {
     function intent(what) {
         if (what.indexOf("mode:") === 0) { applyMode(what.slice(5)); return }
         if (what.indexOf("copy:") === 0) { Quickshell.execDetached(["wl-copy", what.slice(5)]); return }
+        if (what.indexOf("reveal:") === 0) { Quickshell.execDetached(["dolphin", "--select", decodeURIComponent(what.slice(7).replace("file://", ""))]); return }
         switch (what) {
         case "wifi": action("network"); break
         case "bluetooth": action("bluetooth"); break
@@ -636,6 +676,12 @@ ShellRoot {
                     anchors.fill: parent
                     theme: root.theme
                     workspaces: root.workspaces
+                    winTitle: root.hasWin ? (root.activeWin.title || root.activeWin.appId || "") : ""
+                    minimized: root.minimized
+                    onWinClose: root.winClose()
+                    onWinMinimize: root.winMinimize()
+                    onWinMaximize: root.winMaximize()
+                    onRestore: (addr) => root.restoreWin(addr)
                     tray: root.tray
                     netOn: root.wifi && !root.flight && root.network !== ""
                     battery: root.battery

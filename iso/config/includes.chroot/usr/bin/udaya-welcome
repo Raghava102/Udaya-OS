@@ -632,6 +632,8 @@ class Welcome(QtWidgets.QWidget):
         super().closeEvent(e)
 
     def save_state(self):
+        if STATE.exists() and "Done=true" in STATE.read_text():
+            return
         try:
             STATE.parent.mkdir(parents=True, exist_ok=True)
             STATE.write_text(f"[Welcome]\nShowAtStartup={'true' if self.startup.isChecked() else 'false'}\n")
@@ -639,9 +641,14 @@ class Welcome(QtWidgets.QWidget):
             pass
 
     def finish(self):
+        """Setup is done for good: Welcome stops opening and leaves the app list.
+        (Everything it set up lives on in Settings.)"""
         try:
             STATE.parent.mkdir(parents=True, exist_ok=True)
-            STATE.write_text(f"[Welcome]\nShowAtStartup={'true' if self.startup.isChecked() else 'false'}\n")
+            STATE.write_text("[Welcome]\nShowAtStartup=false\nDone=true\n")
+            hide = Path.home() / ".local/share/applications/org.udaya.welcome.desktop"
+            hide.parent.mkdir(parents=True, exist_ok=True)
+            hide.write_text("[Desktop Entry]\nType=Application\nName=Udaya Welcome\nExec=udaya-welcome\nNoDisplay=true\nHidden=true\n")
         except OSError:
             pass
         self.close()
@@ -652,7 +659,8 @@ def should_autostart():
         return True
     if not STATE.exists():
         return True
-    return "ShowAtStartup=true" in STATE.read_text()
+    text = STATE.read_text()
+    return "Done=true" not in text and "ShowAtStartup=true" in text
 
 
 class WifiDialog(QtWidgets.QDialog):

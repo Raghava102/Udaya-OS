@@ -18,8 +18,16 @@ Item {
     property var tr: function (k) { return k }      // words in the user's language (from shell.qml)
     property var loc: Qt.locale()
     property date now: new Date()
+    property string winTitle: ""         // the window in front ("" = none)
+    property var minimized: []           // [{ address, title, cls }]
+    property bool showMin: false
+    property string hint: ""
 
     signal workspace(int id)
+    signal winClose()
+    signal winMinimize()
+    signal winMaximize()
+    signal restore(string address)
     signal launcher()
     signal control()
     signal trayClicked(int index, int button, real x, real y)
@@ -65,6 +73,94 @@ Item {
                     font.family: "JetBrains Mono"; font.pixelSize: 12; font.weight: modelData.active ? Font.Bold : Font.Normal
                 }
                 MouseArea { id: wsMouse; anchors.fill: parent; hoverEnabled: true; onClicked: bar.workspace(modelData.id) }
+            }
+        }
+
+        // the window in front: close · minimise · maximise, with its name.
+        // For people who don't know the keys yet (Super+W, Super+M, Super+F).
+        Rectangle { visible: bar.winTitle !== ""; width: 1; height: 14; color: Qt.rgba(bar.fg.r, bar.fg.g, bar.fg.b, 0.18); anchors.verticalCenter: parent.verticalCenter }
+        Row {
+            visible: bar.winTitle !== ""
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 7
+            Repeater {
+                model: [{ c: "#ff5f57", line: "#7a1d17", kind: "close", key: "k_close", hint: "Super + W" },
+                        { c: "#febc2e", line: "#7a5207", kind: "min", key: "k_min", hint: "Super + M" },
+                        { c: "#28c840", line: "#0b5a17", kind: "max", key: "k_max", hint: "Super + F" }]
+                Rectangle {
+                    id: light
+                    required property var modelData
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 15; height: 15; radius: 7.5
+                    color: modelData.c
+                    border.color: Qt.darker(modelData.c, 1.25); border.width: 1
+                    scale: lMouse.pressed ? 0.88 : lMouse.containsMouse ? 1.12 : 1
+                    Behavior on scale { NumberAnimation { duration: 110 } }
+                    // the sign is always drawn, so nobody has to guess
+                    Rectangle {     // × arm 1 / − / ⤢ diagonal
+                        anchors.centerIn: parent
+                        width: modelData.kind === "max" ? 6 : 8; height: modelData.kind === "max" ? 6 : 1.6; radius: 0.8
+                        color: modelData.kind === "max" ? "transparent" : light.modelData.line
+                        rotation: modelData.kind === "close" ? 45 : 0
+                        border.width: modelData.kind === "max" ? 1.6 : 0; border.color: light.modelData.line
+                    }
+                    Rectangle {
+                        visible: modelData.kind === "close"
+                        anchors.centerIn: parent; width: 8; height: 1.6; radius: 0.8
+                        color: light.modelData.line; rotation: -45
+                    }
+                    MouseArea {
+                        id: lMouse
+                        anchors.fill: parent; anchors.margins: -3
+                        hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                        onContainsMouseChanged: bar.hint = containsMouse ? bar.tr(modelData.key) + "  ·  " + modelData.hint : ""
+                        onClicked: modelData.kind === "close" ? bar.winClose() : modelData.kind === "min" ? bar.winMinimize() : bar.winMaximize()
+                    }
+                }
+            }
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                // while pointing at a button: what it does and its key, instead of the name
+                text: bar.hint || bar.winTitle
+                width: Math.min(implicitWidth, 260); elide: Text.ElideRight
+                color: bar.fg; font.family: "Inter"; font.pixelSize: 12; font.weight: Font.Medium
+                leftPadding: 2
+            }
+        }
+
+        // minimised windows: a chip; click to see them, click one to bring it back
+        Rectangle {
+            visible: bar.minimized.length > 0
+            anchors.verticalCenter: parent.verticalCenter
+            height: 20; radius: 10
+            width: minRow.implicitWidth + 16
+            color: minMouse.containsMouse || bar.showMin ? Qt.rgba(bar.fg.r, bar.fg.g, bar.fg.b, 0.14) : Qt.rgba(bar.fg.r, bar.fg.g, bar.fg.b, 0.07)
+            Row {
+                id: minRow
+                anchors.centerIn: parent; spacing: 5
+                Rectangle { width: 8; height: 2; radius: 1; color: "#febc2e"; anchors.verticalCenter: parent.verticalCenter }
+                Text { text: bar.minimized.length; color: bar.fg; font.family: "JetBrains Mono"; font.pixelSize: 11; anchors.verticalCenter: parent.verticalCenter }
+            }
+            MouseArea { id: minMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: bar.showMin = !bar.showMin }
+        }
+        Repeater {
+            model: bar.showMin ? bar.minimized : []
+            Rectangle {
+                required property var modelData
+                anchors.verticalCenter: parent.verticalCenter
+                height: 20; radius: 10
+                width: Math.min(mT.implicitWidth, 150) + 18
+                color: rMouse.containsMouse ? bar.accent : Qt.rgba(bar.fg.r, bar.fg.g, bar.fg.b, 0.1)
+                Text {
+                    id: mT; anchors.centerIn: parent
+                    width: Math.min(implicitWidth, 150); elide: Text.ElideRight
+                    text: modelData.title || modelData.cls
+                    color: rMouse.containsMouse ? bar.bg : bar.fg; font.family: "Inter"; font.pixelSize: 11
+                }
+                MouseArea {
+                    id: rMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                    onClicked: { bar.restore(modelData.address); if (bar.minimized.length <= 1) bar.showMin = false }
+                }
             }
         }
     }

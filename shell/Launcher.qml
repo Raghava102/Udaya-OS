@@ -1,5 +1,7 @@
-// Udaya launcher: one frosted panel in the middle of a blurred desktop, the
-// simplicity of Omarchy's Walker with a macOS-like finish.
+// Udaya launcher, "split palette": one frosted panel over a blurred desktop.
+// Results on the left; on the right a big view of the chosen one: what it is,
+// what it does, its actions, a picture preview for images. Omarchy Walker's
+// simplicity with a macOS-like finish.
 //
 //   search  → apps, things you can say ("movie", "wifi", "పాట"), sums (25*4),
 //             recent files, and the App Store when nothing matches
@@ -84,14 +86,15 @@ Item {
         return (u ? u.n + 3 * (u.h ? u.h[band] : 0) : 0) + (fav >= 0 ? 0.5 - fav * 0.01 : 0)
     }
     function appRow(a) {
-        return { kind: "app", title: a.name, sub: a.generic || "", iconUrl: a.icon, color: a.color, id: a.id, actions: a.actions || [] }
+        return { kind: "app", title: a.name, sub: a.generic || "", about: a.comment || a.generic || "", iconUrl: a.icon, color: a.color,
+                 id: a.id, actions: a.actions || [], cats: a.cats || [] }
     }
     function fileRows(exts, limit) {
         const out = []
         for (const r of recent) {
             if (out.length >= limit) break
             if (!exts.length || exts.indexOf((r.ext || "").toLowerCase()) >= 0)
-                out.push({ kind: "file", title: r.name, sub: tr("l_recentfile"), glyph: Ic.I.doc, color: "#4a4460", url: r.url })
+                out.push({ kind: "file", title: r.name, sub: tr("l_recentfile"), glyph: Ic.I.doc, color: "#4a4460", url: r.url, ext: (r.ext || "").toLowerCase() })
         }
         return out
     }
@@ -155,7 +158,7 @@ Item {
             const files = recent.filter(r => r.name.toLowerCase().indexOf(q) >= 0).slice(0, 3)
             if (files.length) {
                 out.push({ kind: "header", title: tr("l_files") })
-                for (const r of files) out.push({ kind: "file", title: r.name, sub: tr("l_recentfile"), glyph: Ic.I.doc, color: "#4a4460", url: r.url })
+                for (const r of files) out.push({ kind: "file", title: r.name, sub: tr("l_recentfile"), glyph: Ic.I.doc, color: "#4a4460", url: r.url, ext: (r.ext || "").toLowerCase() })
             }
             if (!said.length && !scored.length && !files.length)
                 out.push({ kind: "store", title: tr("l_storefor").replace("{}", qq.trim()), sub: tr("d_store"), glyph: Ic.I.bag, color: "#2f9de0", text: qq.trim() })
@@ -237,7 +240,7 @@ Item {
     // ---- the panel -------------------------------------------------------------------
     Rectangle {
         id: panel
-        width: Math.min(720, lx.width - 80)
+        width: Math.min(1000, lx.width - 80)
         height: Math.min(lx.height * 0.72, col.implicitHeight)
         anchors.horizontalCenter: parent.horizontalCenter
         y: Math.round(lx.height * 0.13)
@@ -331,11 +334,14 @@ Item {
             }
             Rectangle { width: parent.width; height: 1; color: lx.ink_(0.08) }
 
-            // the rows
+            // the body: rows on the left, the chosen one in detail on the right
+            Row {
+            width: parent.width
+            height: Math.min(440, lx.height * 0.72 - 62 - 42 - 1 - 44)
             ListView {
                 id: list
-                width: parent.width
-                height: Math.min(contentHeight + 16, lx.height * 0.72 - 62 - 42 - 1 - 44)
+                width: Math.round(parent.width * 0.47)
+                height: parent.height
                 topMargin: 6; bottomMargin: 10
                 clip: true
                 boundsBehavior: Flickable.StopAtBounds
@@ -397,7 +403,7 @@ Item {
                             anchors.verticalCenter: parent.verticalCenter
                             text: rowItem.modelData.sub || ""
                             color: lx.ink_(0.5); font.family: "Inter"; font.pixelSize: 13
-                            width: Math.max(0, list.width - 330); elide: Text.ElideRight
+                            width: Math.max(0, list.width - 120 - Math.min(rowItem.width * 0.45, 200)); elide: Text.ElideRight
                         }
                     }
                     Rectangle {
@@ -420,6 +426,107 @@ Item {
                         }
                     }
                 }
+            }
+
+            Rectangle { width: 1; height: parent.height; color: lx.ink_(0.08) }
+            // ---- the chosen one, in detail ----
+            Item {
+                id: detail
+                width: parent.width - list.width - 1
+                height: parent.height
+                readonly property var r: lx.selected
+                readonly property bool isImage: r && r.kind === "file" && ["png", "jpg", "jpeg", "webp", "gif", "svg"].indexOf(r.ext) >= 0
+                clip: true
+                Column {
+                    visible: detail.r !== null
+                    x: 28; y: 26; width: parent.width - 56; spacing: 12
+                    // the big picture: the app icon, an image preview, or the action's sign
+                    Item {
+                        width: parent.width; height: detail.isImage ? 170 : 76
+                        Rectangle {
+                            visible: !detail.isImage
+                            width: 76; height: 76; radius: 22
+                            color: detail.r && detail.r.kind === "app" ? lx.ink_(0.06) : (detail.r ? detail.r.color || lx.accent : lx.accent)
+                            Image {
+                                visible: detail.r && detail.r.kind === "app"
+                                anchors.centerIn: parent; width: 60; height: 60; sourceSize: Qt.size(120, 120); asynchronous: true
+                                source: detail.r && detail.r.kind === "app" ? (detail.r.iconUrl || "") : ""
+                            }
+                            LineIcon {
+                                visible: detail.r && detail.r.kind !== "app"
+                                anchors.centerIn: parent; width: 36; height: 36; stroke: 1.8; color: "white"
+                                d: detail.r ? detail.r.glyph || "" : ""
+                            }
+                        }
+                        Rectangle {
+                            visible: detail.isImage
+                            width: parent.width; height: 170; radius: 14; clip: true
+                            color: lx.ink_(0.06)
+                            Image {
+                                anchors.fill: parent; fillMode: Image.PreserveAspectCrop; asynchronous: true
+                                sourceSize: Qt.size(640, 400)
+                                source: detail.isImage ? detail.r.url : ""
+                            }
+                        }
+                    }
+                    Text {
+                        width: parent.width; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight
+                        text: detail.r ? detail.r.title : ""
+                        color: lx.ink; font.family: "Inter"; font.weight: Font.Bold
+                        font.pixelSize: detail.r && detail.r.kind === "calc" ? 44 : 24
+                    }
+                    Text {
+                        width: parent.width; wrapMode: Text.Wrap; maximumLineCount: 4; elide: Text.ElideRight
+                        text: !detail.r ? "" : detail.r.kind === "app" ? (detail.r.about || detail.r.sub || "")
+                              : detail.r.kind === "file" ? decodeURIComponent(String(detail.r.url).replace("file://", ""))
+                              : detail.r.kind === "calc" ? lx.tr("l_copy")
+                              : detail.r.kind === "store" ? lx.tr("li_store_s")
+                              : (detail.r.sub || "")
+                        color: lx.ink_(0.65); font.family: "Inter"; font.pixelSize: 14; lineHeight: 1.25
+                    }
+                    // what you can do with it
+                    Flow {
+                        width: parent.width; spacing: 8
+                        Repeater {
+                            model: !detail.r ? []
+                                 : detail.r.kind === "app" ? [{ t: lx.tr("l_open") + "  ↵", k: -1 }].concat(detail.r.actions.slice(0, 4).map((a, i) => ({ t: a, k: i })))
+                                 : detail.r.kind === "file" ? [{ t: lx.tr("l_open") + "  ↵", k: -1 }, { t: lx.tr("d_files"), k: -2 }]
+                                 : [{ t: (detail.r.kind === "calc" ? lx.tr("l_copyshort") : lx.tr("l_open")) + "  ↵", k: -1 }]
+                            Rectangle {
+                                required property var modelData
+                                required property int index
+                                height: 32; radius: 16
+                                width: aT.implicitWidth + 28
+                                color: index === 0 ? lx.accent : aMouse.containsMouse ? lx.ink_(0.12) : lx.ink_(0.07)
+                                border.color: index === 0 ? "transparent" : lx.ink_(0.1)
+                                Text { id: aT; anchors.centerIn: parent; text: modelData.t; color: index === 0 ? lx.onAccent : lx.ink; font.family: "Inter"; font.pixelSize: 13; font.weight: Font.DemiBold }
+                                MouseArea {
+                                    id: aMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        const r = detail.r
+                                        if (modelData.k === -1) lx.run(r)
+                                        else if (modelData.k === -2) { lx.intent("reveal:" + r.url); lx.close() }
+                                        else { lx.launchAction(r.id, modelData.k); lx.close() }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    // a little more about an app: its kinds, in plain words
+                    Text {
+                        visible: detail.r && detail.r.kind === "app" && detail.r.cats.length > 0
+                        width: parent.width; wrapMode: Text.Wrap
+                        text: detail.r && detail.r.cats ? detail.r.cats.filter(c => c.indexOf("X-") !== 0 && c !== "Qt" && c !== "KDE" && c !== "GTK" && c !== "GNOME").slice(0, 4).join(" · ") : ""
+                        color: lx.ink_(0.4); font.family: "Inter"; font.pixelSize: 12
+                    }
+                }
+                // nothing chosen yet
+                Text {
+                    visible: detail.r === null
+                    anchors.centerIn: parent
+                    text: lx.tr("l_ask"); color: lx.ink_(0.35); font.family: "Inter"; font.pixelSize: 14
+                }
+            }
             }
 
             // the foot: the sun, key hints, power

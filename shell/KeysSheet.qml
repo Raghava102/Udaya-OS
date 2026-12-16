@@ -19,7 +19,7 @@ Item {
         { title: tr("k_apps"), keys: [["Super + Space", tr("k_launcher")], ["Super + Return", tr("d_terminal")], ["Super + Shift + B", tr("k_browser")],
                                 ["Super + Shift + F", tr("d_files")], ["Super + A", tr("k_cc")], ["Super + K", tr("k_sheet")],
                                 ["Super + Escape", tr("lock")]] },
-        { title: tr("k_windows"), keys: [["Super + W", tr("k_close")], ["Super + F", tr("k_full")], ["Super + T", tr("k_float")],
+        { title: tr("k_windows"), keys: [["Super + W", tr("k_close")], ["Super + F", tr("k_max")], ["Super + Ctrl + F", tr("k_full")], ["Super + M", tr("k_min")], ["Super + Shift + M", tr("k_showmin")], ["Super + T", tr("k_float")],
                                    ["Super + J", tr("k_flip")], ["Super + Arrows", tr("k_focus")],
                                    ["Super + Shift + Arrows", tr("k_swap")], ["Super + − / =", tr("k_size")],
                                    ["Super + drag", tr("k_drag")]] },
