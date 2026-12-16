@@ -742,7 +742,6 @@ ShellRoot {
                     anchors.fill: parent
                     WidgetFrame {
                         id: wClock; wid: "clock"; host: root; desk: desk; menu: deskCm
-                        defaultY: 56
                         ClockCard {
                             h24: root.h24
                             tr: root.tr
@@ -757,7 +756,7 @@ ShellRoot {
                     }
                     WidgetFrame {
                         id: wCal; wid: "calendar"; host: root; desk: desk; menu: deskCm
-                        defaultY: wClock.stackBottom
+                        startX: wClock.nextX; startY: wClock.nextY
                         CalendarCard {
                             now: root.now
                             loc: root.loc
@@ -766,7 +765,7 @@ ShellRoot {
                     }
                     WidgetFrame {
                         wid: "system"; host: root; desk: desk; menu: deskCm
-                        defaultY: wCal.stackBottom
+                        startX: wCal.nextX; startY: wCal.nextY
                         SystemCard {
                             tr: root.tr
                             theme: root.theme

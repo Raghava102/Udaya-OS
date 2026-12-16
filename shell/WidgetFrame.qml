@@ -10,13 +10,20 @@ Item {
     property var host: null        // the shell (widgets, widgetPos, placeWidget, removeWidget, tr)
     property Item desk: null
     property var menu: null        // a ContextMenu
-    property real defaultY: 56
+    // where the stack goes on from the widget before this one
+    property real startX: 56
+    property real startY: 56
     default property alias content: inner.data
 
     readonly property var place: host && host.widgetPos[wid] ? host.widgetPos[wid] : null
     readonly property bool shown: host ? host.widgets.indexOf(wid) >= 0 : false
-    // the next widget in the stack goes under this one (while this one is still in the stack)
-    readonly property real stackBottom: shown && !place ? defaultY + height + 16 : defaultY
+    // in the stack: under the one before, or a new column when the screen is too short
+    readonly property bool wrap: startY > 56 && startY + height > dh - 100
+    readonly property real defX: wrap ? startX + width + 16 : startX
+    readonly property real defY: wrap ? 56 : startY
+    readonly property bool stacked: shown && !place
+    readonly property real nextX: stacked ? defX : startX
+    readonly property real nextY: stacked ? defY + height + 16 : startY
     visible: shown
     // sized by the card inside (childrenRect lags behind cards that grow after loading)
     readonly property Item card: inner.children.length > 0 ? inner.children[0] : null
@@ -24,8 +31,8 @@ Item {
     height: card ? card.height : 0
     readonly property real dw: desk ? desk.width : 1920
     readonly property real dh: desk ? desk.height : 1080
-    readonly property real baseX: place ? place.x * dw : 56
-    readonly property real baseY: place ? place.y * dh : defaultY
+    readonly property real baseX: place ? place.x * dw : defX
+    readonly property real baseY: place ? place.y * dh : defY
     x: Math.max(0, Math.min(dw - width, baseX + (drag.active ? drag.activeTranslation.x : 0)))
     y: Math.max(0, Math.min(dh - height - 90, baseY + (drag.active ? drag.activeTranslation.y : 0)))
     z: drag.active ? 10 : 0
