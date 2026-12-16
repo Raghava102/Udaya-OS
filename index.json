@@ -1,0 +1,89 @@
+{
+ "in_iso": 6,
+ "themes": {
+  "catppuccin-latte": [
+   "01-netherlands.webp",
+   "02-greece.webp",
+   "03-italy.webp",
+   "04-portugal.webp",
+   "05-the-fern-house.webp",
+   "06-canal-side-flower-barge.webp",
+   "07-flower-stall-rain.webp",
+   "08-bakery-before-dawn.webp",
+   "09-the-glasshouse-library.webp",
+   "10-rooftop-orchard.webp",
+   "11-the-tea-corner.webp",
+   "12-skylight-studio.webp"
+  ],
+  "flexoki-light": [
+   "01-italy.webp",
+   "02-portugal.webp",
+   "03-greece.webp",
+   "04-the-bookbinder.webp",
+   "05-the-map-shop.webp",
+   "06-painters-studio-north-light.webp",
+   "07-attic-of-maps.webp",
+   "08-e-ink-distraction-free-typewriter.webp",
+   "09-the-clockmakers-window.webp",
+   "10-morocco.webp",
+   "11-the-typewriter-hospital.webp",
+   "12-spain.webp"
+  ],
+  "lupine": [
+   "01-japan.webp",
+   "02-netherlands.webp",
+   "03-france.webp",
+   "04-switzerland.webp",
+   "05-flower-stall-rain.webp",
+   "06-canal-side-flower-barge.webp",
+   "07-the-fern-house.webp",
+   "08-rooftop-orchard.webp",
+   "09-the-window-seat.webp",
+   "10-south-korea.webp",
+   "11-the-terrarium-wall.webp",
+   "12-greenhouse-bedroom.webp"
+  ],
+  "rose-pine": [
+   "01-france.webp",
+   "02-japan.webp",
+   "03-italy.webp",
+   "04-portugal.webp",
+   "05-greece.webp",
+   "06-flower-stall-rain.webp",
+   "07-the-window-seat.webp",
+   "08-canal-side-flower-barge.webp",
+   "09-rooftop-orchard.webp",
+   "10-the-tea-corner.webp",
+   "11-painters-studio-north-light.webp",
+   "12-the-fern-house.webp"
+  ],
+  "white": [
+   "01-greenland.webp",
+   "02-antarctica.webp",
+   "03-iceland.webp",
+   "04-switzerland.webp",
+   "05-norway.webp",
+   "06-greece.webp",
+   "07-the-glasshouse-library.webp",
+   "08-skylight-studio.webp",
+   "09-finland.webp",
+   "10-translucent-all-in-one.webp",
+   "11-painters-studio-north-light.webp",
+   "12-snowplough-shelter.webp"
+  ],
+  "medical": [
+   "01-switzerland.webp",
+   "02-new-zealand.webp",
+   "03-iceland.webp",
+   "04-the-clinic-after-hours.webp",
+   "05-pharmacy-green-light.webp",
+   "06-prosthetics-workshop.webp",
+   "07-the-fern-house.webp",
+   "08-seed-bank-room.webp",
+   "09-the-herbalist-and-the-printer.webp",
+   "10-the-window-seat.webp",
+   "11-finland.webp",
+   "12-the-apiary-in-the-park.webp"
+  ]
+ }
+}
