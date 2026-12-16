@@ -346,15 +346,16 @@ Item {
                 clip: true
                 boundsBehavior: Flickable.StopAtBounds
                 model: lx.rows
-                // the selection glides from row to row
-                highlightFollowsCurrentItem: false
-                currentIndex: lx.selected ? lx.rows.indexOf(lx.selected) : -1
+                // the selection glides from row to row (worked out from the rows
+                // themselves: ListView resets currentIndex whenever the list changes)
+                readonly property int selIndex: lx.selected ? lx.rows.indexOf(lx.selected) : -1
+                function yOf(i) { let y = 0; for (let k = 0; k < i; k++) y += lx.rows[k].kind === "header" ? 30 : 46; return y }
                 Rectangle {
                     id: hl
                     parent: list.contentItem
-                    visible: list.currentItem !== null
+                    visible: list.selIndex >= 0
                     x: 8; width: list.width - 16
-                    y: list.currentItem ? list.currentItem.y : 0
+                    y: list.yOf(list.selIndex)
                     height: 46; radius: 11
                     color: lx.light ? Qt.rgba(0, 0, 0, 0.06) : Qt.rgba(1, 1, 1, 0.09)
                     border.color: lx.light ? Qt.rgba(0, 0, 0, 0.04) : Qt.rgba(1, 1, 1, 0.06)
