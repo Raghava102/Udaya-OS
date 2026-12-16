@@ -91,8 +91,9 @@ if [ "$ENC" != true ]; then
   sudo mkdir -p /mnt/ud && sudo mount -o ro,subvol=@home /dev/nbd0p3 /mnt/ud 2>/dev/null && {
     sudo cp /mnt/ud/test/.cache/udaya/shell.log "$OUT/shell.log" 2>/dev/null
     sudo chmod a+r "$OUT/shell.log" 2>/dev/null
-    if grep -qiE "ERROR|failed to load" "$OUT/shell.log" 2>/dev/null; then
-      grep -iE "ERROR|failed to load" "$OUT/shell.log" | head -5 | while IFS= read -r l; do echo "::error title=installed desktop::${l:0:300}"; done
+    # real errors only: Quickshell's ERROR level or a QML that failed to load (not WARN lines)
+    if grep -vi "WARN" "$OUT/shell.log" 2>/dev/null | grep -qE "ERROR|failed to load"; then
+      grep -vi "WARN" "$OUT/shell.log" | grep -E "ERROR|failed to load" | head -5 | while IFS= read -r l; do echo "::error title=installed desktop::${l:0:300}"; done
       sudo umount /mnt/ud; sudo qemu-nbd -d /dev/nbd0; exit 1
     fi
     echo "::notice title=installed desktop::shell log has no errors ($(wc -l < "$OUT/shell.log" 2>/dev/null || echo 0) lines)"
