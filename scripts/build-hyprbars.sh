@@ -21,9 +21,11 @@ git -C /tmp/hp checkout -q "$pin"
 # the -dev headers backports has now. Use the headers of the exact libraries the
 # Hyprland binary depends on, so the plugin matches it.
 INC=""
+echo "hyprland depends: $(dpkg-query -W -f '${Depends}' hyprland)"
+dpkg-query -W 'libhypr*' 'libaquamarine*' 2>/dev/null | sed 's/^/installed: /'
 for pkg in $(dpkg-query -W -f '${Depends}' hyprland | tr ',' '\n' | sed -E 's/^ *//; s/[ (|].*//' \
-             | grep -E '^lib(hyprutils|hyprlang|aquamarine|hyprgraphics|hyprcursor)[0-9]+$' | sort -u); do
-    repo=$(echo "$pkg" | sed -E 's/^lib//; s/[0-9]+$//')
+             | grep -E '^lib(hyprutils|hyprlang|aquamarine|hyprgraphics|hyprcursor)[0-9]+(t64)?$' | sort -u); do
+    repo=$(echo "$pkg" | sed -E 's/^lib//; s/t64$//; s/[0-9]+$//')
     v=$(dpkg-query -W -f '${Version}' "$pkg" 2>/dev/null); v=${v%%-*}; v=${v%%+*}; v=${v%%~*}
     [ -n "$v" ] || continue
     if git clone -q --depth 1 -b "v$v" "https://github.com/hyprwm/$repo" "/tmp/src/$repo" 2>/dev/null; then
