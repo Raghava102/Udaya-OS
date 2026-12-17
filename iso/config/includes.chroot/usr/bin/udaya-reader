@@ -154,6 +154,7 @@ class Reader(K.AppWindow):
         super().__init__()
         self.renderer = Renderer()
         self.search.setPlaceholderText(t("reader_find", "Find in document"))
+        self.search.setFixedWidth(190)
         self.recent = self.add_nav(t("reader_recent", "Recent"))
         self.recent.itemClicked.connect(lambda it: self.open_file(it.data(Qt.ItemDataRole.UserRole)))
         self.add_tool("open", t("reader_open", "Open a document"), self.open_dialog, left=True)

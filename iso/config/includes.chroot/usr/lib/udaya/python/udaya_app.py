@@ -268,10 +268,21 @@ class AppWindow(QtWidgets.QMainWindow):
         name.setObjectName("appName")
         brand.addWidget(name, 1)
         sl.addLayout(brand)
-        self.side_lay = QtWidgets.QVBoxLayout()
+        # the places scroll when the window is short (they never squeeze on top of each other)
+        side_inner = QtWidgets.QWidget()
+        side_inner.setObjectName("appSide")
+        self.side_lay = QtWidgets.QVBoxLayout(side_inner)
+        self.side_lay.setContentsMargins(0, 0, 0, 0)
         self.side_lay.setSpacing(0)
-        sl.addLayout(self.side_lay)
-        sl.addStretch(1)
+        self._side_tail = QtWidgets.QSpacerItem(0, 0, QtWidgets.QSizePolicy.Policy.Minimum, QtWidgets.QSizePolicy.Policy.Expanding)
+        self.side_lay.addItem(self._side_tail)
+        side_scroll = QtWidgets.QScrollArea()
+        side_scroll.setObjectName("appSide")
+        side_scroll.setWidgetResizable(True)
+        side_scroll.setFrameShape(QtWidgets.QFrame.Shape.NoFrame)
+        side_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        side_scroll.setWidget(side_inner)
+        sl.addWidget(side_scroll, 1)
         self.side_bottom = QtWidgets.QVBoxLayout()
         self.side_bottom.setContentsMargins(10, 0, 10, 0)
         sl.addLayout(self.side_bottom)
@@ -351,7 +362,7 @@ class AppWindow(QtWidgets.QMainWindow):
         if heading:
             h = QtWidgets.QLabel(heading.upper())
             h.setObjectName("sideHead")
-            self.side_lay.addWidget(h)
+            self.side_add(h)
         lst = QtWidgets.QListWidget()
         lst.setObjectName("nav")
         lst.setIconSize(QtCore.QSize(18, 18))
@@ -360,7 +371,7 @@ class AppWindow(QtWidgets.QMainWindow):
         lst.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         lst.setSizeAdjustPolicy(QtWidgets.QAbstractScrollArea.SizeAdjustPolicy.AdjustToContents)
         lst.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.side_lay.addWidget(lst)
+        self.side_add(lst)
         self.nav_lists.append(lst)
         # only one item selected across all the sidebar's lists
         lst.itemPressed.connect(lambda _i, me=lst: [o.clearSelection() for o in self.nav_lists if o is not me])
@@ -374,6 +385,12 @@ class AppWindow(QtWidgets.QMainWindow):
                 it = lst.item(i)
                 if getattr(it, "_icon_name", None):
                     it.setIcon(icon(it._icon_name, p["onAccent"] if it.isSelected() else p["sub"]))
+
+    def side_add(self, w, stretch=0):
+        """Put a widget in the sidebar, under what is already there."""
+        self.side_lay.insertWidget(self.side_lay.count() - 1, w, stretch)
+        if stretch:
+            self.side_lay.removeItem(self._side_tail)
 
     def nav_item(self, lst, text, icon_name, data=None):
         it = QtWidgets.QListWidgetItem(icon(icon_name, U.palette()["sub"]), text)

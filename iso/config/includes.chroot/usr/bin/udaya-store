@@ -199,6 +199,9 @@ class FlowGrid(QtWidgets.QWidget):
         self.cols = 0
 
     def set_items(self, widgets):
+        for w in widgets:      # columns decide the width, not the text inside
+            w.setSizePolicy(QtWidgets.QSizePolicy.Policy.Ignored, w.sizePolicy().verticalPolicy())
+            w.setMinimumWidth(0)
         for w in self.items:
             w.setParent(None)
             w.deleteLater()
