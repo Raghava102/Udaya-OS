@@ -208,7 +208,7 @@
   "pack": "office",
   "apps": [
    {
-    "id": "org.kde.okular",
+    "id": "org.udaya.reader",
     "name": "Okular",
     "color": "#b8463c"
    },
@@ -228,12 +228,12 @@
     "color": "#3367d6"
    },
    {
-    "id": "org.kde.kcalc",
+    "id": "org.udaya.calculator",
     "name": "Calculator",
     "color": "#4a3f6b"
    },
    {
-    "id": "org.kde.dolphin",
+    "id": "org.udaya.files",
     "name": "Files",
     "color": "#6b5bd6"
    }

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Udaya OS session helper on the D-Bus session bus:
-- answers as org.kde.plasmashell /org/kde/osdService, so brightness and volume
-  changes (the Udaya key scripts, and apps that use Plasma's OSD) show the Udaya
+- answers as org.udaya.Shell /org/udaya/Osd, so brightness and volume
+  changes (the Udaya key scripts) show the Udaya
   on-screen display; events go to ~/.cache/udaya/osd.json for the shell
 - org.udaya.Shell ToggleLauncher / ToggleControlCenter, for other programs
 Started by /usr/lib/udaya/desktop."""
@@ -41,34 +41,34 @@ def osd(kind, value=-1, text=""):
 
 class Osd(dbus.service.Object):
     """The calls PowerDevil and others make to Plasma's on-screen display."""
-    @dbus.service.method("org.kde.osdService", in_signature="i")
+    @dbus.service.method("org.udaya.Osd", in_signature="i")
     def brightnessChanged(self, percent): osd("brightness", percent)
 
-    @dbus.service.method("org.kde.osdService", in_signature="i")
+    @dbus.service.method("org.udaya.Osd", in_signature="i")
     def keyboardBrightnessChanged(self, percent): osd("keyboard", percent)
 
-    @dbus.service.method("org.kde.osdService", in_signature="i")
+    @dbus.service.method("org.udaya.Osd", in_signature="i")
     def volumeChanged(self, percent): osd("volume", percent)
 
-    @dbus.service.method("org.kde.osdService", in_signature="ii")
+    @dbus.service.method("org.udaya.Osd", in_signature="ii")
     def volumeChangedMax(self, percent, maximum): osd("volume", percent)
 
-    @dbus.service.method("org.kde.osdService", in_signature="i")
+    @dbus.service.method("org.udaya.Osd", in_signature="i")
     def microphoneVolumeChanged(self, percent): osd("microphone", percent)
 
-    @dbus.service.method("org.kde.osdService", in_signature="s")
+    @dbus.service.method("org.udaya.Osd", in_signature="s")
     def kbdLayoutChanged(self, name): osd("text", -1, name)
 
-    @dbus.service.method("org.kde.osdService", in_signature="ss")
+    @dbus.service.method("org.udaya.Osd", in_signature="ss")
     def showText(self, icon, text): osd("text", -1, text)
 
-    @dbus.service.method("org.kde.osdService", in_signature="b")
+    @dbus.service.method("org.udaya.Osd", in_signature="b")
     def wifiEnabledChanged(self, on): osd("text", -1, "Wi-Fi on" if on else "Wi-Fi off")
 
-    @dbus.service.method("org.kde.osdService", in_signature="b")
+    @dbus.service.method("org.udaya.Osd", in_signature="b")
     def bluetoothEnableChanged(self, on): osd("text", -1, "Bluetooth on" if on else "Bluetooth off")
 
-    @dbus.service.method("org.kde.osdService", in_signature="b")
+    @dbus.service.method("org.udaya.Osd", in_signature="b")
     def touchpadEnabledChanged(self, on): osd("text", -1, "Touchpad on" if on else "Touchpad off")
 
 
@@ -88,8 +88,8 @@ name = dbus.service.BusName("org.udaya.Shell", bus, do_not_queue=True)
 Shell(bus, "/Shell")
 # Plasma's OSD address (free: there is no plasmashell)
 try:
-    osd_name = dbus.service.BusName("org.kde.plasmashell", bus, do_not_queue=True)
-    Osd(bus, "/org/kde/osdService")
+    osd_name = dbus.service.BusName("org.udaya.Shell", bus, do_not_queue=True)
+    Osd(bus, "/org/udaya/Osd")
 except dbus.exceptions.NameExistsException:
     pass
 

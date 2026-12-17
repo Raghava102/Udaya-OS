@@ -1,0 +1,280 @@
+#!/usr/bin/python3
+"""Udaya Archive: open, extract and make .zip (and .tar, .7z, .rar...) files.
+
+  udaya-archive [ARCHIVE]              look inside
+  udaya-archive --extract-here FILE    extract next to it, then quit
+  udaya-archive --compress FILE...     make FILE.zip next to them, then quit
+"""
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+sys.path.insert(0, "/usr/lib/udaya/python")
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib/udaya/python"))
+import udaya_app as K  # noqa: E402
+import udaya_ui as U  # noqa: E402
+from PyQt6 import QtCore, QtGui, QtWidgets  # noqa: E402
+from PyQt6.QtCore import Qt  # noqa: E402
+
+t = K.t
+TAR = shutil.which("bsdtar") or "bsdtar"
+SUFFIXES = (".tar.gz", ".tar.xz", ".tar.bz2", ".tar.zst", ".tgz", ".txz", ".zip", ".7z", ".rar", ".tar", ".gz", ".xz", ".bz2", ".zst", ".iso", ".cab")
+
+
+def base_name(p):
+    n = Path(p).name
+    for s in SUFFIXES:
+        if n.lower().endswith(s):
+            return n[:-len(s)] or n
+    return Path(p).stem
+
+
+def free_dir(parent, name):
+    d = Path(parent) / name
+    i = 2
+    while d.exists():
+        d = Path(parent) / f"{name} ({i})"
+        i += 1
+    return d
+
+
+def human(n):
+    for u in ("B", "KB", "MB", "GB"):
+        if n < 1024 or u == "GB":
+            return f"{n:.0f} {u}" if u == "B" else f"{n:.1f} {u}"
+        n /= 1024
+
+
+def notify(title, body=""):
+    subprocess.run(["notify-send", "-a", t("archive_name", "Archive"), "-i", "package-x-generic", title, body],
+                   capture_output=True)
+
+
+def extract_to(archive, dest):
+    """Extract into a new folder named like the archive (or straight in when it has one top folder)."""
+    tmp = free_dir(dest, "." + base_name(archive) + ".extracting")
+    tmp.mkdir(parents=True)
+    r = subprocess.run([TAR, "-xf", str(archive), "-C", str(tmp)], capture_output=True, text=True)
+    if r.returncode != 0:
+        shutil.rmtree(tmp, ignore_errors=True)
+        return None, r.stderr.strip()
+    items = list(tmp.iterdir())
+    if len(items) == 1:          # one folder (or file) inside: use it as it is
+        target = free_dir(dest, items[0].name)
+        shutil.move(str(items[0]), target)
+        tmp.rmdir()
+    else:
+        target = free_dir(dest, base_name(archive))
+        tmp.rename(target)
+    return target, ""
+
+
+def compress(files, out):
+    files = [Path(f) for f in files]
+    parent = files[0].parent
+    r = subprocess.run([TAR, "-a", "-cf", str(out), "-C", str(parent), *[f.name for f in files]], capture_output=True, text=True)
+    return r.returncode == 0, r.stderr.strip()
+
+
+class Archive(K.AppWindow):
+    APP_ID = "org.udaya.archive"
+    APP_NAME = t("archive_name", "Archive")
+    APP_ICON = "archive"
+    APP_ABOUT = t("archive_about", "Open and make .zip files, and open .tar, .7z, .rar and more.")
+    SIDEBAR = False
+    TAKES_ARGS = True
+    KEYS = [("Ctrl+O", t("archive_open", "Open an archive")), ("Ctrl+E", t("archive_extract", "Extract…")),
+            ("Ctrl+N", t("archive_new", "Make a .zip"))]
+
+    def __init__(self, args):
+        super().__init__()
+        self.search.setPlaceholderText(t("archive_find", "Find inside"))
+        self.add_tool("open", t("archive_open", "Open an archive"), self.open_dialog, left=True)
+        self.add_tool("archive", t("archive_new", "Make a .zip"), self.new_zip, left=True)
+        self.ex_btn = self.add_tool("extract", t("archive_extract", "Extract…"), self.extract_dialog)
+        self.add_menu(t("archive_open", "Open an archive"), self.open_dialog, "open", "Ctrl+O")
+        self.add_menu(t("archive_extract", "Extract…"), self.extract_dialog, "extract", "Ctrl+E")
+        self.add_menu(t("archive_new", "Make a .zip"), self.new_zip, "archive", "Ctrl+N")
+
+        self.tree = QtWidgets.QTreeWidget()
+        self.tree.setHeaderLabels([t("archive_col_name", "Name"), t("files_size", "Size"), t("files_changed", "Changed")])
+        self.tree.setRootIsDecorated(True)
+        self.tree.setSortingEnabled(True)
+        self.tree.header().setSectionResizeMode(0, QtWidgets.QHeaderView.ResizeMode.Stretch)
+        self.tree.setIconSize(QtCore.QSize(20, 20))
+        self.welcome = QtWidgets.QWidget()
+        wl = QtWidgets.QVBoxLayout(self.welcome)
+        wl.addStretch(1)
+        ic = QtWidgets.QLabel()
+        ic.setPixmap(K.icon("archive", U.palette()["accent"], 64).pixmap(64, 64))
+        ic.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        wl.addWidget(ic)
+        l = QtWidgets.QLabel(t("archive_hello", "Open a .zip to see what's inside, or make one"))
+        l.setObjectName("bigEmpty")
+        l.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        wl.addWidget(l)
+        row = QtWidgets.QHBoxLayout()
+        row.addStretch(1)
+        for text, fn, prim in [(t("archive_open", "Open an archive"), self.open_dialog, True), (t("archive_new", "Make a .zip"), self.new_zip, False)]:
+            b = QtWidgets.QPushButton(text)
+            if prim:
+                b.setObjectName("primary")
+            b.clicked.connect(fn)
+            row.addWidget(b)
+        row.addStretch(1)
+        wl.addLayout(row)
+        wl.addStretch(2)
+        self.content.addWidget(self.welcome)
+        self.content.addWidget(self.tree)
+        self.search.textChanged.connect(self.filter)
+        self.setAcceptDrops(True)
+        self.path = None
+        self.ex_btn.setEnabled(False)
+        a = [x for x in args if not x.startswith("-")]
+        if a:
+            QtCore.QTimer.singleShot(0, lambda: self.open_file(a[0].removeprefix("file://")))
+        else:
+            self.content.setCurrentWidget(self.welcome)
+
+    def dragEnterEvent(self, e):
+        if e.mimeData().hasUrls():
+            e.acceptProposedAction()
+
+    def dropEvent(self, e):
+        files = [u.toLocalFile() for u in e.mimeData().urls() if u.isLocalFile()]
+        if len(files) == 1 and files[0].lower().endswith(SUFFIXES):
+            self.open_file(files[0])
+        elif files:
+            self.make_zip(files)
+
+    def open_dialog(self):
+        f, _ = QtWidgets.QFileDialog.getOpenFileName(self, t("archive_open", "Open an archive"), str(Path.home() / "Downloads"),
+                                                     "Archives (" + " ".join("*" + s for s in SUFFIXES) + ")")
+        if f:
+            self.open_file(f)
+
+    def open_file(self, f):
+        try:
+            r = subprocess.run([TAR, "-tvf", f], capture_output=True, text=True)
+        except OSError:
+            r = None
+        if r is None or r.returncode != 0:
+            self.notify(t("archive_cant", "This file can't be opened"))
+            return
+        self.path = f
+        self.tree.clear()
+        nodes = {}
+        icons = K.IconProvider()
+        folder_ic = K.theme_icon(["folder"], "folder")
+        count, total = 0, 0
+        for line in r.stdout.splitlines():
+            parts = line.split(None, 8)
+            if len(parts) < 9:
+                continue
+            perms, size, name = parts[0], parts[4], parts[8]
+            date = " ".join(parts[5:8])
+            name = name.split(" -> ")[0].rstrip("/")
+            segs = [s for s in name.split("/") if s and s != "."]
+            parent = self.tree.invisibleRootItem()
+            path = ""
+            for i, seg in enumerate(segs):
+                path += "/" + seg
+                last = i == len(segs) - 1
+                if path not in nodes:
+                    it = QtWidgets.QTreeWidgetItem([seg, "", ""])
+                    it.setIcon(0, folder_ic)
+                    parent.addChild(it)
+                    nodes[path] = it
+                it = nodes[path]
+                if last and not perms.startswith("d"):
+                    it.setText(1, human(int(size)) if size.isdigit() else size)
+                    it.setData(1, Qt.ItemDataRole.UserRole, int(size) if size.isdigit() else 0)
+                    it.setText(2, date)
+                    it.setIcon(0, icons.icon(QtCore.QFileInfo(seg)))
+                    count += 1
+                    total += int(size) if size.isdigit() else 0
+                parent = it
+        self.tree.expandToDepth(0)
+        self.tree.sortByColumn(0, Qt.SortOrder.AscendingOrder)
+        self.content.setCurrentWidget(self.tree)
+        self.ex_btn.setEnabled(True)
+        self.set_title(Path(f).name)
+        self.setWindowTitle(f"{Path(f).name} — {self.APP_NAME}")
+        self.show_status(t("archive_inside", "{n} files, {size} when extracted").replace("{n}", str(count)).replace("{size}", human(total)))
+
+    def filter(self, text):
+        def walk(it):
+            shown = False
+            for i in range(it.childCount()):
+                c = it.child(i)
+                sub = walk(c)
+                match = not text or text.lower() in c.text(0).lower()
+                c.setHidden(not (match or sub))
+                shown = shown or match or sub
+            return shown
+        walk(self.tree.invisibleRootItem())
+        if text:
+            self.tree.expandAll()
+
+    def extract_dialog(self):
+        if not self.path:
+            return
+        d = QtWidgets.QFileDialog.getExistingDirectory(self, t("archive_where", "Extract to which folder?"), str(Path(self.path).parent))
+        if d:
+            self.run_extract(d)
+
+    def run_extract(self, dest):
+        self.show_status(t("archive_extracting", "Extracting…"))
+        QtWidgets.QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
+        target, err = extract_to(self.path, dest)
+        QtWidgets.QApplication.restoreOverrideCursor()
+        if target:
+            self.notify(t("archive_done", "Extracted to {name}").replace("{name}", target.name))
+            QtCore.QProcess.startDetached("udaya-files", [str(target)])
+        else:
+            self.notify(err or t("archive_cant", "This file can't be opened"))
+        self.show_status("")
+
+    def new_zip(self):
+        files, _ = QtWidgets.QFileDialog.getOpenFileNames(self, t("archive_pick", "Pick the files to put in the .zip"), str(Path.home()))
+        if files:
+            self.make_zip(files)
+
+    def make_zip(self, files):
+        first = Path(files[0])
+        default = first.parent / ((base_name(first) if len(files) == 1 else first.parent.name or "archive") + ".zip")
+        out, _ = QtWidgets.QFileDialog.getSaveFileName(self, t("archive_new", "Make a .zip"), str(default), "Zip (*.zip)")
+        if not out:
+            return
+        ok, err = compress(files, out)
+        if ok:
+            self.notify(t("archive_made", "Made {name}").replace("{name}", Path(out).name))
+            self.open_file(out)
+        else:
+            self.notify(err)
+
+
+def main():
+    a = sys.argv[1:]
+    if a and a[0] == "--extract-here" and len(a) > 1:
+        f = Path(a[1])
+        target, err = extract_to(f, f.parent)
+        notify(t("archive_done", "Extracted to {name}").replace("{name}", target.name) if target else t("archive_cant", "This file can't be opened"), err)
+        return 0 if target else 1
+    if a and a[0] == "--compress" and len(a) > 1:
+        files = [Path(x) for x in a[1:]]
+        name = (base_name(files[0]) if len(files) == 1 else (files[0].parent.name or "archive"))
+        out = files[0].parent / f"{name}.zip"
+        i = 2
+        while out.exists():
+            out = files[0].parent / f"{name} ({i}).zip"
+            i += 1
+        ok, err = compress(files, out)
+        notify(t("archive_made", "Made {name}").replace("{name}", out.name) if ok else t("store_failed", "That didn't work"), err)
+        return 0 if ok else 1
+    return K.run(Archive)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -802,7 +802,7 @@ class SafetyPage(Page):
         row = QtWidgets.QHBoxLayout()
         row.addWidget(button(tr("st_update_now"), True, lambda: detach(
             "foot", "-T", "Udaya update", "sh", "-c", "udaya update; echo; read -p 'Enter ↵' x")))
-        row.addWidget(button(tr("li_updates"), cb=lambda: detach("plasma-discover", "--mode", "update")))
+        row.addWidget(button(tr("li_updates"), cb=lambda: detach("udaya-store", "--updates")))
         row.addStretch(1)
         self.lay.addLayout(row)
         self.end()

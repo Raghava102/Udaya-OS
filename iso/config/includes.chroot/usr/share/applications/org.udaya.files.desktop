@@ -1,0 +1,18 @@
+[Desktop Entry]
+Type=Application
+Name=Files
+Name[te]=ఫైల్స్
+Name[hi]=फ़ाइलें
+Name[ta]=கோப்புகள்
+Name[kn]=ಫೈಲ್‌ಗಳು
+Name[ml]=ഫയലുകൾ
+Name[mr]=फायली
+Name[bn]=ফাইল
+Comment=Find and tidy your files
+Exec=udaya-files %U
+Icon=org.udaya.files
+Categories=System;FileTools;FileManager;
+Keywords=folder;explorer;dolphin;file manager;
+StartupWMClass=org.udaya.files
+Terminal=false
+MimeType=inode/directory;

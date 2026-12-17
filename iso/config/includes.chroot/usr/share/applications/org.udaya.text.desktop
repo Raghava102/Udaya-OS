@@ -1,0 +1,18 @@
+[Desktop Entry]
+Type=Application
+Name=Text
+Name[te]=టెక్స్ట్
+Name[hi]=टेक्स्ट
+Name[ta]=உரை
+Name[kn]=ಪಠ್ಯ
+Name[ml]=ടെക്സ്റ്റ്
+Name[mr]=मजकूर
+Name[bn]=টেক্সট
+Comment=Write notes and edit text files
+Exec=udaya-text %F
+Icon=org.udaya.text
+Categories=Utility;TextEditor;
+Keywords=notepad;editor;kate;notes;code;
+StartupWMClass=org.udaya.text
+Terminal=false
+MimeType=text/plain;text/markdown;text/x-python;application/x-shellscript;text/x-csrc;text/x-c++src;application/json;text/x-log;application/xml;text/css;text/html;application/javascript;

@@ -1,0 +1,17 @@
+[Desktop Entry]
+Type=Application
+Name=System Monitor
+Name[te]=సిస్టమ్ మానిటర్
+Name[hi]=सिस्टम मॉनिटर
+Name[ta]=கணினி கண்காணிப்பு
+Name[kn]=ಸಿಸ್ಟಮ್ ಮಾನಿಟರ್
+Name[ml]=സിസ്റ്റം മോണിറ്റർ
+Name[mr]=सिस्टम मॉनिटर
+Name[bn]=সিস্টেম মনিটর
+Comment=See what is using your computer
+Exec=udaya-monitor
+Icon=org.udaya.monitor
+Categories=System;Monitor;
+Keywords=task manager;processes;cpu;memory;
+StartupWMClass=org.udaya.monitor
+Terminal=false

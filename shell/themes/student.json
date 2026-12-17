@@ -208,7 +208,7 @@
   "pack": "student",
   "apps": [
    {
-    "id": "org.kde.okular",
+    "id": "org.udaya.reader",
     "name": "Okular",
     "color": "#b8463c"
    },
@@ -233,7 +233,7 @@
     "color": "#e0573f"
    },
    {
-    "id": "org.kde.kcalc",
+    "id": "org.udaya.calculator",
     "name": "Calculator",
     "color": "#4a3f6b"
    }

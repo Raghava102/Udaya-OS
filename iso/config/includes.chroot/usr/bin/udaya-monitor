@@ -1,0 +1,227 @@
+#!/usr/bin/python3
+"""Udaya System Monitor: what is using your computer, and stop an app that hangs."""
+import os
+import signal
+import sys
+from collections import deque
+from pathlib import Path
+
+import psutil
+
+sys.path.insert(0, "/usr/lib/udaya/python")
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib/udaya/python"))
+import udaya_app as K  # noqa: E402
+import udaya_ui as U  # noqa: E402
+from PyQt6 import QtCore, QtGui, QtWidgets  # noqa: E402
+from PyQt6.QtCore import Qt  # noqa: E402
+
+t = K.t
+
+
+def human(n):
+    for u in ("B", "KB", "MB", "GB", "TB"):
+        if n < 1024 or u == "TB":
+            return f"{n:.0f} {u}" if u == "B" else f"{n:.1f} {u}"
+        n /= 1024
+
+
+class Row(QtWidgets.QTreeWidgetItem):
+    """Sorts numbers as numbers."""
+
+    def __lt__(self, other):
+        c = self.treeWidget().sortColumn() if self.treeWidget() else 0
+        a, b = self.data(c, Qt.ItemDataRole.UserRole), other.data(c, Qt.ItemDataRole.UserRole)
+        if a is not None and b is not None:
+            return a < b
+        return self.text(c).lower() < other.text(c).lower()
+
+
+class Graph(QtWidgets.QFrame):
+    """A small card: a name, a value and a line of the last minute."""
+
+    def __init__(self, title):
+        super().__init__()
+        self.setObjectName("card")
+        self.setMinimumHeight(128)
+        self.title, self.value, self.sub = title, "", ""
+        self.points = deque([0.0] * 60, maxlen=60)
+
+    def push(self, frac, value, sub=""):
+        self.points.append(max(0.0, min(1.0, frac)))
+        self.value, self.sub = value, sub
+        self.update()
+
+    def paintEvent(self, e):
+        super().paintEvent(e)
+        p = U.palette()
+        qp = QtGui.QPainter(self)
+        qp.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing)
+        r = self.rect().adjusted(16, 12, -16, -12)
+        qp.setPen(QtGui.QColor(p["note"]))
+        f = qp.font()
+        f.setPixelSize(13)
+        qp.setFont(f)
+        qp.drawText(r, Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop, self.title)
+        qp.drawText(r, Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignTop, self.sub)
+        f.setPixelSize(24)
+        f.setBold(True)
+        qp.setFont(f)
+        qp.setPen(QtGui.QColor(p["text"]))
+        qp.drawText(r.adjusted(0, 18, 0, 0), Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop, self.value)
+        g = QtCore.QRectF(r.left(), r.top() + 56, r.width(), r.height() - 56)
+        path = QtGui.QPainterPath()
+        n = len(self.points)
+        for i, v in enumerate(self.points):
+            x = g.left() + g.width() * i / (n - 1)
+            y = g.bottom() - g.height() * v
+            path.moveTo(x, y) if i == 0 else path.lineTo(x, y)
+        fill = QtGui.QPainterPath(path)
+        fill.lineTo(g.right(), g.bottom())
+        fill.lineTo(g.left(), g.bottom())
+        fill.closeSubpath()
+        acc = QtGui.QColor(p["accent"])
+        c = QtGui.QColor(acc)
+        c.setAlpha(50)
+        qp.fillPath(fill, c)
+        qp.setPen(QtGui.QPen(acc, 2))
+        qp.drawPath(path)
+
+
+class Monitor(K.AppWindow):
+    APP_ID = "org.udaya.monitor"
+    APP_NAME = t("mon_name", "System Monitor")
+    APP_ICON = "chip"
+    APP_ABOUT = t("mon_about", "See what is using your computer, and stop an app that has stopped answering.")
+    KEYS = [("Delete", t("mon_end", "End"))]
+
+    def __init__(self):
+        super().__init__()
+        self.search.setPlaceholderText(t("mon_find", "Find an app"))
+        self.pages = self.add_nav()
+        self.nav_item(self.pages, t("mon_overview", "Overview"), "grid", 0)
+        self.nav_item(self.pages, t("mon_apps", "Running apps"), "list", 1)
+        self.pages.item(0).setSelected(True)
+        self.pages.itemClicked.connect(lambda it: self.show_page(it.data(Qt.ItemDataRole.UserRole)))
+        self.end_btn = self.add_tool("x", t("mon_end", "End"), self.end_proc)
+
+        over = QtWidgets.QWidget()
+        g = QtWidgets.QGridLayout(over)
+        g.setContentsMargins(24, 20, 24, 20)
+        g.setSpacing(14)
+        self.cpu = Graph(t("mon_cpu", "Processor"))
+        self.mem = Graph(t("mon_mem", "Memory"))
+        self.disk = Graph(t("mon_disk", "Disk"))
+        self.net = Graph(t("mon_net", "Network"))
+        for i, w in enumerate((self.cpu, self.mem, self.disk, self.net)):
+            g.addWidget(w, i // 2, i % 2)
+        self.top_label = QtWidgets.QLabel(t("mon_top", "Using the most right now"))
+        self.top_label.setObjectName("h2")
+        g.addWidget(self.top_label, 2, 0, 1, 2)
+        self.top = QtWidgets.QLabel("")
+        self.top.setObjectName("sub")
+        self.top.setWordWrap(True)
+        g.addWidget(self.top, 3, 0, 1, 2)
+        g.setRowStretch(4, 1)
+        self.table = QtWidgets.QTreeWidget()
+        self.table.setHeaderLabels([t("archive_col_name", "Name"), t("mon_cpu", "Processor"), t("mon_mem", "Memory"), "PID"])
+        self.table.setRootIsDecorated(False)
+        self.table.setSortingEnabled(True)
+        self.table.header().setSectionResizeMode(0, QtWidgets.QHeaderView.ResizeMode.Stretch)
+        self.table.sortByColumn(1, Qt.SortOrder.DescendingOrder)
+        self.table.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        self.table.customContextMenuRequested.connect(self.menu_at)
+        self.content.addWidget(over)
+        self.content.addWidget(self.table)
+        self.search.textChanged.connect(lambda _t: self.show_page(1) or self.refresh())
+        QtGui.QShortcut(QtGui.QKeySequence("Delete"), self, self.end_proc)
+        self.last_net = psutil.net_io_counters()
+        psutil.cpu_percent()
+        for pr in psutil.process_iter():
+            try:
+                pr.cpu_percent()
+            except psutil.Error:
+                pass
+        self.timer = QtCore.QTimer(self, interval=1500, timeout=self.refresh)
+        self.timer.start()
+        self.show_page(0)
+        QtCore.QTimer.singleShot(300, self.refresh)
+
+    def show_page(self, i):
+        self.content.setCurrentIndex(i)
+        for j in range(self.pages.count()):
+            self.pages.item(j).setSelected(j == i)
+        self.end_btn.setVisible(i == 1)
+        self.set_title(self.pages.item(i).text())
+
+    def refresh(self):
+        cpu = psutil.cpu_percent()
+        vm = psutil.virtual_memory()
+        du = psutil.disk_usage("/")
+        n = psutil.net_io_counters()
+        rate = (n.bytes_recv - self.last_net.bytes_recv + n.bytes_sent - self.last_net.bytes_sent) / 1.5
+        self.last_net = n
+        self.cpu.push(cpu / 100, f"{cpu:.0f}%", f"{psutil.cpu_count()} " + t("mon_cores", "cores"))
+        self.mem.push(vm.percent / 100, f"{human(vm.used)}", t("mon_of", "of {n}").replace("{n}", human(vm.total)))
+        self.disk.push(du.percent / 100, f"{human(du.free)} " + t("files_free", "free"), t("mon_of", "of {n}").replace("{n}", human(du.total)))
+        self.net.push(min(1.0, rate / 5e6), f"{human(rate)}/s", "")
+        me = os.getuid()
+        rows = []
+        q = self.search.text().lower()
+        for pr in psutil.process_iter(["pid", "name", "uids", "memory_info", "cmdline"]):
+            try:
+                info = pr.info
+                if info["uids"] and info["uids"].real != me:
+                    continue
+                c = pr.cpu_percent()
+                m = info["memory_info"].rss if info["memory_info"] else 0
+                name = info["name"] or "?"
+                if q and q not in name.lower():
+                    continue
+                rows.append((name, c, m, info["pid"]))
+            except psutil.Error:
+                continue
+        rows.sort(key=lambda r: (-r[1], -r[2]))
+        self.top.setText("  ·  ".join(f"{r[0]} {r[1]:.0f}%" for r in rows[:5]) or "—")
+        if self.content.currentIndex() == 1:
+            sel = self.table.currentItem().text(3) if self.table.currentItem() else None
+            self.table.setSortingEnabled(False)
+            self.table.clear()
+            for name, c, m, pid in rows:
+                it = Row([name, f"{c:.1f}%", human(m), str(pid)])
+                it.setData(1, Qt.ItemDataRole.UserRole, c)
+                it.setData(2, Qt.ItemDataRole.UserRole, m)
+                it.setData(3, Qt.ItemDataRole.UserRole, pid)
+                self.table.addTopLevelItem(it)
+                if str(pid) == sel:
+                    self.table.setCurrentItem(it)
+            self.table.setSortingEnabled(True)
+        self.show_status(t("mon_running", "{n} apps and helpers running").replace("{n}", str(len(rows))))
+
+    def menu_at(self, pos):
+        it = self.table.itemAt(pos)
+        if not it:
+            return
+        self.table.setCurrentItem(it)
+        m = QtWidgets.QMenu(self)
+        m.addAction(K.icon("x"), t("mon_end", "End"), self.end_proc)
+        m.addAction(K.icon("trash2"), t("mon_kill", "Force stop"), lambda: self.end_proc(force=True))
+        m.exec(self.table.viewport().mapToGlobal(pos))
+
+    def end_proc(self, force=False):
+        it = self.table.currentItem()
+        if not it:
+            return
+        pid, name = int(it.text(3)), it.text(0)
+        if not K.confirm(self, t("mon_end", "End"), t("mon_endask", "End {app}? Unsaved work in it will be lost.").replace("{app}", name),
+                         t("mon_end", "End")):
+            return
+        try:
+            os.kill(pid, signal.SIGKILL if force else signal.SIGTERM)
+            self.notify(t("mon_ended", "Ended {app}").replace("{app}", name))
+        except OSError as e:
+            self.notify(str(e))
+        QtCore.QTimer.singleShot(600, self.refresh)
+
+
+if __name__ == "__main__":
+    sys.exit(K.run(Monitor))

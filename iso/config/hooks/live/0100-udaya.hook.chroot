@@ -42,8 +42,15 @@ done
 gtk-update-icon-cache -f -q /usr/share/icons/hicolor 2>/dev/null || true
 
 # ---- Login screen ------------------------------------------------------------
-echo /usr/bin/sddm > /etc/X11/default-display-manager
-# the Udaya login theme (/usr/share/sddm/themes/udaya) and session (etc/sddm.conf.d)
+# greetd starts the desktop (/etc/greetd/config.toml); after logging out, the
+# Udaya login screen (/usr/share/udaya/greeter). No SDDM.
+echo /usr/sbin/greetd > /etc/X11/default-display-manager
+GREETER=$(getent passwd _greetd >/dev/null && echo _greetd || echo greeter)
+sed -i "s/^user = \"_greetd\"/user = \"$GREETER\"/" /etc/greetd/config.toml
+for g in video input render; do adduser "$GREETER" "$g" >/dev/null 2>&1 || true; done
+install -d -o "$GREETER" /var/cache/udaya-greeter
+systemctl enable greetd.service >/dev/null 2>&1 || diag "login" "could not enable greetd"
+diag "login" "greetd $(dpkg-query -W -f '${Version}' greetd 2>&1), greeter user $GREETER"
 systemctl set-default graphical.target
 
 # ---- Installer: the Udaya Installer (/usr/share/udaya-installer, engine in
@@ -76,56 +83,60 @@ case "$verify" in
 esac
 diag "desktop" "hyprland $(dpkg-query -W -f '${Version}' hyprland), quickshell $(dpkg-query -W -f '${Version}' quickshell); sessions: $(ls /usr/share/wayland-sessions | tr '\n' ' ')"
 
-# ---- No Plasma: SDDM's recommended Breeze login theme pulls in the whole Plasma
-# desktop. We have our own login theme, so take Plasma back out (apps stay).
+# ---- No KDE: Udaya has its own desktop, login screen and apps. Take out anything
+# of KDE's that came in as a dependency.
 before=$(du -sm /usr 2>/dev/null | cut -f1)
-for p in sddm-theme-breeze plasma-desktop plasma-workspace plasma-welcome kwin-wayland kwin-x11 kscreenlocker; do
+for p in sddm sddm-theme-breeze sddm-theme-debian-breeze plasma-desktop plasma-workspace plasma-welcome kwin-wayland kwin-x11 \
+         kscreenlocker plasma-integration breeze breeze-cursor-theme breeze-gtk-theme kde-style-breeze polkit-kde-agent-1 \
+         dolphin kate ark okular gwenview kcalc plasma-discover konsole kdeconnect plasma-browser-integration; do
     if dpkg -s "$p" >/dev/null 2>&1; then apt-get purge -y -q "$p" >/dev/null 2>&1 || diag "no plasma" "could not remove $p"; fi
 done
 apt-get autoremove --purge -y -q >/dev/null 2>&1 || true
 rm -f /usr/share/wayland-sessions/plasma*.desktop /usr/share/xsessions/plasma*.desktop
-diag "no plasma" "/usr went from ${before} MB to $(du -sm /usr | cut -f1) MB; left: $(dpkg -l 'plasma-*' 'kwin*' 2>/dev/null | awk '/^ii/ {print $2}' | tr '\n' ' ')"
+diag "no kde" "/usr went from ${before} MB to $(du -sm /usr | cut -f1) MB; KDE packages left: $(dpkg -l 'plasma-*' 'kwin*' 'sddm*' 'breeze*' 'kde*' 'dolphin' 'kate' 'okular' 'gwenview' 'ark' 'kcalc' 'konsole' 2>/dev/null | awk '/^ii/ {print $2}' | tr '\n' ' ')none-other; KDE libraries (used by other apps): $(dpkg -l 'libkf6*' 'libkf5*' 2>/dev/null | awk '/^ii/ {n++} END {print n+0}')"
 
 # ---- Firefox menus in the Indian languages Udaya offers ----------------------
 for l in te hi-in ta kn ml mr bn; do
     apt-get install -y -q "firefox-esr-l10n-$l" >/dev/null 2>&1 || diag "languages" "no firefox-esr-l10n-$l"
 done
 
-# ---- KDE apps under plain Udaya names (Files, App Store, Text Editor, ...) ----
-# Copies in /usr/local/share/applications win over /usr/share; updates keep them.
-for p in kdeconnect plasma-browser-integration; do
-    if dpkg -s "$p" >/dev/null 2>&1; then apt-get purge -y -q "$p" >/dev/null 2>&1 || diag "names" "could not remove $p"; fi
-done
+# ---- Udaya's own apps, our own mouse pointers --------------------------------
+# Files, App Store, Text, Photos, Reader, Archive, Calculator, System Monitor:
+# /usr/bin/udaya-*, one kit (/usr/lib/udaya/python/udaya_app.py). They open their files by default.
+mkdir -p /etc/xdg
 python3 - <<'PYEOF'
-import json, re
+from configparser import ConfigParser
 from pathlib import Path
-words = json.loads(Path("/usr/share/udaya/i18n.json").read_text())["strings"]
-names = {"org.kde.dolphin": "d_files", "org.kde.discover": "d_store", "org.kde.kate": "d_editor",
-         "org.kde.okular": "d_docs", "org.kde.gwenview": "d_photos", "org.kde.kcalc": "d_calc", "org.kde.ark": "d_archive"}
-out = Path("/usr/local/share/applications"); out.mkdir(parents=True, exist_ok=True)
-for app, key in names.items():
-    src = Path(f"/usr/share/applications/{app}.desktop")
-    if not src.exists():
-        continue
-    head, sep, rest = src.read_text().partition("[Desktop Action")
-    head = re.sub(r"^(Name|GenericName)(\[[^\]]+\])?=.*\n", "", head, flags=re.M)
-    row = words[key]
-    lines = [f"Name={row['en']}"] + [f"Name[{c}]={t}" for c, t in row.items() if c != "en"]
-    head = head.replace("[Desktop Entry]\n", "[Desktop Entry]\n" + "\n".join(lines) + "\n", 1)
-    (out / src.name).write_text(head + sep + rest)
-print("renamed:", ", ".join(names))
+defaults = {}
+for f in sorted(Path("/usr/share/applications").glob("org.udaya.*.desktop")):
+    cp = ConfigParser(interpolation=None, strict=False); cp.optionxform = str
+    cp.read(f)
+    for m in cp["Desktop Entry"].get("MimeType", "").split(";"):
+        if m: defaults[m] = f.name
+for m, app in [("text/html", "firefox-esr.desktop"), ("x-scheme-handler/http", "firefox-esr.desktop"),
+               ("x-scheme-handler/https", "firefox-esr.desktop"), ("video/mp4", "vlc.desktop"), ("audio/mpeg", "vlc.desktop"),
+               ("video/x-matroska", "vlc.desktop"), ("audio/x-wav", "vlc.desktop"), ("audio/flac", "vlc.desktop")]:
+    defaults[m] = app
+Path("/etc/xdg/mimeapps.list").write_text("[Default Applications]\n" + "".join(f"{m}={a}\n" for m, a in sorted(defaults.items())))
+print(len(defaults), "file types open in Udaya apps")
 PYEOF
-diag "names" "KDE apps renamed for Udaya"
+gtk-update-icon-cache -f -q /usr/share/icons/hicolor 2>/dev/null || true
+update-desktop-database -q /usr/share/applications 2>/dev/null || true
+# the "Udaya" pointer theme: drawn here, then the drawing tools go again
+apt-get install -y -q --no-install-recommends x11-apps >/dev/null 2>&1 || diag "cursors" "no xcursorgen"
+python3 /usr/share/udaya/build/make-cursors.py /usr/share/icons && diag "cursors" "$(ls /usr/share/icons/Udaya/cursors | wc -l) pointer names" \
+    || diag "cursors" "could not draw the Udaya pointers"
+apt-get purge -y -q x11-apps >/dev/null 2>&1 || true
+rm -rf /usr/share/udaya/build
+mkdir -p /usr/share/icons/default
+printf '[Icon Theme]\nInherits=Udaya\n' > /usr/share/icons/default/index.theme
 
 # ---- One welcome app, and Wayland-native typing ----------------------------
-# KDE's own Welcome Center would open on top of Udaya Welcome
-apt-get purge -y plasma-welcome >/dev/null 2>&1 || true
-rm -f /etc/xdg/autostart/org.kde.plasma-welcome*.desktop
 # /usr/lib/udaya/desktop starts fcitx5; no second copy from autostart
 rm -f /etc/xdg/autostart/org.fcitx.Fcitx5.desktop /etc/xdg/autostart/fcitx5*.desktop
 # GTK_IM_MODULE from im-config would show fcitx's "Wayland Diagnose" warning
 printf 'IM_CONFIG_DEFAULT_MODE=none\n' > /etc/default/im-config
-diag "welcome + input" "plasma-welcome: $(dpkg-query -W -f '${Status}' plasma-welcome 2>&1); autostart: $(ls /etc/xdg/autostart | tr '\n' ' ')"
+diag "welcome + input" "autostart: $(ls /etc/xdg/autostart | tr '\n' ' ')"
 
 # ---- Safe by default ---------------------------------------------------------
 # Firewall on: allow outgoing, block unsolicited incoming
@@ -138,16 +149,7 @@ fi
 # Automatic security updates: on (Udaya Settings > Safety turns them off)
 printf 'APT::Periodic::Update-Package-Lists "1";\nAPT::Periodic::Unattended-Upgrade "1";\n' > /etc/apt/apt.conf.d/20auto-upgrades
 diag "safety" "$(/usr/lib/udaya/safety status)"
-# KDE's System Settings half-works without Plasma: keep it out of the launcher
-for d in systemsettings.desktop kdesystemsettings.desktop org.kde.systemsettings.desktop; do
-    if [ -f "/usr/share/applications/$d" ]; then
-        mkdir -p /usr/local/share/applications
-        cp "/usr/share/applications/$d" "/usr/local/share/applications/$d"
-        echo "NoDisplay=true" >> "/usr/local/share/applications/$d"
-    fi
-done
-
-# App store: Flathub alongside Debian packages in Discover
+# App Store (udaya-store): Flathub
 flatpak remote-add --system --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo \
     || diag "flathub" "could not add the Flathub remote during the build"
 
@@ -248,9 +250,8 @@ systemctl enable udaya-postinstall.service >/dev/null 2>&1 || true
 # Setup helpers nobody needs in the menu (they still run by name)
 mkdir -p /usr/local/share/applications
 for d in org.fcitx.fcitx5-migrator.desktop org.fcitx.fcitx5-qt5-gui-wrapper.desktop org.fcitx.fcitx5-qt6-gui-wrapper.desktop \
-         org.kde.drkonqi.coredump.gui.desktop org.kde.partitionmanager.desktop kbd-layout-viewer5.desktop \
-         foot-server.desktop footclient.desktop blueman-adapters.desktop \
-         xdg-desktop-portal-gtk.desktop udiskie.desktop org.kde.kdeconnect.app.desktop; do
+         kbd-layout-viewer5.desktop foot-server.desktop footclient.desktop blueman-adapters.desktop \
+         xdg-desktop-portal-gtk.desktop udiskie.desktop; do
     if [ -f "/usr/share/applications/$d" ]; then
         cp "/usr/share/applications/$d" "/usr/local/share/applications/$d"
         echo "NoDisplay=true" >> "/usr/local/share/applications/$d"

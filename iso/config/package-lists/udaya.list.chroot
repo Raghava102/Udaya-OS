@@ -22,26 +22,16 @@ bash-completion
 command-not-found
 
 # --- Desktop: Hyprland + the Udaya shell (Hyprland and Quickshell come from
-#     trixie-backports, see the 0100 hook). KDE apps stay: they run fine here. ---
-sddm
-xserver-xorg-core
-xserver-xorg-input-libinput
+#     trixie-backports, see the 0100 hook). No KDE: our own login screen
+#     (greetd + /usr/share/udaya/greeter), password prompt and apps. ---
+greetd
+dbus-user-session
+libpam-systemd
 xwayland
 foot
-dolphin
-kate
-ark
-okular
-gwenview
-kcalc
-plasma-discover
-plasma-discover-backend-flatpak
-plasma-integration
-breeze
-breeze-cursor-theme
-breeze-gtk-theme
 qt6-wayland
-polkit-kde-agent-1
+qt6-svg-plugins
+qt6-qpa-plugins
 xdg-desktop-portal-gtk
 pavucontrol-qt
 network-manager-gnome
@@ -127,7 +117,13 @@ power-profiles-daemon
 python3-dbus
 python3-gi
 
-# --- Udaya Welcome app ---
+# --- Udaya's own apps (Welcome, Settings, Files, App Store, Text, Photos,
+#     Reader, Archive, Calculator, System Monitor) ---
 python3-pyqt6
+python3-psutil
+poppler-utils
+libarchive-tools
+libglib2.0-bin
+desktop-file-utils
 # battery level and charging for the top bar and widgets
 upower

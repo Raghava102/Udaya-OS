@@ -223,7 +223,7 @@
     "color": "#f08a24"
    },
    {
-    "id": "org.kde.elisa",
+    "id": "vlc",
     "name": "Music",
     "color": "#d94f7a"
    },
@@ -233,7 +233,7 @@
     "color": "#e0573f"
    },
    {
-    "id": "org.kde.dolphin",
+    "id": "org.udaya.files",
     "name": "Files",
     "color": "#6b5bd6"
    }

@@ -10,10 +10,7 @@ dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP
     QT_QPA_PLATFORMTHEME QT_IM_MODULE XMODIFIERS 2>/dev/null
 
 /usr/lib/udaya/shell-dbus &                                 # on-screen display for volume/brightness
-for agent in /usr/lib/x86_64-linux-gnu/libexec/polkit-kde-authentication-agent-1 \
-             /usr/libexec/polkit-kde-authentication-agent-1; do
-    [ -x "$agent" ] && { "$agent" & break; }                 # password prompts (updates, disks)
-done
+/usr/lib/udaya/polkit-agent >> "$CACHE/polkit.log" 2>&1 &  # Udaya's own password prompt (updates, disks)
 fcitx5 -d --replace 2>/dev/null                             # Telugu / Hindi typing (Ctrl+Space)
 nm-applet --indicator >/dev/null 2>&1 &                     # Wi-Fi passwords + tray icon
 blueman-applet >/dev/null 2>&1 &                            # Bluetooth pairing

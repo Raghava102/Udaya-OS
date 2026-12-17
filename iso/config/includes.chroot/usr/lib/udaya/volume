@@ -10,5 +10,5 @@ esac
 out=$(wpctl get-volume @DEFAULT_AUDIO_SINK@ 2>/dev/null)          # "Volume: 0.45 [MUTED]"
 pct=$(printf '%s' "$out" | awk '{ printf "%d", $2 * 100 + 0.5 }')
 case "$out" in *MUTED*) pct=0 ;; esac
-dbus-send --session --type=method_call --dest=org.kde.plasmashell /org/kde/osdService \
-    org.kde.osdService.volumeChanged "int32:${pct:-0}" 2>/dev/null
+dbus-send --session --type=method_call --dest=org.udaya.Shell /org/udaya/Osd \
+    org.udaya.Osd.volumeChanged "int32:${pct:-0}" 2>/dev/null

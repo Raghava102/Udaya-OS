@@ -208,7 +208,7 @@
   "pack": "developer",
   "apps": [
    {
-    "id": "org.kde.konsole",
+    "id": "foot",
     "name": "Terminal",
     "color": "#3a3155"
    },
@@ -223,12 +223,12 @@
     "color": "#e0573f"
    },
    {
-    "id": "org.kde.kate",
+    "id": "org.udaya.text",
     "name": "Kate",
     "color": "#4a68ab"
    },
    {
-    "id": "org.kde.dolphin",
+    "id": "org.udaya.files",
     "name": "Files",
     "color": "#6b5bd6"
    },

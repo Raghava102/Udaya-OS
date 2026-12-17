@@ -2,8 +2,7 @@
 """Builds every Udaya theme from one palette each:
 
   shell/themes/<id>.json                      udaya-shell (living sky keyframes, dock colours)
-  iso/.../usr/share/color-schemes/Udaya<Name>.colors   KDE window colours
-  iso/.../usr/share/konsole/Udaya-<id>.colorscheme     terminal colours
+  iso/.../usr/share/udaya/terminal-colors/Udaya-<id>.colorscheme   terminal colours
 
 Run after editing PALETTES:  python3 scripts/make-themes.py
 Palettes are from MIT-licensed open-source themes (see docs/THEMES.md).
@@ -18,7 +17,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SHELL_THEMES = ROOT / "shell/themes"
 CHROOT = ROOT / "iso/config/includes.chroot"
 KDE_DIR = CHROOT / "usr/share/color-schemes"
-KONSOLE_DIR = CHROOT / "usr/share/konsole"
+KONSOLE_DIR = CHROOT / "usr/share/udaya/terminal-colors"
 
 # bg, surface, text, muted, red, orange, yellow, green, cyan, blue, magenta, accent
 PALETTES = {
@@ -83,14 +82,14 @@ OMARCHY_THEMES = set(_OMARCHY)
 # Field themes: the look plus the apps that field needs (dock, launcher "For you")
 # app: (desktop id, name, tile colour)
 FIELDS = {
-    "developer": ("💻", "JetBrains Mono", "developer", [("org.kde.konsole", "Terminal", "#3a3155"), ("com.visualstudio.code", "VS Code", "#2f7fd0"), ("firefox-esr", "Firefox", "#e0573f"), ("org.kde.kate", "Kate", "#4a68ab"), ("org.kde.dolphin", "Files", "#6b5bd6"), ("systemsettings", "Settings", "#7a7090")]),
-    "cyber": ("🛡️", "JetBrains Mono", "cyber", [("org.kde.konsole", "Terminal", "#1f3a1f"), ("org.wireshark.Wireshark", "Wireshark", "#1f6fb2"), ("org.kde.plasma-systemmonitor", "System Monitor", "#2c7a5a"), ("firefox-esr", "Firefox", "#e0573f"), ("org.kde.kate", "Kate", "#4a68ab"), ("org.kde.dolphin", "Files", "#6b5bd6")]),
-    "student": ("📚", "", "student", [("org.kde.okular", "Okular", "#b8463c"), ("libreoffice-writer", "Writer", "#2f7fd0"), ("org.geogebra.GeoGebra", "GeoGebra", "#6b5bd6"), ("net.ankiweb.Anki", "Anki", "#3a6fb2"), ("firefox-esr", "Firefox", "#e0573f"), ("org.kde.kcalc", "Calculator", "#4a3f6b")]),
-    "designer": ("🎨", "", "creator", [("org.kde.krita", "Krita", "#c2457a"), ("org.gimp.GIMP", "GIMP", "#6b5b4b"), ("org.inkscape.Inkscape", "Inkscape", "#2b2b2b"), ("org.kde.gwenview", "Gwenview", "#5fa8d3"), ("firefox-esr", "Firefox", "#e0573f"), ("org.kde.dolphin", "Files", "#6b5bd6")]),
+    "developer": ("💻", "JetBrains Mono", "developer", [("foot", "Terminal", "#3a3155"), ("com.visualstudio.code", "VS Code", "#2f7fd0"), ("firefox-esr", "Firefox", "#e0573f"), ("org.udaya.text", "Kate", "#4a68ab"), ("org.udaya.files", "Files", "#6b5bd6"), ("systemsettings", "Settings", "#7a7090")]),
+    "cyber": ("🛡️", "JetBrains Mono", "cyber", [("foot", "Terminal", "#1f3a1f"), ("org.wireshark.Wireshark", "Wireshark", "#1f6fb2"), ("org.udaya.monitor", "System Monitor", "#2c7a5a"), ("firefox-esr", "Firefox", "#e0573f"), ("org.udaya.text", "Kate", "#4a68ab"), ("org.udaya.files", "Files", "#6b5bd6")]),
+    "student": ("📚", "", "student", [("org.udaya.reader", "Okular", "#b8463c"), ("libreoffice-writer", "Writer", "#2f7fd0"), ("org.geogebra.GeoGebra", "GeoGebra", "#6b5bd6"), ("net.ankiweb.Anki", "Anki", "#3a6fb2"), ("firefox-esr", "Firefox", "#e0573f"), ("org.udaya.calculator", "Calculator", "#4a3f6b")]),
+    "designer": ("🎨", "", "creator", [("org.gimp.GIMP", "Krita", "#c2457a"), ("org.gimp.GIMP", "GIMP", "#6b5b4b"), ("org.inkscape.Inkscape", "Inkscape", "#2b2b2b"), ("org.udaya.photos", "Gwenview", "#5fa8d3"), ("firefox-esr", "Firefox", "#e0573f"), ("org.udaya.files", "Files", "#6b5bd6")]),
     "gamer": ("🎮", "", "gaming", [("com.valvesoftware.Steam", "Steam", "#24476b"), ("net.lutris.Lutris", "Lutris", "#f08a24"), ("com.heroicgameslauncher.hgl", "Heroic", "#3d3d5c"), ("com.discordapp.Discord", "Discord", "#5865f2"), ("com.obsproject.Studio", "OBS Studio", "#302e31"), ("firefox-esr", "Firefox", "#e0573f")]),
-    "medical": ("🩺", "", "office", [("org.kde.okular", "Okular", "#b8463c"), ("libreoffice-writer", "Writer", "#2f7fd0"), ("firefox-esr", "Firefox", "#e0573f"), ("org.mozilla.Thunderbird", "Thunderbird", "#3367d6"), ("org.kde.kcalc", "Calculator", "#4a3f6b"), ("org.kde.dolphin", "Files", "#6b5bd6")]),
-    "commerce": ("📈", "", "commerce", [("libreoffice-calc", "Calc", "#1f9a60"), ("libreoffice-writer", "Writer", "#2f7fd0"), ("org.gnucash.GnuCash", "GnuCash", "#4a8c3a"), ("org.mozilla.Thunderbird", "Thunderbird", "#3367d6"), ("org.kde.kcalc", "Calculator", "#4a3f6b"), ("firefox-esr", "Firefox", "#e0573f")]),
-    "music": ("🎵", "", "music", [("org.audacityteam.Audacity", "Audacity", "#2f4f9f"), ("io.lmms.LMMS", "LMMS", "#2a8f6a"), ("vlc", "VLC", "#f08a24"), ("org.kde.elisa", "Music", "#d94f7a"), ("firefox-esr", "Firefox", "#e0573f"), ("org.kde.dolphin", "Files", "#6b5bd6")]),
+    "medical": ("🩺", "", "office", [("org.udaya.reader", "Okular", "#b8463c"), ("libreoffice-writer", "Writer", "#2f7fd0"), ("firefox-esr", "Firefox", "#e0573f"), ("org.mozilla.Thunderbird", "Thunderbird", "#3367d6"), ("org.udaya.calculator", "Calculator", "#4a3f6b"), ("org.udaya.files", "Files", "#6b5bd6")]),
+    "commerce": ("📈", "", "commerce", [("libreoffice-calc", "Calc", "#1f9a60"), ("libreoffice-writer", "Writer", "#2f7fd0"), ("org.gnucash.GnuCash", "GnuCash", "#4a8c3a"), ("org.mozilla.Thunderbird", "Thunderbird", "#3367d6"), ("org.udaya.calculator", "Calculator", "#4a3f6b"), ("firefox-esr", "Firefox", "#e0573f")]),
+    "music": ("🎵", "", "music", [("org.audacityteam.Audacity", "Audacity", "#2f4f9f"), ("io.lmms.LMMS", "LMMS", "#2a8f6a"), ("vlc", "VLC", "#f08a24"), ("vlc", "Music", "#d94f7a"), ("firefox-esr", "Firefox", "#e0573f"), ("org.udaya.files", "Files", "#6b5bd6")]),
 }
 
 # Mood per theme: (dawn: top, mid, horizon), (day: top, horizon), (sunset: top, mid, horizon), hill tint.
@@ -263,13 +262,12 @@ def konsole(tid, p):
 
 
 if __name__ == "__main__":
-    for d in (SHELL_THEMES, KDE_DIR, KONSOLE_DIR):
+    for d in (SHELL_THEMES, KONSOLE_DIR):
         d.mkdir(parents=True, exist_ok=True)
     index = []
     for tid, p in PALETTES.items():
         t = shell_theme(tid, p)
         (SHELL_THEMES / f"{tid}.json").write_text(json.dumps(t, indent=1))
-        (KDE_DIR / f"{t['kdeScheme']}.colors").write_text(kde_colors(tid, p, t["kdeScheme"]))
         (KONSOLE_DIR / f"Udaya-{tid}.colorscheme").write_text(konsole(tid, p))
         index.append({"id": tid, "name": t["name"], "dark": t["dark"], "accent": t["accent"], "bg": t["bg"], "group": t["group"],
                       "emoji": t["field"]["emoji"] if t["field"] else ""})

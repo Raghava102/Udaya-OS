@@ -1,0 +1,360 @@
+#!/usr/bin/python3
+"""Udaya Photos: look at your pictures.
+
+  udaya-photos             your Pictures folder, as a gallery
+  udaya-photos FILE        one picture (← → for the others in its folder)
+  udaya-photos FOLDER      that folder, as a gallery
+"""
+import os
+import sys
+from pathlib import Path
+
+sys.path.insert(0, "/usr/lib/udaya/python")
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib/udaya/python"))
+import udaya_app as K  # noqa: E402
+import udaya_ui as U  # noqa: E402
+from PyQt6 import QtCore, QtGui, QtWidgets  # noqa: E402
+from PyQt6.QtCore import Qt  # noqa: E402
+
+t = K.t
+EXTS = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp", ".svg", ".avif", ".tif", ".tiff", ".ico", ".heic", ".jxl"}
+
+
+def pictures_dir():
+    try:
+        import subprocess
+        out = subprocess.run(["xdg-user-dir", "PICTURES"], capture_output=True, text=True, timeout=2).stdout.strip()
+        if out:
+            return Path(out)
+    except Exception:       # noqa: BLE001
+        pass
+    return Path.home() / "Pictures"
+
+
+def pictures_in(folder):
+    try:
+        return sorted([p for p in Path(folder).iterdir() if p.suffix.lower() in EXTS and p.is_file()],
+                      key=lambda p: p.name.lower())
+    except OSError:
+        return []
+
+
+class Canvas(QtWidgets.QWidget):
+    """Shows one picture: fits the window, zoom with the wheel, drag to move."""
+    zoomChanged = QtCore.pyqtSignal(float)
+
+    def __init__(self):
+        super().__init__()
+        self.pix = QtGui.QPixmap()
+        self.movie = None
+        self.scale = 1.0
+        self.fit = True
+        self.offset = QtCore.QPointF(0, 0)
+        self.drag = None
+        self.angle = 0
+        self.setMouseTracking(True)
+
+    def load(self, path):
+        if self.movie:
+            self.movie.stop()
+            self.movie = None
+        self.angle = 0
+        if Path(path).suffix.lower() == ".gif":
+            self.movie = QtGui.QMovie(str(path))
+            self.movie.frameChanged.connect(lambda _f: (setattr(self, "pix", self.movie.currentPixmap()), self.update()))
+            self.movie.start()
+        r = QtGui.QImageReader(str(path))
+        r.setAutoTransform(True)
+        img = r.read()
+        self.pix = QtGui.QPixmap.fromImage(img)
+        self.fit_view()
+        return not img.isNull()
+
+    def shown(self):
+        if self.angle:
+            return self.pix.transformed(QtGui.QTransform().rotate(self.angle), Qt.TransformationMode.SmoothTransformation)
+        return self.pix
+
+    def fit_view(self):
+        self.fit = True
+        self.offset = QtCore.QPointF(0, 0)
+        self.recalc()
+
+    def recalc(self):
+        p = self.shown()
+        if self.fit and not p.isNull():
+            self.scale = min(1.0, (self.width() - 40) / max(1, p.width()), (self.height() - 40) / max(1, p.height()))
+        self.zoomChanged.emit(self.scale)
+        self.update()
+
+    def set_zoom(self, s, at=None):
+        self.fit = False
+        self.scale = max(0.05, min(16, s))
+        self.zoomChanged.emit(self.scale)
+        self.update()
+
+    def rotate(self, d):
+        self.angle = (self.angle + d) % 360
+        self.recalc()
+
+    def resizeEvent(self, e):
+        if self.fit:
+            self.recalc()
+
+    def wheelEvent(self, e):
+        if e.modifiers() & Qt.KeyboardModifier.ControlModifier or True:
+            self.set_zoom(self.scale * (1.15 if e.angleDelta().y() > 0 else 1 / 1.15))
+
+    def mousePressEvent(self, e):
+        self.drag = e.position()
+
+    def mouseMoveEvent(self, e):
+        if self.drag is not None and e.buttons():
+            self.offset += e.position() - self.drag
+            self.drag = e.position()
+            self.update()
+
+    def mouseReleaseEvent(self, e):
+        self.drag = None
+
+    def mouseDoubleClickEvent(self, e):
+        if self.fit:
+            self.set_zoom(1.0)
+        else:
+            self.fit_view()
+
+    def paintEvent(self, e):
+        qp = QtGui.QPainter(self)
+        qp.fillRect(self.rect(), QtGui.QColor(U.mix(U.palette()["bg"], "#000000", 0.35)))
+        p = self.shown()
+        if p.isNull():
+            return
+        w, h = p.width() * self.scale, p.height() * self.scale
+        x = (self.width() - w) / 2 + self.offset.x()
+        y = (self.height() - h) / 2 + self.offset.y()
+        qp.setRenderHint(QtGui.QPainter.RenderHint.SmoothPixmapTransform, self.scale < 2)
+        qp.drawPixmap(QtCore.QRectF(x, y, w, h), p, QtCore.QRectF(p.rect()))
+
+
+class Photos(K.AppWindow):
+    APP_ID = "org.udaya.photos"
+    APP_NAME = t("photos_name", "Photos")
+    APP_ICON = "photo"
+    APP_ABOUT = t("photos_about", "Look at your pictures, zoom in, turn them and make them your wallpaper.")
+    TAKES_ARGS = True
+    KEYS = [("← / →", t("photos_prevnext", "Previous / next picture")), ("+ / - / 0", t("photos_zoomkeys", "Zoom in / out / fit")),
+            ("R", t("photos_rotate", "Turn right")), ("F11", t("photos_full", "Full screen")),
+            ("Delete", t("files_totrash", "Move to Trash")), ("Esc", t("photos_gallery", "Back to the gallery"))]
+
+    def __init__(self, args):
+        super().__init__()
+        self.search.setPlaceholderText(t("photos_find", "Find a picture"))
+        self.places = self.add_nav(t("files_places", "Places"))
+        home = Path.home()
+        for name, ic, p in [(t("files_pictures", "Pictures"), "photo", pictures_dir()),
+                            (t("photos_shots", "Screenshots"), "image", pictures_dir() / "Screenshots"),
+                            (t("files_downloads", "Downloads"), "download", home / "Downloads"),
+                            (t("files_desktop", "Desktop"), "desktop", home / "Desktop")]:
+            self.nav_item(self.places, name, ic, str(p))
+        self.places.itemClicked.connect(lambda it: self.show_folder(it.data(Qt.ItemDataRole.UserRole)))
+        self.back_btn = self.add_tool("back", t("photos_gallery", "Back to the gallery"), self.escape, left=True)
+        self.tools = []
+        for ic, tip, fn in [("prev", t("photos_prev", "Previous"), lambda: self.step(-1)),
+                            ("next", t("photos_next", "Next"), lambda: self.step(1)),
+                            ("zoomout", t("photos_zoomout", "Zoom out"), lambda: self.canvas.set_zoom(self.canvas.scale / 1.25)),
+                            ("zoomin", t("photos_zoomin", "Zoom in"), lambda: self.canvas.set_zoom(self.canvas.scale * 1.25)),
+                            ("fit", t("photos_fit", "Fit to window"), lambda: self.canvas.fit_view()),
+                            ("rotate", t("photos_rotate", "Turn right"), lambda: self.canvas.rotate(90)),
+                            ("trash2", t("files_totrash", "Move to Trash"), self.trash)]:
+            self.tools.append(self.add_tool(ic, tip, fn))
+        self.add_menu(t("photos_open", "Open a picture…"), self.open_dialog, "open", "Ctrl+O")
+        self.add_menu(t("files_wallpaper", "Use as wallpaper"), self.wallpaper, "image")
+        self.add_menu(t("photos_savert", "Save the turned picture"), self.save_rotated, "save")
+        self.add_menu(t("photos_showfiles", "Show in Files"), self.reveal, "folder")
+        self.add_menu(t("photos_full", "Full screen"), self.toggle_full, "fit", "F11")
+
+        self.gallery = QtWidgets.QListWidget()
+        self.gallery.setViewMode(QtWidgets.QListView.ViewMode.IconMode)
+        self.gallery.setResizeMode(QtWidgets.QListView.ResizeMode.Adjust)
+        self.gallery.setMovement(QtWidgets.QListView.Movement.Static)
+        self.gallery.setIconSize(QtCore.QSize(180, 135))
+        self.gallery.setGridSize(QtCore.QSize(196, 170))
+        self.gallery.setSpacing(6)
+        self.gallery.setWordWrap(True)
+        self.gallery.itemActivated.connect(lambda it: self.show_picture(Path(it.data(Qt.ItemDataRole.UserRole))))
+        self.canvas = Canvas()
+        self.canvas.zoomChanged.connect(lambda s: self.update_status())
+        self.empty = QtWidgets.QLabel(t("photos_none", "No pictures here yet"))
+        self.empty.setObjectName("empty")
+        self.empty.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        for w in (self.gallery, self.canvas, self.empty):
+            self.content.addWidget(w)
+        self.search.textChanged.connect(self.filter)
+        self.pool = QtCore.QThreadPool()
+        self.pool.setMaxThreadCount(2)
+        self.loader_gen = 0
+        for seq, fn in [("Left", lambda: self.step(-1)), ("Right", lambda: self.step(1)), ("+", lambda: self.canvas.set_zoom(self.canvas.scale * 1.25)),
+                        ("=", lambda: self.canvas.set_zoom(self.canvas.scale * 1.25)), ("-", lambda: self.canvas.set_zoom(self.canvas.scale / 1.25)),
+                        ("0", lambda: self.canvas.fit_view()), ("R", lambda: self.canvas.rotate(90)), ("Delete", self.trash),
+                        ("Escape", self.escape)]:
+            QtGui.QShortcut(QtGui.QKeySequence(seq), self, fn)
+
+        self.folder, self.files, self.index = None, [], -1
+        a = [x for x in args if not x.startswith("-")]
+        target = Path(a[0].removeprefix("file://")).expanduser() if a else pictures_dir()
+        if target.is_file():
+            self.show_picture(target)
+        else:
+            self.show_folder(str(target if target.is_dir() else pictures_dir()))
+
+    # ------------------------------------------------------------ gallery
+    def show_folder(self, folder):
+        self.folder = Path(folder)
+        self.files = pictures_in(folder)
+        self.loader_gen += 1
+        gen = self.loader_gen
+        self.gallery.clear()
+        ph = K.icon("photo", U.palette()["faint"], 48)
+        for p in self.files:
+            it = QtWidgets.QListWidgetItem(ph, p.name)
+            it.setData(Qt.ItemDataRole.UserRole, str(p))
+            it.setToolTip(p.name)
+            self.gallery.addItem(it)
+            self.pool.start(lambda p=p, i=self.gallery.count() - 1: self._thumb(gen, i, p))
+        self.to_gallery()
+        for i in range(self.places.count()):
+            self.places.item(i).setSelected(self.places.item(i).data(Qt.ItemDataRole.UserRole) == str(self.folder))
+
+    def _thumb(self, gen, i, p):
+        r = QtGui.QImageReader(str(p))
+        r.setAutoTransform(True)
+        s = r.size()
+        if s.isValid():
+            r.setScaledSize(s.scaled(360, 270, Qt.AspectRatioMode.KeepAspectRatio))
+        img = r.read()
+        QtCore.QMetaObject.invokeMethod(self, "_set_thumb", Qt.ConnectionType.QueuedConnection,
+                                        QtCore.Q_ARG(int, gen), QtCore.Q_ARG(int, i), QtCore.Q_ARG(QtGui.QImage, img))
+
+    @QtCore.pyqtSlot(int, int, QtGui.QImage)
+    def _set_thumb(self, gen, i, img):
+        if gen == self.loader_gen and not img.isNull() and i < self.gallery.count():
+            self.gallery.item(i).setIcon(QtGui.QIcon(QtGui.QPixmap.fromImage(img)))
+
+    def filter(self, text):
+        for i in range(self.gallery.count()):
+            it = self.gallery.item(i)
+            it.setHidden(bool(text) and text.lower() not in it.text().lower())
+
+    def to_gallery(self):
+        if self.isFullScreen():
+            self.showNormal()
+        self.content.setCurrentWidget(self.gallery if self.files else self.empty)
+        self.back_btn.hide()
+        for b in self.tools:
+            b.hide()
+        self.search.show()
+        self.set_title(self.folder.name if self.folder else "")
+        self.show_status(t("photos_count", "{n} pictures").replace("{n}", str(len(self.files))))
+        if 0 <= self.index < self.gallery.count():
+            self.gallery.setCurrentRow(self.index)
+
+    # ------------------------------------------------------------ one picture
+    def show_picture(self, path):
+        path = Path(path)
+        if self.folder != path.parent:
+            self.folder = path.parent
+            self.files = pictures_in(path.parent)
+            self.gallery.clear()
+        self.index = self.files.index(path) if path in self.files else -1
+        if not self.canvas.load(path):
+            self.notify(t("photos_cant", "This picture can't be shown"))
+        self.content.setCurrentWidget(self.canvas)
+        self.back_btn.show()
+        for b in self.tools:
+            b.show()
+        self.search.hide()
+        self.set_title(path.name)
+        self.current = path
+        self.setWindowTitle(f"{path.name} — {self.APP_NAME}")
+        self.update_status()
+
+    def step(self, d):
+        if self.content.currentWidget() is not self.canvas or not self.files:
+            return
+        self.index = (self.index + d) % len(self.files)
+        self.show_picture(self.files[self.index])
+
+    def escape(self):
+        if self.isFullScreen():
+            self.showNormal()
+        elif self.content.currentWidget() is self.canvas:
+            if self.gallery.count() == 0 and self.folder:
+                self.show_folder(str(self.folder))
+            else:
+                self.to_gallery()
+
+    def update_status(self):
+        if self.content.currentWidget() is not self.canvas:
+            return
+        p = self.canvas.pix
+        bits = [f"{p.width()} × {p.height()}", f"{round(self.canvas.scale * 100)}%"]
+        if self.files and self.index >= 0:
+            bits.insert(0, f"{self.index + 1} / {len(self.files)}")
+        try:
+            bits.append(f"{self.current.stat().st_size / 1048576:.1f} MB")
+        except (OSError, AttributeError):
+            pass
+        self.show_status(" · ".join(bits))
+
+    def open_dialog(self):
+        f, _ = QtWidgets.QFileDialog.getOpenFileName(self, t("photos_open", "Open a picture…"), str(self.folder or pictures_dir()),
+                                                     "Pictures (" + " ".join("*" + e for e in sorted(EXTS)) + ")")
+        if f:
+            self.show_picture(Path(f))
+
+    def wallpaper(self):
+        if getattr(self, "current", None):
+            QtCore.QProcess.startDetached("udaya-theme", ["bg", str(self.current)])
+            self.notify(t("files_wallset", "Wallpaper changed"))
+
+    def save_rotated(self):
+        if getattr(self, "current", None) and self.canvas.angle:
+            img = QtGui.QImageReader(str(self.current))
+            img.setAutoTransform(True)
+            im = img.read().transformed(QtGui.QTransform().rotate(self.canvas.angle))
+            if im.save(str(self.current)):
+                self.canvas.load(self.current)
+                self.notify(t("text_saved", "Saved"))
+
+    def reveal(self):
+        if getattr(self, "current", None):
+            QtCore.QProcess.startDetached("udaya-files", ["--select", str(self.current)])
+
+    def trash(self):
+        if self.content.currentWidget() is not self.canvas or not getattr(self, "current", None):
+            return
+        import subprocess
+        subprocess.run(["gio", "trash", str(self.current)], capture_output=True)
+        if not self.current.exists():
+            self.files.remove(self.current)
+            self.gallery.clear()
+            self.notify(t("files_trashedn", "{n} moved to the Trash").replace("{n}", "1"))
+            if self.files:
+                self.index = min(self.index, len(self.files) - 1)
+                self.show_picture(self.files[self.index])
+            else:
+                self.show_folder(str(self.folder))
+
+    def toggle_full(self):
+        if self.isFullScreen():
+            self.showNormal()
+        else:
+            self.showFullScreen()
+
+    def on_theme(self):
+        if hasattr(self, "canvas"):
+            self.canvas.update()
+
+
+if __name__ == "__main__":
+    sys.exit(K.run(Photos))

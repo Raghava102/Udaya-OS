@@ -1,0 +1,18 @@
+[Desktop Entry]
+Type=Application
+Name=App Store
+Name[te]=యాప్ స్టోర్
+Name[hi]=ऐप स्टोर
+Name[ta]=ஆப் ஸ்டோர்
+Name[kn]=ಆ್ಯಪ್ ಸ್ಟೋರ್
+Name[ml]=ആപ്പ് സ്റ്റോർ
+Name[mr]=अ‍ॅप स्टोअर
+Name[bn]=অ্যাপ স্টোর
+Comment=Install and update apps
+Exec=udaya-store
+Icon=org.udaya.store
+Categories=System;PackageManager;
+Keywords=apps;install;software;discover;flatpak;
+StartupWMClass=org.udaya.store
+Terminal=false
+MimeType=x-scheme-handler/appstream;

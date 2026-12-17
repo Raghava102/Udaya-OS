@@ -1,0 +1,713 @@
+#!/usr/bin/python3
+"""Udaya Store: find, install, update and remove apps (from Flathub).
+
+  udaya-store                 the store
+  udaya-store --search TEXT   open with a search
+  udaya-store --app ID        open one app's page
+  udaya-store --updates       open Updates
+"""
+import gzip
+import json
+import os
+import re
+import subprocess
+import sys
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+sys.path.insert(0, "/usr/lib/udaya/python")
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib/udaya/python"))
+import udaya_app as K  # noqa: E402
+import udaya_ui as U  # noqa: E402
+from PyQt6 import QtCore, QtGui, QtNetwork, QtWidgets  # noqa: E402
+from PyQt6.QtCore import Qt  # noqa: E402
+
+t = K.t
+HOME = Path.home()
+FLATHUB = "https://dl.flathub.org/repo/flathub.flatpakrepo"
+STATUS = Path(os.environ.get("XDG_CACHE_HOME", HOME / ".cache")) / "udaya/apps-status.json"
+AS_DIRS = [HOME / ".local/share/flatpak/appstream/flathub/x86_64/active",
+           Path("/var/lib/flatpak/appstream/flathub/x86_64/active")]
+if os.environ.get("UDAYA_STORE_APPSTREAM"):          # previews / tests
+    AS_DIRS.insert(0, Path(os.environ["UDAYA_STORE_APPSTREAM"]))
+
+# shown first on the home page: apps people in India ask for most
+POPULAR = ["com.google.Chrome", "org.telegram.desktop", "com.spotify.Client", "us.zoom.Zoom",
+           "com.visualstudio.code", "org.onlyoffice.desktopeditors", "org.gimp.GIMP", "com.obsproject.Studio",
+           "com.discordapp.Discord", "org.inkscape.Inkscape", "org.audacityteam.Audacity", "org.kde.kdenlive",
+           "io.github.shiftey.Desktop", "org.mozilla.Thunderbird", "com.anydesk.Anydesk", "org.blender.Blender"]
+
+SECTIONS = [  # (id, line icon, words key, english, appstream categories)
+    ("learn", "book", "store_learn", "Learn", {"Education", "Science", "Math"}),
+    ("work", "briefcase", "store_work", "Work and office", {"Office", "Finance", "ProjectManagement"}),
+    ("create", "image", "store_create", "Create", {"Graphics", "Photography", "2DGraphics", "3DGraphics", "AudioVideoEditing"}),
+    ("watch", "video", "store_watch", "Watch and listen", {"AudioVideo", "Audio", "Video", "Music", "Player"}),
+    ("chat", "globe", "store_internet", "Internet and chat", {"Network", "InstantMessaging", "Chat", "WebBrowser", "Email"}),
+    ("games", "game", "store_games", "Games", {"Game"}),
+    ("dev", "terminal", "store_dev", "Developer tools", {"Development", "IDE"}),
+    ("tools", "wrench", "store_tools", "Tools", {"Utility", "System", "Settings", "FileTools"}),
+]
+
+
+# ------------------------------------------------------------------ the catalog
+def _lang_text(el, tag, lang):
+    best = None
+    for c in el.findall(tag):
+        l = c.get("{http://www.w3.org/XML/1998/namespace}lang")
+        if l is None and best is None:
+            best = c
+        elif l and l.split("_")[0] == lang:
+            return c
+    return best
+
+
+def _desc(el, lang):
+    d = _lang_text(el, "description", lang)
+    if d is None:
+        return ""
+    out = []
+    for c in d:
+        if c.tag == "p":
+            out.append((c.text or "").strip())
+        elif c.tag in ("ul", "ol"):
+            out += ["• " + (li.text or "").strip() for li in c]
+    return "\n\n".join(x for x in out if x)
+
+
+def load_catalog(lang):
+    for d in AS_DIRS:
+        for name in ("appstream.xml.gz", "appstream.xml"):
+            f = d / name
+            if f.exists():
+                break
+        else:
+            continue
+        opener = gzip.open if f.suffix == ".gz" else open
+        apps = {}
+        with opener(f, "rb") as fh:
+            for _ev, el in ET.iterparse(fh):
+                if el.tag != "component":
+                    continue
+                if el.get("type") not in ("desktop-application", "desktop", "console-application"):
+                    el.clear()
+                    continue
+                aid = (el.findtext("id") or "").removesuffix(".desktop")
+                bundle = el.findtext("bundle") or ""
+                if bundle.startswith("app/"):
+                    aid = bundle.split("/")[1]
+                name = _lang_text(el, "name", lang)
+                summ = _lang_text(el, "summary", lang)
+                icon = None
+                for ic in el.findall("icon"):
+                    if ic.get("type") == "cached":
+                        icon = ic.text
+                shots = [img.text for s in el.iter("screenshot") for img in s.findall("image")
+                         if img.get("type") == "source" and img.text][:4]
+                dev = el.findtext("developer_name") or el.findtext("developer/name") or ""
+                apps[aid] = {
+                    "id": aid, "name": (name.text if name is not None else aid) or aid,
+                    "summary": (summ.text if summ is not None else "") or "",
+                    "desc": _desc(el, lang), "cats": {c.text for c in el.iter("category") if c.text},
+                    "icon": str(d / "icons/128x128" / icon) if icon else "",
+                    "icon64": str(d / "icons/64x64" / icon) if icon else "",
+                    "shots": shots, "dev": dev, "url": el.findtext("url") or "",
+                }
+                el.clear()
+        return apps
+    return None
+
+
+def flatpak_list():
+    """Installed apps: {id: {"name", "version", "scope"}}."""
+    out = {}
+    for scope in ("--user", "--system"):
+        try:
+            r = subprocess.run(["flatpak", "list", scope, "--app", "--columns=application,name,version"],
+                               capture_output=True, text=True, timeout=20)
+        except (OSError, subprocess.SubprocessError):
+            continue
+        for line in r.stdout.splitlines():
+            parts = line.split("\t")
+            if parts and parts[0]:
+                out.setdefault(parts[0], {"name": parts[1] if len(parts) > 1 else parts[0],
+                                          "version": parts[2] if len(parts) > 2 else "", "scope": scope})
+    return out
+
+
+class Worker(QtCore.QThread):
+    done = QtCore.pyqtSignal(object)
+
+    def __init__(self, fn):
+        super().__init__()
+        self.fn = fn
+
+    def run(self):
+        try:
+            self.done.emit(self.fn())
+        except Exception as e:      # noqa: BLE001
+            self.done.emit(e)
+
+
+# ------------------------------------------------------------------ pieces of the page
+class AppCard(QtWidgets.QFrame):
+    clicked = QtCore.pyqtSignal(str)
+
+    def __init__(self, app, store):
+        super().__init__()
+        self.app, self.store = app, store
+        self.setObjectName("card")
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.setFixedHeight(92)
+        h = QtWidgets.QHBoxLayout(self)
+        h.setContentsMargins(14, 12, 14, 12)
+        h.setSpacing(12)
+        ic = QtWidgets.QLabel()
+        ic.setFixedSize(56, 56)
+        ic.setPixmap(store.app_icon(app, 56))
+        h.addWidget(ic)
+        v = QtWidgets.QVBoxLayout()
+        v.setSpacing(2)
+        n = QtWidgets.QLabel(app["name"])
+        n.setObjectName("cardTitle")
+        s = QtWidgets.QLabel(app["summary"])
+        s.setObjectName("cardSub")
+        s.setWordWrap(True)
+        s.setMaximumHeight(36)
+        v.addWidget(n)
+        v.addWidget(s)
+        v.addStretch(1)
+        h.addLayout(v, 1)
+        if app["id"] in store.installed:
+            tag = QtWidgets.QLabel(t("store_installed1", "Installed"))
+            tag.setObjectName("pill")
+            h.addWidget(tag, 0, Qt.AlignmentFlag.AlignTop)
+
+    def mouseReleaseEvent(self, e):
+        self.clicked.emit(self.app["id"])
+
+
+class FlowGrid(QtWidgets.QWidget):
+    """Cards in as many columns as fit the window."""
+
+    def __init__(self, min_w=300):
+        super().__init__()
+        self.min_w = min_w
+        self.g = QtWidgets.QGridLayout(self)
+        self.g.setContentsMargins(0, 0, 0, 0)
+        self.g.setSpacing(12)
+        self.items = []
+        self.cols = 0
+
+    def set_items(self, widgets):
+        for w in self.items:
+            w.setParent(None)
+            w.deleteLater()
+        self.items = list(widgets)
+        self.cols = 0
+        self.relayout()
+
+    def relayout(self):
+        cols = max(1, (self.width() or 900) // self.min_w)
+        if cols == self.cols:
+            return
+        self.cols = cols
+        for w in self.items:
+            self.g.removeWidget(w)
+        for i, w in enumerate(self.items):
+            self.g.addWidget(w, i // cols, i % cols)
+        for c in range(6):
+            self.g.setColumnStretch(c, 1 if c < cols else 0)
+
+    def resizeEvent(self, e):
+        super().resizeEvent(e)
+        self.relayout()
+
+
+def scroll(widget):
+    sa = QtWidgets.QScrollArea()
+    sa.setWidgetResizable(True)
+    sa.setWidget(widget)
+    sa.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+    return sa
+
+
+def page():
+    w = QtWidgets.QWidget()
+    v = QtWidgets.QVBoxLayout(w)
+    v.setContentsMargins(28, 22, 28, 28)
+    v.setSpacing(14)
+    return w, v
+
+
+# ------------------------------------------------------------------ the store
+class Store(K.AppWindow):
+    APP_ID = "org.udaya.store"
+    APP_NAME = t("store_name", "App Store")
+    APP_ICON = "store"
+    APP_ABOUT = t("store_about", "Thousands of free apps, checked and kept up to date by Flathub. One click to install.")
+    TAKES_ARGS = True
+    KEYS = [("Ctrl+F", t("store_find", "Find an app")), ("Alt+←", t("files_back", "Back"))]
+
+    def __init__(self, args):
+        super().__init__()
+        self.lang = U.language()
+        self.catalog = None
+        self.installed = {}
+        self.updates = []
+        self.net = QtNetwork.QNetworkAccessManager(self)
+        self.pix = {}
+        self.workers = []
+        self.page_stack = []
+
+        self.sect = self.add_nav()
+        self.nav_item(self.sect, t("store_home", "Discover"), "sparkle", "home")
+        for sid, ic, key, en, _cats in SECTIONS:
+            self.nav_item(self.sect, t(key, en), ic, sid)
+        self.mine = self.add_nav(t("store_mine", "My apps"))
+        self.nav_item(self.mine, t("store_installed", "Installed"), "grid", "installed")
+        self.upd_item = self.nav_item(self.mine, t("store_updates", "Updates"), "refresh", "updates")
+        for lst in (self.sect, self.mine):
+            lst.itemClicked.connect(lambda it: self.show_section(it.data(Qt.ItemDataRole.UserRole)))
+        self.back_btn = self.add_tool("back", t("files_back", "Back"), self.back, left=True)
+        self.back_btn.setVisible(False)
+        self.search.setPlaceholderText(t("store_find", "Find an app"))
+        self.search.returnPressed.connect(lambda: self.do_search(self.search.text()))
+        self.search_timer = QtCore.QTimer(self, singleShot=True, interval=350,
+                                          timeout=lambda: self.do_search(self.search.text()))
+        self.search.textEdited.connect(lambda _t: self.search_timer.start())
+        self.add_menu(t("store_refresh", "Refresh the app list"), self.refresh_catalog, "refresh")
+        QtGui.QShortcut(QtGui.QKeySequence("Alt+Left"), self, self.back)
+
+        # install progress, under the header
+        self.bar = QtWidgets.QFrame()
+        self.bar.setObjectName("card")
+        bl = QtWidgets.QHBoxLayout(self.bar)
+        bl.setContentsMargins(16, 8, 16, 8)
+        self.bar_text = QtWidgets.QLabel("")
+        bl.addWidget(self.bar_text, 1)
+        self.bar_prog = QtWidgets.QProgressBar()
+        self.bar_prog.setTextVisible(False)
+        self.bar_prog.setFixedWidth(220)
+        bl.addWidget(self.bar_prog)
+        self.centralWidget().layout().itemAt(1).widget().layout().insertWidget(1, self.bar)
+        self.bar.hide()
+        self.poll = QtCore.QTimer(self, interval=700, timeout=self.poll_status)
+        self.poll.start()
+
+        self.loading, lv = page()
+        lv.addStretch(1)
+        self.load_text = QtWidgets.QLabel(t("store_loading", "Getting the list of apps…"))
+        self.load_text.setObjectName("bigEmpty")
+        self.load_text.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        lv.addWidget(self.load_text)
+        self.load_sub = QtWidgets.QLabel(t("store_loadsub", "The first time takes a minute. You need the internet for this."))
+        self.load_sub.setObjectName("sub")
+        self.load_sub.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        lv.addWidget(self.load_sub)
+        self.retry = QtWidgets.QPushButton(t("store_retry", "Try again"))
+        self.retry.setObjectName("primary")
+        self.retry.clicked.connect(self.refresh_catalog)
+        self.retry.hide()
+        lv.addWidget(self.retry, 0, Qt.AlignmentFlag.AlignCenter)
+        lv.addStretch(2)
+        self.content.addWidget(self.loading)
+
+        self.start_args = args
+        self.refresh_installed()
+        self.load(first=True)
+
+    # ------------------------------------------------------------ data
+    def bg(self, fn, then):
+        w = Worker(fn)
+        w.done.connect(lambda r, w=w: (self.workers.remove(w), then(r)))
+        self.workers.append(w)
+        w.start()
+
+    def load(self, first=False):
+        self.content.setCurrentWidget(self.loading)
+        self.retry.hide()
+        self.bg(lambda: load_catalog(self.lang), lambda cat: self.loaded(cat, first))
+
+    def loaded(self, cat, first):
+        if isinstance(cat, Exception) or not cat:
+            if first:          # no list yet: download it
+                self.refresh_catalog()
+                return
+            self.load_text.setText(t("store_noload", "Couldn't get the list of apps"))
+            self.load_sub.setText(t("store_noloadsub", "Check that you are online, then try again."))
+            self.retry.show()
+            return
+        self.catalog = cat
+        a = self.start_args
+        if a and a[0] == "--search" and len(a) > 1:
+            self.search.setText(a[1])
+            self.do_search(a[1])
+        elif a and a[0] == "--app" and len(a) > 1 and a[1] in cat:
+            self.show_app(a[1])
+        elif a and a[0] == "--updates":
+            self.show_section("updates")
+        else:
+            self.show_section("home")
+        self.start_args = []
+        self.check_updates()
+
+    def refresh_catalog(self):
+        self.content.setCurrentWidget(self.loading)
+        self.retry.hide()
+        self.load_text.setText(t("store_loading", "Getting the list of apps…"))
+
+        def fetch():
+            subprocess.run(["flatpak", "remote-add", "--user", "--if-not-exists", "flathub", FLATHUB], capture_output=True)
+            return subprocess.run(["flatpak", "update", "--user", "--appstream", "flathub"], capture_output=True).returncode
+        self.bg(fetch, lambda _r: self.load())
+
+    def refresh_installed(self):
+        self.bg(flatpak_list, self._got_installed)
+
+    def _got_installed(self, inst):
+        if isinstance(inst, dict):
+            self.installed = inst
+
+    def check_updates(self):
+        def fn():
+            r = subprocess.run(["flatpak", "remote-ls", "--updates", "--app", "--columns=application"],
+                               capture_output=True, text=True, timeout=90)
+            return [x.strip() for x in r.stdout.splitlines() if x.strip()]
+        self.bg(fn, self._got_updates)
+
+    def _got_updates(self, ups):
+        if isinstance(ups, list):
+            self.updates = ups
+            self.upd_item.setText(t("store_updates", "Updates") + (f"  ·  {len(ups)}" if ups else ""))
+
+    def app_icon(self, app, size):
+        key = (app["id"], size)
+        if key not in self.pix:
+            pm = QtGui.QPixmap(app.get("icon") or "")
+            if pm.isNull():
+                pm = QtGui.QPixmap(app.get("icon64") or "")
+            if pm.isNull():
+                pm = K.theme_icon([app["id"], "application-x-executable"], "store").pixmap(size, size)
+            self.pix[key] = pm.scaled(size, size, Qt.AspectRatioMode.KeepAspectRatio,
+                                      Qt.TransformationMode.SmoothTransformation)
+        return self.pix[key]
+
+    def entry(self, aid):
+        if self.catalog and aid in self.catalog:
+            return self.catalog[aid]
+        i = self.installed.get(aid, {})
+        return {"id": aid, "name": i.get("name", aid), "summary": i.get("version", ""), "desc": "", "cats": set(),
+                "icon": "", "icon64": "", "shots": [], "dev": "", "url": ""}
+
+    # ------------------------------------------------------------ pages
+    def push(self, w, title, nav=None):
+        if self.content.currentWidget() not in (self.loading,):
+            self.page_stack.append((self.content.currentWidget(), self.head_title.text()))
+        self.content.addWidget(w)
+        self.content.setCurrentWidget(w)
+        self.set_title(title)
+        self.back_btn.setVisible(len(self.page_stack) > 0 and nav is None)
+        if nav is not None:          # a top-level page: forget the way here
+            for old, _ in self.page_stack:
+                if old is not self.loading:
+                    self.content.removeWidget(old)
+                    old.deleteLater()
+            self.page_stack = []
+            self.back_btn.setVisible(False)
+
+    def back(self):
+        if not self.page_stack:
+            return
+        cur = self.content.currentWidget()
+        w, title = self.page_stack.pop()
+        self.content.setCurrentWidget(w)
+        self.set_title(title)
+        self.content.removeWidget(cur)
+        cur.deleteLater()
+        self.back_btn.setVisible(len(self.page_stack) > 0)
+
+    def cards(self, apps, limit=120):
+        grid = FlowGrid()
+        cards = []
+        for a in apps[:limit]:
+            c = AppCard(a, self)
+            c.clicked.connect(self.show_app)
+            cards.append(c)
+        grid.set_items(cards)
+        return grid
+
+    def heading(self, v, text, sub=None):
+        h = QtWidgets.QLabel(text)
+        h.setObjectName("h2")
+        v.addWidget(h)
+        if sub:
+            s = QtWidgets.QLabel(sub)
+            s.setObjectName("sub")
+            v.addWidget(s)
+
+    def show_section(self, sid):
+        for lst in (self.sect, self.mine):
+            for i in range(lst.count()):
+                lst.item(i).setSelected(lst.item(i).data(Qt.ItemDataRole.UserRole) == sid)
+        if self.catalog is None and sid not in ("installed", "updates"):
+            return
+        w, v = page()
+        if sid == "home":
+            title = t("store_home", "Discover")
+            pop = [self.catalog[a] for a in POPULAR if a in self.catalog]
+            self.heading(v, t("store_popular", "Popular apps"), t("store_popsub", "Free, safe and kept up to date"))
+            v.addWidget(self.cards(pop))
+            v.addSpacing(10)
+            self.heading(v, t("store_browse", "Browse"))
+            tiles = FlowGrid(220)
+            ws = []
+            for sid2, ic, key, en, _c in SECTIONS:
+                b = QtWidgets.QPushButton(K.icon(ic, U.palette()["accent"], 22), "  " + t(key, en))
+                b.setObjectName("choice")
+                b.setIconSize(QtCore.QSize(22, 22))
+                b.setCursor(Qt.CursorShape.PointingHandCursor)
+                b.clicked.connect(lambda _c, s=sid2: self.show_section(s))
+                ws.append(b)
+            tiles.set_items(ws)
+            v.addWidget(tiles)
+        elif sid == "installed":
+            title = t("store_installed", "Installed")
+            self.refresh_installed()
+            apps = [self.entry(a) for a in sorted(self.installed, key=lambda a: self.installed[a]["name"].lower())]
+            if apps:
+                v.addWidget(self.cards(apps, 500))
+            else:
+                self.empty_note(v, t("store_noneinst", "No apps from the store yet"))
+        elif sid == "updates":
+            title = t("store_updates", "Updates")
+            if self.updates:
+                row = QtWidgets.QHBoxLayout()
+                self.heading(v, t("store_updn", "{n} apps can be updated").replace("{n}", str(len(self.updates))))
+                b = QtWidgets.QPushButton(t("store_updall", "Update all"))
+                b.setObjectName("primary")
+                b.clicked.connect(self.update_all)
+                row.addWidget(b)
+                row.addStretch(1)
+                v.addLayout(row)
+                v.addWidget(self.cards([self.entry(a) for a in self.updates], 500))
+            else:
+                self.empty_note(v, t("store_uptodate", "Everything is up to date"),
+                                t("store_sysupd", "Udaya itself updates safely in the background."))
+        else:
+            sec = next(s for s in SECTIONS if s[0] == sid)
+            title = t(sec[2], sec[3])
+            apps = [a for a in self.catalog.values() if a["cats"] & sec[4] and a["icon"]]
+            pop = {a: i for i, a in enumerate(POPULAR)}
+            apps.sort(key=lambda a: (pop.get(a["id"], 999), -len(a["shots"]), a["name"].lower()))
+            v.addWidget(self.cards(apps, 150))
+        v.addStretch(1)
+        self.push(scroll(w), title, nav=sid)
+
+    def empty_note(self, v, text, sub=None):
+        v.addSpacing(60)
+        l = QtWidgets.QLabel(text)
+        l.setObjectName("bigEmpty")
+        l.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        v.addWidget(l)
+        if sub:
+            s = QtWidgets.QLabel(sub)
+            s.setObjectName("sub")
+            s.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            v.addWidget(s)
+
+    def do_search(self, text):
+        text = text.strip().lower()
+        if not text or not self.catalog:
+            return
+        words = text.split()
+
+        def score(a):
+            n, s = a["name"].lower(), (a["summary"] + " " + a["id"]).lower()
+            if n == text:
+                return 0
+            if n.startswith(text):
+                return 1
+            if all(w in n for w in words):
+                return 2
+            if all(w in n or w in s for w in words):
+                return 3
+            return None
+        hits = [(score(a), a) for a in self.catalog.values()]
+        hits = sorted([h for h in hits if h[0] is not None], key=lambda h: (h[0], not h[1]["icon"], h[1]["name"].lower()))
+        w, v = page()
+        self.heading(v, t("store_results", "Results for “{q}”").replace("{q}", text))
+        if hits:
+            v.addWidget(self.cards([a for _, a in hits], 90))
+        else:
+            self.empty_note(v, t("store_nohits", "No apps found"), t("store_nohitsub", "Try another word, like “photo” or “music”."))
+        v.addStretch(1)
+        for lst in (self.sect, self.mine):
+            lst.clearSelection()
+        self.push(scroll(w), t("store_results", "Results for “{q}”").replace("{q}", text), nav="search")
+
+    def show_app(self, aid):
+        a = self.entry(aid)
+        w, v = page()
+        top = QtWidgets.QHBoxLayout()
+        top.setSpacing(20)
+        ic = QtWidgets.QLabel()
+        ic.setPixmap(self.app_icon(a, 96))
+        top.addWidget(ic, 0, Qt.AlignmentFlag.AlignTop)
+        col = QtWidgets.QVBoxLayout()
+        n = QtWidgets.QLabel(a["name"])
+        n.setObjectName("title")
+        col.addWidget(n)
+        s = QtWidgets.QLabel(a["summary"])
+        s.setObjectName("sub")
+        s.setWordWrap(True)
+        col.addWidget(s)
+        if a["dev"]:
+            d = QtWidgets.QLabel(a["dev"])
+            d.setObjectName("note")
+            col.addWidget(d)
+        btns = QtWidgets.QHBoxLayout()
+        self.app_btns = btns
+        self.fill_app_buttons(a, btns)
+        col.addLayout(btns)
+        top.addLayout(col, 1)
+        v.addLayout(top)
+        if a["shots"]:
+            shot = QtWidgets.QLabel(t("store_loadshot", "Loading picture…"))
+            shot.setObjectName("note")
+            shot.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            shot.setMinimumHeight(260)
+            v.addWidget(shot)
+            self.fetch_shot(a["shots"][0], shot)
+        if a["desc"]:
+            dl = QtWidgets.QLabel(a["desc"])
+            dl.setWordWrap(True)
+            dl.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+            v.addWidget(dl)
+        v.addStretch(1)
+        self.push(scroll(w), a["name"])
+
+    def fill_app_buttons(self, a, lay):
+        while lay.count():
+            it = lay.takeAt(0)
+            if it.widget():
+                it.widget().deleteLater()
+        busy = self.busy_with()
+        if a["id"] in self.installed:
+            o = QtWidgets.QPushButton(t("files_open", "Open"))
+            o.setObjectName("primary")
+            o.clicked.connect(lambda: QtCore.QProcess.startDetached("flatpak", ["run", a["id"]]))
+            lay.addWidget(o)
+            if a["id"] in self.updates:
+                u = QtWidgets.QPushButton(t("store_update1", "Update"))
+                u.clicked.connect(lambda: self.update_apps([a["id"]]))
+                lay.addWidget(u)
+            r = QtWidgets.QPushButton(t("store_remove", "Remove"))
+            r.clicked.connect(lambda: self.remove(a))
+            lay.addWidget(r)
+        else:
+            b = QtWidgets.QPushButton(t("store_install", "Install"))
+            b.setObjectName("primary")
+            b.setEnabled(not busy)
+            if busy:
+                b.setToolTip(t("store_wait", "Another app is installing. Wait a moment."))
+            b.clicked.connect(lambda: self.install([a["id"]]))
+            lay.addWidget(b)
+        lay.addStretch(1)
+
+    def fetch_shot(self, url, label):
+        rep = self.net.get(QtNetwork.QNetworkRequest(QtCore.QUrl(url)))
+
+        def got():
+            pm = QtGui.QPixmap()
+            if rep.error() == QtNetwork.QNetworkReply.NetworkError.NoError and pm.loadFromData(bytes(rep.readAll())):
+                try:
+                    label.setPixmap(pm.scaled(min(900, max(400, label.width())), 420, Qt.AspectRatioMode.KeepAspectRatio,
+                                              Qt.TransformationMode.SmoothTransformation))
+                except RuntimeError:
+                    pass
+            else:
+                try:
+                    label.hide()
+                except RuntimeError:
+                    pass
+            rep.deleteLater()
+        rep.finished.connect(got)
+
+    # ------------------------------------------------------------ installing
+    def busy_with(self):
+        try:
+            st = json.loads(STATUS.read_text())
+            if st.get("state") == "running" and Path(f"/proc/{st.get('pid', 0)}").exists():
+                return st
+        except (OSError, ValueError):
+            pass
+        return None
+
+    def install(self, ids):
+        if self.busy_with():
+            self.notify(t("store_wait", "Another app is installing. Wait a moment."))
+            return
+        cmd = ["systemd-run", "--user", "--collect", "--quiet", "--unit", f"udaya-store-{os.getpid()}-{len(self.workers)}",
+               "/usr/lib/udaya/install-apps", *ids]
+        if not QtCore.QProcess.startDetached(cmd[0], cmd[1:]):
+            QtCore.QProcess.startDetached("/usr/lib/udaya/install-apps", ids)
+        self.notify(t("store_installing", "Installing…"))
+        self._watch = set(ids)
+        QtCore.QTimer.singleShot(800, self.poll_status)
+
+    def poll_status(self):
+        st = self.busy_with()
+        if st:
+            name = self.entry(st.get("app", "")).get("name", "")
+            self.bar_text.setText(t("store_installingx", "Installing {app}…").replace("{app}", name)
+                                  + (f"   {st.get('speed', '')}" if st.get("speed") else ""))
+            self.bar_prog.setValue(int(st.get("percent", 0)))
+            self.bar.show()
+            self._was_busy = True
+        elif getattr(self, "_was_busy", False):
+            self._was_busy = False
+            self.bar.hide()
+            self.notify(t("store_ready", "Ready. Find it in your apps."))
+            self.bg(flatpak_list, self._after_change)
+
+    def _after_change(self, inst):
+        self._got_installed(inst)
+        self.redraw_app_buttons()
+
+    def redraw_app_buttons(self):
+        cur = self.content.currentWidget()
+        if getattr(self, "app_btns", None) is not None:
+            try:
+                title = self.head_title.text()
+                a = next((x for x in ([self.entry(i) for i in self.installed] + list((self.catalog or {}).values()))
+                          if x["name"] == title), None)
+                if a:
+                    self.fill_app_buttons(a, self.app_btns)
+            except RuntimeError:
+                pass
+        del cur
+
+    def remove(self, a):
+        if not K.confirm(self, t("store_remove", "Remove"),
+                         t("store_removeask", "Remove {app}? Your files made with it stay.").replace("{app}", a["name"]),
+                         t("store_remove", "Remove")):
+            return
+        scope = self.installed.get(a["id"], {}).get("scope", "--user")
+        self.notify(t("store_removing", "Removing…"))
+        self.bg(lambda: subprocess.run(["flatpak", "uninstall", scope, "-y", "--noninteractive", a["id"]],
+                                       capture_output=True).returncode,
+                lambda code: (self.notify(t("store_removed", "Removed") if code == 0 else t("store_failed", "That didn't work")),
+                              self.bg(flatpak_list, self._after_change)))
+
+    def update_apps(self, ids):
+        self.notify(t("store_updating", "Updating…"))
+        self.bg(lambda: subprocess.run(["flatpak", "update", "-y", "--noninteractive", *ids], capture_output=True).returncode,
+                lambda code: (self.notify(t("store_updated", "Up to date") if code == 0 else t("store_failed", "That didn't work")),
+                              self.check_updates(), self.show_section("updates")))
+
+    def update_all(self):
+        self.update_apps(list(self.updates))
+
+
+if __name__ == "__main__":
+    sys.exit(K.run(Store))

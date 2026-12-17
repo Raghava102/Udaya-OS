@@ -1,0 +1,17 @@
+[Desktop Entry]
+Type=Application
+Name=Calculator
+Name[te]=కాలిక్యులేటర్
+Name[hi]=कैलकुलेटर
+Name[ta]=கணிப்பான்
+Name[kn]=ಕ್ಯಾಲ್ಕುಲೇಟರ್
+Name[ml]=കാൽക്കുലേറ്റർ
+Name[mr]=कॅल्क्युलेटर
+Name[bn]=ক্যালকুলেটর
+Comment=Everyday and scientific sums
+Exec=udaya-calculator
+Icon=org.udaya.calculator
+Categories=Utility;Calculator;
+Keywords=calculator;maths;kcalc;
+StartupWMClass=org.udaya.calculator
+Terminal=false

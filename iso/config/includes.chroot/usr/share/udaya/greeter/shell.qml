@@ -1,0 +1,251 @@
+// Udaya OS login screen: our own greeter for greetd (no SDDM).
+// Runs inside a small Hyprland as the greeter user: /usr/lib/udaya/greeter.
+// Same look as the Udaya lock screen. Words come from /etc/udaya/greeter.json
+// (the installer writes them in the user's language).
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import Quickshell.Wayland
+import Quickshell.Services.Greetd
+
+ShellRoot {
+    id: root
+    property var words: ({})
+    property var users: []           // [{login, name}]
+    property int userIndex: 0
+    property string message: ""
+    property bool busy: false
+    property string pending: ""
+    property date now: new Date()
+    readonly property var user: users.length ? users[Math.min(userIndex, users.length - 1)] : { login: "", name: "" }
+    readonly property bool preview: !Greetd.available      // CI pictures: no greetd there
+    function w(k, en) { return words[k] || en }
+
+    Timer { interval: 1000; running: true; repeat: true; onTriggered: root.now = new Date() }
+
+    FileView {
+        path: "/etc/udaya/greeter.json"; printErrors: false
+        onLoaded: { try { root.words = JSON.parse(text()) } catch (e) {} }
+    }
+    FileView {
+        path: "/etc/passwd"
+        onLoaded: {
+            const out = []
+            for (const line of text().split("\n")) {
+                const f = line.split(":")
+                if (f.length < 7) continue
+                const uid = parseInt(f[2])
+                if (uid < 1000 || uid >= 60000 || /(nologin|false)$/.test(f[6])) continue
+                out.push({ login: f[0], name: (f[4] || "").split(",")[0] || f[0] })
+            }
+            root.users = out.length ? out : [{ login: "udaya", name: "Udaya" }]
+        }
+    }
+    FileView {      // the last person who logged in comes first
+        path: "/var/cache/udaya-greeter/last"; printErrors: false
+        onLoaded: {
+            const last = text().trim()
+            const i = root.users.findIndex(u => u.login === last)
+            if (i >= 0) root.userIndex = i
+        }
+    }
+
+    function login(pass) {
+        if (busy || !user.login) return
+        message = ""
+        if (preview) { message = w("wrong", "That's not it. Try again."); return }
+        busy = true
+        pending = pass
+        Greetd.createSession(user.login)
+    }
+    Connections {
+        target: Greetd
+        function onAuthMessage(msg, error, responseRequired, echoResponse) {
+            if (responseRequired) {
+                Greetd.respond(root.pending)
+                root.pending = ""
+            } else if (error) {
+                root.message = msg
+            }
+        }
+        function onAuthFailure(msg) {
+            root.busy = false
+            root.message = root.w("wrong", "That's not it. Try again.")
+            Greetd.cancelSession()
+            root.failed()
+        }
+        function onError(err) {
+            root.busy = false
+            root.message = err
+            Greetd.cancelSession()
+        }
+        function onReadyToLaunch() {
+            lastWriter.command = ["sh", "-c", "mkdir -p /var/cache/udaya-greeter 2>/dev/null; printf %s \"$0\" > /var/cache/udaya-greeter/last 2>/dev/null; true", root.user.login]
+            lastWriter.running = true
+            Greetd.launch(["/usr/lib/udaya/session"], [], true)
+        }
+    }
+    signal failed()
+    Process { id: lastWriter }
+
+    Variants {
+        model: Quickshell.screens
+        PanelWindow {
+            id: win
+            required property var modelData
+            screen: modelData
+            readonly property bool main: modelData === Quickshell.screens[0]
+            anchors { top: true; bottom: true; left: true; right: true }
+            exclusionMode: ExclusionMode.Ignore
+            WlrLayershell.layer: WlrLayer.Top
+            WlrLayershell.namespace: "udaya-greeter"
+            WlrLayershell.keyboardFocus: main ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+            color: "#0b0a24"
+
+            Image {
+                anchors.fill: parent
+                source: "file:///usr/share/wallpapers/Udaya/contents/images/1920x1080.png"
+                fillMode: Image.PreserveAspectCrop
+                asynchronous: true
+            }
+            Rectangle {
+                anchors.fill: parent
+                gradient: Gradient {
+                    GradientStop { position: 0.0; color: "#990b0a24" }
+                    GradientStop { position: 0.6; color: "#552e2158" }
+                    GradientStop { position: 1.0; color: "#cc0b0a24" }
+                }
+            }
+
+            Column {
+                anchors.horizontalCenter: parent.horizontalCenter
+                y: parent.height * 0.16
+                spacing: 6
+                Text {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    text: Qt.formatTime(root.now, "h:mm")
+                    color: "#fff5eb"; font.pixelSize: Math.min(112, win.height * 0.12); font.weight: Font.Light; font.family: "Inter"
+                }
+                Text {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    text: Qt.locale(root.words.locale || "en_IN").toString(root.now, "dddd, d MMMM")
+                    color: "#ffd9b8"; font.pixelSize: 22; font.family: "Inter"
+                }
+            }
+
+            Item {
+                visible: win.main
+                width: Math.min(380, win.width - 60); height: 260
+                anchors.horizontalCenter: parent.horizontalCenter
+                y: parent.height * 0.48
+
+                Column {
+                    width: parent.width
+                    spacing: 16
+                    Rectangle {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        width: 84; height: 84; radius: 42
+                        gradient: Gradient {
+                            GradientStop { position: 0.0; color: "#ffb347" }
+                            GradientStop { position: 1.0; color: "#ff6b4a" }
+                        }
+                        Text {
+                            anchors.centerIn: parent
+                            text: root.user.name.length ? root.user.name.charAt(0).toUpperCase() : "U"
+                            color: "#2a1640"; font.pixelSize: 38; font.weight: Font.DemiBold; font.family: "Inter"
+                        }
+                    }
+                    Row {        // name; with more than one account, arrows to switch
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        spacing: 14
+                        Text {
+                            visible: root.users.length > 1
+                            text: "‹"; color: "#ccffffff"; font.pixelSize: 26
+                            MouseArea { anchors.fill: parent; anchors.margins: -10; cursorShape: Qt.PointingHandCursor
+                                        onClicked: root.userIndex = (root.userIndex + root.users.length - 1) % root.users.length }
+                        }
+                        Text {
+                            text: root.user.name
+                            color: "#fff5eb"; font.pixelSize: 24; font.weight: Font.Medium; font.family: "Inter"
+                        }
+                        Text {
+                            visible: root.users.length > 1
+                            text: "›"; color: "#ccffffff"; font.pixelSize: 26
+                            MouseArea { anchors.fill: parent; anchors.margins: -10; cursorShape: Qt.PointingHandCursor
+                                        onClicked: root.userIndex = (root.userIndex + 1) % root.users.length }
+                        }
+                    }
+                    Rectangle {
+                        id: box
+                        width: parent.width; height: 52; radius: 26
+                        color: "#33ffffff"
+                        border.color: pass.activeFocus ? "#ff8a4c" : "#55ffffff"; border.width: 1.5
+                        TextInput {
+                            id: pass
+                            anchors.fill: parent
+                            anchors.leftMargin: 24; anchors.rightMargin: 60
+                            verticalAlignment: TextInput.AlignVCenter
+                            echoMode: TextInput.Password
+                            passwordCharacter: "•"
+                            color: "#fff5eb"; font.pixelSize: 18; font.family: "Inter"
+                            focus: win.main
+                            clip: true
+                            enabled: !root.busy
+                            onAccepted: root.login(text)
+                            Text {
+                                anchors.verticalCenter: parent.verticalCenter
+                                visible: !pass.text.length
+                                text: root.w("password", "Password")
+                                color: "#aaffffff"; font.pixelSize: 18; font.family: "Inter"
+                            }
+                        }
+                        Rectangle {
+                            width: 40; height: 40; radius: 20
+                            anchors.right: parent.right; anchors.rightMargin: 6
+                            anchors.verticalCenter: parent.verticalCenter
+                            color: goMouse.containsMouse ? "#ffb347" : "#ff8a4c"
+                            Text { anchors.centerIn: parent; text: root.busy ? "…" : "→"; color: "#2a1640"; font.pixelSize: 22; font.bold: true }
+                            MouseArea { id: goMouse; anchors.fill: parent; hoverEnabled: true; onClicked: root.login(pass.text) }
+                        }
+                        SequentialAnimation {
+                            id: shake
+                            NumberAnimation { target: box; property: "x"; to: -14; duration: 50 }
+                            NumberAnimation { target: box; property: "x"; to: 12; duration: 60 }
+                            NumberAnimation { target: box; property: "x"; to: -8; duration: 60 }
+                            NumberAnimation { target: box; property: "x"; to: 0; duration: 60 }
+                        }
+                        Connections { target: root; function onFailed() { pass.text = ""; shake.restart(); pass.forceActiveFocus() } }
+                    }
+                    Text {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        text: root.message || " "
+                        color: "#ffb3a0"; font.pixelSize: 15; font.family: "Inter"
+                    }
+                }
+            }
+
+            Row {
+                visible: win.main
+                anchors.right: parent.right; anchors.bottom: parent.bottom; anchors.margins: 28
+                spacing: 22
+                Repeater {
+                    model: [ { label: root.w("restart", "Restart"), cmd: ["systemctl", "reboot"] },
+                             { label: root.w("shutdown", "Shut down"), cmd: ["systemctl", "poweroff"] } ]
+                    Text {
+                        required property var modelData
+                        text: modelData.label
+                        color: pm.containsMouse ? "#fff5eb" : "#bbffffff"; font.pixelSize: 16; font.family: "Inter"
+                        MouseArea { id: pm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                    onClicked: Quickshell.execDetached(modelData.cmd) }
+                    }
+                }
+            }
+            Text {
+                visible: win.main
+                anchors.left: parent.left; anchors.bottom: parent.bottom; anchors.margins: 28
+                text: "Udaya OS"
+                color: "#99ffffff"; font.pixelSize: 16; font.family: "Inter"; font.weight: Font.Medium
+            }
+        }
+    }
+}

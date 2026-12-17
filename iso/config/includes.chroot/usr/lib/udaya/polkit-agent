@@ -1,0 +1,8 @@
+#!/bin/sh
+# Udaya's password prompt for system changes (our own Quickshell agent).
+# If this Quickshell can't do it, fall back to another agent so changes still work.
+qs -p /usr/share/udaya/polkit && exit 0
+for a in /usr/libexec/hyprpolkitagent /usr/lib/x86_64-linux-gnu/libexec/hyprpolkitagent \
+         /usr/lib/x86_64-linux-gnu/libexec/polkit-mate-authentication-agent-1 /usr/libexec/polkit-mate-authentication-agent-1; do
+    [ -x "$a" ] && exec "$a"
+done

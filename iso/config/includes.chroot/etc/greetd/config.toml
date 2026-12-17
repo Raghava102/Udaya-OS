@@ -1,0 +1,14 @@
+# Udaya OS: greetd starts the desktop.
+# initial_session: once at start-up, the desktop straight away (the installer
+#   sets the user; without disk encryption the desktop starts locked).
+# default_session: after logging out, the Udaya login screen.
+[terminal]
+vt = 7
+
+[default_session]
+command = "/usr/lib/udaya/greeter"
+user = "_greetd"
+
+[initial_session]
+command = "/usr/lib/udaya/session"
+user = "udaya"

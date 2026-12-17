@@ -16,7 +16,7 @@ apt-get update -q > "$OUT/apt.log" 2>&1
 apt-get install -y -q -t trixie-backports quickshell hyprland >> "$OUT/apt.log" 2>&1 || { tail -30 "$OUT/apt.log"; exit 1; }
 apt-get install -y -q python3 python3-pyqt6 sway grim foot fonts-inter fonts-noto-core papirus-icon-theme fonts-jetbrains-mono \
     qt6-svg-plugins libgl1-mesa-dri libegl-mesa0 mesa-utils libnotify-bin dbus-x11 fonts-noto-ui-core \
-    breeze-cursor-theme >> "$OUT/apt.log" 2>&1
+    breeze-cursor-theme poppler-utils libarchive-tools python3-psutil zip xdg-user-dirs >> "$OUT/apt.log" 2>&1
 dpkg-query -W -f '${Package} ${Version}\n' quickshell hyprland sway > "$OUT/versions.log"
 
 export HOME=/root USER=root
@@ -159,6 +159,55 @@ if python3 -c 'import PyQt6' 2>/dev/null; then
     printf 'udaya\n' > "$HOME/.config/udaya/theme"; printf 'te:en\n' > "$HOME/.config/udaya/language"
     QT_QPA_PLATFORM=wayland python3 "$INC/usr/bin/udaya-settings" --page appearance >> "$OUT/settings.log" 2>&1 &
     SP=$!; sleep 4; shot settings-te-appearance; kill $SP; wait $SP 2>/dev/null
+    rm -f "$HOME/.config/udaya/language"; printf 'udaya\n' > "$HOME/.config/udaya/theme"
+    # ---- 5c. Udaya's own apps (no KDE): one kit, one look ----------------------------
+    mkdir -p "$HOME/Pictures" "$HOME/Documents" "$HOME/Downloads" "$HOME/Desktop" "$HOME/Music" "$HOME/Videos"
+    QT_QPA_PLATFORM=offscreen python3 - "$HOME" <<'PYEOF' >> "$OUT/apps.log" 2>&1
+import sys
+from pathlib import Path
+from PyQt6 import QtGui, QtWidgets, QtCore
+app = QtWidgets.QApplication([])
+home = Path(sys.argv[1])
+for i, c in enumerate(["#ff8a4c", "#4f7fe0", "#3cb478", "#c850a0", "#f0c850", "#6a5acd"]):
+    img = QtGui.QImage(1200, 800, QtGui.QImage.Format.Format_RGB32); img.fill(QtGui.QColor(c))
+    qp = QtGui.QPainter(img); qp.setPen(QtGui.QColor("white")); f = qp.font(); f.setPixelSize(120); qp.setFont(f)
+    qp.drawText(img.rect(), QtCore.Qt.AlignmentFlag.AlignCenter, f"Photo {i + 1}"); qp.end()
+    img.save(str(home / f"Pictures/photo-{i + 1}.jpg"))
+w = QtGui.QPdfWriter(str(home / "Documents/Udaya notes.pdf")); qp = QtGui.QPainter(w)
+for pg in range(3):
+    f = qp.font(); f.setPointSize(26); qp.setFont(f); qp.drawText(400, 900, f"Chapter {pg + 1}")
+    f.setPointSize(11); qp.setFont(f)
+    for j in range(30): qp.drawText(400, 1500 + j * 260, f"Line {j + 1}: Udaya Reader shows PDF books, notes and bills.")
+    if pg < 2: w.newPage()
+qp.end()
+(home / "Documents/todo.txt").write_text("Udaya OS\n- own apps, no KDE\n- Files, Store, Text, Photos, Reader\n")
+(home / "Documents/hello.py").write_text("import sys\n\n# Udaya Text: colours for code\ndef hello(name):\n    return f\"Hello, {name}!\"\n\nprint(hello(\"Udaya\"))\n")
+print("sample files ready")
+PYEOF
+    (cd "$HOME/Documents" && zip -q -r "$HOME/Downloads/project.zip" .)
+    # a small fake Flathub list for the App Store picture (no flatpak in this container)
+    AS=/tmp/udaya-appstream; mkdir -p $AS
+    printf '%s' '<components><component type="desktop-application"><id>org.telegram.desktop</id><name>Telegram</name><summary>Fast and secure messaging</summary><categories><category>Network</category><category>Chat</category></categories><bundle type="flatpak">app/org.telegram.desktop/x86_64/stable</bundle></component><component type="desktop-application"><id>com.spotify.Client</id><name>Spotify</name><summary>Online music streaming service</summary><categories><category>Audio</category></categories><bundle type="flatpak">app/com.spotify.Client/x86_64/stable</bundle></component><component type="desktop-application"><id>org.gimp.GIMP</id><name>GIMP</name><summary>Create images and edit photographs</summary><categories><category>Graphics</category></categories><bundle type="flatpak">app/org.gimp.GIMP/x86_64/stable</bundle></component><component type="desktop-application"><id>com.visualstudio.code</id><name>Visual Studio Code</name><summary>Code editing. Redefined.</summary><categories><category>Development</category></categories><bundle type="flatpak">app/com.visualstudio.code/x86_64/stable</bundle></component></components>' > $AS/appstream.xml
+    appshot() {    # appshot NAME COMMAND...
+        n=$1; shift
+        QT_QPA_PLATFORM=wayland UDAYA_STORE_APPSTREAM=$AS "$@" >> "$OUT/apps.log" 2>&1 &
+        AP=$!; sleep 5; shot "app-$n"; kill $AP 2>/dev/null; wait $AP 2>/dev/null
+    }
+    appshot files python3 "$INC/usr/bin/udaya-files" "$HOME/Pictures"
+    appshot files-list sh -c "printf '[General]\nview=list\n' > $HOME/.config/udaya/files.conf; exec python3 $INC/usr/bin/udaya-files $HOME/Documents"
+    appshot store python3 "$INC/usr/bin/udaya-store"
+    appshot text python3 "$INC/usr/bin/udaya-text" "$HOME/Documents/hello.py"
+    appshot photos python3 "$INC/usr/bin/udaya-photos"
+    appshot photo-one python3 "$INC/usr/bin/udaya-photos" "$HOME/Pictures/photo-2.jpg"
+    appshot reader python3 "$INC/usr/bin/udaya-reader" "$HOME/Documents/Udaya notes.pdf"
+    appshot archive python3 "$INC/usr/bin/udaya-archive" "$HOME/Downloads/project.zip"
+    appshot calculator python3 "$INC/usr/bin/udaya-calculator"
+    appshot monitor python3 "$INC/usr/bin/udaya-monitor"
+    printf 'catppuccin-latte\n' > "$HOME/.config/udaya/theme"
+    appshot files-light python3 "$INC/usr/bin/udaya-files" "$HOME/Pictures"
+    printf 'te:en\n' > "$HOME/.config/udaya/language"
+    appshot files-te python3 "$INC/usr/bin/udaya-files" "$HOME"
+    rm -f "$HOME/.config/udaya/language"; printf 'udaya\n' > "$HOME/.config/udaya/theme"
 fi
 kill $QS; wait $QS 2>/dev/null
 rm -f "$HOME/.config/udaya/theme" "$HOME/.config/udaya/widgets" "$HOME/.config/udaya/language"
@@ -181,6 +230,12 @@ iipc page 7; sleep 1; shot installer-7-done
 for l in te hi ta; do iipc lang $l; iipc page 3; sleep 1; shot "installer-$l"; done
 iipc lang te; iipc page 0; sleep 1; shot installer-te-welcome
 kill $QI; wait $QI 2>/dev/null
+
+# ---- 6a. The login screen (greetd isn't here, so it only shows itself) -----------------
+qs -p "$INC/usr/share/udaya/greeter" >> "$OUT/greeter.log" 2>&1 &
+QG=$!; sleep 5; shot login-screen; kill $QG; wait $QG 2>/dev/null
+# the password prompt module (Quickshell.Services.Polkit) must load
+timeout 8 qs -p "$INC/usr/share/udaya/polkit" >> "$OUT/polkit.log" 2>&1; echo "polkit agent exit: $?" >> "$OUT/polkit.log"
 
 # ---- 6b. Lock screen (last: it stays locked) ------------------------------------------
 UDAYA_DEMO_HOUR=7 qs -p "$SHELL_DIR" >> "$OUT/shell.log" 2>&1 &

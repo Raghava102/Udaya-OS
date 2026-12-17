@@ -1,0 +1,18 @@
+[Desktop Entry]
+Type=Application
+Name=Reader
+Name[te]=రీడర్
+Name[hi]=रीडर
+Name[ta]=ரீடர்
+Name[kn]=ರೀಡರ್
+Name[ml]=റീഡർ
+Name[mr]=रीडर
+Name[bn]=রিডার
+Comment=Read PDF documents
+Exec=udaya-reader %f
+Icon=org.udaya.reader
+Categories=Office;Viewer;
+Keywords=pdf;document;okular;book;
+StartupWMClass=org.udaya.reader
+Terminal=false
+MimeType=application/pdf;

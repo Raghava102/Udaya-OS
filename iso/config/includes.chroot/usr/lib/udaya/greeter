@@ -1,0 +1,17 @@
+#!/bin/sh
+# Udaya OS login screen, started by greetd (default_session) as the greeter user.
+# Hyprland needs a home it can write to.
+if [ -z "$HOME" ] || [ ! -w "$HOME" ]; then
+    HOME="${XDG_RUNTIME_DIR:-/tmp}/udaya-greeter-home"
+    mkdir -p "$HOME"
+    export HOME
+fi
+# the keyboard layout picked in the installer
+if [ -r /etc/default/keyboard ]; then
+    . /etc/default/keyboard
+    export UDAYA_KB="${XKBLAYOUT:-us}"
+fi
+CONF="$HOME/greeter-hyprland.conf"
+sed "s/^    kb_layout = us/    kb_layout = ${UDAYA_KB:-us}/" /usr/share/udaya/greeter/hyprland.conf > "$CONF"
+export XDG_CURRENT_DESKTOP=Hyprland XDG_SESSION_TYPE=wayland
+exec Hyprland -c "$CONF" > "${XDG_RUNTIME_DIR:-/tmp}/udaya-greeter-hyprland.log" 2>&1

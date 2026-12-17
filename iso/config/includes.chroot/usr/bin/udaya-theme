@@ -6,7 +6,7 @@
 #   udaya-theme next            cycle to the next theme
 #   udaya-theme bg [next|list]  next wallpaper of this theme (Meta+Ctrl+Space)
 # Changes: wallpaper + shell (live), Hyprland window borders, app colours
-# (Qt/KDE apps via kdeglobals, GTK dark/light), icons and the terminal colours.
+# (Udaya apps follow it live, GTK dark/light), icons and the terminal colours.
 THEMES=/usr/share/udaya-shell/themes
 WALLS=/usr/share/udaya/wallpapers
 CONF="${XDG_CONFIG_HOME:-$HOME/.config}"
@@ -58,7 +58,7 @@ bg() {
             nxt=$(walls "$id" | awk -v c="$cur" 'NR==1{f=$0} p{print; exit} $0==c{p=1} END{if(!p) print f}' | head -n1)
             [ -n "$nxt" ] || nxt=$(walls "$id" | head -n1)
             set_wall "$nxt"; echo "${nxt:-no wallpapers for $id}" ;;
-        *) die "usage: udaya-theme bg [next|list]" ;;
+        *) if [ -f "$1" ]; then set_wall "$1"; echo "$1"; else die "usage: udaya-theme bg [next|list|<picture>]"; fi ;;
     esac
 }
 
@@ -98,8 +98,8 @@ bg_, tx_ = hexrgb(theme["bg"]), hexrgb(theme["text"])
     f"        inactive_button_color = rgba({_mix(bg_, tx_, 0.3)}ff)\n"
     "    }\n}\n")
 
-# terminal (foot) colours, from the theme's Konsole scheme
-term = Path(f"/usr/share/konsole/Udaya-{tid}.colorscheme")
+# terminal (foot) colours, from the theme's terminal colour file
+term = Path(f"/usr/share/udaya/terminal-colors/Udaya-{tid}.colorscheme")
 if term.exists():
     cs = configparser.ConfigParser(interpolation=None); cs.read(term)
     h = lambda sec: "%02x%02x%02x" % tuple(int(x) for x in cs[sec]["Color"].split(",")[:3])
@@ -113,47 +113,23 @@ if term.exists():
         lines = lines[:1] + ["[main]", f"font={font}:size=11"] + lines[1:]
     (conf / "udaya/foot-theme.ini").write_text("\n".join(lines) + "\n")
 
-# Qt/KDE apps (Dolphin, Kate, ...): the theme's colour scheme into kdeglobals
-scheme = Path(f"/usr/share/color-schemes/{theme['kdeScheme']}.colors")
-kg = configparser.ConfigParser(interpolation=None, strict=False); kg.optionxform = str
-kg.read(conf / "kdeglobals")
-if scheme.exists():
-    sc = configparser.ConfigParser(interpolation=None, strict=False); sc.optionxform = str
-    sc.read(scheme)
-    for sec in sc.sections():
-        if sec.startswith("Colors:") or sec == "WM":
-            kg[sec] = dict(sc[sec])
-for sec in ("General", "Icons"):
-    if not kg.has_section(sec): kg.add_section(sec)
-kg["General"]["ColorScheme"] = theme["kdeScheme"]
-kg["General"]["AccentColor"] = ",".join(str(int(acc[i:i+2], 16)) for i in (0, 2, 4))
-kg["General"]["accentColorFromWallpaper"] = "false"
-kg["Icons"]["Theme"] = theme["icons"]
-with open(conf / "kdeglobals", "w") as f: kg.write(f, space_around_delimiters=False)
-
 # GTK apps (Firefox, ...): dark or light, and the same icons
 for v in ("gtk-3.0", "gtk-4.0"):
     d = conf / v; d.mkdir(parents=True, exist_ok=True)
     (d / "settings.ini").write_text("[Settings]\n"
         f"gtk-application-prefer-dark-theme={1 if theme['dark'] else 0}\n"
-        f"gtk-theme-name={'Breeze-Dark' if theme['dark'] else 'Breeze'}\n"
+        f"gtk-theme-name={'Adwaita-dark' if theme['dark'] else 'Adwaita'}\n"
         f"gtk-icon-theme-name={theme['icons']}\n"
-        "gtk-cursor-theme-name=breeze_cursors\ngtk-font-name=Inter 10\n")
+        "gtk-cursor-theme-name=Udaya\ngtk-font-name=Inter 10\n")
 PY2
     if command -v gsettings >/dev/null; then
         if [ "$(field "$id" dark)" = True ]; then cs=prefer-dark; else cs=prefer-light; fi
         gsettings set org.gnome.desktop.interface color-scheme "$cs" 2>/dev/null
         gsettings set org.gnome.desktop.interface icon-theme "$(field "$id" icons)" 2>/dev/null
-        if [ "$cs" = prefer-dark ]; then gt=Breeze-Dark; else gt=Breeze; fi
+        if [ "$cs" = prefer-dark ]; then gt=Adwaita-dark; else gt=Adwaita; fi
         gsettings set org.gnome.desktop.interface gtk-theme "$gt" 2>/dev/null
     fi
-    # apps that are open right now: KDE/Qt apps repaint with the new colours and icons
-    if command -v dbus-send >/dev/null; then
-        for t in 0 2 4; do
-            dbus-send --session --type=signal /KGlobalSettings org.kde.KGlobalSettings.notifyChange "int32:$t" int32:0 2>/dev/null
-        done
-        dbus-send --session --type=signal /KIconLoader org.kde.KIconLoader.iconChanged int32:0 2>/dev/null
-    fi
+    # Udaya's own apps watch ~/.config/udaya/theme and repaint by themselves
     # running foot terminals: new colours for the open windows too (foot >= 1.16 reads OSC colours)
     if [ -r "$CONF/udaya/foot-theme.ini" ]; then
         bgc=$(sed -n 's/^background=//p' "$CONF/udaya/foot-theme.ini"); fgc=$(sed -n 's/^foreground=//p' "$CONF/udaya/foot-theme.ini")

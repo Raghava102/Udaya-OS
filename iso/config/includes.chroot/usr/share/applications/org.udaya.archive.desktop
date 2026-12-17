@@ -1,0 +1,18 @@
+[Desktop Entry]
+Type=Application
+Name=Archive
+Name[te]=ఆర్కైవ్
+Name[hi]=आर्काइव
+Name[ta]=காப்பகம்
+Name[kn]=ಆರ್ಕೈವ್
+Name[ml]=ആർക്കൈവ്
+Name[mr]=संग्रह
+Name[bn]=আর্কাইভ
+Comment=Open and make .zip files
+Exec=udaya-archive %f
+Icon=org.udaya.archive
+Categories=Utility;Archiving;Compression;
+Keywords=zip;rar;7z;tar;extract;compress;ark;
+StartupWMClass=org.udaya.archive
+Terminal=false
+MimeType=application/zip;application/x-tar;application/x-compressed-tar;application/x-xz-compressed-tar;application/x-bzip-compressed-tar;application/x-7z-compressed;application/vnd.rar;application/x-rar;application/gzip;application/zstd;

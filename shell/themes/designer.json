@@ -208,7 +208,7 @@
   "pack": "creator",
   "apps": [
    {
-    "id": "org.kde.krita",
+    "id": "org.gimp.GIMP",
     "name": "Krita",
     "color": "#c2457a"
    },
@@ -223,7 +223,7 @@
     "color": "#2b2b2b"
    },
    {
-    "id": "org.kde.gwenview",
+    "id": "org.udaya.photos",
     "name": "Gwenview",
     "color": "#5fa8d3"
    },
@@ -233,7 +233,7 @@
     "color": "#e0573f"
    },
    {
-    "id": "org.kde.dolphin",
+    "id": "org.udaya.files",
     "name": "Files",
     "color": "#6b5bd6"
    }

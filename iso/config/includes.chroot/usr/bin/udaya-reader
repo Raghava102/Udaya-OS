@@ -1,0 +1,335 @@
+#!/usr/bin/python3
+"""Udaya Reader: read PDF documents (books, notes, bills, forms).
+
+  udaya-reader [FILE.pdf]
+
+Pages are drawn by poppler (pdftoppm), a page at a time as you scroll.
+"""
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+sys.path.insert(0, "/usr/lib/udaya/python")
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib/udaya/python"))
+import udaya_app as K  # noqa: E402
+import udaya_ui as U  # noqa: E402
+from PyQt6 import QtCore, QtGui, QtWidgets  # noqa: E402
+from PyQt6.QtCore import Qt  # noqa: E402
+
+t = K.t
+RECENT = U.UDAYA / "reader-recent.txt"
+
+
+def pdf_info(path):
+    info = {"pages": 0, "w": 595.0, "h": 842.0, "title": ""}
+    try:
+        out = subprocess.run(["pdfinfo", str(path)], capture_output=True, text=True, timeout=20).stdout
+    except (OSError, subprocess.SubprocessError):
+        return info
+    for line in out.splitlines():
+        k, _, v = line.partition(":")
+        v = v.strip()
+        if k == "Pages":
+            info["pages"] = int(v or 0)
+        elif k == "Page size":
+            m = re.match(r"([\d.]+) x ([\d.]+)", v)
+            if m:
+                info["w"], info["h"] = float(m.group(1)), float(m.group(2))
+        elif k == "Title":
+            info["title"] = v
+    return info
+
+
+class Renderer(QtCore.QObject):
+    """Draws pages in the background; caches them as PNGs in a temp folder."""
+    ready = QtCore.pyqtSignal(int, int, str)     # page, width, png path
+
+    def __init__(self):
+        super().__init__()
+        self.tmp = Path(tempfile.mkdtemp(prefix="udaya-reader-"))
+        self.pool = QtCore.QThreadPool()
+        self.pool.setMaxThreadCount(2)
+        self.pending = set()
+        self.path = None
+
+    def request(self, page, width):
+        key = (page, width)
+        if key in self.pending or not self.path:
+            return
+        self.pending.add(key)
+        path = self.path
+        self.pool.start(lambda: self._render(path, page, width))
+
+    def _render(self, path, page, width):
+        out = self.tmp / f"p{page}-{width}"
+        subprocess.run(["pdftoppm", "-png", "-singlefile", "-f", str(page), "-l", str(page),
+                        "-scale-to-x", str(width), "-scale-to-y", "-1", str(path), str(out)],
+                       capture_output=True, timeout=60)
+        png = str(out) + ".png"
+        if os.path.exists(png) and path == self.path:
+            self.ready.emit(page, width, png)
+
+    def cleanup(self):
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+
+class PageView(QtWidgets.QWidget):
+    """All pages in a column; only the ones on screen are drawn."""
+
+    def __init__(self, reader):
+        super().__init__()
+        self.r = reader
+        self.pages = 0
+        self.ratio = 1.414
+        self.zoom = 1.0
+        self.images = {}
+        self.gap = 18
+
+    def page_w(self):
+        sa = self.r.scroller.viewport().width()
+        return int(min(sa - 48, 900) * self.zoom) if self.zoom > 0 else sa - 48
+
+    def page_h(self):
+        return int(self.page_w() * self.ratio)
+
+    def relayout(self):
+        h = self.pages * (self.page_h() + self.gap) + self.gap
+        self.setMinimumSize(self.page_w() + 40, h)
+        self.update()
+
+    def page_top(self, n):
+        return self.gap + (n - 1) * (self.page_h() + self.gap)
+
+    def paintEvent(self, e):
+        qp = QtGui.QPainter(self)
+        p = U.palette()
+        qp.fillRect(e.rect(), QtGui.QColor(U.mix(p["bg"], "#000000", 0.25)))
+        if not self.pages:
+            return
+        pw, ph = self.page_w(), self.page_h()
+        x = (self.width() - pw) // 2
+        first = max(1, (e.rect().top() - self.gap) // (ph + self.gap) + 1)
+        last = min(self.pages, e.rect().bottom() // (ph + self.gap) + 1)
+        dpr = self.devicePixelRatioF()
+        want = int(pw * dpr)
+        for n in range(first, last + 1):
+            y = self.page_top(n)
+            rect = QtCore.QRect(x, y, pw, ph)
+            qp.fillRect(rect.adjusted(2, 3, 2, 3), QtGui.QColor(0, 0, 0, 60))
+            qp.fillRect(rect, QtGui.QColor("#ffffff"))
+            img = self.images.get(n)
+            if img and abs(img.width() - want) < 4:
+                qp.drawPixmap(rect, img)
+            else:
+                if img:
+                    qp.drawPixmap(rect, img)
+                self.r.renderer.request(n, want)
+
+    def got(self, page, width, png):
+        pm = QtGui.QPixmap(png)
+        if pm.isNull():
+            return
+        self.images[page] = pm
+        if abs(pm.height() / max(1, pm.width()) - self.ratio) > 0.02 and page == 1:
+            self.ratio = pm.height() / pm.width()
+            self.relayout()
+        self.update()
+
+
+class Reader(K.AppWindow):
+    APP_ID = "org.udaya.reader"
+    APP_NAME = t("reader_name", "Reader")
+    APP_ICON = "book"
+    APP_ABOUT = t("reader_about", "Read PDF books, notes, bills and forms.")
+    TAKES_ARGS = True
+    KEYS = [("Ctrl+O", t("reader_open", "Open a document")), ("Page Up / Page Down", t("reader_pages", "Previous / next page")),
+            ("Ctrl++ / Ctrl+-", t("photos_zoomkeys", "Zoom in / out / fit")), ("Ctrl+G", t("reader_goto", "Go to page")),
+            ("F11", t("photos_full", "Full screen"))]
+
+    def __init__(self, args):
+        super().__init__()
+        self.renderer = Renderer()
+        self.search.setPlaceholderText(t("reader_find", "Find in document"))
+        self.recent = self.add_nav(t("reader_recent", "Recent"))
+        self.recent.itemClicked.connect(lambda it: self.open_file(it.data(Qt.ItemDataRole.UserRole)))
+        self.add_tool("open", t("reader_open", "Open a document"), self.open_dialog, left=True)
+        self.add_tool("zoomout", t("photos_zoomout", "Zoom out"), lambda: self.set_zoom(self.view.zoom / 1.2))
+        self.add_tool("zoomin", t("photos_zoomin", "Zoom in"), lambda: self.set_zoom(self.view.zoom * 1.2))
+        self.add_tool("fit", t("reader_fitw", "Fit width"), lambda: self.set_zoom(1.0))
+        self.page_box = QtWidgets.QLineEdit()
+        self.page_box.setFixedWidth(56)
+        self.page_box.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.page_box.returnPressed.connect(lambda: self.go_page(int(self.page_box.text() or 1)))
+        self.head_right.insertWidget(0, self.page_box)
+        self.of_label = QtWidgets.QLabel("")
+        self.of_label.setObjectName("note")
+        self.head_right.insertWidget(1, self.of_label)
+        self.add_menu(t("reader_open", "Open a document"), self.open_dialog, "open", "Ctrl+O")
+        self.add_menu(t("reader_goto", "Go to page"), lambda: (self.page_box.setFocus(), self.page_box.selectAll()), "next", "Ctrl+G")
+        self.add_menu(t("reader_print", "Print"), self.print_doc, "doc", "Ctrl+P")
+        self.add_menu(t("photos_showfiles", "Show in Files"), self.reveal, "folder")
+        self.add_menu(t("photos_full", "Full screen"), lambda: self.showNormal() if self.isFullScreen() else self.showFullScreen(), "fit", "F11")
+
+        self.scroller = QtWidgets.QScrollArea()
+        self.scroller.setWidgetResizable(True)
+        self.scroller.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
+        self.view = PageView(self)
+        self.scroller.setWidget(self.view)
+        self.scroller.verticalScrollBar().valueChanged.connect(self.track_page)
+        self.renderer.ready.connect(self.view.got)
+        self.welcome = QtWidgets.QWidget()
+        wl = QtWidgets.QVBoxLayout(self.welcome)
+        wl.addStretch(1)
+        ic = QtWidgets.QLabel()
+        ic.setPixmap(K.icon("book", U.palette()["accent"], 64).pixmap(64, 64))
+        ic.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        wl.addWidget(ic)
+        l = QtWidgets.QLabel(t("reader_hello", "Open a PDF to read it"))
+        l.setObjectName("bigEmpty")
+        l.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        wl.addWidget(l)
+        b = QtWidgets.QPushButton(t("reader_open", "Open a document"))
+        b.setObjectName("primary")
+        b.clicked.connect(self.open_dialog)
+        wl.addWidget(b, 0, Qt.AlignmentFlag.AlignCenter)
+        wl.addStretch(2)
+        self.content.addWidget(self.welcome)
+        self.content.addWidget(self.scroller)
+        self.search.returnPressed.connect(self.find_next)
+        self.search.textEdited.connect(lambda _t: setattr(self, "hits", None))
+        for seq, fn in [("PgDown", lambda: self.go_page(self.cur_page() + 1)), ("PgUp", lambda: self.go_page(self.cur_page() - 1)),
+                        ("Ctrl++", lambda: self.set_zoom(self.view.zoom * 1.2)), ("Ctrl+=", lambda: self.set_zoom(self.view.zoom * 1.2)),
+                        ("Ctrl+-", lambda: self.set_zoom(self.view.zoom / 1.2)), ("Ctrl+0", lambda: self.set_zoom(1.0)),
+                        ("Home", lambda: self.go_page(1)), ("End", lambda: self.go_page(self.view.pages))]:
+            QtGui.QShortcut(QtGui.QKeySequence(seq), self, fn)
+        self.path = None
+        self.hits = None
+        self.load_recent()
+        a = [x for x in args if not x.startswith("-")]
+        if a:
+            QtCore.QTimer.singleShot(0, lambda: self.open_file(a[0].removeprefix("file://")))
+        else:
+            self.content.setCurrentWidget(self.welcome)
+            self.set_title("")
+
+    def load_recent(self):
+        self.recent.clear()
+        try:
+            items = [l for l in RECENT.read_text().splitlines() if l and Path(l).exists()][:12]
+        except OSError:
+            items = []
+        for f in items:
+            it = self.nav_item(self.recent, Path(f).stem, "doc", f)
+            it.setToolTip(f)
+
+    def remember(self, f):
+        try:
+            items = [l for l in RECENT.read_text().splitlines() if l and l != f]
+        except OSError:
+            items = []
+        RECENT.parent.mkdir(parents=True, exist_ok=True)
+        RECENT.write_text("\n".join([f] + items[:30]) + "\n")
+        self.load_recent()
+
+    def open_dialog(self):
+        f, _ = QtWidgets.QFileDialog.getOpenFileName(self, t("reader_open", "Open a document"),
+                                                     str(Path(self.path).parent if self.path else Path.home() / "Documents"),
+                                                     "PDF (*.pdf *.PDF)")
+        if f:
+            self.open_file(f)
+
+    def open_file(self, f):
+        f = str(Path(f).expanduser().resolve())
+        info = pdf_info(f)
+        if not info["pages"]:
+            self.notify(t("reader_cant", "This document can't be opened"))
+            return
+        self.path = f
+        self.renderer.path = f
+        self.renderer.pending.clear()
+        self.view.images = {}
+        self.view.pages = info["pages"]
+        self.view.ratio = info["h"] / info["w"] if info["w"] else 1.414
+        self.hits = None
+        self.content.setCurrentWidget(self.scroller)
+        self.view.relayout()
+        self.scroller.verticalScrollBar().setValue(0)
+        title = info["title"] if info["title"] and info["title"].lower() not in ("untitled", "untitled document") else Path(f).stem
+        self.set_title(title)
+        self.setWindowTitle(f"{title} — {self.APP_NAME}")
+        self.of_label.setText(t("reader_of", "of {n}").replace("{n}", str(info["pages"])))
+        self.remember(f)
+        self.track_page()
+
+    def set_zoom(self, z):
+        if not self.view.pages:
+            return
+        page = self.cur_page()
+        self.view.zoom = max(0.3, min(4.0, z))
+        self.view.relayout()
+        QtCore.QTimer.singleShot(0, lambda: self.go_page(page))
+
+    def cur_page(self):
+        y = self.scroller.verticalScrollBar().value() + self.scroller.viewport().height() // 3
+        return max(1, min(self.view.pages, y // (self.view.page_h() + self.view.gap) + 1))
+
+    def go_page(self, n):
+        if not self.view.pages:
+            return
+        n = max(1, min(self.view.pages, n))
+        self.scroller.verticalScrollBar().setValue(self.view.page_top(n) - 8)
+
+    def track_page(self, *_):
+        if self.view.pages:
+            p = self.cur_page()
+            if not self.page_box.hasFocus():
+                self.page_box.setText(str(p))
+            self.show_status(f"{t('reader_page', 'Page')} {p} / {self.view.pages} · {round(self.view.zoom * 100)}%")
+
+    def resizeEvent(self, e):
+        super().resizeEvent(e)
+        if getattr(self, "view", None) and self.view.pages:
+            self.view.relayout()
+
+    def find_next(self):
+        q = self.search.text().strip().lower()
+        if not q or not self.path:
+            return
+        if self.hits is None:
+            out = subprocess.run(["pdftotext", "-layout", self.path, "-"], capture_output=True, text=True, timeout=60).stdout
+            self.hits = [i + 1 for i, page in enumerate(out.split("\f")) if q in page.lower()]
+            self.hit_i = -1
+            if not self.hits:
+                self.notify(t("text_notfound", "Not found"))
+                return
+            self.notify(t("reader_foundn", "Found on {n} pages").replace("{n}", str(len(self.hits))))
+        if self.hits:
+            self.hit_i = (self.hit_i + 1) % len(self.hits)
+            self.go_page(self.hits[self.hit_i])
+
+    def print_doc(self):
+        if self.path and shutil.which("lp"):
+            if K.confirm(self, t("reader_print", "Print"), t("reader_printask", "Print this document on the default printer?"),
+                         t("reader_print", "Print")):
+                r = subprocess.run(["lp", self.path], capture_output=True, text=True)
+                self.notify(t("reader_printing", "Sent to the printer") if r.returncode == 0 else (r.stderr.strip() or "lp"))
+
+    def reveal(self):
+        if self.path:
+            QtCore.QProcess.startDetached("udaya-files", ["--select", self.path])
+
+    def closeEvent(self, e):
+        self.renderer.cleanup()
+        super().closeEvent(e)
+
+    def on_theme(self):
+        if hasattr(self, "view"):
+            self.view.update()
+
+
+if __name__ == "__main__":
+    sys.exit(K.run(Reader))

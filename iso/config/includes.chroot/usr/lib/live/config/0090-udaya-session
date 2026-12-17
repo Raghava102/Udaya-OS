@@ -1,6 +1,0 @@
-#!/bin/sh
-# Live session: SDDM's automatic login starts the Udaya (Hyprland) session
-# (live-config's sddm step may have written another session name).
-for f in /etc/sddm.conf /etc/sddm.conf.d/*.conf; do
-    [ -f "$f" ] && sed -i 's/^Session=.*/Session=udaya.desktop/' "$f"
-done

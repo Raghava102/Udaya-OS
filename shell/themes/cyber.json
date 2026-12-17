@@ -208,7 +208,7 @@
   "pack": "cyber",
   "apps": [
    {
-    "id": "org.kde.konsole",
+    "id": "foot",
     "name": "Terminal",
     "color": "#1f3a1f"
    },
@@ -218,7 +218,7 @@
     "color": "#1f6fb2"
    },
    {
-    "id": "org.kde.plasma-systemmonitor",
+    "id": "org.udaya.monitor",
     "name": "System Monitor",
     "color": "#2c7a5a"
    },
@@ -228,12 +228,12 @@
     "color": "#e0573f"
    },
    {
-    "id": "org.kde.kate",
+    "id": "org.udaya.text",
     "name": "Kate",
     "color": "#4a68ab"
    },
    {
-    "id": "org.kde.dolphin",
+    "id": "org.udaya.files",
     "name": "Files",
     "color": "#6b5bd6"
    }

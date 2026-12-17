@@ -330,17 +330,18 @@ def configure(cfg, parts, root):
     try:
         words = json.loads(Path("/usr/share/udaya/i18n.json").read_text())["strings"]
         w = lambda k: words.get(k, {}).get(lang) or words.get(k, {}).get("en", "")
-        write("/usr/share/sddm/themes/udaya/theme.conf.user",
-              "[General]\n" + f"locale={lang}_IN\npassword={w('f_pass')}\nrestart={w('restart')}\n"
-              f"shutdown={w('shutdown')}\nwrong={w('lk_wrong')}\n")
+        write("/etc/udaya/greeter.json", json.dumps({"locale": f"{lang}_IN", "password": w("f_pass"), "restart": w("restart"),
+                                                     "shutdown": w("shutdown"), "wrong": w("lk_wrong")}, ensure_ascii=False) + "\n")
     except (OSError, ValueError, KeyError):
         pass
 
-    # Straight to the desktop, fast. With disk encryption the disk password
-    # already proved it's you; without it the desktop starts behind the Udaya
-    # lock screen, which asks for your password (nothing works until then).
-    write("/etc/sddm.conf.d/20-udaya-autologin.conf",
-          f"# Udaya installer: start the desktop at once\n[Autologin]\nUser={user}\nSession=udaya.desktop\nRelogin=false\n")
+    # Straight to the desktop, fast (greetd's first session). With disk encryption
+    # the disk password already proved it's you; without it the desktop starts
+    # behind the Udaya lock screen, which asks for your password. After logging
+    # out: the Udaya login screen.
+    greetd = (TARGET / "etc/greetd/config.toml").read_text()
+    greetd = re.sub(r'(\[initial_session\][^\[]*?user = )"[^"]*"', lambda m: m.group(1) + f'"{user}"', greetd, flags=re.S)
+    write("/etc/greetd/config.toml", greetd)
     if not enc:
         write("/etc/udaya/lock-at-login", "# Udaya: the desktop starts locked; your password opens it\n")
 

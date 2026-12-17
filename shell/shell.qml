@@ -181,7 +181,7 @@ ShellRoot {
         const e = DesktopEntries.byId(id)
         if (e && e.actions && e.actions[k]) e.actions[k].execute()
     }
-    readonly property var favourites: ["org.kde.dolphin", "firefox-esr", "org.kde.discover", "libreoffice-writer", "vlc",
+    readonly property var favourites: ["org.udaya.files", "firefox-esr", "org.udaya.store", "libreoffice-writer", "vlc",
                                        "libreoffice-calc", "org.udaya.settings", "foot"]
 
     // Field themes bring their own dock apps; ones not installed are left out
@@ -200,7 +200,7 @@ ShellRoot {
     }
 
     // ---- the dock's apps: the user's own pins (right-click > Pin to dock), else the theme's, else ours
-    readonly property var defaultDockIds: ["org.kde.dolphin", "firefox-esr", "org.kde.discover", "libreoffice-writer", "foot", "org.udaya.settings"]
+    readonly property var defaultDockIds: ["org.udaya.files", "firefox-esr", "org.udaya.store", "libreoffice-writer", "foot", "org.udaya.settings"]
     property var pins: null          // null until the user pins or unpins something
     FileView {
         id: pinsFile
@@ -404,7 +404,7 @@ ShellRoot {
         else it.activate()
     }
 
-    // on-screen display: PowerDevil and the volume keys call org.kde.plasmashell
+    // on-screen display: the volume and brightness keys call org.udaya.Osd
     // /org/kde/osdService, which org.udaya.Shell answers into ~/.cache/udaya/osd.json
     FileView {
         id: osdFile
@@ -565,7 +565,7 @@ ShellRoot {
     function intent(what) {
         if (what.indexOf("mode:") === 0) { applyMode(what.slice(5)); return }
         if (what.indexOf("copy:") === 0) { Quickshell.execDetached(["wl-copy", what.slice(5)]); return }
-        if (what.indexOf("reveal:") === 0) { Quickshell.execDetached(["dolphin", "--select", decodeURIComponent(what.slice(7).replace("file://", ""))]); return }
+        if (what.indexOf("reveal:") === 0) { Quickshell.execDetached(["udaya-files", "--select", decodeURIComponent(what.slice(7).replace("file://", ""))]); return }
         switch (what) {
         case "wifi": action("network"); break
         case "bluetooth": action("bluetooth"); break
@@ -578,8 +578,8 @@ ShellRoot {
         case "sound": action("sound"); break
         case "settings": action("settings"); break
         case "safety": Quickshell.execDetached(["udaya-settings", "--page", "safety"]); break
-        case "updates": Quickshell.execDetached(["plasma-discover", "--mode", "update"]); break
-        case "store": Quickshell.execDetached(["plasma-discover"]); break
+        case "updates": Quickshell.execDetached(["udaya-store", "--updates"]); break
+        case "store": Quickshell.execDetached(["udaya-store"]); break
         }
     }
 
@@ -915,7 +915,7 @@ ShellRoot {
             onLaunchApp: (id) => root.launch(id)
             onLaunchAction: (id, k) => root.launchAction(id, k)
             onOpenRecent: (url) => Qt.openUrlExternally(url)
-            onSearchStore: (t) => Quickshell.execDetached(["plasma-discover", "--search", t])
+            onSearchStore: (t) => Quickshell.execDetached(["udaya-store", "--search", t])
             onIntent: (w) => root.intent(w)
             onPower: (w) => root.action(w === "off" ? "off" : w)
             onClosed: launcherWin.visible = false

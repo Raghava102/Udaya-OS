@@ -1,0 +1,413 @@
+#!/usr/bin/python3
+"""Udaya Text: write notes and edit text and code files.
+
+  udaya-text [FILE ...]
+"""
+import re
+import sys
+from pathlib import Path
+
+sys.path.insert(0, "/usr/lib/udaya/python")
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib/udaya/python"))
+import udaya_app as K  # noqa: E402
+import udaya_ui as U  # noqa: E402
+from PyQt6 import QtCore, QtGui, QtWidgets  # noqa: E402
+from PyQt6.QtCore import Qt  # noqa: E402
+
+t = K.t
+
+KEYWORDS = {
+    "py": "and as assert async await break class continue def del elif else except False finally for from global if "
+          "import in is lambda None nonlocal not or pass raise return True try while with yield self",
+    "sh": "if then else elif fi for while do done case esac in function return local export echo exit set",
+    "c": "auto break case char const continue default do double else enum extern float for goto if int long register "
+         "return short signed sizeof static struct switch typedef union unsigned void volatile while include define "
+         "class public private protected new delete namespace using template typename bool true false nullptr",
+    "js": "break case catch class const continue debugger default delete do else export extends finally for function "
+          "if import in instanceof let new return super switch this throw try typeof var void while with yield true "
+          "false null undefined async await of property signal readonly import",
+    "java": "abstract boolean break byte case catch char class const continue default do double else enum extends final "
+            "finally float for if implements import instanceof int interface long new package private protected public "
+            "return short static super switch this throw throws try void while true false null",
+}
+EXT = {".py": "py", ".sh": "sh", ".bash": "sh", ".c": "c", ".h": "c", ".cpp": "c", ".hpp": "c", ".cc": "c",
+       ".js": "js", ".ts": "js", ".qml": "js", ".json": "js", ".java": "java", ".kt": "java", ".go": "c", ".rs": "c"}
+
+
+class Highlighter(QtGui.QSyntaxHighlighter):
+    def __init__(self, doc, lang):
+        super().__init__(doc)
+        self.lang = lang
+        self.rules = []
+        self.make()
+
+    def make(self):
+        p = U.palette()
+        dark = p["dark"]
+
+        def fmt(color, bold=False, italic=False):
+            f = QtGui.QTextCharFormat()
+            f.setForeground(QtGui.QColor(color))
+            if bold:
+                f.setFontWeight(QtGui.QFont.Weight.Bold)
+            f.setFontItalic(italic)
+            return f
+        kw = fmt(p["accent"], True)
+        string = fmt("#7ed492" if dark else "#1f7a3e")
+        num = fmt("#f0b45a" if dark else "#a35b00")
+        com = fmt(p["note"], italic=True)
+        self.rules = []
+        if self.lang in KEYWORDS:
+            words = "|".join(map(re.escape, KEYWORDS[self.lang].split()))
+            self.rules.append((re.compile(rf"\b({words})\b"), kw))
+        if self.lang == "md":
+            self.rules += [(re.compile(r"^#{1,6} .*"), kw), (re.compile(r"\*\*[^*]+\*\*"), fmt(p["text"], True)),
+                           (re.compile(r"`[^`]+`"), string)]
+        if self.lang:
+            self.rules += [(re.compile(r"\b\d+(\.\d+)?\b"), num),
+                           (re.compile(r'"([^"\\]|\\.)*"|\'([^\'\\]|\\.)*\''), string)]
+        if self.lang in ("py", "sh"):
+            self.rules.append((re.compile(r"#.*$"), com))
+        elif self.lang in ("c", "js", "java"):
+            self.rules.append((re.compile(r"//.*$"), com))
+
+    def highlightBlock(self, text):
+        for rx, f in self.rules:
+            for m in rx.finditer(text):
+                self.setFormat(m.start(), m.end() - m.start(), f)
+
+
+class LineNumbers(QtWidgets.QWidget):
+    def __init__(self, ed):
+        super().__init__(ed)
+        self.ed = ed
+
+    def sizeHint(self):
+        return QtCore.QSize(self.ed.gutter_width(), 0)
+
+    def paintEvent(self, e):
+        self.ed.paint_gutter(e)
+
+
+class Editor(QtWidgets.QPlainTextEdit):
+    def __init__(self, path=None):
+        super().__init__()
+        self.path = Path(path) if path else None
+        f = QtGui.QFont("JetBrains Mono")
+        f.setStyleHint(QtGui.QFont.StyleHint.Monospace)
+        f.setPointSize(11)
+        self.setFont(f)
+        self.setTabStopDistance(QtGui.QFontMetricsF(f).horizontalAdvance(" ") * 4)
+        self.setLineWrapMode(QtWidgets.QPlainTextEdit.LineWrapMode.WidgetWidth)
+        self.gutter = LineNumbers(self)
+        self.blockCountChanged.connect(lambda _n: self.setViewportMargins(self.gutter_width(), 0, 0, 0))
+        self.updateRequest.connect(self.update_gutter)
+        self.cursorPositionChanged.connect(self.highlight_line)
+        self.setViewportMargins(self.gutter_width(), 0, 0, 0)
+        lang = EXT.get(self.path.suffix.lower(), "md" if self.path and self.path.suffix.lower() in (".md", ".markdown") else "") if self.path else ""
+        self.hl = Highlighter(self.document(), lang)
+        if self.path and self.path.exists():
+            raw = self.path.read_bytes()
+            try:
+                text = raw.decode("utf-8")
+            except UnicodeDecodeError:
+                text = raw.decode("latin-1")
+            self.setPlainText(text)
+        self.document().setModified(False)
+        self.highlight_line()
+
+    def name(self):
+        return self.path.name if self.path else t("text_untitled", "Untitled")
+
+    def gutter_width(self):
+        return 18 + self.fontMetrics().horizontalAdvance("9") * max(3, len(str(self.blockCount())))
+
+    def update_gutter(self, rect, dy):
+        if dy:
+            self.gutter.scroll(0, dy)
+        else:
+            self.gutter.update(0, rect.y(), self.gutter.width(), rect.height())
+
+    def resizeEvent(self, e):
+        super().resizeEvent(e)
+        cr = self.contentsRect()
+        self.gutter.setGeometry(cr.left(), cr.top(), self.gutter_width(), cr.height())
+
+    def paint_gutter(self, e):
+        p = U.palette()
+        qp = QtGui.QPainter(self.gutter)
+        qp.fillRect(e.rect(), QtGui.QColor(p["bg"]))
+        block = self.firstVisibleBlock()
+        top = round(self.blockBoundingGeometry(block).translated(self.contentOffset()).top())
+        cur = self.textCursor().blockNumber()
+        while block.isValid() and top <= e.rect().bottom():
+            bottom = top + round(self.blockBoundingRect(block).height())
+            if block.isVisible() and bottom >= e.rect().top():
+                qp.setPen(QtGui.QColor(p["text"] if block.blockNumber() == cur else p["faint"]))
+                qp.drawText(0, top, self.gutter.width() - 8, self.fontMetrics().height(),
+                            Qt.AlignmentFlag.AlignRight, str(block.blockNumber() + 1))
+            block = block.next()
+            top = bottom
+
+    def highlight_line(self):
+        sel = QtWidgets.QTextEdit.ExtraSelection()
+        sel.format.setBackground(QtGui.QColor(U.mix(U.palette()["bg"], U.palette()["text"], 0.05)))
+        sel.format.setProperty(QtGui.QTextFormat.Property.FullWidthSelection, True)
+        sel.cursor = self.textCursor()
+        sel.cursor.clearSelection()
+        self.setExtraSelections([sel])
+        self.gutter.update()
+
+
+class Text(K.AppWindow):
+    APP_ID = "org.udaya.text"
+    APP_NAME = t("text_name", "Text")
+    APP_ICON = "doc"
+    APP_ABOUT = t("text_about", "Write notes, edit text files and code, in any language.")
+    SIDEBAR = False
+    TAKES_ARGS = True
+    KEYS = [("Ctrl+N", t("text_new", "New")), ("Ctrl+O", t("text_open", "Open")), ("Ctrl+S", t("text_save", "Save")),
+            ("Ctrl+Shift+S", t("text_saveas", "Save as")), ("Ctrl+W", t("text_closetab", "Close tab")),
+            ("Ctrl+H", t("text_replace", "Find and replace")), ("Ctrl+Z / Ctrl+Y", t("text_undoredo", "Undo / redo")),
+            ("Ctrl++ / Ctrl+-", t("text_zoom", "Bigger / smaller text"))]
+
+    def __init__(self, args):
+        super().__init__()
+        self.search.setPlaceholderText(t("text_find", "Find in text"))
+        self.add_tool("newdoc", t("text_new", "New"), self.new_tab, left=True)
+        self.add_tool("open", t("text_open", "Open"), self.open_dialog, left=True)
+        self.add_tool("save", t("text_save", "Save"), self.save, left=True)
+        self.add_tool("undo", t("text_undo", "Undo"), lambda: self.ed() and self.ed().undo())
+        self.add_tool("redo", t("text_redo", "Redo"), lambda: self.ed() and self.ed().redo())
+        self.add_menu(t("text_saveas", "Save as"), self.save_as, "save", "Ctrl+Shift+S")
+        self.add_menu(t("text_replace", "Find and replace"), self.show_replace, "find", "Ctrl+H")
+        self.wrap_act = self.add_menu(t("text_wrap", "Wrap long lines"), self.toggle_wrap)
+        self.wrap_act.setCheckable(True)
+        self.wrap_act.setChecked(True)
+        self.head_title.hide()
+
+        wrap = QtWidgets.QWidget()
+        v = QtWidgets.QVBoxLayout(wrap)
+        v.setContentsMargins(0, 0, 0, 0)
+        v.setSpacing(0)
+        self.tabs = QtWidgets.QTabWidget()
+        self.tabs.setTabsClosable(True)
+        self.tabs.setMovable(True)
+        self.tabs.setDocumentMode(True)
+        self.tabs.tabCloseRequested.connect(self.close_tab)
+        self.tabs.currentChanged.connect(lambda _i: self.update_status())
+        v.addWidget(self.tabs, 1)
+        # find and replace bar
+        self.rbar = QtWidgets.QFrame()
+        self.rbar.setObjectName("card")
+        rl = QtWidgets.QHBoxLayout(self.rbar)
+        rl.setContentsMargins(12, 8, 12, 8)
+        self.find_in = QtWidgets.QLineEdit()
+        self.find_in.setPlaceholderText(t("text_find", "Find in text"))
+        self.repl_in = QtWidgets.QLineEdit()
+        self.repl_in.setPlaceholderText(t("text_replwith", "Replace with"))
+        rl.addWidget(self.find_in, 1)
+        rl.addWidget(self.repl_in, 1)
+        for label, fn in [(t("text_next", "Next"), lambda: self.find(self.find_in.text())),
+                          (t("text_repl1", "Replace"), self.replace_one), (t("text_replall", "Replace all"), self.replace_all)]:
+            b = QtWidgets.QPushButton(label)
+            b.clicked.connect(fn)
+            rl.addWidget(b)
+        rl.addWidget(K.tool("x", t("app_close", "Close"), lambda: self.rbar.hide()))
+        self.rbar.hide()
+        v.addWidget(self.rbar)
+        self.content.addWidget(wrap)
+
+        self.search.returnPressed.connect(lambda: self.find(self.search.text()))
+        self.search.textEdited.connect(lambda s: self.find(s, from_start=True))
+        for seq, fn in [("Ctrl+N", self.new_tab), ("Ctrl+O", self.open_dialog), ("Ctrl+S", self.save),
+                        ("Ctrl+W", lambda: self.close_tab(self.tabs.currentIndex())), ("F3", lambda: self.find(self.search.text())),
+                        ("Ctrl++", lambda: self.zoom(1)), ("Ctrl+=", lambda: self.zoom(1)), ("Ctrl+-", lambda: self.zoom(-1))]:
+            QtGui.QShortcut(QtGui.QKeySequence(seq), self, fn)
+        self.font_size = 11
+        files = [a for a in args if not a.startswith("-")]
+        for f in files:
+            self.open_file(f)
+        if not files:
+            self.new_tab()
+
+    def ed(self):
+        return self.tabs.currentWidget()
+
+    def add_editor(self, ed):
+        i = self.tabs.addTab(ed, ed.name())
+        self.tabs.setCurrentIndex(i)
+        ed.document().modificationChanged.connect(lambda _m, e=ed: self.mark(e))
+        ed.cursorPositionChanged.connect(self.update_status)
+        ed.setFocus()
+        self.update_status()
+
+    def mark(self, ed):
+        i = self.tabs.indexOf(ed)
+        if i >= 0:
+            self.tabs.setTabText(i, ("● " if ed.document().isModified() else "") + ed.name())
+        self.update_status()
+
+    def new_tab(self):
+        self.add_editor(Editor())
+
+    def open_dialog(self):
+        start = str(self.ed().path.parent) if self.ed() and self.ed().path else str(Path.home())
+        files, _ = QtWidgets.QFileDialog.getOpenFileNames(self, t("text_open", "Open"), start)
+        for f in files:
+            self.open_file(f)
+
+    def open_file(self, f):
+        p = Path(f).expanduser().resolve()
+        for i in range(self.tabs.count()):
+            if self.tabs.widget(i).path == p:
+                self.tabs.setCurrentIndex(i)
+                return
+        cur = self.ed()
+        try:
+            ed = Editor(p)
+        except OSError as e:
+            self.notify(str(e))
+            return
+        self.add_editor(ed)
+        if cur and not cur.path and not cur.document().isModified() and not cur.toPlainText():
+            self.tabs.removeTab(self.tabs.indexOf(cur))
+
+    def save(self):
+        ed = self.ed()
+        if not ed:
+            return False
+        if not ed.path:
+            return self.save_as()
+        try:
+            ed.path.write_text(ed.toPlainText(), encoding="utf-8")
+        except OSError as e:
+            self.notify(str(e))
+            return False
+        ed.document().setModified(False)
+        self.notify(t("text_saved", "Saved"))
+        return True
+
+    def save_as(self):
+        ed = self.ed()
+        if not ed:
+            return False
+        start = str(ed.path) if ed.path else str(Path.home() / "Documents" / (t("text_untitled", "Untitled") + ".txt"))
+        f, _ = QtWidgets.QFileDialog.getSaveFileName(self, t("text_saveas", "Save as"), start)
+        if not f:
+            return False
+        ed.path = Path(f)
+        ed.hl.lang = EXT.get(ed.path.suffix.lower(), "")
+        ed.hl.make()
+        ed.hl.rehighlight()
+        self.mark(ed)
+        return self.save()
+
+    def ask_save(self, ed):
+        """True when it's fine to close ed."""
+        if not ed.document().isModified():
+            return True
+        self.tabs.setCurrentWidget(ed)
+        m = QtWidgets.QMessageBox(self)
+        m.setWindowTitle(self.APP_NAME)
+        m.setText(t("text_unsaved", "Save the changes to “{name}”?").replace("{name}", ed.name()))
+        save = m.addButton(t("text_save", "Save"), QtWidgets.QMessageBox.ButtonRole.AcceptRole)
+        save.setObjectName("primary")
+        drop = m.addButton(t("text_dontsave", "Don't save"), QtWidgets.QMessageBox.ButtonRole.DestructiveRole)
+        m.addButton(t("app_cancel", "Cancel"), QtWidgets.QMessageBox.ButtonRole.RejectRole)
+        m.exec()
+        if m.clickedButton() is save:
+            return self.save()
+        return m.clickedButton() is drop
+
+    def close_tab(self, i):
+        ed = self.tabs.widget(i)
+        if ed and self.ask_save(ed):
+            self.tabs.removeTab(i)
+            ed.deleteLater()
+            if not self.tabs.count():
+                self.new_tab()
+
+    def closeEvent(self, e):
+        for i in range(self.tabs.count()):
+            if not self.ask_save(self.tabs.widget(i)):
+                e.ignore()
+                return
+        e.accept()
+
+    def find(self, text, from_start=False):
+        ed = self.ed()
+        if not ed or not text:
+            return
+        if from_start:
+            c = ed.textCursor()
+            c.setPosition(c.selectionStart())
+            ed.setTextCursor(c)
+        if not ed.find(text):
+            c = ed.textCursor()
+            c.movePosition(QtGui.QTextCursor.MoveOperation.Start)
+            ed.setTextCursor(c)
+            if not ed.find(text):
+                self.notify(t("text_notfound", "Not found"))
+
+    def show_replace(self):
+        self.rbar.show()
+        self.find_in.setText(self.ed().textCursor().selectedText() if self.ed() else "")
+        self.find_in.setFocus()
+
+    def replace_one(self):
+        ed = self.ed()
+        if ed and ed.textCursor().selectedText() == self.find_in.text() and self.find_in.text():
+            ed.textCursor().insertText(self.repl_in.text())
+        self.find(self.find_in.text())
+
+    def replace_all(self):
+        ed = self.ed()
+        f, r = self.find_in.text(), self.repl_in.text()
+        if not ed or not f:
+            return
+        text = ed.toPlainText()
+        n = text.count(f)
+        if n:
+            c = ed.textCursor()
+            c.beginEditBlock()
+            c.select(QtGui.QTextCursor.SelectionType.Document)
+            c.insertText(text.replace(f, r))
+            c.endEditBlock()
+        self.notify(t("text_replacedn", "{n} replaced").replace("{n}", str(n)))
+
+    def toggle_wrap(self):
+        mode = QtWidgets.QPlainTextEdit.LineWrapMode
+        for i in range(self.tabs.count()):
+            self.tabs.widget(i).setLineWrapMode(mode.WidgetWidth if self.wrap_act.isChecked() else mode.NoWrap)
+
+    def zoom(self, d):
+        self.font_size = max(7, min(32, self.font_size + d))
+        for i in range(self.tabs.count()):
+            ed = self.tabs.widget(i)
+            f = ed.font()
+            f.setPointSize(self.font_size)
+            ed.setFont(f)
+
+    def update_status(self):
+        ed = self.ed()
+        if not ed:
+            return
+        c = ed.textCursor()
+        words = len(ed.toPlainText().split()) if ed.blockCount() < 20000 else 0
+        self.show_status(t("text_pos", "Line {l}, column {c}").replace("{l}", str(c.blockNumber() + 1))
+                         .replace("{c}", str(c.positionInBlock() + 1)) + (f" · {words} " + t("text_words", "words") if words else "")
+                         + (f" · {ed.path}" if ed.path else ""))
+        self.setWindowTitle(f"{ed.name()} — {self.APP_NAME}")
+
+    def on_theme(self):
+        if hasattr(self, "tabs"):
+            for i in range(self.tabs.count()):
+                ed = self.tabs.widget(i)
+                ed.hl.make()
+                ed.hl.rehighlight()
+                ed.highlight_line()
+
+
+if __name__ == "__main__":
+    sys.exit(K.run(Text))

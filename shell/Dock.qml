@@ -8,9 +8,9 @@ Item {
 
     // [{ id: desktop-file id, name, color, icon: theme icon name }]
     property var apps: [
-        { id: "org.kde.dolphin", name: tr("d_files"), color: "#6b5bd6", icon: "system-file-manager" },
+        { id: "org.udaya.files", name: tr("d_files"), color: "#6b5bd6", icon: "org.udaya.files" },
         { id: "firefox-esr", name: "Firefox", color: "#e0573f", icon: "firefox-esr" },
-        { id: "org.kde.discover", name: tr("d_store"), color: "#2f9de0", icon: "plasmadiscover" },
+        { id: "org.udaya.store", name: tr("d_store"), color: "#2f9de0", icon: "org.udaya.store" },
         { id: "libreoffice-writer", name: tr("d_writer"), color: "#2f7fd0", icon: "libreoffice-writer" },
         { id: "foot", name: tr("d_terminal"), color: "#3a3155", icon: "utilities-terminal" },
         { id: "org.udaya.settings", name: tr("d_settings"), color: "#7a7090", icon: "preferences-system" }

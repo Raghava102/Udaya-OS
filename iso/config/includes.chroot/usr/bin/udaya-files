@@ -1,0 +1,820 @@
+#!/usr/bin/python3
+"""Udaya Files: Udaya's own file manager.
+
+  udaya-files [FOLDER]          open a folder (home if none)
+  udaya-files --select FILE     open the folder FILE is in, with FILE selected
+"""
+import os
+import shutil
+import subprocess
+import sys
+import time
+import urllib.parse
+from configparser import ConfigParser
+from datetime import datetime
+from pathlib import Path
+
+sys.path.insert(0, "/usr/lib/udaya/python")
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib/udaya/python"))
+import udaya_app as K  # noqa: E402
+import udaya_ui as U  # noqa: E402
+from PyQt6 import QtCore, QtGui, QtWidgets  # noqa: E402
+from PyQt6.QtCore import Qt  # noqa: E402
+
+t = K.t
+HOME = Path.home()
+TRASH = Path(os.environ.get("XDG_DATA_HOME", HOME / ".local/share")) / "Trash"
+CONF = U.UDAYA / "files.conf"
+ARCHIVES = (".zip", ".tar", ".gz", ".tgz", ".xz", ".txz", ".bz2", ".zst", ".7z", ".rar", ".tar.gz", ".tar.xz")
+IMAGES = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp", ".svg", ".avif", ".tif", ".tiff"}
+
+
+def user_dir(key, fallback):
+    try:
+        out = subprocess.run(["xdg-user-dir", key], capture_output=True, text=True, timeout=2).stdout.strip()
+        if out and Path(out) != HOME:
+            return Path(out)
+    except (OSError, subprocess.SubprocessError):
+        pass
+    return HOME / fallback
+
+
+def human(n):
+    for unit in ("B", "KB", "MB", "GB", "TB"):
+        if n < 1024 or unit == "TB":
+            return f"{n:.0f} {unit}" if unit == "B" else f"{n:.1f} {unit}"
+        n /= 1024
+    return ""
+
+
+def free_name(folder, name):
+    """name, or "name (2)", "name (3)"... whichever is not taken in folder."""
+    p = Path(folder) / name
+    if not p.exists():
+        return p
+    stem, suf = (name, "") if p.is_dir() else (p.stem, p.suffix)
+    i = 2
+    while (Path(folder) / f"{stem} ({i}){suf}").exists():
+        i += 1
+    return Path(folder) / f"{stem} ({i}){suf}"
+
+
+# ------------------------------------------------------------------ trash (freedesktop spec)
+def trash(paths):
+    if shutil.which("gio"):
+        r = subprocess.run(["gio", "trash", "--", *map(str, paths)], capture_output=True)
+        if r.returncode == 0:
+            return True
+    (TRASH / "files").mkdir(parents=True, exist_ok=True)
+    (TRASH / "info").mkdir(parents=True, exist_ok=True)
+    for p in paths:
+        dest = free_name(TRASH / "files", Path(p).name)
+        (TRASH / "info" / (dest.name + ".trashinfo")).write_text(
+            "[Trash Info]\nPath=%s\nDeletionDate=%s\n" % (urllib.parse.quote(str(Path(p).resolve())),
+                                                          datetime.now().strftime("%Y-%m-%dT%H:%M:%S")))
+        shutil.move(str(p), dest)
+    return True
+
+
+def restore(names):
+    for n in names:
+        info = TRASH / "info" / (n + ".trashinfo")
+        cp = ConfigParser(interpolation=None)
+        try:
+            cp.read(info)
+            orig = Path(urllib.parse.unquote(cp["Trash Info"]["Path"]))
+        except (KeyError, OSError):
+            continue
+        orig.parent.mkdir(parents=True, exist_ok=True)
+        shutil.move(str(TRASH / "files" / n), free_name(orig.parent, orig.name))
+        info.unlink(missing_ok=True)
+
+
+def empty_trash():
+    for sub in ("files", "info", "expunged"):
+        d = TRASH / sub
+        if d.exists():
+            shutil.rmtree(d, ignore_errors=True)
+            d.mkdir(parents=True, exist_ok=True)
+
+
+# ------------------------------------------------------------------ apps that open a file
+_APPS = None
+
+
+def desktop_apps():
+    global _APPS
+    if _APPS is None:
+        _APPS = []
+        dirs = [HOME / ".local/share/applications", Path("/usr/share/applications"),
+                Path("/var/lib/flatpak/exports/share/applications"), HOME / ".local/share/flatpak/exports/share/applications"]
+        seen = set()
+        for d in dirs:
+            for f in sorted(d.glob("*.desktop")) if d.exists() else []:
+                if f.name in seen:
+                    continue
+                seen.add(f.name)
+                cp = ConfigParser(interpolation=None, strict=False)
+                try:
+                    cp.read(f, encoding="utf-8")
+                    e = cp["Desktop Entry"]
+                except Exception:
+                    continue
+                if e.get("NoDisplay") == "true" or e.get("Hidden") == "true" or "Exec" not in e:
+                    continue
+                _APPS.append({"id": f.name, "name": e.get("Name", f.stem), "icon": e.get("Icon", ""),
+                              "exec": e["Exec"], "mimes": [m for m in e.get("MimeType", "").split(";") if m]})
+    return _APPS
+
+
+def apps_for(mime):
+    base = mime.split("/")[0] + "/*"
+    return [a for a in desktop_apps() if mime in a["mimes"] or base in a["mimes"]]
+
+
+def launch_with(app, path):
+    QtCore.QProcess.startDetached("gtk-launch" if shutil.which("gtk-launch") else "gio",
+                                  [app["id"], str(path)] if shutil.which("gtk-launch") else ["launch", app["id"], str(path)])
+
+
+def open_path(path):
+    QtCore.QProcess.startDetached("xdg-open", [str(path)])
+
+
+# ------------------------------------------------------------------ copying in the background
+class CopyJob(QtCore.QThread):
+    progress = QtCore.pyqtSignal(int, int)      # done, total
+    finishedWith = QtCore.pyqtSignal(str)       # error text, "" when fine
+
+    def __init__(self, srcs, dest, move):
+        super().__init__()
+        self.srcs, self.dest, self.move = [Path(s) for s in srcs], Path(dest), move
+
+    def run(self):
+        try:
+            n = len(self.srcs)
+            for i, s in enumerate(self.srcs):
+                if self.move and s.parent == self.dest:
+                    continue
+                target = free_name(self.dest, s.name)
+                if self.move:
+                    shutil.move(str(s), target)
+                elif s.is_dir() and not s.is_symlink():
+                    shutil.copytree(s, target, symlinks=True)
+                else:
+                    shutil.copy2(s, target, follow_symlinks=False)
+                self.progress.emit(i + 1, n)
+            self.finishedWith.emit("")
+        except Exception as e:      # noqa: BLE001 - shown to the user
+            self.finishedWith.emit(str(e))
+
+
+# ------------------------------------------------------------------ thumbnails for pictures
+class ThumbModel(QtCore.QIdentityProxyModel):
+    """Pictures show a small preview of themselves in the icon view."""
+
+    def __init__(self):
+        super().__init__()
+        self.cache = {}
+        self.pending = set()
+        self.pool = QtCore.QThreadPool()
+        self.pool.setMaxThreadCount(2)
+        self.big = True
+
+    def data(self, idx, role=Qt.ItemDataRole.DisplayRole):
+        if role == Qt.ItemDataRole.DecorationRole and idx.column() == 0 and self.big:
+            path = self.sourceModel().filePath(self.mapToSource(idx))
+            if Path(path).suffix.lower() in IMAGES:
+                if path in self.cache:
+                    return self.cache[path]
+                if path not in self.pending:
+                    self.pending.add(path)
+                    self.pool.start(lambda p=path: self._load(p))
+        return super().data(idx, role)
+
+    def _load(self, path):
+        img = QtGui.QImageReader(path)
+        sz = img.size()
+        if sz.isValid() and sz.width() * sz.height() < 60_000_000:
+            img.setScaledSize(sz.scaled(160, 120, Qt.AspectRatioMode.KeepAspectRatio))
+        im = img.read()
+        QtCore.QMetaObject.invokeMethod(self, "_done", Qt.ConnectionType.QueuedConnection,
+                                        QtCore.Q_ARG(str, path), QtCore.Q_ARG(QtGui.QImage, im))
+
+    @QtCore.pyqtSlot(str, QtGui.QImage)
+    def _done(self, path, im):
+        if im.isNull():
+            return
+        self.cache[path] = QtGui.QIcon(QtGui.QPixmap.fromImage(im))
+        src = self.sourceModel().index(path)
+        if src.isValid():
+            i = self.mapFromSource(src)
+            self.dataChanged.emit(i, i, [Qt.ItemDataRole.DecorationRole])
+
+
+class Files(K.AppWindow):
+    APP_ID = "org.udaya.files"
+    APP_NAME = t("files_name", "Files")
+    APP_ICON = "folder"
+    APP_ABOUT = t("files_about", "Find, open and tidy your files, folders, pen drives and phones.")
+    TAKES_ARGS = True
+    KEYS = [("Enter", t("files_open", "Open")), ("Backspace / Alt+←", t("files_back", "Back")),
+            ("Alt+↑", t("files_up", "Up one folder")), ("Ctrl+C / Ctrl+X / Ctrl+V", t("files_ccp", "Copy, cut, paste")),
+            ("F2", t("files_rename", "Rename")), ("Delete", t("files_totrash", "Move to Trash")),
+            ("Shift+Ctrl+N", t("files_newfolder", "New folder")), ("Ctrl+H", t("files_hidden", "Show hidden files")),
+            ("Ctrl+1 / Ctrl+2", t("files_views", "Icons / list"))]
+
+    def __init__(self, args):
+        super().__init__()
+        self.settings = QtCore.QSettings(str(CONF), QtCore.QSettings.Format.IniFormat)
+        self.history, self.hpos = [], -1
+        self.jobs = []
+
+        # places
+        self.places = self.add_nav(t("files_places", "Places"))
+        for key, fb, ic, name in [(None, "", "home", t("files_home", "Home")),
+                                  ("DESKTOP", "Desktop", "desktop", t("files_desktop", "Desktop")),
+                                  ("DOCUMENTS", "Documents", "doc", t("files_documents", "Documents")),
+                                  ("DOWNLOAD", "Downloads", "download", t("files_downloads", "Downloads")),
+                                  ("PICTURES", "Pictures", "photo", t("files_pictures", "Pictures")),
+                                  ("MUSIC", "Music", "music", t("files_music", "Music")),
+                                  ("VIDEOS", "Videos", "video", t("files_videos", "Videos"))]:
+            p = HOME if key is None else user_dir(key, fb)
+            self.nav_item(self.places, name, ic, str(p))
+        self.nav_item(self.places, t("files_trash", "Trash"), "trash2", "trash:")
+        self.places.itemClicked.connect(lambda it: self.go(it.data(Qt.ItemDataRole.UserRole)))
+        self.drives = self.add_nav(t("files_drives", "Drives"))
+        self.drives.itemClicked.connect(lambda it: self.go(it.data(Qt.ItemDataRole.UserRole)))
+        self.drives.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        self.drives.customContextMenuRequested.connect(self.drive_menu)
+        self.refresh_drives()
+        self.drive_timer = QtCore.QTimer(self, interval=3000, timeout=self.refresh_drives)
+        self.drive_timer.start()
+
+        # header
+        self.back_btn = self.add_tool("back", t("files_back", "Back"), self.back, left=True)
+        self.fwd_btn = self.add_tool("forward", t("files_forward", "Forward"), self.forward, left=True)
+        self.up_btn = self.add_tool("up", t("files_up", "Up one folder"), self.up, left=True)
+        self.head_title.hide()
+        self.crumbs = QtWidgets.QWidget()
+        self.crumbs.setStyleSheet("background: transparent;")
+        self.crumb_lay = QtWidgets.QHBoxLayout(self.crumbs)
+        self.crumb_lay.setContentsMargins(8, 0, 0, 0)
+        self.crumb_lay.setSpacing(0)
+        self.title_box.addWidget(self.crumbs, 1)
+        self.view_btn = self.add_tool("list", t("files_views", "Icons / list"), self.toggle_view)
+        self.add_tool("newfolder", t("files_newfolder", "New folder"), self.new_folder)
+
+        self.add_menu(t("files_newfolder", "New folder"), self.new_folder, "newfolder", "Shift+Ctrl+N")
+        self.add_menu(t("files_newtext", "New text file"), self.new_file, "newdoc")
+        self.add_menu(t("files_terminal", "Open terminal here"), self.terminal_here, "terminal")
+        self.hidden_act = self.add_menu(t("files_hidden", "Show hidden files"), self.toggle_hidden, "hidden", "Ctrl+H")
+        self.hidden_act.setCheckable(True)
+
+        # the folder view: icons or a list, one model
+        self.fs = QtGui.QFileSystemModel() if hasattr(QtGui, "QFileSystemModel") else QtWidgets.QFileSystemModel()
+        self.fs.setReadOnly(False)
+        self.fs.setResolveSymlinks(True)
+        self.fs.setNameFilterDisables(False)
+        self.fs.setIconProvider(K.IconProvider())
+        self.model = ThumbModel()
+        self.model.setSourceModel(self.fs)
+        self.grid = QtWidgets.QListView()
+        self.grid.setViewMode(QtWidgets.QListView.ViewMode.IconMode)
+        self.grid.setResizeMode(QtWidgets.QListView.ResizeMode.Adjust)
+        self.grid.setMovement(QtWidgets.QListView.Movement.Static)
+        self.grid.setIconSize(QtCore.QSize(64, 64))
+        self.grid.setGridSize(QtCore.QSize(116, 112))
+        self.grid.setSpacing(6)
+        self.grid.setWordWrap(True)
+        self.grid.setUniformItemSizes(True)
+        self.listv = QtWidgets.QTreeView()
+        self.listv.setRootIsDecorated(False)
+        self.listv.setItemsExpandable(False)
+        self.listv.setSortingEnabled(True)
+        self.listv.setIconSize(QtCore.QSize(22, 22))
+        self.listv.setAlternatingRowColors(False)
+        for v in (self.grid, self.listv):
+            v.setModel(self.model)
+            v.setSelectionMode(QtWidgets.QAbstractItemView.SelectionMode.ExtendedSelection)
+            v.setEditTriggers(QtWidgets.QAbstractItemView.EditTrigger.EditKeyPressed |
+                              QtWidgets.QAbstractItemView.EditTrigger.SelectedClicked)
+            v.setDragEnabled(True)
+            v.setAcceptDrops(True)
+            v.setDropIndicatorShown(True)
+            v.setDragDropMode(QtWidgets.QAbstractItemView.DragDropMode.DragDrop)
+            v.setDefaultDropAction(Qt.DropAction.MoveAction)
+            v.activated.connect(self.activate)
+            v.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+            v.customContextMenuRequested.connect(self.context_menu)
+            v.installEventFilter(self)
+        self.listv.header().setStretchLastSection(False)
+        self.listv.header().setSectionResizeMode(0, QtWidgets.QHeaderView.ResizeMode.Stretch)
+        self.listv.sortByColumn(0, Qt.SortOrder.AscendingOrder)
+        self.empty = QtWidgets.QLabel(t("files_emptyfolder", "This folder is empty"))
+        self.empty.setObjectName("empty")
+        self.empty.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.content.addWidget(self.grid)
+        self.content.addWidget(self.listv)
+        self.content.addWidget(self.empty)
+        self.grid.selectionModel().selectionChanged.connect(self.update_status)
+        self.listv.selectionModel().selectionChanged.connect(self.update_status)
+        self.fs.directoryLoaded.connect(lambda _p: self.update_status())
+        self.fs.rowsInserted.connect(lambda *_: self.update_status())
+        self.fs.rowsRemoved.connect(lambda *_: self.update_status())
+
+        self.trash_bar = QtWidgets.QFrame()
+        self.trash_bar.setObjectName("card")
+        tb = QtWidgets.QHBoxLayout(self.trash_bar)
+        tb.setContentsMargins(14, 8, 10, 8)
+        tb.addWidget(QtWidgets.QLabel(t("files_trashnote", "Files in the Trash can still be brought back.")), 1)
+        self.restore_btn = QtWidgets.QPushButton(t("files_restore", "Put back"))
+        self.restore_btn.clicked.connect(self.restore_sel)
+        tb.addWidget(self.restore_btn)
+        eb = QtWidgets.QPushButton(t("files_emptytrash", "Empty Trash"))
+        eb.clicked.connect(self.ask_empty_trash)
+        tb.addWidget(eb)
+        self.centralWidget().layout().itemAt(1).widget().layout().insertWidget(1, self.trash_bar)
+        self.trash_bar.hide()
+
+        self.search.textChanged.connect(self.filter)
+        self.show_hidden(self.settings.value("hidden", "false") == "true")
+        self.set_view(self.settings.value("view", "grid"))
+        for seq, fn in [("Alt+Left", self.back), ("Backspace", self.back), ("Alt+Right", self.forward),
+                        ("Alt+Up", self.up), ("Ctrl+C", lambda: self.clip(False)), ("Ctrl+X", lambda: self.clip(True)),
+                        ("Ctrl+V", self.paste), ("Delete", self.delete), ("Shift+Delete", lambda: self.delete(True)),
+                        ("F2", self.rename), ("Ctrl+1", lambda: self.set_view("grid")),
+                        ("Ctrl+2", lambda: self.set_view("list")), ("F5", self.refresh), ("Ctrl+A", self.select_all),
+                        ("Ctrl+L", self.type_path)]:
+            QtGui.QShortcut(QtGui.QKeySequence(seq), self, fn)
+
+        start, select = HOME, None
+        if args and args[0] == "--select" and len(args) > 1:
+            select = Path(args[1].removeprefix("file://"))
+            start = select.parent
+        elif args:
+            a = urllib.parse.unquote(args[0].removeprefix("file://"))
+            start = Path(a) if Path(a).exists() else HOME
+            if start.is_file():
+                select, start = start, start.parent
+        self.go(str(start))
+        if select:
+            QtCore.QTimer.singleShot(400, lambda: self.select_path(select))
+        QtCore.QTimer.singleShot(0, lambda: self.view().setFocus())
+
+    # ------------------------------------------------------------ where we are
+    def cur(self):
+        return self.history[self.hpos] if self.hpos >= 0 else str(HOME)
+
+    def is_trash(self):
+        return self.cur() == "trash:"
+
+    def folder(self):
+        return str(TRASH / "files") if self.is_trash() else self.cur()
+
+    def go(self, path, remember=True):
+        if path != "trash:" and not Path(path).is_dir():
+            self.notify(t("files_gone", "That folder is not there any more"))
+            return
+        if remember:
+            self.history = self.history[:self.hpos + 1] + [path]
+            self.hpos = len(self.history) - 1
+        if path == "trash:":
+            (TRASH / "files").mkdir(parents=True, exist_ok=True)
+        real = self.folder()
+        self.search.blockSignals(True)
+        self.search.clear()
+        self.fs.setNameFilters([])
+        self.search.blockSignals(False)
+        root = self.model.mapFromSource(self.fs.setRootPath(real))
+        self.grid.setRootIndex(root)
+        self.listv.setRootIndex(root)
+        self.trash_bar.setVisible(self.is_trash())
+        self.back_btn.setEnabled(self.hpos > 0)
+        self.fwd_btn.setEnabled(self.hpos < len(self.history) - 1)
+        self.up_btn.setEnabled(not self.is_trash() and Path(real) != Path("/"))
+        self.build_crumbs()
+        self.mark_place()
+        self.setWindowTitle(f"{self.place_name()} — {self.APP_NAME}")
+        self.update_status()
+
+    def place_name(self):
+        if self.is_trash():
+            return t("files_trash", "Trash")
+        p = Path(self.cur())
+        return t("files_home", "Home") if p == HOME else (p.name or "/")
+
+    def mark_place(self):
+        for lst in (self.places, self.drives):
+            lst.clearSelection()
+            for i in range(lst.count()):
+                if lst.item(i).data(Qt.ItemDataRole.UserRole) == self.cur():
+                    lst.item(i).setSelected(True)
+
+    def build_crumbs(self):
+        while self.crumb_lay.count():
+            w = self.crumb_lay.takeAt(0).widget()
+            if w:
+                w.deleteLater()
+        if self.is_trash():
+            parts = [(t("files_trash", "Trash"), "trash:")]
+        else:
+            p = Path(self.cur())
+            parts = []
+            for q in [p, *p.parents]:
+                if q == HOME:
+                    parts.append((t("files_home", "Home"), str(q)))
+                    break
+                parts.append((q.name or "/", str(q)))
+            parts.reverse()
+            if len(parts) > 5:
+                parts = [("…", parts[-5][1])] + parts[-4:]
+        for i, (name, path) in enumerate(parts):
+            if i:
+                sep = QtWidgets.QLabel("›")
+                sep.setObjectName("note")
+                self.crumb_lay.addWidget(sep)
+            b = QtWidgets.QPushButton(name)
+            b.setObjectName("pathBtn")
+            b.setProperty("last", i == len(parts) - 1)
+            b.setCursor(Qt.CursorShape.PointingHandCursor)
+            b.clicked.connect(lambda _c, q=path: self.go(q))
+            self.crumb_lay.addWidget(b)
+        self.crumb_lay.addStretch(1)
+
+    def type_path(self):
+        p = K.ask(self, t("files_goto", "Go to folder"), t("files_goto", "Go to folder"), self.folder())
+        if p:
+            self.go(str(Path(os.path.expanduser(p))))
+
+    def back(self):
+        if self.hpos > 0:
+            self.hpos -= 1
+            self.go(self.history[self.hpos], remember=False)
+
+    def forward(self):
+        if self.hpos < len(self.history) - 1:
+            self.hpos += 1
+            self.go(self.history[self.hpos], remember=False)
+
+    def up(self):
+        if not self.is_trash() and Path(self.cur()) != Path("/"):
+            self.go(str(Path(self.cur()).parent))
+
+    def refresh(self):
+        self.go(self.cur(), remember=False)
+
+    # ------------------------------------------------------------ drives (pen drives, phones, other disks)
+    def refresh_drives(self):
+        vols = []
+        for v in QtCore.QStorageInfo.mountedVolumes():
+            root = v.rootPath()
+            if not v.isValid() or not v.isReady():
+                continue
+            if root == "/" or root.startswith(("/media/", "/run/media/")):
+                name = t("files_thispc", "This computer") if root == "/" else (v.displayName() or Path(root).name)
+                vols.append((root, name, v.device().data().decode(errors="ignore"), v.bytesFree(), v.bytesTotal()))
+        key = [v[0] for v in vols]
+        if key == getattr(self, "_drive_key", None):
+            return
+        self._drive_key = key
+        self.drives.clear()
+        for root, name, dev, free, total in vols:
+            it = self.nav_item(self.drives, name, "drive" if root == "/" else "usb", root)
+            it.setToolTip(f"{human(free)} {t('files_free', 'free')} / {human(total)}")
+            it._dev = dev
+        if not vols:
+            self.drives.setFixedHeight(0)
+
+    def drive_menu(self, pos):
+        it = self.drives.itemAt(pos)
+        if not it or it.data(Qt.ItemDataRole.UserRole) == "/":
+            return
+        m = QtWidgets.QMenu(self)
+        m.addAction(K.icon("open"), t("files_open", "Open"), lambda: self.go(it.data(Qt.ItemDataRole.UserRole)))
+        m.addAction(K.icon("usb"), t("files_eject", "Safely remove"), lambda: self.eject(it))
+        m.exec(self.drives.mapToGlobal(pos))
+
+    def eject(self, it):
+        dev = getattr(it, "_dev", "")
+        if Path(self.cur()).is_relative_to(it.data(Qt.ItemDataRole.UserRole)):
+            self.go(str(HOME))
+        r = subprocess.run(["udisksctl", "unmount", "-b", dev], capture_output=True, text=True)
+        if r.returncode == 0:
+            subprocess.run(["udisksctl", "power-off", "-b", dev], capture_output=True)
+            self.notify(t("files_ejected", "You can take it out now"))
+        else:
+            self.notify(t("files_busy", "Still in use: close the files that are open from it"))
+        self.refresh_drives()
+
+    # ------------------------------------------------------------ views
+    def view(self):
+        return self.grid if self.content.currentWidget() is not self.listv else self.listv
+
+    def set_view(self, kind):
+        self._view = kind
+        self.model.big = kind == "grid"
+        self.content.setCurrentWidget(self.listv if kind == "list" else self.grid)
+        self.view_btn._icon_name = "grid2" if kind == "list" else "list"
+        self.view_btn.setIcon(K.icon(self.view_btn._icon_name))
+        self.settings.setValue("view", kind)
+        self.update_status()
+
+    def toggle_view(self):
+        self.set_view("list" if self._view == "grid" else "grid")
+
+    def toggle_hidden(self):
+        self.show_hidden(not self._hidden)
+
+    def show_hidden(self, on):
+        self._hidden = on
+        f = QtCore.QDir.Filter
+        flt = f.AllEntries | f.NoDotAndDotDot | f.AllDirs
+        if on:
+            flt |= f.Hidden
+        self.fs.setFilter(flt)
+        self.hidden_act.setChecked(on)
+        self.settings.setValue("hidden", "true" if on else "false")
+
+    def filter(self, text):
+        self.fs.setNameFilters([f"*{text}*"] if text else [])
+
+    def select_all(self):
+        self.view().selectAll()
+
+    def select_path(self, path):
+        idx = self.model.mapFromSource(self.fs.index(str(path)))
+        if idx.isValid():
+            self.view().setCurrentIndex(idx)
+            self.view().scrollTo(idx)
+
+    def selected(self):
+        rows = self.view().selectionModel().selectedRows(0) if self.view() is self.listv \
+            else self.view().selectionModel().selectedIndexes()
+        return [Path(self.fs.filePath(self.model.mapToSource(i))) for i in rows]
+
+    def update_status(self, *_):
+        root = self.view().rootIndex()
+        n = self.model.rowCount(root)
+        if n == 0 and self.fs.rootPath() and not self.search.text():
+            self.content.setCurrentWidget(self.empty)
+            self.empty.setText(t("files_trashempty", "The Trash is empty") if self.is_trash()
+                               else t("files_emptyfolder", "This folder is empty"))
+        elif self.content.currentWidget() is self.empty:
+            self.content.setCurrentWidget(self.listv if self._view == "list" else self.grid)
+        sel = self.selected()
+        text = t("files_items", "{n} items").replace("{n}", str(n))
+        if sel:
+            size = sum(p.stat().st_size for p in sel if p.is_file())
+            text += " · " + t("files_selected", "{n} selected").replace("{n}", str(len(sel)))
+            if size:
+                text += f" ({human(size)})"
+        try:
+            text += " · " + human(shutil.disk_usage(self.folder()).free) + " " + t("files_free", "free")
+        except OSError:
+            pass
+        self.show_status(text)
+
+    def eventFilter(self, obj, ev):
+        if ev.type() == QtCore.QEvent.Type.KeyPress and ev.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
+            if obj.state() != QtWidgets.QAbstractItemView.State.EditingState:
+                for p in self.selected()[:8]:
+                    self.open_item(p)
+                return True
+        return super().eventFilter(obj, ev)
+
+    # ------------------------------------------------------------ opening
+    def activate(self, idx):
+        self.open_item(Path(self.fs.filePath(self.model.mapToSource(idx))))
+
+    def open_item(self, p):
+        if self.is_trash():
+            self.notify(t("files_trashopen", "Put it back first to open it"))
+            return
+        if p.is_dir():
+            self.go(str(p))
+        else:
+            open_path(p)
+
+    def open_with_menu(self, menu, p):
+        mime = QtCore.QMimeDatabase().mimeTypeForFile(str(p)).name()
+        sub = menu.addMenu(K.icon("open"), t("files_openwith", "Open with"))
+        apps = apps_for(mime) or []
+        for a in apps[:12]:
+            sub.addAction(K.theme_icon(a["icon"], "sparkle"), a["name"], lambda a=a: launch_with(a, p))
+        if not apps:
+            sub.setEnabled(False)
+
+    # ------------------------------------------------------------ right-click
+    def context_menu(self, pos):
+        v = self.view()
+        idx = v.indexAt(pos)
+        if idx.isValid() and not v.selectionModel().isSelected(idx):
+            v.setCurrentIndex(idx)
+        sel = self.selected() if idx.isValid() else []
+        m = QtWidgets.QMenu(self)
+        if self.is_trash():
+            if sel:
+                m.addAction(K.icon("undo"), t("files_restore", "Put back"), self.restore_sel)
+                m.addAction(K.icon("trash2"), t("files_delforever", "Delete forever"), lambda: self.delete(True))
+            else:
+                m.addAction(K.icon("trash2"), t("files_emptytrash", "Empty Trash"), self.ask_empty_trash)
+        elif sel:
+            p = sel[0]
+            m.addAction(K.icon("open"), t("files_open", "Open"), lambda: [self.open_item(q) for q in sel[:8]])
+            if len(sel) == 1 and p.is_file():
+                self.open_with_menu(m, p)
+            if len(sel) == 1 and p.is_dir():
+                m.addAction(K.icon("terminal"), t("files_terminal", "Open terminal here"), lambda: self.terminal_here(p))
+            m.addSeparator()
+            m.addAction(K.icon("cut"), t("files_cut", "Cut"), lambda: self.clip(True))
+            m.addAction(K.icon("copy2"), t("files_copy", "Copy"), lambda: self.clip(False))
+            if len(sel) == 1:
+                m.addAction(K.icon("rename"), t("files_rename", "Rename"), self.rename)
+            m.addSeparator()
+            if len(sel) == 1 and p.name.lower().endswith(ARCHIVES):
+                m.addAction(K.icon("extract"), t("files_extract", "Extract here"), lambda: self.extract(p))
+            m.addAction(K.icon("archive"), t("files_compress", "Compress to .zip"), lambda: self.compress(sel))
+            if len(sel) == 1 and p.suffix.lower() in IMAGES:
+                m.addAction(K.icon("photo"), t("files_wallpaper", "Use as wallpaper"), lambda: self.wallpaper(p))
+            m.addSeparator()
+            m.addAction(K.icon("trash2"), t("files_totrash", "Move to Trash"), self.delete)
+            m.addAction(K.icon("info"), t("files_props", "Properties"), lambda: self.properties(sel))
+        else:
+            m.addAction(K.icon("newfolder"), t("files_newfolder", "New folder"), self.new_folder)
+            m.addAction(K.icon("newdoc"), t("files_newtext", "New text file"), self.new_file)
+            pa = m.addAction(K.icon("paste"), t("files_paste", "Paste"), self.paste)
+            pa.setEnabled(bool(self.clip_urls()[0]))
+            m.addSeparator()
+            m.addAction(K.icon("terminal"), t("files_terminal", "Open terminal here"), self.terminal_here)
+            m.addAction(K.icon("grid2" if self._view == "list" else "list"), t("files_views", "Icons / list"), self.toggle_view)
+            ha = m.addAction(K.icon("hidden"), t("files_hidden", "Show hidden files"), self.toggle_hidden)
+            ha.setCheckable(True)
+            ha.setChecked(self._hidden)
+            m.addAction(K.icon("info"), t("files_props", "Properties"), lambda: self.properties([Path(self.folder())]))
+        m.exec(v.viewport().mapToGlobal(pos))
+
+    # ------------------------------------------------------------ changing things
+    def new_folder(self):
+        if self.is_trash():
+            return
+        p = free_name(self.folder(), t("files_newfoldername", "New folder"))
+        p.mkdir()
+        QtCore.QTimer.singleShot(250, lambda: self.edit_name(p))
+
+    def new_file(self):
+        if self.is_trash():
+            return
+        p = free_name(self.folder(), t("files_newtextname", "New text") + ".txt")
+        p.touch()
+        QtCore.QTimer.singleShot(250, lambda: self.edit_name(p))
+
+    def edit_name(self, p):
+        idx = self.model.mapFromSource(self.fs.index(str(p)))
+        if idx.isValid():
+            self.view().setCurrentIndex(idx)
+            self.view().edit(idx)
+
+    def rename(self):
+        sel = self.selected()
+        if len(sel) == 1 and not self.is_trash():
+            self.edit_name(sel[0])
+
+    def clip(self, cut):
+        sel = self.selected()
+        if not sel or self.is_trash():
+            return
+        md = QtCore.QMimeData()
+        md.setUrls([QtCore.QUrl.fromLocalFile(str(p)) for p in sel])
+        md.setData("x-special/gnome-copied-files",
+                   ("\n".join(["cut" if cut else "copy"] + [QtCore.QUrl.fromLocalFile(str(p)).toString() for p in sel])).encode())
+        QtWidgets.QApplication.clipboard().setMimeData(md)
+        self.notify((t("files_cutn", "{n} cut") if cut else t("files_copiedn", "{n} copied")).replace("{n}", str(len(sel))))
+
+    def clip_urls(self):
+        md = QtWidgets.QApplication.clipboard().mimeData()
+        cut = bytes(md.data("x-special/gnome-copied-files")).startswith(b"cut")
+        return [u.toLocalFile() for u in md.urls() if u.isLocalFile()], cut
+
+    def paste(self):
+        srcs, cut = self.clip_urls()
+        if not srcs or self.is_trash():
+            return
+        self.run_job(srcs, self.folder(), cut)
+        if cut:
+            QtWidgets.QApplication.clipboard().clear()
+
+    def run_job(self, srcs, dest, move):
+        job = CopyJob(srcs, dest, move)
+        job.progress.connect(lambda d, n: self.show_status(
+            (t("files_moving", "Moving {d} of {n}…") if move else t("files_copying", "Copying {d} of {n}…"))
+            .replace("{d}", str(d)).replace("{n}", str(n))))
+        job.finishedWith.connect(lambda err, j=job: self.job_done(j, err))
+        self.jobs.append(job)
+        job.start()
+
+    def job_done(self, job, err):
+        self.jobs.remove(job)
+        self.notify(err or t("files_done", "Done"))
+        self.update_status()
+
+    def delete(self, forever=False):
+        sel = self.selected()
+        if not sel:
+            return
+        if forever or self.is_trash():
+            if not K.confirm(self, t("files_delforever", "Delete forever"),
+                             t("files_delask", "Delete {n} item(s) forever? This can't be undone.").replace("{n}", str(len(sel))),
+                             t("files_delforever", "Delete forever"), danger=True):
+                return
+            for p in sel:
+                if p.is_dir() and not p.is_symlink():
+                    shutil.rmtree(p, ignore_errors=True)
+                else:
+                    p.unlink(missing_ok=True)
+                if self.is_trash():
+                    (TRASH / "info" / (p.name + ".trashinfo")).unlink(missing_ok=True)
+            return
+        try:
+            trash(sel)
+            self.notify(t("files_trashedn", "{n} moved to the Trash").replace("{n}", str(len(sel))))
+        except OSError as e:
+            self.notify(str(e))
+
+    def restore_sel(self):
+        sel = self.selected()
+        if sel:
+            restore([p.name for p in sel])
+            self.notify(t("files_restored", "Put back where it was"))
+
+    def ask_empty_trash(self):
+        if K.confirm(self, t("files_emptytrash", "Empty Trash"),
+                     t("files_emptyask", "Delete everything in the Trash forever?"), t("files_emptytrash", "Empty Trash"), True):
+            empty_trash()
+            self.refresh()
+
+    def extract(self, p):
+        QtCore.QProcess.startDetached("udaya-archive", ["--extract-here", str(p)])
+
+    def compress(self, sel):
+        QtCore.QProcess.startDetached("udaya-archive", ["--compress", *map(str, sel)])
+
+    def wallpaper(self, p):
+        QtCore.QProcess.startDetached("udaya-theme", ["bg", str(p)])
+        self.notify(t("files_wallset", "Wallpaper changed"))
+
+    def terminal_here(self, p=None):
+        d = str(p or self.folder())
+        term = shutil.which("foot") or shutil.which("x-terminal-emulator")
+        if term:
+            QtCore.QProcess.startDetached(term, [], d)
+
+    def properties(self, paths):
+        d = QtWidgets.QDialog(self)
+        d.setWindowTitle(t("files_props", "Properties"))
+        f = QtWidgets.QFormLayout(d)
+        f.setContentsMargins(26, 22, 26, 22)
+        f.setVerticalSpacing(10)
+        p = paths[0]
+        ic = QtWidgets.QLabel()
+        idx = self.fs.index(str(p))
+        ic.setPixmap(self.fs.fileIcon(idx).pixmap(56, 56) if idx.isValid() else K.icon("folder").pixmap(56, 56))
+        name = QtWidgets.QLabel(p.name if len(paths) == 1 else t("files_selected", "{n} selected").replace("{n}", str(len(paths))))
+        name.setObjectName("h2")
+        f.addRow(ic, name)
+
+        def size_of(q):
+            if q.is_file():
+                return q.stat().st_size
+            total = 0
+            for root, _d, files in os.walk(q):
+                for fn in files:
+                    try:
+                        total += os.lstat(os.path.join(root, fn)).st_size
+                    except OSError:
+                        pass
+            return total
+        size = QtWidgets.QLabel(t("files_counting", "Counting…"))
+        f.addRow(t("files_size", "Size"), size)
+        QtCore.QTimer.singleShot(50, lambda: size.setText(human(sum(size_of(q) for q in paths))))
+        if len(paths) == 1:
+            st = p.stat()
+            mime = QtCore.QMimeDatabase().mimeTypeForFile(str(p))
+            f.addRow(t("files_type", "Type"), QtWidgets.QLabel(mime.comment() or mime.name()))
+            loc = QtWidgets.QLabel(str(p.parent))
+            loc.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+            f.addRow(t("files_where", "Where"), loc)
+            f.addRow(t("files_changed", "Changed"), QtWidgets.QLabel(time.strftime("%d %b %Y, %H:%M", time.localtime(st.st_mtime))))
+        ok = QtWidgets.QPushButton(t("app_close", "Close"))
+        ok.setObjectName("primary")
+        ok.clicked.connect(d.accept)
+        f.addRow(ok)
+        d.exec()
+
+    def on_theme(self):
+        if hasattr(self, "view_btn"):
+            self.build_crumbs()
+
+
+if __name__ == "__main__":
+    sys.exit(K.run(Files))

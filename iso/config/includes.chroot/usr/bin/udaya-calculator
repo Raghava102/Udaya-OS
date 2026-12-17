@@ -1,0 +1,219 @@
+#!/usr/bin/python3
+"""Udaya Calculator: everyday sums, a scientific mode, and a history."""
+import ast
+import math
+import operator
+import sys
+from pathlib import Path
+
+sys.path.insert(0, "/usr/lib/udaya/python")
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib/udaya/python"))
+import udaya_app as K  # noqa: E402
+import udaya_ui as U  # noqa: E402
+from PyQt6 import QtCore, QtGui, QtWidgets  # noqa: E402
+from PyQt6.QtCore import Qt  # noqa: E402
+
+t = K.t
+OPS = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul, ast.Div: operator.truediv,
+       ast.Pow: operator.pow, ast.Mod: operator.mod, ast.USub: operator.neg, ast.UAdd: operator.pos}
+
+
+class Calc:
+    def __init__(self):
+        self.deg = True
+
+    def funcs(self):
+        d = (lambda f: (lambda x: f(math.radians(x)))) if self.deg else (lambda f: f)
+        inv = (lambda f: (lambda x: math.degrees(f(x)))) if self.deg else (lambda f: f)
+        return {"sin": d(math.sin), "cos": d(math.cos), "tan": d(math.tan), "asin": inv(math.asin), "acos": inv(math.acos),
+                "atan": inv(math.atan), "sqrt": math.sqrt, "ln": math.log, "log": math.log10, "abs": abs,
+                "fact": lambda x: math.factorial(int(x)), "pi": math.pi, "e": math.e}
+
+    def ev(self, text):
+        text = (text.replace("×", "*").replace("÷", "/").replace("−", "-").replace("^", "**").replace("√", "sqrt")
+                .replace("π", "pi").replace(",", ""))
+        # 50% means 0.5
+        import re
+        text = re.sub(r"(\d+(?:\.\d+)?)%", r"(\1/100)", text)
+        node = ast.parse(text, mode="eval").body
+        return self._ev(node, self.funcs())
+
+    def _ev(self, n, f):
+        if isinstance(n, ast.Constant) and isinstance(n.value, (int, float)):
+            return n.value
+        if isinstance(n, ast.BinOp) and type(n.op) in OPS:
+            a, b = self._ev(n.left, f), self._ev(n.right, f)
+            if isinstance(n.op, ast.Pow) and abs(b) > 10000:
+                raise ValueError("too big")
+            return OPS[type(n.op)](a, b)
+        if isinstance(n, ast.UnaryOp) and type(n.op) in OPS:
+            return OPS[type(n.op)](self._ev(n.operand, f))
+        if isinstance(n, ast.Name) and n.id in f and not callable(f[n.id]):
+            return f[n.id]
+        if isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id in f and len(n.args) == 1:
+            return f[n.func.id](self._ev(n.args[0], f))
+        raise ValueError("bad")
+
+
+def nice(v):
+    if isinstance(v, float):
+        if v.is_integer() and abs(v) < 1e15:
+            return f"{int(v):,}"
+        return f"{v:,.10g}" if abs(v) < 1e15 else f"{v:.6g}"
+    return f"{v:,}"
+
+
+class Calculator(K.AppWindow):
+    APP_ID = "org.udaya.calculator"
+    APP_NAME = t("calc_name", "Calculator")
+    APP_ICON = "calc"
+    APP_ABOUT = t("calc_about", "Everyday sums, percentages, and a scientific mode.")
+    SEARCH = False
+    KEYS = [("0-9 + - * / ^ %", t("calc_type", "Type the sum")), ("Enter / =", t("calc_eq", "Answer")),
+            ("Esc", t("calc_clear", "Clear")), ("Backspace", t("calc_back", "Delete one"))]
+
+    def __init__(self):
+        super().__init__()
+        self.calc = Calc()
+        self.side.setFixedWidth(240)
+        self.modes = self.add_nav()
+        self.nav_item(self.modes, t("calc_basic", "Basic"), "calc", "basic")
+        self.nav_item(self.modes, t("calc_sci", "Scientific"), "sparkle", "sci")
+        self.modes.item(0).setSelected(True)
+        self.modes.itemClicked.connect(lambda it: self.set_mode(it.data(Qt.ItemDataRole.UserRole)))
+        h = QtWidgets.QLabel(t("calc_history", "History").upper())
+        h.setObjectName("sideHead")
+        self.side_lay.addWidget(h)
+        self.hist = QtWidgets.QListWidget()
+        self.hist.setObjectName("nav")
+        self.hist.setWordWrap(True)
+        self.hist.itemClicked.connect(lambda it: self.set_expr(it.data(Qt.ItemDataRole.UserRole)))
+        self.side_lay.addWidget(self.hist, 1)
+        self.add_menu(t("calc_clearhist", "Clear history"), self.hist.clear, "trash2")
+        self.deg_act = self.add_menu(t("calc_deg", "Angles in degrees"), self.toggle_deg)
+        self.deg_act.setCheckable(True)
+        self.deg_act.setChecked(True)
+        self.set_title(t("calc_basic", "Basic"))
+
+        body = QtWidgets.QWidget()
+        v = QtWidgets.QVBoxLayout(body)
+        v.setContentsMargins(22, 14, 22, 20)
+        v.setSpacing(10)
+        self.expr = QtWidgets.QLineEdit()
+        self.expr.setAlignment(Qt.AlignmentFlag.AlignRight)
+        self.expr.setStyleSheet("font-size: 22px; border: none; background: transparent; padding: 4px;")
+        self.expr.textChanged.connect(self.preview)
+        self.expr.returnPressed.connect(self.equals)
+        v.addWidget(self.expr)
+        self.result = QtWidgets.QLabel("0")
+        self.result.setAlignment(Qt.AlignmentFlag.AlignRight)
+        self.result.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+        v.addWidget(self.result)
+        self.grid = QtWidgets.QGridLayout()
+        self.grid.setSpacing(8)
+        v.addLayout(self.grid, 1)
+        self.content.addWidget(body)
+        self.mode = "basic"
+        self.build_keys()
+        QtGui.QShortcut(QtGui.QKeySequence("Escape"), self, lambda: self.set_expr(""))
+        QtCore.QTimer.singleShot(0, self.expr.setFocus)
+        self.restyle_result()
+
+    def restyle_result(self):
+        p = U.palette()
+        self.result.setStyleSheet(f"font-size: 44px; font-weight: 600; color: {p['text']}; background: transparent;")
+
+    def build_keys(self):
+        while self.grid.count():
+            w = self.grid.takeAt(0).widget()
+            if w:
+                w.deleteLater()
+        basic = [["C", "(", ")", "÷"], ["7", "8", "9", "×"], ["4", "5", "6", "−"], ["1", "2", "3", "+"], ["%", "0", ".", "="]]
+        sci = [["sin", "cos", "tan", "π"], ["√", "^", "ln", "log"], ["!", "e", "⌫", "abs"]]
+        rows = (sci + basic) if self.mode == "sci" else basic
+        p = U.palette()
+        for r, row in enumerate(rows):
+            for c, key in enumerate(row):
+                b = QtWidgets.QPushButton(key)
+                b.setSizePolicy(QtWidgets.QSizePolicy.Policy.Expanding, QtWidgets.QSizePolicy.Policy.Expanding)
+                b.setMinimumHeight(44)
+                b.setCursor(Qt.CursorShape.PointingHandCursor)
+                if key == "=":
+                    b.setObjectName("primary")
+                style = "font-size: 20px; border-radius: 14px;"
+                if key in "÷×−+" and len(key) == 1:
+                    style += f"color: {p['accent']}; font-weight: 700;"
+                b.setStyleSheet(style)
+                b.clicked.connect(lambda _c, k=key: self.press(k))
+                self.grid.addWidget(b, r, c)
+
+    def press(self, k):
+        if k == "C":
+            self.set_expr("")
+        elif k == "=":
+            self.equals()
+        elif k == "⌫":
+            self.expr.backspace()
+        elif k in ("sin", "cos", "tan", "ln", "log", "abs", "√"):
+            self.expr.insert(k + "(")
+        elif k == "!":
+            self.set_expr(f"fact({self.expr.text() or '0'})")
+        else:
+            self.expr.insert(k)
+        self.expr.setFocus()
+
+    def set_expr(self, s):
+        self.expr.setText(s)
+        self.expr.setFocus()
+
+    def value(self):
+        s = self.expr.text().strip()
+        if not s:
+            return None
+        try:
+            return self.calc.ev(s)
+        except (ValueError, SyntaxError, ZeroDivisionError, OverflowError, TypeError):
+            return None
+
+    def preview(self):
+        v = self.value()
+        if v is not None:
+            self.result.setText(nice(v))
+        elif not self.expr.text().strip():
+            self.result.setText("0")
+
+    def equals(self):
+        v = self.value()
+        if v is None:
+            if self.expr.text().strip():
+                self.result.setText(t("calc_err", "Can't work that out"))
+            return
+        it = QtWidgets.QListWidgetItem(f"{self.expr.text()}\n= {nice(v)}")
+        it.setData(Qt.ItemDataRole.UserRole, nice(v).replace(",", ""))
+        self.hist.insertItem(0, it)
+        self.set_expr(nice(v).replace(",", ""))
+        self.result.setText(nice(v))
+
+    def set_mode(self, m):
+        self.mode = m
+        self.set_title(t("calc_sci", "Scientific") if m == "sci" else t("calc_basic", "Basic"))
+        self.build_keys()
+
+    def toggle_deg(self):
+        self.calc.deg = self.deg_act.isChecked()
+        self.preview()
+
+    def on_theme(self):
+        if hasattr(self, "grid"):
+            self.build_keys()
+            self.restyle_result()
+
+    def _fit_screen(self):
+        scr = QtGui.QGuiApplication.primaryScreen()
+        a = scr.availableGeometry() if scr else QtCore.QRect(0, 0, 1366, 768)
+        self.resize(min(720, int(a.width() * 0.6)), min(600, int(a.height() * 0.8)))
+        self.setMinimumSize(420, 420)
+
+
+if __name__ == "__main__":
+    sys.exit(K.run(Calculator))
