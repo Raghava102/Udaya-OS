@@ -3,7 +3,8 @@
 #   sets the user; without disk encryption the desktop starts locked).
 # default_session: after logging out, the Udaya login screen.
 [terminal]
-vt = 7
+# the first console, where the boot splash is (its text login is switched off)
+vt = 1
 
 [default_session]
 command = "/usr/lib/udaya/greeter"

@@ -50,6 +50,18 @@ sed -i "s/^user = \"_greetd\"/user = \"$GREETER\"/" /etc/greetd/config.toml
 for g in video input render; do adduser "$GREETER" "$g" >/dev/null 2>&1 || true; done
 install -d -o "$GREETER" /var/cache/udaya-greeter
 systemctl enable greetd.service >/dev/null 2>&1 || diag "login" "could not enable greetd"
+# greetd.service conflicts with the text login on tty1: switch that one off (tty2-6 still work)
+systemctl mask getty@tty1.service >/dev/null 2>&1 || true
+mkdir -p /etc/systemd/system/greetd.service.d
+cat > /etc/systemd/system/greetd.service.d/udaya.conf <<'GDEOF'
+[Unit]
+# start after the boot splash has handed over (it stays on screen: --retain-splash)
+After=plymouth-quit.service plymouth-quit-wait.service systemd-user-sessions.service
+Wants=systemd-user-sessions.service
+[Service]
+Restart=always
+RestartSec=1
+GDEOF
 diag "login" "greetd $(dpkg-query -W -f '${Version}' greetd 2>&1), greeter user $GREETER"
 systemctl set-default graphical.target
 
@@ -277,7 +289,7 @@ Description=Record how long Udaya took to boot
 After=graphical.target
 [Service]
 Type=simple
-ExecStart=/bin/sh -c 'sleep 40; mkdir -p /var/log/udaya; { systemd-analyze; echo; systemd-analyze blame | head -n 25; echo; systemd-analyze critical-chain; } > /var/log/udaya/boot-time.txt 2>&1'
+ExecStart=/bin/sh -c 'sleep 40; mkdir -p /var/log/udaya; { systemd-analyze; echo; systemd-analyze blame | head -n 25; echo; systemd-analyze critical-chain; echo; echo "== login"; loginctl list-sessions --no-legend; journalctl -b --no-pager -u greetd -n 60; for f in /run/user/*/hypr/*/hyprland.log; do echo "== $$f"; tail -n 40 "$$f"; done; } > /var/log/udaya/boot-time.txt 2>&1'
 [Install]
 WantedBy=graphical.target
 EOF
