@@ -132,6 +132,8 @@ mkdir -p /usr/share/icons/default
 printf '[Icon Theme]\nInherits=Udaya\n' > /usr/share/icons/default/index.theme
 
 # ---- One welcome app, and Wayland-native typing ----------------------------
+# Udaya has its own password prompt (/usr/lib/udaya/polkit-agent): no other agent from autostart
+rm -f /etc/xdg/autostart/polkit-*authentication-agent*.desktop /etc/xdg/autostart/polkit-ukui*.desktop
 # /usr/lib/udaya/desktop starts fcitx5; no second copy from autostart
 rm -f /etc/xdg/autostart/org.fcitx.Fcitx5.desktop /etc/xdg/autostart/fcitx5*.desktop
 # GTK_IM_MODULE from im-config would show fcitx's "Wayland Diagnose" warning

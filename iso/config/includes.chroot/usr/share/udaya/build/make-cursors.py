@@ -184,7 +184,7 @@ CURSORS = {
 
 
 def main(out):
-    QtWidgets.QApplication([])
+    app = QtWidgets.QApplication([])      # keep it: drawing text needs it alive
     theme = Path(out) / "Udaya"
     cur = theme / "cursors"
     cur.mkdir(parents=True, exist_ok=True)
@@ -207,6 +207,7 @@ def main(out):
                 link = cur / a
                 if not link.exists():
                     link.symlink_to(name)
+    del app
     print(f"Udaya cursors: {len(CURSORS)} pointers, {sum(len(a) for _d, _h, a in CURSORS.values())} other names")
 
 
