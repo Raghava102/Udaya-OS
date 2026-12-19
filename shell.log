@@ -1,0 +1,6 @@
+[32m  INFO[0m: Launching config: "/usr/share/udaya-shell/shell.qml"
+[32m  INFO[0m: Shell ID: "3971967f25190697fd0211e3ef76966c" Path ID "3971967f25190697fd0211e3ef76966c"
+[32m  INFO[0m: Saving logs to "/run/user/1000/quickshell/by-id/w01mo0bqt/log.qslog"
+libEGL warning: egl: failed to create dri2 screen
+libEGL warning: egl: failed to create dri2 screen
+[32m  INFO[0m: Configuration Loaded
