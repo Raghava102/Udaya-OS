@@ -18,7 +18,19 @@ def hypr(*args):
         return []
 
 
+def titlebar_height():
+    """The title bar (hyprbars) sits on top of each window, above its own top edge."""
+    try:
+        o = json.loads(subprocess.run(["hyprctl", "-j", "getoption", "plugin:hyprbars:bar_height"],
+                                      capture_output=True, text=True, timeout=3).stdout)
+        return int(o.get("int", 0)) if "hyprbars" in subprocess.run(["hyprctl", "plugin", "list"], capture_output=True,
+                                                                     text=True, timeout=3).stdout else 0
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return 0
+
+
 def main():
+    bar = titlebar_height()
     mons = {}
     for m in hypr("monitors"):
         scale = m.get("scale") or 1
@@ -28,7 +40,8 @@ def main():
         l, t, r, b = (m.get("reserved") or [0, 0, 0, 0])[:4]
         # usable area: below the bar, above the dock (the dock floats ~96 px tall)
         b = max(b, 96)
-        mons[m["id"]] = (m["x"] + l, m["y"] + t, w - l - r, h - t - b)
+        # the window's own title bar must stay below the top bar, or its buttons can't be clicked
+        mons[m["id"]] = (m["x"] + l, m["y"] + t + bar, w - l - r, h - t - b - bar)
     cmds = []
     for c in hypr("clients"):
         if not c.get("floating") or c.get("fullscreen") or c.get("pinned"):

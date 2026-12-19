@@ -17,7 +17,7 @@ for mode in tiled floating; do
     title="TB-$mode-$btn"
     hyprctl dispatch exec "[workspace 3 silent] foot -T $title" >/dev/null; sleep 2
     hyprctl dispatch workspace 3 >/dev/null; sleep 0.5
-    [ $mode = floating ] && { hyprctl dispatch setfloating "title:^$title\$" >/dev/null; hyprctl dispatch resizewindowpixel "exact 700 450,title:^$title\$" >/dev/null; hyprctl dispatch centerwindow >/dev/null; sleep 0.8; }
+    [ $mode = floating ] && { hyprctl dispatch setfloating "title:^$title\$" >/dev/null; hyprctl dispatch resizewindowpixel "exact 700 450,title:^$title\$" >/dev/null; hyprctl dispatch centerwindow >/dev/null; sleep 0.8; python3 "$(dirname "$0")/../iso/config/includes.chroot/usr/lib/udaya/fit-windows"; sleep 0.5; }
     hyprctl dispatch focuswindow "title:^$title\$" >/dev/null; sleep 0.5
     W=$(win "$title"); X=$(field "$W" "d['at'][0]"); Y=$(field "$W" "d['at'][1]"); WW=$(field "$W" "d['size'][0]")
     # hyprbars: padding 12, buttons 15 wide with 9 between, right to left: close, max, min; bar 30 high, above the window

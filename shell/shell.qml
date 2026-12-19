@@ -359,7 +359,7 @@ ShellRoot {
         function onRawEvent(ev) {
             if (["movewindow", "movewindowv2", "closewindow", "openwindow", "activespecial"].indexOf(ev.name) >= 0) minTimer.restart()
             // windows bigger than the screen (small laptops, a new monitor) are made to fit
-            if (["openwindow", "monitoradded", "monitoraddedv2", "monitorremoved", "changefloatingmode"].indexOf(ev.name) >= 0) fitTimer.restart()
+            if (["openwindow", "monitoradded", "monitoraddedv2", "monitorremoved", "changefloatingmode", "configreloaded", "fullscreen"].indexOf(ev.name) >= 0) fitTimer.restart()
             // a screen plugged in or out: use it the way the user chose (Settings > Display, Super+P)
             if (ev.name === "monitoradded" || ev.name === "monitorremoved") {
                 root.screensJustAdded = ev.name === "monitoradded"
