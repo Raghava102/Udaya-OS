@@ -16,7 +16,7 @@ apt-get update -q > "$OUT/apt.log" 2>&1
 apt-get install -y -q -t trixie-backports quickshell hyprland >> "$OUT/apt.log" 2>&1 || { tail -30 "$OUT/apt.log"; exit 1; }
 apt-get install -y -q python3 python3-pyqt6 sway grim foot fonts-inter fonts-noto-core papirus-icon-theme fonts-jetbrains-mono \
     qt6-svg-plugins libgl1-mesa-dri libegl-mesa0 mesa-utils libnotify-bin dbus-x11 fonts-noto-ui-core \
-    breeze-cursor-theme poppler-utils libarchive-tools python3-psutil zip xdg-user-dirs >> "$OUT/apt.log" 2>&1
+    breeze-cursor-theme poppler-utils libarchive-tools python3-psutil zip xdg-user-dirs wlrctl >> "$OUT/apt.log" 2>&1
 dpkg-query -W -f '${Package} ${Version}\n' quickshell hyprland sway > "$OUT/versions.log"
 
 export HOME=/root USER=root
@@ -111,6 +111,8 @@ if [ "$COMP" = hyprland ]; then
     hyprctl dispatch movetoworkspacesilent special:minimized >> "$OUT/hyprland.log" 2>&1; sleep 1.5; shot "window-minimized"
     hyprctl clients >> "$OUT/hyprland.log" 2>&1
     hyprctl dispatch workspace 2 >> "$OUT/hyprland.log" 2>&1; sleep 1.5
+    # click the title bar buttons with a (virtual) mouse, like a person would
+    bash "$ROOT/scripts/ci-titlebar-test.sh" "$OUT/titlebar.log"
 fi
 ipc launcher toggle; sleep 0.4; shot launcher-opening
 sleep 2.5; shot launcher
@@ -222,7 +224,7 @@ QS=$!; sleep 8; shot desktop-lite; kill $QS; wait $QS 2>/dev/null; rm -f /run/ud
 # ---- 6. The Udaya Installer (demo mode: no disk is touched) ----------------------------
 IDIR=/tmp/udaya-installer
 iipc() { qs -p "$IDIR" ipc call installer "$@" >> "$OUT/installer.log" 2>&1; }
-UDAYA_ENGINE="$INC/usr/lib/udaya/installer/engine" UDAYA_INSTALLER_DEMO=1 qs -p "$IDIR" >> "$OUT/installer.log" 2>&1 &
+UDAYA_INSTALLER_AUTH='{"fingerprint":true,"reader":"Goodix","face":"Integrated IR Camera"}' UDAYA_ENGINE="$INC/usr/lib/udaya/installer/engine" UDAYA_INSTALLER_DEMO=1 qs -p "$IDIR" >> "$OUT/installer.log" 2>&1 &
 QI=$!; sleep 6; shot installer-0-welcome
 "$INC/usr/lib/udaya/installer/engine" --disks > "$OUT/engine-disks.json" 2>> "$OUT/installer.log"
 iipc demoFill

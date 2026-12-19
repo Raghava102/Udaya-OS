@@ -211,7 +211,8 @@ class Welcome(QtWidgets.QWidget):
         # fit the screen: 1366x768 laptops have ~650 px left under the bar and over the dock
         scr = QtGui.QGuiApplication.primaryScreen()
         avail = scr.availableGeometry() if scr else QtCore.QRect(0, 0, 1366, 768)
-        self.resize(min(1040, int(avail.width() * 0.82)), min(660, int(avail.height() * 0.80)))
+        # the top bar and the dock take ~130 px of the screen: stay between them
+        self.resize(min(1040, int(avail.width() * 0.82)), min(660, int(avail.height() - 150)))
         # never wider or taller than the screen; the pages scroll when it is small
         self.setMinimumSize(min(640, int(avail.width() * 0.9)), min(440, int(avail.height() * 0.8)))
         self.setMaximumSize(avail.width(), avail.height())
@@ -682,7 +683,7 @@ class Welcome(QtWidgets.QWidget):
         try:
             sys.path.insert(0, "/usr/lib/udaya/python")
             import udaya_auth
-            if udaya_auth.reader() or udaya_auth.ir_camera():
+            if udaya_auth.any_hardware():
                 lay.addWidget(udaya_auth.FingerCard())
         except Exception:      # noqa: BLE001 - no reader: nothing to show
             pass

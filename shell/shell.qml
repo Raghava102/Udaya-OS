@@ -308,7 +308,7 @@ ShellRoot {
     readonly property var toplevels: ToplevelManager.toplevels.values
     readonly property var windows: toplevels.map((t, i) => ({
         id: String(i), title: t.title, app: t.appId, desktop: t.appId,
-        active: t.activated, minimized: t.minimized === true
+        active: t.activated && !minimizedOf(t), minimized: t.minimized === true || !!minimizedOf(t)
     }))
     function windowAction(id, what) {
         const t = toplevels[parseInt(id)]
@@ -352,7 +352,8 @@ ShellRoot {
         }
     }
     Timer { id: minTimer; interval: 250; onTriggered: minProbe.running = true }
-    Timer { id: fitTimer; interval: 400; onTriggered: Quickshell.execDetached(["/usr/lib/udaya/fit-windows"]) }
+    Timer { id: fitTimer; interval: 400; onTriggered: { Quickshell.execDetached(["/usr/lib/udaya/fit-windows"]); fitAgain.restart() } }
+    Timer { id: fitAgain; interval: 1200; onTriggered: Quickshell.execDetached(["/usr/lib/udaya/fit-windows"]) }
     Connections {
         target: Hyprland
         function onRawEvent(ev) {

@@ -118,6 +118,42 @@ ShellRoot {
     function gb(bytes) { return bytes >= 1e12 ? (bytes / 1e12).toFixed(1) + " TB" : Math.round(bytes / 1e9) + " GB" }
     readonly property var diskObj: disks.find(d => d.path === disk) || null
 
+    // ---- fingerprint / face: what this computer has (engine --auth) ----------------------
+    property var auth: ({ fingerprint: false, reader: "", face: "" })
+    Component.onCompleted: { const f = Quickshell.env("UDAYA_INSTALLER_AUTH"); if (f) try { auth = JSON.parse(f) } catch (e) {} }
+    property string fpState: ""        // "", "touch", "again", "retry", "done", "failed"
+    property string fpUser: ""         // the user name the finger was saved for
+    property int fpPasses: 0
+    Process {
+        id: authProbe
+        running: !root.demo
+        command: root.asRoot([root.engine, "--auth"])
+        stdout: StdioCollector { onStreamFinished: { try { root.auth = JSON.parse(text) } catch (e) {} } }
+    }
+    Process {
+        id: enrollProc
+        command: root.asRoot([root.engine, "--enroll", root.username, "right-index-finger"])
+        stdout: SplitParser {
+            onRead: (line) => {
+                let e
+                try { e = JSON.parse(line) } catch (err) { return }
+                if (!e.fp) return
+                if (e.fp === "stage-passed") { root.fpPasses++; root.fpState = "again" }
+                else if (e.fp === "completed" || e.fp === "done") { root.fpState = "done"; root.fpUser = root.username }
+                else if (e.fp === "failed" || e.fp === "data-full" || e.fp === "disconnected" || e.fp === "unknown-error") root.fpState = "failed"
+                else root.fpState = "retry"
+            }
+        }
+        onExited: if (root.fpState !== "done") root.fpState = "failed"
+    }
+    function enrollFinger() {
+        if (enrollProc.running || userError) return
+        fpPasses = 0; fpState = "touch"; fpUser = ""
+        enrollProc.running = true
+    }
+    // a different user name after saving: the finger belongs to the old one, save it again
+    onUsernameChanged: if (fpUser && fpUser !== username) { fpUser = ""; fpState = "" }
+
     // ---- checks ---------------------------------------------------------------------------
     readonly property string userError: {
         if (!fullname.trim()) return tr("e_name")
@@ -350,6 +386,52 @@ ShellRoot {
                     Text {
                         text: root.userError && (root.fullname || root.password) ? root.userError : " "
                         color: win.warn; font.pixelSize: 14; font.family: "Inter"
+                    }
+                    // this computer has a fingerprint reader (or a face-unlock camera): offer it here
+                    Rectangle {
+                        visible: root.auth.fingerprint || root.auth.reader !== "" || root.auth.face !== ""
+                        width: parent.width; height: fpCol.implicitHeight + 28; radius: 14
+                        color: Qt.rgba(1, 1, 1, 0.05); border.color: Qt.rgba(1, 1, 1, 0.1)
+                        Column {
+                            id: fpCol
+                            x: 18; y: 14; width: parent.width - 36; spacing: 8
+                            Row {
+                                width: parent.width; spacing: 14
+                                Text { text: root.fpState === "done" ? "✓" : "☝"; font.pixelSize: 30; color: root.fpState === "done" ? win.accent : win.fg
+                                       anchors.verticalCenter: parent.verticalCenter }
+                                Column {
+                                    width: parent.width - 220; spacing: 3
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    Text { width: parent.width; wrapMode: Text.WordWrap; color: win.fg; font.pixelSize: 17; font.weight: Font.DemiBold; font.family: "Inter"
+                                           text: root.auth.fingerprint ? root.tr("fp_title") : root.tr("fp_unsupported_t") }
+                                    Text { width: parent.width; wrapMode: Text.WordWrap; color: win.faint; font.pixelSize: 14; font.family: "Inter"
+                                           text: !root.auth.fingerprint ? root.tr("fp_unsupported").replace("{maker}", root.auth.reader || "")
+                                               : root.fpState === "touch" ? root.tr("fp_touch")
+                                               : root.fpState === "again" ? root.tr("fp_again") + "  (" + root.fpPasses + ")"
+                                               : root.fpState === "retry" ? root.tr("fp_retry")
+                                               : root.fpState === "done" ? root.tr("fp_done") + ". " + root.tr("fp_done_sub")
+                                               : root.fpState === "failed" ? root.tr("fp_fail")
+                                               : root.tr("fp_sub") }
+                                }
+                                Btn {
+                                    visible: root.auth.fingerprint && root.fpState !== "done"
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: root.fpState === "failed" ? root.tr("fp_tryagain") : root.tr("fp_add")
+                                    enabled: !enrollProc.running && root.userError === ""
+                                    onClicked: root.enrollFinger()
+                                }
+                            }
+                            Text {
+                                visible: root.auth.fingerprint && root.userError !== "" && root.fpState === ""
+                                width: parent.width; wrapMode: Text.WordWrap
+                                text: root.tr("fp_needuser"); color: win.faint; font.pixelSize: 13; font.family: "Inter"
+                            }
+                            Text {
+                                visible: root.auth.face !== ""
+                                width: parent.width; wrapMode: Text.WordWrap
+                                text: root.tr("fp_face").replace("{cam}", root.auth.face); color: win.faint; font.pixelSize: 13; font.family: "Inter"
+                            }
+                        }
                     }
                 }
 

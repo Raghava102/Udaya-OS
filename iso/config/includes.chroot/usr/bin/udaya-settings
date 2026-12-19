@@ -858,7 +858,7 @@ class SafetyPage(Page):
         # sign in with a finger (only when the computer has a fingerprint reader)
         try:
             import udaya_auth
-            if udaya_auth.reader() or udaya_auth.ir_camera():
+            if udaya_auth.any_hardware():
                 self.add(udaya_auth.FingerCard())
         except Exception:      # noqa: BLE001 - a missing reader is not an error
             pass
@@ -1013,7 +1013,7 @@ def main():
     w = Settings(start)
     U.watch_theme(app, lambda: [p.fill() for p in w.pages if isinstance(p, AppearancePage)])
     scr = app.primaryScreen().availableGeometry()
-    w.resize(min(1100, int(scr.width() * 0.8)), min(760, int(scr.height() * 0.85)))
+    w.resize(min(1100, int(scr.width() * 0.8)), min(760, int(scr.height() - 150)))
     w.show()
     return app.exec()
 

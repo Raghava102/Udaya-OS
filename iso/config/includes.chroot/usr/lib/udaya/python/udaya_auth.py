@@ -48,6 +48,28 @@ def fingers():
     return re.findall(r"-\s*#\d+:\s*([a-z-]+)", out)
 
 
+FP_ONLY = {"27c6": "Goodix", "138a": "Validity", "10a5": "FPC", "1c7a": "EgisTec", "2808": "FocalTech",
+           "08ff": "AuthenTec", "147e": "Upek", "298d": "Next Biometrics", "2541": "Chipsailing"}
+FP_SOMETIMES = {"06cb": "Synaptics", "04f3": "Elan"}      # these also make touchpads
+
+
+def usb_reader():
+    """The maker of a fingerprint reader seen on USB, whether Linux can use it or not."""
+    for dev in Path("/sys/bus/usb/devices").glob("*"):
+        try:
+            vid = (dev / "idVendor").read_text().strip()
+            prod = (dev / "product").read_text().strip() if (dev / "product").exists() else ""
+        except OSError:
+            continue
+        if vid in FP_ONLY or (vid in FP_SOMETIMES and re.search(r"finger|\bFP\b|biometric", prod, re.I)):
+            return FP_ONLY.get(vid) or FP_SOMETIMES[vid]
+    return ""
+
+
+def any_hardware():
+    return reader() or bool(usb_reader()) or bool(ir_camera())
+
+
 def ir_camera():
     """Face unlock needs an infrared camera (the kind Windows Hello uses)."""
     for d in sorted(Path("/sys/class/video4linux").glob("video*")):
@@ -174,6 +196,10 @@ class FingerCard(QtWidgets.QFrame):
         row.addWidget(self.add)
         row.addWidget(self.remove)
         v.addLayout(row)
+        self.works = reader()
+        if not self.works:          # a reader Linux can't use yet: say so plainly
+            title.setText(t("fp_unsupported_t", "A fingerprint reader was found"))
+            self.add.hide()
         cam = ir_camera()
         self.face = QtWidgets.QLabel(t("fp_face", "Face unlock: this computer has an infrared camera ({cam}). "
                                                   "Face unlock is coming in an update.").replace("{cam}", cam))
@@ -184,6 +210,11 @@ class FingerCard(QtWidgets.QFrame):
         self.refresh()
 
     def refresh(self):
+        if not self.works:
+            self.sub.setText(t("fp_unsupported", "This {maker} reader doesn't work on Linux yet. Use your password for now; "
+                                                 "an update may add it.").replace("{maker}", usb_reader()))
+            self.remove.hide()
+            return
         saved = fingers()
         if saved:
             self.sub.setText(t("fp_saved", "{n} finger(s) saved. Touch the reader on the lock screen to unlock.")
