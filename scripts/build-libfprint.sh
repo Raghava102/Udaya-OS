@@ -16,12 +16,14 @@ cd /tmp
 apt-get source -qq libfprint
 deb=$(find /tmp -maxdepth 1 -type d -name 'libfprint-1*' | head -n1)
 
-# the newest upstream release (vX.Y.Z tags only)
+# the newest upstream release, by date (version-sorting is fooled by odd tags like v1.94.100)
 UP=https://gitlab.freedesktop.org/libfprint/libfprint.git
-tag=$(git ls-remote --tags "$UP" | sed -nE 's#.*refs/tags/(v[0-9]+\.[0-9]+\.[0-9]+)$#\1#p' | sort -V | tail -n1)
 have=$(dpkg-parsechangelog -l "$deb/debian/changelog" -S Version)
+rm -rf /tmp/up && git clone -q --filter=blob:none --no-checkout "$UP" /tmp/up
+git -C /tmp/up tag -l 'v1.*' --sort=-creatordate --format='%(creatordate:short) %(refname:short)' | head -n 6
+tag=$(git -C /tmp/up tag -l 'v1.*' --sort=-creatordate | head -n1)
+git -C /tmp/up -c advice.detachedHead=false checkout -q "$tag"
 echo "Debian has $have, upstream newest is $tag"
-rm -rf /tmp/up && git clone -q --depth 1 -b "$tag" "$UP" /tmp/up
 
 # Debian's packaging on top of the new source; its patches are for the old one
 cp -a "$deb/debian" /tmp/up/
@@ -43,4 +45,5 @@ grep -rhoiE '\.vid = 0x27c6, *\.pid = 0x[0-9a-f]{4}' libfprint/drivers | sed -E 
 grep -rhoiE '\{ *\.vid = 0x[0-9a-f]{4}, *\.pid = 0x[0-9a-f]{4}' libfprint/drivers \
     | sed -E 's/.*vid = 0x([0-9a-fA-F]{4}), *\.pid = 0x([0-9a-fA-F]{4})/\1:\2/' | tr 'A-F' 'a-f' | sort -u >> "$OUT/libfprint.ids"
 sort -u -o "$OUT/libfprint.ids" "$OUT/libfprint.ids"
+echo "Goodix readers: $(grep '^27c6' "$OUT/libfprint.ids" | tr '\n' ' ')"
 echo "::notice title=libfprint::built $tag ($(wc -l < "$OUT/libfprint.ids") readers, $(grep -c '^27c6' "$OUT/libfprint.ids") Goodix)"
