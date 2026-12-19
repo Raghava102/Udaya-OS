@@ -197,6 +197,16 @@ PYEOF
         QT_QPA_PLATFORM=wayland UDAYA_STORE_APPSTREAM=$AS "$@" >> "$OUT/apps.log" 2>&1 &
         AP=$!; sleep 5; shot "app-$n"; kill $AP 2>/dev/null; wait $AP 2>/dev/null
     }
+    # a few files "opened lately", for Files' "Jump back in" row
+    python3 - <<'XB'
+import os, pathlib
+h = pathlib.Path.home()
+fs = [p for p in [h / "Pictures/photo-2.jpg", h / "Documents/todo.txt", h / "Documents/hello.py", h / "Downloads/project.zip"] if p.exists()]
+b = "".join(f'<bookmark href="file://{f}" added="2026-12-19T10:0{i}:00Z" modified="2026-12-19T10:0{i}:00Z" visited="2026-12-19T10:0{i}:00Z"/>' for i, f in enumerate(fs))
+(h / ".local/share").mkdir(parents=True, exist_ok=True)
+(h / ".local/share/recently-used.xbel").write_text(f'<?xml version="1.0"?><xbel version="1.0">{b}</xbel>')
+XB
+    appshot files-home python3 "$INC/usr/bin/udaya-files"
     appshot files python3 "$INC/usr/bin/udaya-files" "$HOME/Pictures"
     appshot files-list sh -c "printf '[General]\nview=list\n' > $HOME/.config/udaya/files.conf; exec python3 $INC/usr/bin/udaya-files $HOME/Documents"
     appshot store python3 "$INC/usr/bin/udaya-store"

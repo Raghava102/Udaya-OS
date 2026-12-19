@@ -196,6 +196,61 @@ QDialog {{ background: {p['bg']}; }}
 """
 
 
+def rgba(hex_color, a):
+    c = QtGui.QColor(hex_color)
+    return f"rgba({c.red()}, {c.green()}, {c.blue()}, {a})"
+
+
+def glass_qss(p=None):
+    """The glass look ("Glass redesign"): the window is see-through and Hyprland
+    blurs what is behind it; the sidebar floats inside it as its own pane;
+    everything sits on the glass instead of on solid colour."""
+    p = p or U.palette()
+    dark = p["dark"]
+    pane = "rgba(255, 255, 255, 0.07)" if dark else "rgba(255, 255, 255, 0.55)"
+    well = "rgba(255, 255, 255, 0.08)" if dark else "rgba(255, 255, 255, 0.6)"
+    well_hi = "rgba(255, 255, 255, 0.14)" if dark else "rgba(255, 255, 255, 0.85)"
+    edge = "rgba(255, 255, 255, 0.12)" if dark else "rgba(0, 0, 0, 0.07)"
+    sel = rgba(p["accent"], 0.28 if dark else 0.22)
+    return f"""
+#glassRoot {{ background: {rgba(p['bg'], 0.74 if dark else 0.80)}; }}
+#glassMain, #header, #statusBar, QStackedWidget, QScrollArea, #clear, QLabel {{ background: transparent; }}
+#header {{ border: none; }}
+#statusBar {{ border: none; padding: 6px 18px 10px 18px; }}
+#appSide {{ background: transparent; }}
+#sidePane {{ background: {pane}; border: 1px solid {edge}; border-radius: 18px; }}
+QListWidget#nav {{ background: transparent; padding: 2px 8px; }}
+QListWidget#nav::item {{ padding: 7px 10px; border-radius: 10px; }}
+QListWidget#nav::item:selected {{ background: {well_hi}; color: {p['text']}; font-weight: 600; }}
+QListView, QTreeView {{ background: transparent; selection-background-color: {sel}; }}
+QListView::item {{ border-radius: 14px; padding: 6px; }}
+QListView::item:hover, QTreeView::item:hover {{ background: {well}; }}
+QListView::item:selected, QTreeView::item:selected {{ background: {sel}; }}
+QHeaderView::section {{ background: transparent; border-bottom: 1px solid {edge}; }}
+QScrollBar:vertical {{ background: transparent; width: 10px; margin: 4px 2px; }}
+QScrollBar::handle:vertical {{ background: {well_hi}; border-radius: 3px; min-height: 30px; }}
+QScrollBar::add-line, QScrollBar::sub-line, QScrollBar::add-page, QScrollBar::sub-page {{ background: transparent; height: 0; }}
+QLineEdit#search {{ border-radius: 18px; padding: 7px 14px; background: {well}; border: 1px solid {edge}; }}
+QLineEdit#search:focus {{ border: 1px solid {rgba(p['accent'], 0.7)}; }}
+#pill {{ background: {well}; border: 1px solid {edge}; border-radius: 18px; }}
+#pill QToolButton#tool {{ border-radius: 14px; padding: 5px 7px; }}
+#pill QToolButton#tool:checked {{ background: {well_hi}; }}
+QToolButton#tool:checked {{ background: {well_hi}; }}
+QToolButton#tool:hover {{ background: {well}; }}
+#card {{ background: {well}; border: 1px solid {edge}; border-radius: 18px; }}
+#glassCard {{ background: {well}; border: 1px solid {edge}; border-radius: 20px; }}
+#glassCard:hover {{ background: {well_hi}; }}
+#aside {{ background: {pane}; border: 1px solid {edge}; border-radius: 20px; }}
+#bigTitle {{ font-size: 22px; font-weight: 700; }}
+#section {{ color: {p['note']}; font-size: 13px; font-weight: 600; }}
+#meterBack {{ background: {well_hi}; border-radius: 3px; }}
+#meterFill {{ background: {p['accent']}; border-radius: 3px; }}
+QPushButton#glassBtn {{ background: {well}; border: 1px solid {edge}; border-radius: 16px; padding: 7px 14px; }}
+QPushButton#glassBtn:hover {{ background: {well_hi}; }}
+QPushButton#primary {{ border-radius: 16px; padding: 7px 16px; }}
+"""
+
+
 # ------------------------------------------------------------------ widgets
 def tool(icon_name, tip, slot=None, checkable=False, size=20):
     b = QtWidgets.QToolButton()
@@ -239,6 +294,7 @@ class AppWindow(QtWidgets.QMainWindow):
     APP_ABOUT = ""
     SIDEBAR = True
     SEARCH = True
+    GLASS = False               # the see-through glass look (Files, for now)
     KEYS = []                   # [(keys, what)] for the Keyboard shortcuts sheet
 
     def __init__(self):
@@ -249,12 +305,21 @@ class AppWindow(QtWidgets.QMainWindow):
         lay = QtWidgets.QHBoxLayout(root)
         lay.setContentsMargins(0, 0, 0, 0)
         lay.setSpacing(0)
+        if self.GLASS:
+            # see-through: Hyprland blurs the desktop behind the window
+            self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
+            root.setObjectName("glassRoot")
+            root.setAttribute(Qt.WidgetAttribute.WA_StyledBackground)
+            lay.setContentsMargins(10, 10, 0, 10)
         self.setCentralWidget(root)
 
         # sidebar: the app's own icon and name, then its places
         self.side = QtWidgets.QFrame()
         self.side.setObjectName("appSide")
         self.side.setFixedWidth(220)
+        if self.GLASS:
+            self.side.setObjectName("sidePane")      # a pane floating inside the glass
+            self.side.setFixedWidth(224)
         sl = QtWidgets.QVBoxLayout(self.side)
         sl.setContentsMargins(0, 14, 0, 10)
         sl.setSpacing(0)
@@ -290,15 +355,16 @@ class AppWindow(QtWidgets.QMainWindow):
         self.side.setVisible(self.SIDEBAR)
 
         main = QtWidgets.QWidget()
-        ml = QtWidgets.QVBoxLayout(main)
+        main.setObjectName("glassMain")
+        self.main_lay = ml = QtWidgets.QVBoxLayout(main)
         ml.setContentsMargins(0, 0, 0, 0)
         ml.setSpacing(0)
         # header bar
         self.header = QtWidgets.QFrame()
         self.header.setObjectName("header")
-        self.header.setFixedHeight(54)
+        self.header.setFixedHeight(72 if self.GLASS else 54)
         hl = self.head_lay = QtWidgets.QHBoxLayout(self.header)
-        hl.setContentsMargins(10, 8, 10, 8)
+        hl.setContentsMargins(16, 10, 14, 8) if self.GLASS else hl.setContentsMargins(10, 8, 10, 8)
         hl.setSpacing(4)
         self.head_left = QtWidgets.QHBoxLayout()
         self.head_left.setSpacing(2)
@@ -545,14 +611,15 @@ def run(window_cls, argv=None):
     app.setStyle("Fusion")
     if not QtGui.QIcon.themeName() or QtGui.QIcon.themeName() == "hicolor":
         QtGui.QIcon.setThemeName("Papirus-Dark" if U.palette()["dark"] else "Papirus")
-    app.setStyleSheet(app_qss())
+    glass = getattr(window_cls, "GLASS", False)
+    app.setStyleSheet(app_qss() + (glass_qss() if glass else ""))
     win = window_cls(*([argv[1:]] if getattr(window_cls, "TAKES_ARGS", False) else []))
     win.finish_menu()
 
     def changed():
         _icon_cache.clear()
         QtGui.QIcon.setThemeName("Papirus-Dark" if U.palette()["dark"] else "Papirus")
-        app.setStyleSheet(app_qss())
+        app.setStyleSheet(app_qss() + (glass_qss() if glass else ""))
         win.restyle()
     U.watch_theme(app, changed)
     size = os.environ.get("UDAYA_SHOT_SIZE")    # CI previews: a laptop-sized window
