@@ -1,0 +1,11 @@
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+[32m  INFO[0m: Launching config: "/src/iso/config/includes.chroot/usr/share/udaya/polkit/shell.qml"
+[32m  INFO[0m: Shell ID: "c47e0866ed8bac29082b87a4277bd1cd" Path ID "c47e0866ed8bac29082b87a4277bd1cd"
+[32m  INFO[0m: Saving logs to "/tmp/xdg/quickshell/by-id/teaq3zaqt/log.qslog"
+[32m  INFO[0m: Configuration Loaded
+[33m  WARN[97m quickshell.service.polkit.listener[0m: failed to create subject for listener: No session for pid 13493
+[33m  WARN[97m quickshell.service.polkit[0m: failed to register listener on path "/org/quickshell/PolkitAgent"
+polkit agent exit: 124

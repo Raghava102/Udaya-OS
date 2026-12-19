@@ -1,0 +1,1 @@
+{"uefi": true, "disks": [{"path": "/dev/sda", "size": 161061273600, "name": "Msft Virtual Disk", "transport": "", "removable": false, "bigEnough": true}]}

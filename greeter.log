@@ -1,0 +1,9 @@
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+[32m  INFO[0m: Launching config: "/src/iso/config/includes.chroot/usr/share/udaya/greeter/shell.qml"
+[32m  INFO[0m: Shell ID: "4abb0ddbf4c487d3c8d262f1f297b5ce" Path ID "4abb0ddbf4c487d3c8d262f1f297b5ce"
+[32m  INFO[0m: Saving logs to "/tmp/xdg/quickshell/by-id/feal3zaqt/log.qslog"
+[32m  INFO[0m: Configuration Loaded
+[33m  WARN[97m scene[0m: QML Image at @shell.qml[105:13]: Cannot open: file:///usr/share/wallpapers/Udaya/contents/images/1920x1080.png

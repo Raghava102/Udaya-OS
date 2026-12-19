@@ -1,0 +1,23 @@
+== hyprbars loaded:  Plugin hyprbars by Vaxry: 	Handle: 55cb08836040 
+== options: bar_height={"option":"plugin:hyprbars:bar_height","int":30,"set":true}
+== scale 1
+s1 tiled min window at=12,72 size=1000 click=945,57 : ws=3 fs=0 -> ws=special:minimized fs=0
+s1 tiled max window at=12,72 size=1000 click=969,57 : ws=3 fs=0 -> ws=3 fs=1
+s1 tiled close window at=12,72 size=1000 click=993,57 : ws=3 fs=0 -> closed
+s1 floating min window at=162,132 size=700 click=795,117 : ws=3 fs=0 -> ws=special:minimized fs=0
+s1 floating max window at=162,140 size=700 click=819,125 : ws=3 fs=0 -> ws=3 fs=1
+s1 floating close window at=162,132 size=700 click=843,117 : ws=3 fs=0 -> closed
+== scale 1.25
+s1.25 tiled min window at=12,72 size=744 click=689,57 : ws=3 fs=0 -> ws=special:minimized fs=0
+s1.25 tiled max window at=12,72 size=744 click=713,57 : ws=3 fs=0 -> ws=3 fs=1
+s1.25 tiled close window at=12,72 size=744 click=737,57 : ws=3 fs=0 -> closed
+s1.25 floating min window at=34,72 size=700 click=667,57 : ws=3 fs=0 -> ws=special:minimized fs=0
+s1.25 floating max window at=34,72 size=700 click=691,57 : ws=3 fs=0 -> ws=3 fs=1
+s1.25 floating close window at=34,72 size=700 click=715,57 : ws=3 fs=0 -> closed
+== scale 1.5
+s1.5 tiled min window at=12,72 size=616 click=561,57 : ws=3 fs=0 -> ws=special:minimized fs=0
+s1.5 tiled max window at=12,72 size=616 click=585,57 : ws=3 fs=0 -> ws=3 fs=1
+s1.5 tiled close window at=12,72 size=616 click=609,57 : ws=3 fs=0 -> closed
+s1.5 floating min window at=19,70 size=601 click=553,55 : ws=3 fs=0 -> ws=special:minimized fs=0
+s1.5 floating max window at=19,70 size=601 click=577,55 : ws=3 fs=0 -> ws=3 fs=1
+s1.5 floating close window at=19,70 size=601 click=601,55 : ws=3 fs=0 -> closed
