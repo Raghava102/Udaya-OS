@@ -8,6 +8,10 @@ click_at() { hyprctl dispatch movecursor "$1" "$2" >/dev/null; sleep 0.3; wlrctl
 {
 echo "== hyprbars loaded: $(hyprctl plugin list 2>&1 | head -3 | tr '\n' ' ')"
 echo "== options: bar_height=$(hyprctl getoption plugin:hyprbars:bar_height -j 2>&1 | tr -d '\n ')"
+MON=$(hyprctl -j monitors | python3 -c "import json,sys; print(json.load(sys.stdin)[0]['name'])")
+for scale in 1 1.25 1.5; do
+hyprctl keyword monitor "$MON,preferred,0x0,$scale" >/dev/null; sleep 1.5
+echo "== scale $scale"
 for mode in tiled floating; do
   for btn in min max close; do
     title="TB-$mode-$btn"
@@ -25,11 +29,13 @@ for mode in tiled floating; do
       click_at $BX $BY
       W2=$(win "$title")
       after=$([ "$W2" = "{}" ] && echo closed || echo "ws=$(field "$W2" "d['workspace']['name']") fs=$(field "$W2" "d['fullscreen']")")
-      echo "$mode $btn window at=$X,$Y size=$WW click=$BX,$BY : $before -> $after"
+      echo "s$scale $mode $btn window at=$X,$Y size=$WW click=$BX,$BY : $before -> $after"
       [ "$after" != "${before}" ] && break
     done
     hyprctl dispatch closewindow "title:^$title\$" >/dev/null 2>&1; sleep 0.5
   done
 done
+done
+hyprctl keyword monitor "$MON,preferred,0x0,1" >/dev/null; sleep 1
 hyprctl dispatch workspace 2 >/dev/null
 } >> "$LOG" 2>&1
