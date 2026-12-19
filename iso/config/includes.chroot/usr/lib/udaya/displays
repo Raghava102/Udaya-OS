@@ -1,0 +1,140 @@
+#!/usr/bin/python3
+"""Udaya OS screens: how a second screen (monitor, TV, projector) is used.
+
+  displays list              connected screens, as JSON
+  displays get               the current choice: extend | mirror | external | internal
+  displays mode MODE         choose, save and apply it now
+  displays scale VALUE       size of everything: auto, 1, 1.25, 1.5, 1.75, 2
+  displays apply             apply the saved choice to the screens connected now
+                             (the shell runs this when a screen is plugged in or out)
+
+  extend     one big desktop across both screens (the second one to the right)
+  mirror     the same picture on both (presentations, projectors)
+  external   only the second screen (laptop lid closed, big monitor)
+  internal   only the main screen (laptop) - the second one is switched off
+
+Writes ~/.config/udaya/monitors.conf (Hyprland reads it at start) and sets the
+same rules on the running Hyprland. With "only the second screen" and the second
+screen unplugged, the laptop screen comes back on by itself.
+"""
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+CONF = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "udaya"
+STATE = CONF / "displays.json"
+MONITORS = CONF / "monitors.conf"
+MODES = ("extend", "mirror", "external", "internal")
+INTERNAL = ("eDP", "LVDS", "DSI")
+
+
+def load():
+    try:
+        st = json.loads(STATE.read_text())
+    except (OSError, ValueError):
+        st = {}
+    if st.get("mode") not in MODES:
+        st["mode"] = "extend"
+    if not st.get("scale"):
+        st["scale"] = old_scale()
+    return st
+
+
+def old_scale():
+    """The size picked before this file existed (Settings wrote it into monitors.conf)."""
+    try:
+        for line in MONITORS.read_text().splitlines():
+            if line.startswith("monitor = , preferred"):
+                return line.rsplit(",", 1)[1].strip()
+    except OSError:
+        pass
+    return "auto"
+
+
+def save(st):
+    CONF.mkdir(parents=True, exist_ok=True)
+    STATE.write_text(json.dumps(st) + "\n")
+
+
+def screens():
+    """Every connected screen, also those switched off, the main one first."""
+    try:
+        out = subprocess.run(["hyprctl", "-j", "monitors", "all"], capture_output=True, text=True, timeout=4).stdout
+        mons = json.loads(out)
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return []
+    res = [{"name": m["name"], "description": (m.get("description") or m["name"]).strip(),
+            "internal": m["name"].startswith(INTERNAL), "enabled": not m.get("disabled", False),
+            "width": m.get("width", 0), "height": m.get("height", 0)} for m in mons if m.get("name")]
+    res.sort(key=lambda s: (not s["internal"], s["name"]))
+    return res
+
+
+def rules(st, scr):
+    """Hyprland monitor rules for this choice and these screens."""
+    sc = st["scale"]
+    out = [f"monitor = , preferred, auto, {sc}"]
+    if len(scr) < 2:
+        return out, []
+    main, others = scr[0], scr[1:]
+    mode = st["mode"]
+    live = []
+    if mode == "extend":
+        live.append(f"{main['name']}, preferred, 0x0, {sc}")
+        for o in others:
+            live.append(f"{o['name']}, preferred, auto-right, {sc}")
+    elif mode == "mirror":
+        live.append(f"{main['name']}, preferred, 0x0, {sc}")
+        for o in others:
+            live.append(f"{o['name']}, preferred, auto, {sc}, mirror, {main['name']}")
+    elif mode == "external":
+        for o in others:
+            live.append(f"{o['name']}, preferred, auto, {sc}")
+        live.append(f"{main['name']}, disable")
+    elif mode == "internal":
+        live.append(f"{main['name']}, preferred, 0x0, {sc}")
+        for o in others:
+            live.append(f"{o['name']}, disable")
+    return out + [f"monitor = {r}" for r in live], live
+
+
+def apply(st):
+    scr = screens()
+    lines, live = rules(st, scr)
+    CONF.mkdir(parents=True, exist_ok=True)
+    MONITORS.write_text("# Written by Udaya (Settings > Display, or Super+P). Change it there.\n"
+                        f"# screens: {st['mode']}\n" + "\n".join(lines) + "\n")
+    if not live:          # one screen: make sure it is on, at the chosen size
+        live = [f"{s['name']}, preferred, auto, {st['scale']}" for s in scr] or [f", preferred, auto, {st['scale']}"]
+    # turn screens on before others go off, so there is never no screen at all
+    live.sort(key=lambda r: r.endswith("disable"))
+    subprocess.run(["hyprctl", "--batch", " ; ".join(f"keyword monitor {r}" for r in live)], capture_output=True, timeout=6)
+
+
+def main(a):
+    st = load()
+    cmd = a[0] if a else "apply"
+    if cmd == "list":
+        print(json.dumps(screens()))
+    elif cmd == "get":
+        print(st["mode"])
+    elif cmd == "mode" and len(a) > 1 and a[1] in MODES:
+        st["mode"] = a[1]
+        save(st)
+        apply(st)
+    elif cmd == "scale" and len(a) > 1:
+        st["scale"] = a[1]
+        save(st)
+        apply(st)
+    elif cmd == "apply":
+        apply(st)
+    else:
+        print(__doc__)
+        return 2
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

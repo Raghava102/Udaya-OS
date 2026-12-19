@@ -107,8 +107,9 @@ Item {
         border.width: 1
 
         // slides up into place at login
-        transform: Translate { id: rise; y: dock.lite ? 0 : 90 }
-        Component.onCompleted: if (!dock.lite) riseAnim.start()
+        // (only once, at login: switching Lite mode later must never move it)
+        transform: Translate { id: rise; y: 0 }
+        Component.onCompleted: if (!dock.lite) { rise.y = 90; riseAnim.start() }
         NumberAnimation { id: riseAnim; target: rise; property: "y"; to: 0; duration: 700; easing.type: Easing.OutBack; easing.overshoot: 0.9 }
 
         Row {

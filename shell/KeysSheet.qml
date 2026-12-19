@@ -27,7 +27,7 @@ Item {
                                       ["Super + Tab", tr("k_nextws")], ["3-finger swipe", tr("k_swipe")]] },
         { title: tr("k_look"), keys: [["Super + Ctrl + Shift + Space", tr("li_theme")], ["Super + Ctrl + Space", tr("k_wall")],
                                          ["Print", tr("k_area")], ["Shift + Print", tr("k_screen")],
-                                         ["Ctrl + Space", tr("k_typing")]] }
+                                         ["Ctrl + Space", tr("k_typing")], ["Super + P", tr("k_screens")]] }
     ]
 
     function open() { forceActiveFocus(); sheet.opacity = 1 }

@@ -146,6 +146,8 @@ ipc control toggle; sleep 1.5; shot light-control-center; ipc control toggle; sl
 ipc launcher all; sleep 3; shot launcher-all-apps; ipc launcher toggle; sleep 1.5
 ipc launcher find movie; sleep 2; shot launcher-light-movie; ipc launcher toggle; sleep 1
 ipc themes toggle; sleep 2; shot theme-picker; ipc themes toggle; sleep 1
+# screens picker (Super+P): extend / duplicate / second only / main only
+ipc screens toggle; sleep 1.5; shot screens-picker; ipc screens toggle; sleep 0.5
 # right-click menus (Windows-like): dock app, desktop, widget; then pin an app and see the dock
 ipc menu dock; sleep 1.2; shot menu-dock; ipc menu close; sleep 0.5
 ipc menu desktop; sleep 1.2; shot menu-desktop; ipc menu close; sleep 0.5

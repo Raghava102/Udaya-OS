@@ -8,6 +8,7 @@ about this computer. It follows the theme (light or dark) and the language.
     udaya-settings [--page wifi|bluetooth|display|sound|appearance|widgets|language|safety|about]
 """
 import os
+import json
 import re
 import shutil
 import subprocess
@@ -477,13 +478,42 @@ class DisplayPage(Page):
         self.scale = QtWidgets.QComboBox()
         for name, _v in self.SCALES:
             self.scale.addItem(name)
-        cur = re.search(r",\s*([\d.]+|auto)\s*$", read("monitors.conf").splitlines()[-1] if read("monitors.conf") else "")
-        val = cur.group(1) if cur else "auto"
+        try:
+            val = json.loads(read("displays.json") or "{}").get("scale") or "auto"
+        except ValueError:
+            val = "auto"
+        if val == "auto":
+            cur = re.search(r",\s*([\d.]+|auto)\s*$", read("monitors.conf").splitlines()[2] if len(read("monitors.conf").splitlines()) > 2 else "")
+            val = cur.group(1) if cur else "auto"
         for i, (_n, v) in enumerate(self.SCALES):
             if v == val:
                 self.scale.setCurrentIndex(i)
         self.scale.activated.connect(self.set_scale)
         self.add(row_card(tr("st_scale"), tr("st_scale_sub"), self.scale))
+        # a second screen (monitor, TV, projector): how to use it
+        self.screens_card, sl = card()
+        sl.addWidget(label(tr("ds_title"), "cardTitle"))
+        self.screens_note = label("", "cardSub")
+        self.screens_note.setWordWrap(True)
+        sl.addWidget(self.screens_note)
+        grid = QtWidgets.QGridLayout()
+        grid.setSpacing(8)
+        self.mode_btns = {}
+        for i, (mode, key, sub) in enumerate([("extend", "ds_extend", "ds_extend_sub"), ("mirror", "ds_mirror", "ds_mirror_sub"),
+                                               ("external", "ds_external", "ds_external_sub"), ("internal", "ds_internal", "ds_internal_sub")]):
+            b = QtWidgets.QPushButton(tr(key) + "\n" + tr(sub))
+            b.setObjectName("choice")
+            b.setCheckable(True)
+            b.setMinimumHeight(64)
+            b.setSizePolicy(QtWidgets.QSizePolicy.Policy.Expanding, QtWidgets.QSizePolicy.Policy.Preferred)
+            b.clicked.connect(lambda _c, m=mode: self.set_mode(m))
+            grid.addWidget(b, i // 2, i % 2)
+            self.mode_btns[mode] = b
+        sl.addLayout(grid)
+        tip = label(tr("ds_tip"), "note")
+        tip.setWordWrap(True)
+        sl.addWidget(tip)
+        self.add(self.screens_card)
         self.lite = switch(read("lite") == "1")
         self.lite.clicked.connect(lambda on: detach(*SHELL, "settings", "lite", "true" if on else "false"))
         self.add(row_card(tr("cc_lite"), tr("st_lite_sub"), self.lite))
@@ -498,11 +528,28 @@ class DisplayPage(Page):
             self.bright_card.show()
         else:
             self.bright_card.hide()
+        self.refresh_screens()
 
     def set_scale(self, i):
-        v = self.SCALES[i][1]
-        save("monitors.conf", "# Written by Udaya Settings\nmonitor = , preferred, auto, " + v)
-        detach("hyprctl", "keyword", "monitor", f",preferred,auto,{v}")
+        detach("/usr/lib/udaya/displays", "scale", self.SCALES[i][1])
+
+    def set_mode(self, mode):
+        for m, b in self.mode_btns.items():
+            b.setChecked(m == mode)
+        detach("/usr/lib/udaya/displays", "mode", mode)
+
+    def refresh_screens(self):
+        try:
+            scr = json.loads(run("/usr/lib/udaya/displays", "list") or "[]")
+        except ValueError:
+            scr = []
+        mode = run("/usr/lib/udaya/displays", "get").strip() or "extend"
+        for m, b in self.mode_btns.items():
+            b.setChecked(m == mode)
+            b.setEnabled(len(scr) > 1)
+        names = " + ".join(s["description"].split(" (")[0][:40] for s in scr)
+        self.screens_note.setText((tr("ds_connected").replace("{n}", str(len(scr))) + ": " + names) if len(scr) > 1
+                                  else tr("ds_one"))
 
 
 # ---------------------------------------------------------------- Sound
@@ -805,6 +852,13 @@ class SafetyPage(Page):
         row.addWidget(button(tr("li_updates"), cb=lambda: detach("udaya-store", "--updates")))
         row.addStretch(1)
         self.lay.addLayout(row)
+        # sign in with a finger (only when the computer has a fingerprint reader)
+        try:
+            import udaya_auth
+            if udaya_auth.reader() or udaya_auth.ir_camera():
+                self.add(udaya_auth.FingerCard())
+        except Exception:      # noqa: BLE001 - a missing reader is not an error
+            pass
         self.end()
         self.proc = QtCore.QProcess(self)
         self.proc.finished.connect(lambda *_: self.shown())

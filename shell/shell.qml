@@ -359,6 +359,11 @@ ShellRoot {
             if (["movewindow", "movewindowv2", "closewindow", "openwindow", "activespecial"].indexOf(ev.name) >= 0) minTimer.restart()
             // windows bigger than the screen (small laptops, a new monitor) are made to fit
             if (["openwindow", "monitoradded", "monitoraddedv2", "monitorremoved", "changefloatingmode"].indexOf(ev.name) >= 0) fitTimer.restart()
+            // a screen plugged in or out: use it the way the user chose (Settings > Display, Super+P)
+            if (ev.name === "monitoradded" || ev.name === "monitorremoved") {
+                root.screensJustAdded = ev.name === "monitoradded"
+                screensApply.running = false; screensApply.running = true
+            }
         }
     }
     Component.onCompleted: { minTimer.start(); loginLockProbe.running = true }
@@ -393,7 +398,10 @@ ShellRoot {
     }
 
     // tray icons of running apps
-    readonly property var trayItems: SystemTray.items.values
+    // Wi-Fi, Bluetooth and typing helpers run in the background but the bar
+    // already shows Wi-Fi, Bluetooth and the keyboard language: no copies in the tray
+    readonly property var trayHidden: /^(nm-applet|network|blueman|fcitx|org\.fcitx|Fcitx)/i
+    readonly property var trayItems: SystemTray.items.values.filter(i => !trayHidden.test(i.id || "") && !trayHidden.test(i.title || ""))
     readonly property var tray: trayItems.map(i => ({ icon: i.icon, title: i.tooltipTitle || i.title }))
     function trayClick(i, button, x, y, win) {
         const it = trayItems[i]
@@ -640,6 +648,53 @@ ShellRoot {
         function warm(on: bool): void { root.setWarm(on) }
         function lite(on: bool): void { root.setLite(on) }
         function mode(name: string): void { root.applyMode(name) }
+    }
+    // ---- fingerprint unlock (Settings > Safety) -----------------------------------------
+    property bool fingerOn: false
+    FileView {
+        path: root.conf + "/fingerprint"; watchChanges: true; printErrors: false
+        onFileChanged: reload()
+        onLoaded: root.fingerOn = text().trim() === "on"
+        onLoadFailed: root.fingerOn = false
+    }
+
+    // ---- screens: extend / duplicate / only the second / only the main (Super+P) ----------
+    property int screensCount: Quickshell.screens.length
+    property string screensMode: "extend"
+    property bool screensJustAdded: false
+    Process {
+        id: screensApply
+        command: ["sh", "-c", "/usr/lib/udaya/displays apply; /usr/lib/udaya/displays get; /usr/lib/udaya/displays list"]
+        stdout: StdioCollector { onStreamFinished: root.readScreens(text, true) }
+    }
+    Process {
+        id: screensProbe
+        running: true
+        command: ["sh", "-c", "/usr/lib/udaya/displays get; /usr/lib/udaya/displays list"]
+        stdout: StdioCollector { onStreamFinished: root.readScreens(text, false) }
+    }
+    function readScreens(text, afterApply) {
+        const lines = text.trim().split("\n")
+        if (lines.length < 1) return
+        if (afterApply && lines.length > 2) lines.shift()
+        screensMode = (lines[0] || "extend").trim()
+        try { screensCount = Math.max(1, JSON.parse(lines[lines.length - 1]).length) } catch (e) {}
+        // a second screen was just plugged in: ask how to use it (Windows' Win+P)
+        if (afterApply && screensJustAdded && screensCount > 1) { screensJustAdded = false; openScreens() }
+    }
+    function openScreens() {
+        screensProbe.running = false; screensProbe.running = true
+        screensWin.visible = true
+        screensPicker.open()
+    }
+    function setScreens(mode) {
+        screensMode = mode
+        Quickshell.execDetached(["/usr/lib/udaya/displays", "mode", mode])
+    }
+    IpcHandler {
+        target: "screens"
+        function toggle(): void { if (screensWin.visible) screensWin.visible = false; else root.openScreens() }
+        function mode(m: string): void { root.setScreens(m) }
     }
     IpcHandler {
         target: "themes"
@@ -958,6 +1013,9 @@ ShellRoot {
             muted: root.muted
             media: root.media
             mode: root.mode
+            screensCount: root.screensCount
+            screensMode: root.screensMode
+            onPickScreens: (m) => root.setScreens(m)
             onPickMode: (m) => root.applyMode(m)
             onToggle: (w) => root.toggle(w)
             onSetBrightness: (v) => root.setBrightness(v)
@@ -993,6 +1051,28 @@ ShellRoot {
             lite: root.lite
             Keys.onEscapePressed: keys.close()
             onClosed: keysWin.visible = false
+        }
+    }
+
+    // ---- the screens picker (Super+P) ----------------------------------------------------
+    PanelWindow {
+        id: screensWin
+        visible: false
+        screen: Quickshell.screens[0]
+        WlrLayershell.layer: WlrLayer.Overlay
+        WlrLayershell.namespace: "udaya-screens"
+        WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+        exclusionMode: ExclusionMode.Ignore
+        anchors { top: true; bottom: true; left: true; right: true }
+        color: "transparent"
+        ScreensPicker {
+            id: screensPicker
+            tr: root.tr
+            theme: root.overlayTheme
+            mode: root.screensMode
+            count: root.screensCount
+            onPick: (m) => root.setScreens(m)
+            onClosed: screensWin.visible = false
         }
     }
 
@@ -1042,6 +1122,14 @@ ShellRoot {
             }
             // one PAM conversation per screen, so each lock view answers only its own
             PamAuth { id: lockAuth }
+            // a saved fingerprint unlocks too (main screen only: one reader)
+            FingerAuth {
+                id: fingerAuth
+                active: sessionLock.locked && screen === Quickshell.screens[0]
+                enabled_: root.fingerOn
+                onRunningChanged: if (running) lockAuth.infoMessage = root.tr("lk_finger")
+                onSucceeded: lockAuth.succeeded()
+            }
         }
     }
 

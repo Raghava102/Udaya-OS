@@ -31,6 +31,9 @@ Item {
     property string mode: "everyday"        // or "custom"
 
     // ---- what the user did --------------------------------------------------------
+    property int screensCount: 1
+    property string screensMode: "extend"
+    signal pickScreens(string mode)
     signal pickMode(string mode)
     signal toggle(string what)              // wifi | bluetooth | silent | warm | flight | lite
     signal setBrightness(real v)
@@ -216,6 +219,30 @@ Item {
                         Text {
                             anchors.horizontalCenter: parent.horizontalCenter
                             text: modelData.name; color: cc.ink; font.family: "Inter"; font.pixelSize: 11; font.weight: Font.Medium
+                        }
+                    }
+                }
+            }
+            // a second screen is connected: how to use it
+            Column {
+                visible: cc.screensCount > 1
+                width: parent.width
+                spacing: 6
+                Text { text: cc.tr("ds_title"); color: cc.ink_(0.72); font.family: "Inter"; font.pixelSize: 12 }
+                Row {
+                    spacing: 6
+                    Repeater {
+                        model: [{ id: "extend", t: cc.tr("ds_extend") }, { id: "mirror", t: cc.tr("ds_mirror") },
+                                { id: "external", t: cc.tr("ds_external_short") }, { id: "internal", t: cc.tr("ds_internal_short") }]
+                        Rectangle {
+                            required property var modelData
+                            readonly property bool on: cc.screensMode === modelData.id
+                            height: 30; width: (body.width - 18) / 4; radius: 15
+                            color: on ? cc.accent : sm.containsMouse ? cc.ink_(0.14) : cc.ink_(0.07)
+                            border.color: on ? "transparent" : cc.ink_(0.12)
+                            Text { anchors.centerIn: parent; width: parent.width - 12; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight
+                                   text: modelData.t; color: parent.on ? cc.onAccent : cc.ink; font.family: "Inter"; font.pixelSize: 12; font.weight: Font.DemiBold }
+                            MouseArea { id: sm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: cc.pickScreens(modelData.id) }
                         }
                     }
                 }

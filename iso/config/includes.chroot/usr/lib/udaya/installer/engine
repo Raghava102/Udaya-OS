@@ -197,7 +197,9 @@ def make_filesystems(cfg, parts):
         progress("disk", 7, "Locking the disk with your password")
         pw = cfg["password"]
         run(["cryptsetup", "luksFormat", "--type", "luks2", "--batch-mode", "--label", "udaya-luks",
-             "--pbkdf", "argon2id", "--pbkdf-memory", str(luks_memory_kib()), "--key-file", "-", p3], input=pw)
+             "--pbkdf", "argon2id", "--pbkdf-memory", str(luks_memory_kib()),
+             # about 1 s to check the password at start-up (cryptsetup's default is 2 s)
+             "--iter-time", "1000", "--key-file", "-", p3], input=pw)
         run(["cryptsetup", "open", "--allow-discards", "--key-file", "-", p3, MAPPER], input=pw)
         root = f"/dev/mapper/{MAPPER}"
     run(["mkfs.btrfs", "-f", "-q", "-L", "udaya", root])

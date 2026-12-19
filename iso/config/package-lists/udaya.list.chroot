@@ -25,6 +25,9 @@ command-not-found
 #     trixie-backports, see the 0100 hook). No KDE: our own login screen
 #     (greetd + /usr/share/udaya/greeter), password prompt and apps. ---
 greetd
+# fingerprint unlock (Settings > Safety, the lock screen)
+fprintd
+libpam-fprintd
 dbus-user-session
 libpam-systemd
 xwayland

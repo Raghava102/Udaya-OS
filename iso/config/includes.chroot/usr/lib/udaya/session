@@ -10,6 +10,11 @@ done
 # language picked in Udaya Welcome
 [ -s "$CONF/udaya/language" ] && export LANGUAGE="$(cat "$CONF/udaya/language")"
 export XDG_CURRENT_DESKTOP=Hyprland XDG_SESSION_DESKTOP=Hyprland XDG_SESSION_TYPE=wayland
+# Hyprland's start-up messages go to a file, never onto the screen during boot
+# (it has its own full log in $XDG_RUNTIME_DIR/hypr too)
+LOG="${XDG_CACHE_HOME:-$HOME/.cache}/udaya"
+mkdir -p "$LOG"
+exec >"$LOG/hyprland-start.log" 2>&1 </dev/null
 # Hyprland 0.53+ ships a watchdog wrapper; older ones only the compositor
 command -v start-hyprland >/dev/null && exec start-hyprland
 exec Hyprland

@@ -50,6 +50,10 @@ sed -i "s/^user = \"_greetd\"/user = \"$GREETER\"/" /etc/greetd/config.toml
 for g in video input render; do adduser "$GREETER" "$g" >/dev/null 2>&1 || true; done
 install -d -o "$GREETER" /var/cache/udaya-greeter
 systemctl enable greetd.service >/dev/null 2>&1 || diag "login" "could not enable greetd"
+# Fingerprints: only the lock screen asks for one (/etc/pam.d/udaya-fingerprint),
+# never in front of a password box (sudo, the login screen, the password prompt).
+pam-auth-update --package --remove fprintd >/dev/null 2>&1 || true
+diag "fingerprint" "fprintd $(dpkg-query -W -f '${Version}' fprintd 2>&1); in common-auth: $(grep -c fprintd /etc/pam.d/common-auth)"
 # greetd.service conflicts with the text login on tty1: switch that one off (tty2-6 still work)
 systemctl mask getty@tty1.service >/dev/null 2>&1 || true
 mkdir -p /etc/systemd/system/greetd.service.d
@@ -180,6 +184,12 @@ systemctl enable udaya-lowmem.service || true
 systemctl enable earlyoom.service || true
 # Not needed on most home PCs; each holds memory all the time
 for unit in ModemManager.service cups-browsed.service; do
+    systemctl disable "$unit" >/dev/null 2>&1 || true
+done
+# Faster start-up: these start by themselves when something asks for them
+# (Bluetooth pairing, printers on the network), so nothing waits for them at boot.
+# lm-sensors only loads chip drivers that most laptops don't have.
+for unit in blueman-mechanism.service avahi-daemon.service lm-sensors.service e2scrub_reap.service; do
     systemctl disable "$unit" >/dev/null 2>&1 || true
 done
 
