@@ -38,7 +38,7 @@ Item {
     // ---- what the user did --------------------------------------------------------
     signal pickScreens(string mode)
     signal pickMode(string mode)
-    signal toggle(string what)              // wifi | bluetooth | silent | warm | flight | lite
+    signal toggle(string what)              // wifi | bluetooth | silent | warm | flight | lite | mute
     signal setBrightness(real v)
     signal setVolume(real v)
     signal media_(string what)              // toggle | next | previous
@@ -138,7 +138,7 @@ Item {
                                     MouseArea { id: orbM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: cc.toggle(modelData.id) }
                                 }
                                 Column {         // the words open the details (networks, devices)
-                                    x: 46; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 46
+                                    x: 48; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 48
                                     Text { width: parent.width; elide: Text.ElideRight; text: modelData.name; color: cc.ink; font.family: "Inter"; font.pixelSize: 13; font.weight: Font.DemiBold }
                                     Text { width: parent.width; elide: Text.ElideRight; text: modelData.sub; color: cc.ink_(0.62); font.family: "Inter"; font.pixelSize: 11 }
                                 }
@@ -285,7 +285,7 @@ Item {
                         { id: "silent", name: cc.tr("cc_silent"), icon: Ic.I.bellOff, on: cc.silent },
                         { id: "warm", name: cc.tr("cc_warm"), icon: Ic.I.moon, on: cc.warm },
                         { id: "lite", name: cc.tr("cc_lite"), icon: Ic.I.bolt, on: cc.liteMode },
-                        { id: "mute", name: cc.muted ? cc.tr("cc_muted") : cc.tr("cc_sound"), icon: cc.muted ? Ic.I.mute : Ic.I.volume, on: cc.muted }
+                        { id: "mute", name: cc.tr("cc_mute"), icon: cc.muted ? Ic.I.mute : Ic.I.volume, on: cc.muted }
                     ]
                     Rectangle {
                         required property var modelData
@@ -301,7 +301,7 @@ Item {
                         }
                         MouseArea {
                             id: tM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                            onClicked: modelData.id === "mute" ? cc.setVolume(cc.muted ? Math.max(0.3, cc.volume) : -1) : cc.toggle(modelData.id)
+                            onClicked: cc.toggle(modelData.id)
                         }
                     }
                 }

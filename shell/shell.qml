@@ -529,6 +529,7 @@ ShellRoot {
         reprobe()
     }
     function toggle(what) {
+        if (what === "mute") { if (sink && sink.audio) sink.audio.muted = !sink.audio.muted; return }   // not part of a mode
         switch (what) {
         case "wifi": setWifi(!wifi); break
         case "bluetooth": setBluetooth(!bluetooth); break

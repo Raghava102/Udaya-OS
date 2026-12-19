@@ -286,7 +286,7 @@ Item {
             width: parent.width; height: 66; radius: 33
             color: lx.glass; border.color: lx.glassEdge
             MouseArea { anchors.fill: parent; onClicked: search_.forceActiveFocus() }
-            Rectangle { x: 30; y: 1; width: parent.width - 60; height: 1; color: Qt.rgba(1, 1, 1, lx.light ? 0.95 : 0.3) }
+            Rectangle { x: 36; y: 1; width: parent.width - 72; height: 1; color: Qt.rgba(1, 1, 1, lx.light ? 0.95 : 0.3) }
             LineIcon { x: 26; anchors.verticalCenter: parent.verticalCenter; width: 22; height: 22; d: Ic.I.search; color: lx.ink_(0.6); stroke: 2 }
             TextInput {
                 id: search_
