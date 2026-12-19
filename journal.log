@@ -1,0 +1,1238 @@
+Dec 19 23:29:01 localhost.localdomain kernel: Linux version 6.12.122+deb13-amd64 (debian-kernel@lists.debian.org) (x86_64-linux-gnu-gcc-14 (Debian 14.2.0-19) 14.2.0, GNU ld (GNU Binutils for Debian) 2.44) #1 SMP PREEMPT_DYNAMIC Debian 6.12.122-1 (2026-12-15)
+Dec 19 23:29:01 localhost.localdomain kernel: Command line: BOOT_IMAGE=/live/vmlinuz-6.12.122+deb13-amd64 boot=live components quiet splash loglevel=3 systemd.show_status=false rd.udev.log_level=3 udev.log_level=3 vt.global_cursor_default=0 username=udaya hostname=udaya locales=en_IN.UTF-8 timezone=Asia/Kolkata findiso=
+Dec 19 23:29:01 localhost.localdomain kernel: BIOS-provided physical RAM map:
+Dec 19 23:29:01 localhost.localdomain kernel: BIOS-e820: [mem 0x0000000000000000-0x000000000009ffff] usable
+Dec 19 23:29:01 localhost.localdomain kernel: BIOS-e820: [mem 0x0000000000100000-0x00000000007fffff] usable
+Dec 19 23:29:01 localhost.localdomain kernel: BIOS-e820: [mem 0x0000000000800000-0x0000000000807fff] ACPI NVS
+Dec 19 23:29:01 localhost.localdomain kernel: BIOS-e820: [mem 0x0000000000808000-0x000000000080afff] usable
+Dec 19 23:29:01 localhost.localdomain kernel: BIOS-e820: [mem 0x000000000080b000-0x000000000080bfff] ACPI NVS
+Dec 19 23:29:01 localhost.localdomain kernel: BIOS-e820: [mem 0x000000000080c000-0x0000000000813fff] usable
+Dec 19 23:29:01 localhost.localdomain kernel: BIOS-e820: [mem 0x0000000000814000-0x00000000008fffff] ACPI NVS
+Dec 19 23:29:01 localhost.localdomain kernel: BIOS-e820: [mem 0x0000000000900000-0x00000000bed3efff] usable
+Dec 19 23:29:01 localhost.localdomain kernel: BIOS-e820: [mem 0x00000000bed3f000-0x00000000bedfffff] reserved
+Dec 19 23:29:01 localhost.localdomain kernel: BIOS-e820: [mem 0x00000000bee00000-0x00000000bf8ecfff] usable
+Dec 19 23:29:01 localhost.localdomain kernel: BIOS-e820: [mem 0x00000000bf8ed000-0x00000000bfb6cfff] reserved
+Dec 19 23:29:01 localhost.localdomain kernel: BIOS-e820: [mem 0x00000000bfb6d000-0x00000000bfb7efff] ACPI data
+Dec 19 23:29:01 localhost.localdomain kernel: BIOS-e820: [mem 0x00000000bfb7f000-0x00000000bfbfefff] ACPI NVS
+Dec 19 23:29:01 localhost.localdomain kernel: BIOS-e820: [mem 0x00000000bfbff000-0x00000000bfedbfff] usable
+Dec 19 23:29:01 localhost.localdomain kernel: BIOS-e820: [mem 0x00000000bfedc000-0x00000000bff5ffff] reserved
+Dec 19 23:29:01 localhost.localdomain kernel: BIOS-e820: [mem 0x00000000bff60000-0x00000000bfffffff] ACPI NVS
+Dec 19 23:29:01 localhost.localdomain kernel: BIOS-e820: [mem 0x00000000feffc000-0x00000000feffffff] reserved
+Dec 19 23:29:01 localhost.localdomain kernel: BIOS-e820: [mem 0x00000000ffc00000-0x00000000ffffffff] reserved
+Dec 19 23:29:01 localhost.localdomain kernel: BIOS-e820: [mem 0x0000000100000000-0x000000013fffffff] usable
+Dec 19 23:29:01 localhost.localdomain kernel: NX (Execute Disable) protection: active
+Dec 19 23:29:01 localhost.localdomain kernel: APIC: Static calls initialized
+Dec 19 23:29:01 localhost.localdomain kernel: e820: update [mem 0xbe480018-0xbe489a57] usable ==> usable
+Dec 19 23:29:01 localhost.localdomain kernel: e820: update [mem 0xbe439018-0xbe45ec57] usable ==> usable
+Dec 19 23:29:01 localhost.localdomain kernel: extended physical RAM map:
+Dec 19 23:29:01 localhost.localdomain kernel: reserve setup_data: [mem 0x0000000000000000-0x000000000009ffff] usable
+Dec 19 23:29:01 localhost.localdomain kernel: reserve setup_data: [mem 0x0000000000100000-0x00000000007fffff] usable
+Dec 19 23:29:01 localhost.localdomain kernel: reserve setup_data: [mem 0x0000000000800000-0x0000000000807fff] ACPI NVS
+Dec 19 23:29:01 localhost.localdomain kernel: reserve setup_data: [mem 0x0000000000808000-0x000000000080afff] usable
+Dec 19 23:29:01 localhost.localdomain kernel: reserve setup_data: [mem 0x000000000080b000-0x000000000080bfff] ACPI NVS
+Dec 19 23:29:01 localhost.localdomain kernel: reserve setup_data: [mem 0x000000000080c000-0x0000000000813fff] usable
+Dec 19 23:29:01 localhost.localdomain kernel: reserve setup_data: [mem 0x0000000000814000-0x00000000008fffff] ACPI NVS
+Dec 19 23:29:01 localhost.localdomain kernel: reserve setup_data: [mem 0x0000000000900000-0x00000000be439017] usable
+Dec 19 23:29:01 localhost.localdomain kernel: reserve setup_data: [mem 0x00000000be439018-0x00000000be45ec57] usable
+Dec 19 23:29:01 localhost.localdomain kernel: reserve setup_data: [mem 0x00000000be45ec58-0x00000000be480017] usable
+Dec 19 23:29:01 localhost.localdomain kernel: reserve setup_data: [mem 0x00000000be480018-0x00000000be489a57] usable
+Dec 19 23:29:01 localhost.localdomain kernel: reserve setup_data: [mem 0x00000000be489a58-0x00000000bed3efff] usable
+Dec 19 23:29:01 localhost.localdomain kernel: reserve setup_data: [mem 0x00000000bed3f000-0x00000000bedfffff] reserved
+Dec 19 23:29:01 localhost.localdomain kernel: reserve setup_data: [mem 0x00000000bee00000-0x00000000bf8ecfff] usable
+Dec 19 23:29:01 localhost.localdomain kernel: reserve setup_data: [mem 0x00000000bf8ed000-0x00000000bfb6cfff] reserved
+Dec 19 23:29:01 localhost.localdomain kernel: reserve setup_data: [mem 0x00000000bfb6d000-0x00000000bfb7efff] ACPI data
+Dec 19 23:29:01 localhost.localdomain kernel: reserve setup_data: [mem 0x00000000bfb7f000-0x00000000bfbfefff] ACPI NVS
+Dec 19 23:29:01 localhost.localdomain kernel: reserve setup_data: [mem 0x00000000bfbff000-0x00000000bfedbfff] usable
+Dec 19 23:29:01 localhost.localdomain kernel: reserve setup_data: [mem 0x00000000bfedc000-0x00000000bff5ffff] reserved
+Dec 19 23:29:01 localhost.localdomain kernel: reserve setup_data: [mem 0x00000000bff60000-0x00000000bfffffff] ACPI NVS
+Dec 19 23:29:01 localhost.localdomain kernel: reserve setup_data: [mem 0x00000000feffc000-0x00000000feffffff] reserved
+Dec 19 23:29:01 localhost.localdomain kernel: reserve setup_data: [mem 0x00000000ffc00000-0x00000000ffffffff] reserved
+Dec 19 23:29:01 localhost.localdomain kernel: reserve setup_data: [mem 0x0000000100000000-0x000000013fffffff] usable
+Dec 19 23:29:01 localhost.localdomain kernel: efi: EFI v2.7 by Ubuntu distribution of EDK II
+Dec 19 23:29:01 localhost.localdomain kernel: efi: SMBIOS=0xbf983000 ACPI=0xbfb7e000 ACPI 2.0=0xbfb7e014 MEMATTR=0xbea4e118 MOKvar=0xbf97c000 INITRD=0xbea57e98 RNG=0xbfb74018 
+Dec 19 23:29:01 localhost.localdomain kernel: random: crng init done
+Dec 19 23:29:01 localhost.localdomain kernel: efi: Remove mem146: MMIO range=[0xffc00000-0xffffffff] (4MB) from e820 map
+Dec 19 23:29:01 localhost.localdomain kernel: e820: remove [mem 0xffc00000-0xffffffff] reserved
+Dec 19 23:29:01 localhost.localdomain kernel: secureboot: Secure boot disabled
+Dec 19 23:29:01 localhost.localdomain kernel: SMBIOS 2.8 present.
+Dec 19 23:29:01 localhost.localdomain kernel: DMI: QEMU Ubuntu 26.04 PC (i440FX + PIIX, 1996), BIOS 2025.11-3ubuntu7.4 10/08/2026
+Dec 19 23:29:01 localhost.localdomain kernel: DMI: Memory slots populated: 1/1
+Dec 19 23:29:01 localhost.localdomain kernel: Hypervisor detected: KVM
+Dec 19 23:29:01 localhost.localdomain kernel: last_pfn = 0xbfedc max_arch_pfn = 0x10000000000
+Dec 19 23:29:01 localhost.localdomain kernel: kvm-clock: Using msrs 4b564d01 and 4b564d00
+Dec 19 23:29:01 localhost.localdomain kernel: kvm-clock: using sched offset of 39938381433 cycles
+Dec 19 23:29:01 localhost.localdomain kernel: clocksource: kvm-clock: mask: 0xffffffffffffffff max_cycles: 0x1cd42e4dffb, max_idle_ns: 881590591483 ns
+Dec 19 23:29:01 localhost.localdomain kernel: tsc: Detected 2600.000 MHz processor
+Dec 19 23:29:01 localhost.localdomain kernel: e820: update [mem 0x00000000-0x00000fff] usable ==> reserved
+Dec 19 23:29:01 localhost.localdomain kernel: e820: remove [mem 0x000a0000-0x000fffff] usable
+Dec 19 23:29:01 localhost.localdomain kernel: last_pfn = 0x140000 max_arch_pfn = 0x10000000000
+Dec 19 23:29:01 localhost.localdomain kernel: MTRR map: 4 entries (2 fixed + 2 variable; max 18), built from 8 variable MTRRs
+Dec 19 23:29:01 localhost.localdomain kernel: x86/PAT: Configuration [0-7]: WB  WC  UC- UC  WB  WP  UC- WT  
+Dec 19 23:29:01 localhost.localdomain kernel: last_pfn = 0xbfedc max_arch_pfn = 0x10000000000
+Dec 19 23:29:01 localhost.localdomain kernel: Using GB pages for direct mapping
+Dec 19 23:29:01 localhost.localdomain kernel: RAMDISK: [mem 0xb17b5000-0xb9ebdfff]
+Dec 19 23:29:01 localhost.localdomain kernel: ACPI: Early table checksum verification disabled
+Dec 19 23:29:01 localhost.localdomain kernel: ACPI: RSDP 0x00000000BFB7E014 000024 (v02 BOCHS )
+Dec 19 23:29:01 localhost.localdomain kernel: ACPI: XSDT 0x00000000BFB7D0E8 00004C (v01 BOCHS  BXPC     00000001      01000013)
+Dec 19 23:29:01 localhost.localdomain kernel: ACPI: FACP 0x00000000BFB79000 000074 (v01 BOCHS  BXPC     00000001 BXPC 00000001)
+Dec 19 23:29:01 localhost.localdomain kernel: ACPI: DSDT 0x00000000BFB7A000 002299 (v01 BOCHS  BXPC     00000001 BXPC 00000001)
+Dec 19 23:29:01 localhost.localdomain kernel: ACPI: FACS 0x00000000BFBDD000 000040
+Dec 19 23:29:01 localhost.localdomain kernel: ACPI: APIC 0x00000000BFB78000 000090 (v03 BOCHS  BXPC     00000001 BXPC 00000001)
+Dec 19 23:29:01 localhost.localdomain kernel: ACPI: HPET 0x00000000BFB77000 000038 (v01 BOCHS  BXPC     00000001 BXPC 00000001)
+Dec 19 23:29:01 localhost.localdomain kernel: ACPI: WAET 0x00000000BFB76000 000028 (v01 BOCHS  BXPC     00000001 BXPC 00000001)
+Dec 19 23:29:01 localhost.localdomain kernel: ACPI: BGRT 0x00000000BFB75000 000038 (v01 INTEL  EDK2     00000002      01000013)
+Dec 19 23:29:01 localhost.localdomain kernel: ACPI: Reserving FACP table memory at [mem 0xbfb79000-0xbfb79073]
+Dec 19 23:29:01 localhost.localdomain kernel: ACPI: Reserving DSDT table memory at [mem 0xbfb7a000-0xbfb7c298]
+Dec 19 23:29:01 localhost.localdomain kernel: ACPI: Reserving FACS table memory at [mem 0xbfbdd000-0xbfbdd03f]
+Dec 19 23:29:01 localhost.localdomain kernel: ACPI: Reserving APIC table memory at [mem 0xbfb78000-0xbfb7808f]
+Dec 19 23:29:01 localhost.localdomain kernel: ACPI: Reserving HPET table memory at [mem 0xbfb77000-0xbfb77037]
+Dec 19 23:29:01 localhost.localdomain kernel: ACPI: Reserving WAET table memory at [mem 0xbfb76000-0xbfb76027]
+Dec 19 23:29:01 localhost.localdomain kernel: ACPI: Reserving BGRT table memory at [mem 0xbfb75000-0xbfb75037]
+Dec 19 23:29:01 localhost.localdomain kernel: No NUMA configuration found
+Dec 19 23:29:01 localhost.localdomain kernel: Faking a node at [mem 0x0000000000000000-0x000000013fffffff]
+Dec 19 23:29:01 localhost.localdomain kernel: NODE_DATA(0) allocated [mem 0x13ffd5680-0x13fffffff]
+Dec 19 23:29:01 localhost.localdomain kernel: Zone ranges:
+Dec 19 23:29:01 localhost.localdomain kernel:   DMA      [mem 0x0000000000001000-0x0000000000ffffff]
+Dec 19 23:29:01 localhost.localdomain kernel:   DMA32    [mem 0x0000000001000000-0x00000000ffffffff]
+Dec 19 23:29:01 localhost.localdomain kernel:   Normal   [mem 0x0000000100000000-0x000000013fffffff]
+Dec 19 23:29:01 localhost.localdomain kernel:   Device   empty
+Dec 19 23:29:01 localhost.localdomain kernel: Movable zone start for each node
+Dec 19 23:29:01 localhost.localdomain kernel: Early memory node ranges
+Dec 19 23:29:01 localhost.localdomain kernel:   node   0: [mem 0x0000000000001000-0x000000000009ffff]
+Dec 19 23:29:01 localhost.localdomain kernel:   node   0: [mem 0x0000000000100000-0x00000000007fffff]
+Dec 19 23:29:01 localhost.localdomain kernel:   node   0: [mem 0x0000000000808000-0x000000000080afff]
+Dec 19 23:29:01 localhost.localdomain kernel:   node   0: [mem 0x000000000080c000-0x0000000000813fff]
+Dec 19 23:29:01 localhost.localdomain kernel:   node   0: [mem 0x0000000000900000-0x00000000bed3efff]
+Dec 19 23:29:01 localhost.localdomain kernel:   node   0: [mem 0x00000000bee00000-0x00000000bf8ecfff]
+Dec 19 23:29:01 localhost.localdomain kernel:   node   0: [mem 0x00000000bfbff000-0x00000000bfedbfff]
+Dec 19 23:29:01 localhost.localdomain kernel:   node   0: [mem 0x0000000100000000-0x000000013fffffff]
+Dec 19 23:29:01 localhost.localdomain kernel: Initmem setup node 0 [mem 0x0000000000001000-0x000000013fffffff]
+Dec 19 23:29:01 localhost.localdomain kernel: On node 0, zone DMA: 1 pages in unavailable ranges
+Dec 19 23:29:01 localhost.localdomain kernel: On node 0, zone DMA: 96 pages in unavailable ranges
+Dec 19 23:29:01 localhost.localdomain kernel: On node 0, zone DMA: 8 pages in unavailable ranges
+Dec 19 23:29:01 localhost.localdomain kernel: On node 0, zone DMA: 1 pages in unavailable ranges
+Dec 19 23:29:01 localhost.localdomain kernel: On node 0, zone DMA: 236 pages in unavailable ranges
+Dec 19 23:29:01 localhost.localdomain kernel: On node 0, zone DMA32: 193 pages in unavailable ranges
+Dec 19 23:29:01 localhost.localdomain kernel: On node 0, zone DMA32: 786 pages in unavailable ranges
+Dec 19 23:29:01 localhost.localdomain kernel: On node 0, zone Normal: 292 pages in unavailable ranges
+Dec 19 23:29:01 localhost.localdomain kernel: ACPI: PM-Timer IO Port: 0xb008
+Dec 19 23:29:01 localhost.localdomain kernel: ACPI: LAPIC_NMI (acpi_id[0xff] dfl dfl lint[0x1])
+Dec 19 23:29:01 localhost.localdomain kernel: IOAPIC[0]: apic_id 0, version 17, address 0xfec00000, GSI 0-23
+Dec 19 23:29:01 localhost.localdomain kernel: ACPI: INT_SRC_OVR (bus 0 bus_irq 0 global_irq 2 dfl dfl)
+Dec 19 23:29:01 localhost.localdomain kernel: ACPI: INT_SRC_OVR (bus 0 bus_irq 5 global_irq 5 high level)
+Dec 19 23:29:01 localhost.localdomain kernel: ACPI: INT_SRC_OVR (bus 0 bus_irq 9 global_irq 9 high level)
+Dec 19 23:29:01 localhost.localdomain kernel: ACPI: INT_SRC_OVR (bus 0 bus_irq 10 global_irq 10 high level)
+Dec 19 23:29:01 localhost.localdomain kernel: ACPI: INT_SRC_OVR (bus 0 bus_irq 11 global_irq 11 high level)
+Dec 19 23:29:01 localhost.localdomain kernel: ACPI: Using ACPI (MADT) for SMP configuration information
+Dec 19 23:29:01 localhost.localdomain kernel: ACPI: HPET id: 0x8086a201 base: 0xfed00000
+Dec 19 23:29:01 localhost.localdomain kernel: e820: update [mem 0xbe49b000-0xbe4a3fff] usable ==> reserved
+Dec 19 23:29:01 localhost.localdomain kernel: TSC deadline timer available
+Dec 19 23:29:01 localhost.localdomain kernel: CPU topo: Max. logical packages:   1
+Dec 19 23:29:01 localhost.localdomain kernel: CPU topo: Max. logical dies:       1
+Dec 19 23:29:01 localhost.localdomain kernel: CPU topo: Max. dies per package:   1
+Dec 19 23:29:01 localhost.localdomain kernel: CPU topo: Max. threads per core:   1
+Dec 19 23:29:01 localhost.localdomain kernel: CPU topo: Num. cores per package:     4
+Dec 19 23:29:01 localhost.localdomain kernel: CPU topo: Num. threads per package:   4
+Dec 19 23:29:01 localhost.localdomain kernel: CPU topo: Allowing 4 present CPUs plus 0 hotplug CPUs
+Dec 19 23:29:01 localhost.localdomain kernel: kvm-guest: APIC: eoi() replaced with kvm_guest_apic_eoi_write()
+Dec 19 23:29:01 localhost.localdomain kernel: kvm-guest: KVM setup pv remote TLB flush
+Dec 19 23:29:01 localhost.localdomain kernel: kvm-guest: setup PV sched yield
+Dec 19 23:29:01 localhost.localdomain kernel: PM: hibernation: Registered nosave memory: [mem 0x00000000-0x00000fff]
+Dec 19 23:29:01 localhost.localdomain kernel: PM: hibernation: Registered nosave memory: [mem 0x000a0000-0x000fffff]
+Dec 19 23:29:01 localhost.localdomain kernel: PM: hibernation: Registered nosave memory: [mem 0x00800000-0x00807fff]
+Dec 19 23:29:01 localhost.localdomain kernel: PM: hibernation: Registered nosave memory: [mem 0x0080b000-0x0080bfff]
+Dec 19 23:29:01 localhost.localdomain kernel: PM: hibernation: Registered nosave memory: [mem 0x00814000-0x008fffff]
+Dec 19 23:29:01 localhost.localdomain kernel: PM: hibernation: Registered nosave memory: [mem 0xbe49b000-0xbe4a3fff]
+Dec 19 23:29:01 localhost.localdomain kernel: PM: hibernation: Registered nosave memory: [mem 0xbed3f000-0xbedfffff]
+Dec 19 23:29:01 localhost.localdomain kernel: PM: hibernation: Registered nosave memory: [mem 0xbf8ed000-0xbfbfefff]
+Dec 19 23:29:01 localhost.localdomain kernel: PM: hibernation: Registered nosave memory: [mem 0xbfedc000-0xffffffff]
+Dec 19 23:29:01 localhost.localdomain kernel: [mem 0xc0000000-0xfeffbfff] available for PCI devices
+Dec 19 23:29:01 localhost.localdomain kernel: Booting paravirtualized kernel on KVM
+Dec 19 23:29:01 localhost.localdomain kernel: clocksource: refined-jiffies: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 7645519600211568 ns
+Dec 19 23:29:01 localhost.localdomain kernel: setup_percpu: NR_CPUS:8192 nr_cpumask_bits:4 nr_cpu_ids:4 nr_node_ids:1
+Dec 19 23:29:01 localhost.localdomain kernel: percpu: Embedded 66 pages/cpu s233472 r8192 d28672 u524288
+Dec 19 23:29:01 localhost.localdomain kernel: pcpu-alloc: s233472 r8192 d28672 u524288 alloc=1*2097152
+Dec 19 23:29:01 localhost.localdomain kernel: pcpu-alloc: [0] 0 1 2 3 
+Dec 19 23:29:01 localhost.localdomain kernel: kvm-guest: PV spinlocks enabled
+Dec 19 23:29:01 localhost.localdomain kernel: PV qspinlock hash table entries: 256 (order: 0, 4096 bytes, linear)
+Dec 19 23:29:01 localhost.localdomain kernel: Kernel command line: BOOT_IMAGE=/live/vmlinuz-6.12.122+deb13-amd64 boot=live components quiet splash loglevel=3 systemd.show_status=false rd.udev.log_level=3 udev.log_level=3 vt.global_cursor_default=0 username=udaya hostname=udaya locales=en_IN.UTF-8 timezone=Asia/Kolkata findiso=
+Dec 19 23:29:01 localhost.localdomain kernel: Unknown kernel command line parameters "components splash boot=live username=udaya locales=en_IN.UTF-8 timezone=Asia/Kolkata findiso=", will be passed to user space.
+Dec 19 23:29:01 localhost.localdomain kernel: Dentry cache hash table entries: 524288 (order: 10, 4194304 bytes, linear)
+Dec 19 23:29:01 localhost.localdomain kernel: Inode-cache hash table entries: 262144 (order: 9, 2097152 bytes, linear)
+Dec 19 23:29:01 localhost.localdomain kernel: Fallback order for Node 0: 0 
+Dec 19 23:29:01 localhost.localdomain kernel: Built 1 zonelists, mobility grouping on.  Total pages: 1046963
+Dec 19 23:29:01 localhost.localdomain kernel: Policy zone: Normal
+Dec 19 23:29:01 localhost.localdomain kernel: mem auto-init: stack:all(zero), heap alloc:on, heap free:off
+Dec 19 23:29:01 localhost.localdomain kernel: software IO TLB: area num 4.
+Dec 19 23:29:01 localhost.localdomain kernel: SLUB: HWalign=64, Order=0-3, MinObjects=0, CPUs=4, Nodes=1
+Dec 19 23:29:01 localhost.localdomain kernel: ftrace: allocating 45362 entries in 180 pages
+Dec 19 23:29:01 localhost.localdomain kernel: ftrace: allocated 180 pages with 4 groups
+Dec 19 23:29:01 localhost.localdomain kernel: Dynamic Preempt: voluntary
+Dec 19 23:29:01 localhost.localdomain kernel: rcu: Preemptible hierarchical RCU implementation.
+Dec 19 23:29:01 localhost.localdomain kernel: rcu:         RCU restricting CPUs from NR_CPUS=8192 to nr_cpu_ids=4.
+Dec 19 23:29:01 localhost.localdomain kernel:         Trampoline variant of Tasks RCU enabled.
+Dec 19 23:29:01 localhost.localdomain kernel:         Rude variant of Tasks RCU enabled.
+Dec 19 23:29:01 localhost.localdomain kernel:         Tracing variant of Tasks RCU enabled.
+Dec 19 23:29:01 localhost.localdomain kernel: rcu: RCU calculated value of scheduler-enlistment delay is 25 jiffies.
+Dec 19 23:29:01 localhost.localdomain kernel: rcu: Adjusting geometry for rcu_fanout_leaf=16, nr_cpu_ids=4
+Dec 19 23:29:01 localhost.localdomain kernel: RCU Tasks: Setting shift to 2 and lim to 1 rcu_task_cb_adjust=1 rcu_task_cpu_ids=4.
+Dec 19 23:29:01 localhost.localdomain kernel: RCU Tasks Rude: Setting shift to 2 and lim to 1 rcu_task_cb_adjust=1 rcu_task_cpu_ids=4.
+Dec 19 23:29:01 localhost.localdomain kernel: RCU Tasks Trace: Setting shift to 2 and lim to 1 rcu_task_cb_adjust=1 rcu_task_cpu_ids=4.
+Dec 19 23:29:01 localhost.localdomain kernel: NR_IRQS: 524544, nr_irqs: 456, preallocated irqs: 16
+Dec 19 23:29:01 localhost.localdomain kernel: rcu: srcu_init: Setting srcu_struct sizes based on contention.
+Dec 19 23:29:01 localhost.localdomain kernel: clocksource: jiffies: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 7645041785100000 ns
+Dec 19 23:29:01 localhost.localdomain kernel: Console: colour dummy device 80x25
+Dec 19 23:29:01 localhost.localdomain kernel: printk: legacy console [tty0] enabled
+Dec 19 23:29:01 localhost.localdomain kernel: ACPI: Core revision 20240827
+Dec 19 23:29:01 localhost.localdomain kernel: clocksource: hpet: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 19112604467 ns
+Dec 19 23:29:01 localhost.localdomain kernel: APIC: Switch to symmetric I/O mode setup
+Dec 19 23:29:01 localhost.localdomain kernel: x2apic enabled
+Dec 19 23:29:01 localhost.localdomain kernel: APIC: Switched APIC routing to: physical x2apic
+Dec 19 23:29:01 localhost.localdomain kernel: kvm-guest: APIC: send_IPI_mask() replaced with kvm_send_ipi_mask()
+Dec 19 23:29:01 localhost.localdomain kernel: kvm-guest: APIC: send_IPI_mask_allbutself() replaced with kvm_send_ipi_mask_allbutself()
+Dec 19 23:29:01 localhost.localdomain kernel: kvm-guest: setup PV IPIs
+Dec 19 23:29:01 localhost.localdomain kernel: ..TIMER: vector=0x30 apic1=0 pin1=2 apic2=-1 pin2=-1
+Dec 19 23:29:01 localhost.localdomain kernel: clocksource: tsc-early: mask: 0xffffffffffffffff max_cycles: 0x257a3c3232d, max_idle_ns: 440795236700 ns
+Dec 19 23:29:01 localhost.localdomain kernel: Calibrating delay loop (skipped) preset value.. 5200.00 BogoMIPS (lpj=10400000)
+Dec 19 23:29:01 localhost.localdomain kernel: x86/cpu: User Mode Instruction Prevention (UMIP) activated
+Dec 19 23:29:01 localhost.localdomain kernel: Last level iTLB entries: 4KB 0, 2MB 0, 4MB 0
+Dec 19 23:29:01 localhost.localdomain kernel: Last level dTLB entries: 4KB 0, 2MB 0, 4MB 0, 1GB 0
+Dec 19 23:29:01 localhost.localdomain kernel: Spectre V1 : Mitigation: usercopy/swapgs barriers and __user pointer sanitization
+Dec 19 23:29:01 localhost.localdomain kernel: Spectre V2 : Mitigation: Retpolines
+Dec 19 23:29:01 localhost.localdomain kernel: Spectre V2 : Spectre v2 / SpectreRSB: Filling RSB on context switch and VMEXIT
+Dec 19 23:29:01 localhost.localdomain kernel: RETBleed: WARNING: Spectre v2 mitigation leaves CPU vulnerable to RETBleed attacks, data leaks possible!
+Dec 19 23:29:01 localhost.localdomain kernel: RETBleed: Vulnerable
+Dec 19 23:29:01 localhost.localdomain kernel: Speculative Store Bypass: Vulnerable
+Dec 19 23:29:01 localhost.localdomain kernel: active return thunk: its_return_thunk
+Dec 19 23:29:01 localhost.localdomain kernel: ITS: Mitigation: Aligned branch/return thunks
+Dec 19 23:29:01 localhost.localdomain kernel: x86/fpu: Supporting XSAVE feature 0x001: 'x87 floating point registers'
+Dec 19 23:29:01 localhost.localdomain kernel: x86/fpu: Supporting XSAVE feature 0x002: 'SSE registers'
+Dec 19 23:29:01 localhost.localdomain kernel: x86/fpu: Supporting XSAVE feature 0x004: 'AVX registers'
+Dec 19 23:29:01 localhost.localdomain kernel: x86/fpu: Supporting XSAVE feature 0x020: 'AVX-512 opmask'
+Dec 19 23:29:01 localhost.localdomain kernel: x86/fpu: Supporting XSAVE feature 0x040: 'AVX-512 Hi256'
+Dec 19 23:29:01 localhost.localdomain kernel: x86/fpu: Supporting XSAVE feature 0x080: 'AVX-512 ZMM_Hi256'
+Dec 19 23:29:01 localhost.localdomain kernel: x86/fpu: Supporting XSAVE feature 0x20000: 'AMX Tile config'
+Dec 19 23:29:01 localhost.localdomain kernel: x86/fpu: Supporting XSAVE feature 0x40000: 'AMX Tile data'
+Dec 19 23:29:01 localhost.localdomain kernel: x86/fpu: xstate_offset[2]:  576, xstate_sizes[2]:  256
+Dec 19 23:29:01 localhost.localdomain kernel: x86/fpu: xstate_offset[5]:  832, xstate_sizes[5]:   64
+Dec 19 23:29:01 localhost.localdomain kernel: x86/fpu: xstate_offset[6]:  896, xstate_sizes[6]:  512
+Dec 19 23:29:01 localhost.localdomain kernel: x86/fpu: xstate_offset[7]: 1408, xstate_sizes[7]: 1024
+Dec 19 23:29:01 localhost.localdomain kernel: x86/fpu: xstate_offset[17]: 2432, xstate_sizes[17]:   64
+Dec 19 23:29:01 localhost.localdomain kernel: x86/fpu: xstate_offset[18]: 2496, xstate_sizes[18]: 8192
+Dec 19 23:29:01 localhost.localdomain kernel: x86/fpu: Enabled xstate features 0x600e7, context size is 10688 bytes, using 'compacted' format.
+Dec 19 23:29:01 localhost.localdomain kernel: Freeing SMP alternatives memory: 40K
+Dec 19 23:29:01 localhost.localdomain kernel: pid_max: default: 32768 minimum: 301
+Dec 19 23:29:01 localhost.localdomain kernel: LSM: initializing lsm=lockdown,capability,landlock,yama,apparmor,tomoyo,bpf,ipe,ima,evm
+Dec 19 23:29:01 localhost.localdomain kernel: landlock: Up and running.
+Dec 19 23:29:01 localhost.localdomain kernel: Yama: disabled by default; enable with sysctl kernel.yama.*
+Dec 19 23:29:01 localhost.localdomain kernel: AppArmor: AppArmor initialized
+Dec 19 23:29:01 localhost.localdomain kernel: TOMOYO Linux initialized
+Dec 19 23:29:01 localhost.localdomain kernel: LSM support for eBPF active
+Dec 19 23:29:01 localhost.localdomain kernel: VFS: Disk quotas dquot_6.6.0
+Dec 19 23:29:01 localhost.localdomain kernel: VFS: Dquot-cache hash table entries: 512 (order 0, 4096 bytes)
+Dec 19 23:29:01 localhost.localdomain kernel: Mount-cache hash table entries: 8192 (order: 4, 65536 bytes, linear)
+Dec 19 23:29:01 localhost.localdomain kernel: Mountpoint-cache hash table entries: 8192 (order: 4, 65536 bytes, linear)
+Dec 19 23:29:01 localhost.localdomain kernel: smpboot: CPU0: Intel(R) Xeon(R) 6973P-C (family: 0x6, model: 0xad, stepping: 0x1)
+Dec 19 23:29:01 localhost.localdomain kernel: Performance Events: unsupported p6 CPU model 173 no PMU driver, software events only.
+Dec 19 23:29:01 localhost.localdomain kernel: signal: max sigframe size: 11952
+Dec 19 23:29:01 localhost.localdomain kernel: rcu: Hierarchical SRCU implementation.
+Dec 19 23:29:01 localhost.localdomain kernel: rcu:         Max phase no-delay instances is 1000.
+Dec 19 23:29:01 localhost.localdomain kernel: Timer migration: 1 hierarchy levels; 8 children per group; 1 crossnode level
+Dec 19 23:29:01 localhost.localdomain kernel: NMI watchdog: Perf NMI watchdog permanently disabled
+Dec 19 23:29:01 localhost.localdomain kernel: smp: Bringing up secondary CPUs ...
+Dec 19 23:29:01 localhost.localdomain kernel: smpboot: x86: Booting SMP configuration:
+Dec 19 23:29:01 localhost.localdomain kernel: .... node  #0, CPUs:      #1 #2 #3
+Dec 19 23:29:01 localhost.localdomain kernel: smp: Brought up 1 node, 4 CPUs
+Dec 19 23:29:01 localhost.localdomain kernel: smpboot: Total of 4 processors activated (20800.00 BogoMIPS)
+Dec 19 23:29:01 localhost.localdomain kernel: node 0 deferred pages initialised in 0ms
+Dec 19 23:29:01 localhost.localdomain kernel: Memory: 3819244K/4187852K available (16384K kernel code, 2499K rwdata, 11848K rodata, 4184K init, 4868K bss, 363228K reserved, 0K cma-reserved)
+Dec 19 23:29:01 localhost.localdomain kernel: devtmpfs: initialized
+Dec 19 23:29:01 localhost.localdomain kernel: x86/mm: Memory block size: 128MB
+Dec 19 23:29:01 localhost.localdomain kernel: ACPI: PM: Registering ACPI NVS region [mem 0x00800000-0x00807fff] (32768 bytes)
+Dec 19 23:29:01 localhost.localdomain kernel: ACPI: PM: Registering ACPI NVS region [mem 0x0080b000-0x0080bfff] (4096 bytes)
+Dec 19 23:29:01 localhost.localdomain kernel: ACPI: PM: Registering ACPI NVS region [mem 0x00814000-0x008fffff] (966656 bytes)
+Dec 19 23:29:01 localhost.localdomain kernel: ACPI: PM: Registering ACPI NVS region [mem 0xbfb7f000-0xbfbfefff] (524288 bytes)
+Dec 19 23:29:01 localhost.localdomain kernel: ACPI: PM: Registering ACPI NVS region [mem 0xbff60000-0xbfffffff] (655360 bytes)
+Dec 19 23:29:01 localhost.localdomain kernel: futex hash table entries: 1024 (order: 4, 65536 bytes, linear)
+Dec 19 23:29:01 localhost.localdomain kernel: pinctrl core: initialized pinctrl subsystem
+Dec 19 23:29:01 localhost.localdomain kernel: NET: Registered PF_NETLINK/PF_ROUTE protocol family
+Dec 19 23:29:01 localhost.localdomain kernel: DMA: preallocated 512 KiB GFP_KERNEL pool for atomic allocations
+Dec 19 23:29:01 localhost.localdomain kernel: DMA: preallocated 512 KiB GFP_KERNEL|GFP_DMA pool for atomic allocations
+Dec 19 23:29:01 localhost.localdomain kernel: DMA: preallocated 512 KiB GFP_KERNEL|GFP_DMA32 pool for atomic allocations
+Dec 19 23:29:01 localhost.localdomain kernel: audit: initializing netlink subsys (disabled)
+Dec 19 23:29:01 localhost.localdomain kernel: audit: type=2000 audit(1797703139.209:1): state=initialized audit_enabled=0 res=1
+Dec 19 23:29:01 localhost.localdomain kernel: thermal_sys: Registered thermal governor 'fair_share'
+Dec 19 23:29:01 localhost.localdomain kernel: thermal_sys: Registered thermal governor 'bang_bang'
+Dec 19 23:29:01 localhost.localdomain kernel: thermal_sys: Registered thermal governor 'step_wise'
+Dec 19 23:29:01 localhost.localdomain kernel: thermal_sys: Registered thermal governor 'user_space'
+Dec 19 23:29:01 localhost.localdomain kernel: thermal_sys: Registered thermal governor 'power_allocator'
+Dec 19 23:29:01 localhost.localdomain kernel: cpuidle: using governor ladder
+Dec 19 23:29:01 localhost.localdomain kernel: cpuidle: using governor menu
+Dec 19 23:29:01 localhost.localdomain kernel: efi: Freeing EFI boot services memory: 37660K
+Dec 19 23:29:01 localhost.localdomain kernel: acpiphp: ACPI Hot Plug PCI Controller Driver version: 0.5
+Dec 19 23:29:01 localhost.localdomain kernel: PCI: Using configuration type 1 for base access
+Dec 19 23:29:01 localhost.localdomain kernel: kprobes: kprobe jump-optimization is enabled. All kprobes are optimized if possible.
+Dec 19 23:29:01 localhost.localdomain kernel: HugeTLB: registered 1.00 GiB page size, pre-allocated 0 pages
+Dec 19 23:29:01 localhost.localdomain kernel: HugeTLB: 16380 KiB vmemmap can be freed for a 1.00 GiB page
+Dec 19 23:29:01 localhost.localdomain kernel: HugeTLB: registered 2.00 MiB page size, pre-allocated 0 pages
+Dec 19 23:29:01 localhost.localdomain kernel: HugeTLB: 28 KiB vmemmap can be freed for a 2.00 MiB page
+Dec 19 23:29:01 localhost.localdomain kernel: ACPI: Added _OSI(Module Device)
+Dec 19 23:29:01 localhost.localdomain kernel: ACPI: Added _OSI(Processor Device)
+Dec 19 23:29:01 localhost.localdomain kernel: ACPI: Added _OSI(Processor Aggregator Device)
+Dec 19 23:29:01 localhost.localdomain kernel: ACPI: 1 ACPI AML tables successfully acquired and loaded
+Dec 19 23:29:01 localhost.localdomain kernel: ACPI: Interpreter enabled
+Dec 19 23:29:01 localhost.localdomain kernel: ACPI: PM: (supports S0 S3 S4 S5)
+Dec 19 23:29:01 localhost.localdomain kernel: ACPI: Using IOAPIC for interrupt routing
+Dec 19 23:29:01 localhost.localdomain kernel: PCI: Using host bridge windows from ACPI; if necessary, use "pci=nocrs" and report a bug
+Dec 19 23:29:01 localhost.localdomain kernel: PCI: Ignoring E820 reservations for host bridge windows
+Dec 19 23:29:01 localhost.localdomain kernel: ACPI: Enabled 2 GPEs in block 00 to 0F
+Dec 19 23:29:01 localhost.localdomain kernel: ACPI: PCI Root Bridge [PCI0] (domain 0000 [bus 00-ff])
+Dec 19 23:29:01 localhost.localdomain kernel: acpi PNP0A03:00: _OSC: OS supports [ASPM ClockPM Segments MSI HPX-Type3]
+Dec 19 23:29:01 localhost.localdomain kernel: acpi PNP0A03:00: _OSC: not requesting OS control; OS requires [ExtendedConfig ASPM ClockPM MSI]
+Dec 19 23:29:01 localhost.localdomain kernel: acpi PNP0A03:00: fail to add MMCONFIG information, can't access extended configuration space under this bridge
+Dec 19 23:29:01 localhost.localdomain kernel: acpiphp: Slot [3] registered
+Dec 19 23:29:01 localhost.localdomain kernel: acpiphp: Slot [4] registered
+Dec 19 23:29:01 localhost.localdomain kernel: acpiphp: Slot [5] registered
+Dec 19 23:29:01 localhost.localdomain kernel: acpiphp: Slot [6] registered
+Dec 19 23:29:01 localhost.localdomain kernel: acpiphp: Slot [7] registered
+Dec 19 23:29:01 localhost.localdomain kernel: acpiphp: Slot [8] registered
+Dec 19 23:29:01 localhost.localdomain kernel: acpiphp: Slot [9] registered
+Dec 19 23:29:01 localhost.localdomain kernel: acpiphp: Slot [10] registered
+Dec 19 23:29:01 localhost.localdomain kernel: acpiphp: Slot [11] registered
+Dec 19 23:29:01 localhost.localdomain kernel: acpiphp: Slot [12] registered
+Dec 19 23:29:01 localhost.localdomain kernel: acpiphp: Slot [13] registered
+Dec 19 23:29:01 localhost.localdomain kernel: acpiphp: Slot [14] registered
+Dec 19 23:29:01 localhost.localdomain kernel: acpiphp: Slot [15] registered
+Dec 19 23:29:01 localhost.localdomain kernel: acpiphp: Slot [16] registered
+Dec 19 23:29:01 localhost.localdomain kernel: acpiphp: Slot [17] registered
+Dec 19 23:29:01 localhost.localdomain kernel: acpiphp: Slot [18] registered
+Dec 19 23:29:01 localhost.localdomain kernel: acpiphp: Slot [19] registered
+Dec 19 23:29:01 localhost.localdomain kernel: acpiphp: Slot [20] registered
+Dec 19 23:29:01 localhost.localdomain kernel: acpiphp: Slot [21] registered
+Dec 19 23:29:01 localhost.localdomain kernel: acpiphp: Slot [22] registered
+Dec 19 23:29:01 localhost.localdomain kernel: acpiphp: Slot [23] registered
+Dec 19 23:29:01 localhost.localdomain kernel: acpiphp: Slot [24] registered
+Dec 19 23:29:01 localhost.localdomain kernel: acpiphp: Slot [25] registered
+Dec 19 23:29:01 localhost.localdomain kernel: acpiphp: Slot [26] registered
+Dec 19 23:29:01 localhost.localdomain kernel: acpiphp: Slot [27] registered
+Dec 19 23:29:01 localhost.localdomain kernel: acpiphp: Slot [28] registered
+Dec 19 23:29:01 localhost.localdomain kernel: acpiphp: Slot [29] registered
+Dec 19 23:29:01 localhost.localdomain kernel: acpiphp: Slot [30] registered
+Dec 19 23:29:01 localhost.localdomain kernel: acpiphp: Slot [31] registered
+Dec 19 23:29:01 localhost.localdomain kernel: PCI host bridge to bus 0000:00
+Dec 19 23:29:01 localhost.localdomain kernel: pci_bus 0000:00: root bus resource [io  0x0000-0x0cf7 window]
+Dec 19 23:29:01 localhost.localdomain kernel: pci_bus 0000:00: root bus resource [io  0x0d00-0xffff window]
+Dec 19 23:29:01 localhost.localdomain kernel: pci_bus 0000:00: root bus resource [mem 0x000a0000-0x000bffff window]
+Dec 19 23:29:01 localhost.localdomain kernel: pci_bus 0000:00: root bus resource [mem 0xc0000000-0xfebfffff window]
+Dec 19 23:29:01 localhost.localdomain kernel: pci_bus 0000:00: root bus resource [mem 0x380000000000-0x38007fffffff window]
+Dec 19 23:29:01 localhost.localdomain kernel: pci_bus 0000:00: root bus resource [bus 00-ff]
+Dec 19 23:29:01 localhost.localdomain kernel: pci 0000:00:00.0: [8086:1237] type 00 class 0x060000 conventional PCI endpoint
+Dec 19 23:29:01 localhost.localdomain kernel: pci 0000:00:01.0: [8086:7000] type 00 class 0x060100 conventional PCI endpoint
+Dec 19 23:29:01 localhost.localdomain kernel: pci 0000:00:01.1: [8086:7010] type 00 class 0x010180 conventional PCI endpoint
+Dec 19 23:29:01 localhost.localdomain kernel: pci 0000:00:01.1: BAR 4 [io  0xc140-0xc14f]
+Dec 19 23:29:01 localhost.localdomain kernel: pci 0000:00:01.1: BAR 0 [io  0x01f0-0x01f7]: legacy IDE quirk
+Dec 19 23:29:01 localhost.localdomain kernel: pci 0000:00:01.1: BAR 1 [io  0x03f6]: legacy IDE quirk
+Dec 19 23:29:01 localhost.localdomain kernel: pci 0000:00:01.1: BAR 2 [io  0x0170-0x0177]: legacy IDE quirk
+Dec 19 23:29:01 localhost.localdomain kernel: pci 0000:00:01.1: BAR 3 [io  0x0376]: legacy IDE quirk
+Dec 19 23:29:01 localhost.localdomain kernel: pci 0000:00:01.3: [8086:7113] type 00 class 0x068000 conventional PCI endpoint
+Dec 19 23:29:01 localhost.localdomain kernel: pci 0000:00:01.3: quirk: [io  0xb000-0xb03f] claimed by PIIX4 ACPI
+Dec 19 23:29:01 localhost.localdomain kernel: pci 0000:00:01.3: quirk: [io  0xb100-0xb10f] claimed by PIIX4 SMB
+Dec 19 23:29:01 localhost.localdomain kernel: pci 0000:00:02.0: [1af4:1050] type 00 class 0x030000 conventional PCI endpoint
+Dec 19 23:29:01 localhost.localdomain kernel: pci 0000:00:02.0: BAR 0 [mem 0xc0000000-0xc07fffff pref]
+Dec 19 23:29:01 localhost.localdomain kernel: pci 0000:00:02.0: BAR 2 [mem 0x380000000000-0x380000003fff 64bit pref]
+Dec 19 23:29:01 localhost.localdomain kernel: pci 0000:00:02.0: BAR 4 [mem 0xc08a2000-0xc08a2fff]
+Dec 19 23:29:01 localhost.localdomain kernel: pci 0000:00:02.0: ROM [mem 0xffff0000-0xffffffff pref]
+Dec 19 23:29:01 localhost.localdomain kernel: pci 0000:00:02.0: Video device with shadowed ROM at [mem 0x000c0000-0x000dffff]
+Dec 19 23:29:01 localhost.localdomain kernel: pci 0000:00:03.0: [8086:100e] type 00 class 0x020000 conventional PCI endpoint
+Dec 19 23:29:01 localhost.localdomain kernel: pci 0000:00:03.0: BAR 0 [mem 0xc0880000-0xc089ffff]
+Dec 19 23:29:01 localhost.localdomain kernel: pci 0000:00:03.0: BAR 1 [io  0xc100-0xc13f]
+Dec 19 23:29:01 localhost.localdomain kernel: pci 0000:00:03.0: ROM [mem 0xfff80000-0xffffffff pref]
+Dec 19 23:29:01 localhost.localdomain kernel: pci 0000:00:04.0: [1af4:1001] type 00 class 0x010000 conventional PCI endpoint
+Dec 19 23:29:01 localhost.localdomain kernel: pci 0000:00:04.0: BAR 0 [io  0xc080-0xc0ff]
+Dec 19 23:29:01 localhost.localdomain kernel: pci 0000:00:04.0: BAR 1 [mem 0xc08a1000-0xc08a1fff]
+Dec 19 23:29:01 localhost.localdomain kernel: pci 0000:00:04.0: BAR 4 [mem 0x380000004000-0x380000007fff 64bit pref]
+Dec 19 23:29:01 localhost.localdomain kernel: pci 0000:00:05.0: [1af4:1001] type 00 class 0x010000 conventional PCI endpoint
+Dec 19 23:29:01 localhost.localdomain kernel: pci 0000:00:05.0: BAR 0 [io  0xc000-0xc07f]
+Dec 19 23:29:01 localhost.localdomain kernel: pci 0000:00:05.0: BAR 1 [mem 0xc08a0000-0xc08a0fff]
+Dec 19 23:29:01 localhost.localdomain kernel: pci 0000:00:05.0: BAR 4 [mem 0x380000008000-0x38000000bfff 64bit pref]
+Dec 19 23:29:01 localhost.localdomain kernel: ACPI: PCI: Interrupt link LNKA configured for IRQ 10
+Dec 19 23:29:01 localhost.localdomain kernel: ACPI: PCI: Interrupt link LNKB configured for IRQ 10
+Dec 19 23:29:01 localhost.localdomain kernel: ACPI: PCI: Interrupt link LNKC configured for IRQ 11
+Dec 19 23:29:01 localhost.localdomain kernel: ACPI: PCI: Interrupt link LNKD configured for IRQ 11
+Dec 19 23:29:01 localhost.localdomain kernel: ACPI: PCI: Interrupt link LNKS configured for IRQ 9
+Dec 19 23:29:01 localhost.localdomain kernel: iommu: Default domain type: Translated
+Dec 19 23:29:01 localhost.localdomain kernel: iommu: DMA domain TLB invalidation policy: lazy mode
+Dec 19 23:29:01 localhost.localdomain kernel: pps_core: LinuxPPS API ver. 1 registered
+Dec 19 23:29:01 localhost.localdomain kernel: pps_core: Software ver. 5.3.6 - Copyright 2005-2007 Rodolfo Giometti <giometti@linux.it>
+Dec 19 23:29:01 localhost.localdomain kernel: PTP clock support registered
+Dec 19 23:29:01 localhost.localdomain kernel: EDAC MC: Ver: 3.0.0
+Dec 19 23:29:01 localhost.localdomain kernel: efivars: Registered efivars operations
+Dec 19 23:29:01 localhost.localdomain kernel: NetLabel: Initializing
+Dec 19 23:29:01 localhost.localdomain kernel: NetLabel:  domain hash size = 128
+Dec 19 23:29:01 localhost.localdomain kernel: NetLabel:  protocols = UNLABELED CIPSOv4 CALIPSO
+Dec 19 23:29:01 localhost.localdomain kernel: NetLabel:  unlabeled traffic allowed by default
+Dec 19 23:29:01 localhost.localdomain kernel: PCI: Using ACPI for IRQ routing
+Dec 19 23:29:01 localhost.localdomain kernel: PCI: pci_cache_line_size set to 64 bytes
+Dec 19 23:29:01 localhost.localdomain kernel: e820: reserve RAM buffer [mem 0x0080b000-0x008fffff]
+Dec 19 23:29:01 localhost.localdomain kernel: e820: reserve RAM buffer [mem 0x00814000-0x008fffff]
+Dec 19 23:29:01 localhost.localdomain kernel: e820: reserve RAM buffer [mem 0xbe439018-0xbfffffff]
+Dec 19 23:29:01 localhost.localdomain kernel: e820: reserve RAM buffer [mem 0xbe480018-0xbfffffff]
+Dec 19 23:29:01 localhost.localdomain kernel: e820: reserve RAM buffer [mem 0xbe49b000-0xbfffffff]
+Dec 19 23:29:01 localhost.localdomain kernel: e820: reserve RAM buffer [mem 0xbed3f000-0xbfffffff]
+Dec 19 23:29:01 localhost.localdomain kernel: e820: reserve RAM buffer [mem 0xbf8ed000-0xbfffffff]
+Dec 19 23:29:01 localhost.localdomain kernel: e820: reserve RAM buffer [mem 0xbfedc000-0xbfffffff]
+Dec 19 23:29:01 localhost.localdomain kernel: pci 0000:00:02.0: vgaarb: setting as boot VGA device
+Dec 19 23:29:01 localhost.localdomain kernel: pci 0000:00:02.0: vgaarb: bridge control possible
+Dec 19 23:29:01 localhost.localdomain kernel: pci 0000:00:02.0: vgaarb: VGA device added: decodes=io+mem,owns=io+mem,locks=none
+Dec 19 23:29:01 localhost.localdomain kernel: vgaarb: loaded
+Dec 19 23:29:01 localhost.localdomain kernel: hpet0: at MMIO 0xfed00000, IRQs 2, 8, 0
+Dec 19 23:29:01 localhost.localdomain kernel: hpet0: 3 comparators, 64-bit 100.000000 MHz counter
+Dec 19 23:29:01 localhost.localdomain kernel: clocksource: Switched to clocksource kvm-clock
+Dec 19 23:29:01 localhost.localdomain kernel: AppArmor: AppArmor Filesystem Enabled
+Dec 19 23:29:01 localhost.localdomain kernel: pnp: PnP ACPI init
+Dec 19 23:29:01 localhost.localdomain kernel: pnp 00:02: [dma 2]
+Dec 19 23:29:01 localhost.localdomain kernel: pnp: PnP ACPI: found 6 devices
+Dec 19 23:29:01 localhost.localdomain kernel: clocksource: acpi_pm: mask: 0xffffff max_cycles: 0xffffff, max_idle_ns: 2085701024 ns
+Dec 19 23:29:01 localhost.localdomain kernel: NET: Registered PF_INET protocol family
+Dec 19 23:29:01 localhost.localdomain kernel: IP idents hash table entries: 65536 (order: 7, 524288 bytes, linear)
+Dec 19 23:29:01 localhost.localdomain kernel: tcp_listen_portaddr_hash hash table entries: 2048 (order: 3, 32768 bytes, linear)
+Dec 19 23:29:01 localhost.localdomain kernel: Table-perturb hash table entries: 65536 (order: 6, 262144 bytes, linear)
+Dec 19 23:29:01 localhost.localdomain kernel: TCP established hash table entries: 32768 (order: 6, 262144 bytes, linear)
+Dec 19 23:29:01 localhost.localdomain kernel: TCP bind hash table entries: 32768 (order: 8, 1048576 bytes, linear)
+Dec 19 23:29:01 localhost.localdomain kernel: TCP: Hash tables configured (established 32768 bind 32768)
+Dec 19 23:29:01 localhost.localdomain kernel: MPTCP token hash table entries: 4096 (order: 5, 98304 bytes, linear)
+Dec 19 23:29:01 localhost.localdomain kernel: UDP hash table entries: 2048 (order: 4, 65536 bytes, linear)
+Dec 19 23:29:01 localhost.localdomain kernel: UDP-Lite hash table entries: 2048 (order: 4, 65536 bytes, linear)
+Dec 19 23:29:01 localhost.localdomain kernel: NET: Registered PF_UNIX/PF_LOCAL protocol family
+Dec 19 23:29:01 localhost.localdomain kernel: NET: Registered PF_XDP protocol family
+Dec 19 23:29:01 localhost.localdomain kernel: pci 0000:00:03.0: ROM [mem 0xfff80000-0xffffffff pref]: can't claim; no compatible bridge window
+Dec 19 23:29:01 localhost.localdomain kernel: pci 0000:00:03.0: ROM [mem 0xc0800000-0xc087ffff pref]: assigned
+Dec 19 23:29:01 localhost.localdomain kernel: pci_bus 0000:00: resource 4 [io  0x0000-0x0cf7 window]
+Dec 19 23:29:01 localhost.localdomain kernel: pci_bus 0000:00: resource 5 [io  0x0d00-0xffff window]
+Dec 19 23:29:01 localhost.localdomain kernel: pci_bus 0000:00: resource 6 [mem 0x000a0000-0x000bffff window]
+Dec 19 23:29:01 localhost.localdomain kernel: pci_bus 0000:00: resource 7 [mem 0xc0000000-0xfebfffff window]
+Dec 19 23:29:01 localhost.localdomain kernel: pci_bus 0000:00: resource 8 [mem 0x380000000000-0x38007fffffff window]
+Dec 19 23:29:01 localhost.localdomain kernel: pci 0000:00:01.0: PIIX3: Enabling Passive Release
+Dec 19 23:29:01 localhost.localdomain kernel: pci 0000:00:00.0: Limiting direct PCI/PCI transfers
+Dec 19 23:29:01 localhost.localdomain kernel: PCI: CLS 0 bytes, default 64
+Dec 19 23:29:01 localhost.localdomain kernel: PCI-DMA: Using software bounce buffering for IO (SWIOTLB)
+Dec 19 23:29:01 localhost.localdomain kernel: software IO TLB: mapped [mem 0x00000000ad7b5000-0x00000000b17b5000] (64MB)
+Dec 19 23:29:01 localhost.localdomain kernel: clocksource: tsc: mask: 0xffffffffffffffff max_cycles: 0x257a3c3232d, max_idle_ns: 440795236700 ns
+Dec 19 23:29:01 localhost.localdomain kernel: Trying to unpack rootfs image as initramfs...
+Dec 19 23:29:01 localhost.localdomain kernel: Initialise system trusted keyrings
+Dec 19 23:29:01 localhost.localdomain kernel: Key type blacklist registered
+Dec 19 23:29:01 localhost.localdomain kernel: workingset: timestamp_bits=36 max_order=20 bucket_order=0
+Dec 19 23:29:01 localhost.localdomain kernel: zbud: loaded
+Dec 19 23:29:01 localhost.localdomain kernel: fuse: init (API version 7.41)
+Dec 19 23:29:01 localhost.localdomain kernel: integrity: Platform Keyring initialized
+Dec 19 23:29:01 localhost.localdomain kernel: integrity: Machine keyring initialized
+Dec 19 23:29:01 localhost.localdomain kernel: Key type asymmetric registered
+Dec 19 23:29:01 localhost.localdomain kernel: Asymmetric key parser 'x509' registered
+Dec 19 23:29:01 localhost.localdomain kernel: Freeing initrd memory: 138276K
+Dec 19 23:29:01 localhost.localdomain kernel: Block layer SCSI generic (bsg) driver version 0.4 loaded (major 246)
+Dec 19 23:29:01 localhost.localdomain kernel: io scheduler mq-deadline registered
+Dec 19 23:29:01 localhost.localdomain kernel: ledtrig-cpu: registered to indicate activity on CPUs
+Dec 19 23:29:01 localhost.localdomain kernel: shpchp: Standard Hot Plug PCI Controller Driver version: 0.4
+Dec 19 23:29:01 localhost.localdomain kernel: ACPI: \_SB_.LNKB: Enabled at IRQ 10
+Dec 19 23:29:01 localhost.localdomain kernel: ACPI: \_SB_.LNKD: Enabled at IRQ 11
+Dec 19 23:29:01 localhost.localdomain kernel: ACPI: \_SB_.LNKA: Enabled at IRQ 10
+Dec 19 23:29:01 localhost.localdomain kernel: Serial: 8250/16550 driver, 4 ports, IRQ sharing enabled
+Dec 19 23:29:01 localhost.localdomain kernel: 00:04: ttyS0 at I/O 0x3f8 (irq = 4, base_baud = 115200) is a 16550A
+Dec 19 23:29:01 localhost.localdomain kernel: Linux agpgart interface v0.103
+Dec 19 23:29:01 localhost.localdomain kernel: i8042: PNP: PS/2 Controller [PNP0303:KBD,PNP0f13:MOU] at 0x60,0x64 irq 1,12
+Dec 19 23:29:01 localhost.localdomain kernel: serio: i8042 KBD port at 0x60,0x64 irq 1
+Dec 19 23:29:01 localhost.localdomain kernel: serio: i8042 AUX port at 0x60,0x64 irq 12
+Dec 19 23:29:01 localhost.localdomain kernel: mousedev: PS/2 mouse device common for all mice
+Dec 19 23:29:01 localhost.localdomain kernel: input: AT Translated Set 2 keyboard as /devices/platform/i8042/serio0/input/input0
+Dec 19 23:29:01 localhost.localdomain kernel: rtc_cmos 00:05: RTC can wake from S4
+Dec 19 23:29:01 localhost.localdomain kernel: rtc_cmos 00:05: registered as rtc0
+Dec 19 23:29:01 localhost.localdomain kernel: rtc_cmos 00:05: setting system clock to 2026-12-19T17:58:59 UTC (1797703139)
+Dec 19 23:29:01 localhost.localdomain kernel: rtc_cmos 00:05: alarms up to one day, y3k, 242 bytes nvram
+Dec 19 23:29:01 localhost.localdomain kernel: intel_pstate: CPU model not supported
+Dec 19 23:29:01 localhost.localdomain kernel: efifb: probing for efifb
+Dec 19 23:29:01 localhost.localdomain kernel: efifb: framebuffer at 0xc0000000, using 1876k, total 1875k
+Dec 19 23:29:01 localhost.localdomain kernel: efifb: mode is 800x600x32, linelength=3200, pages=1
+Dec 19 23:29:01 localhost.localdomain kernel: efifb: scrolling: redraw
+Dec 19 23:29:01 localhost.localdomain kernel: efifb: Truecolor: size=8:8:8:8, shift=24:16:8:0
+Dec 19 23:29:01 localhost.localdomain kernel: Console: switching to colour frame buffer device 100x37
+Dec 19 23:29:01 localhost.localdomain kernel: fb0: EFI VGA frame buffer device
+Dec 19 23:29:01 localhost.localdomain kernel: NET: Registered PF_INET6 protocol family
+Dec 19 23:29:01 localhost.localdomain kernel: Segment Routing with IPv6
+Dec 19 23:29:01 localhost.localdomain kernel: In-situ OAM (IOAM) with IPv6
+Dec 19 23:29:01 localhost.localdomain kernel: mip6: Mobile IPv6
+Dec 19 23:29:01 localhost.localdomain kernel: NET: Registered PF_PACKET protocol family
+Dec 19 23:29:01 localhost.localdomain kernel: mpls_gso: MPLS GSO support
+Dec 19 23:29:01 localhost.localdomain kernel: IPI shorthand broadcast: enabled
+Dec 19 23:29:01 localhost.localdomain kernel: sched_clock: Marking stable (616795994, 1690416)->(627391813, -8905403)
+Dec 19 23:29:01 localhost.localdomain kernel: registered taskstats version 1
+Dec 19 23:29:01 localhost.localdomain kernel: Loading compiled-in X.509 certificates
+Dec 19 23:29:01 localhost.localdomain kernel: Loaded X.509 cert 'Build time autogenerated kernel key: 765adcf27a10f4c96d141dca254ba75cc849f4f7'
+Dec 19 23:29:01 localhost.localdomain kernel: Demotion targets for Node 0: null
+Dec 19 23:29:01 localhost.localdomain kernel: Key type .fscrypt registered
+Dec 19 23:29:01 localhost.localdomain kernel: Key type fscrypt-provisioning registered
+Dec 19 23:29:01 localhost.localdomain kernel: Key type encrypted registered
+Dec 19 23:29:01 localhost.localdomain kernel: AppArmor: AppArmor sha256 policy hashing enabled
+Dec 19 23:29:01 localhost.localdomain kernel: ima: No TPM chip found, activating TPM-bypass!
+Dec 19 23:29:01 localhost.localdomain kernel: ima: Allocated hash algorithm: sha256
+Dec 19 23:29:01 localhost.localdomain kernel: ima: No architecture policies found
+Dec 19 23:29:01 localhost.localdomain kernel: evm: Initialising EVM extended attributes:
+Dec 19 23:29:01 localhost.localdomain kernel: evm: security.selinux
+Dec 19 23:29:01 localhost.localdomain kernel: evm: security.SMACK64 (disabled)
+Dec 19 23:29:01 localhost.localdomain kernel: evm: security.SMACK64EXEC (disabled)
+Dec 19 23:29:01 localhost.localdomain kernel: evm: security.SMACK64TRANSMUTE (disabled)
+Dec 19 23:29:01 localhost.localdomain kernel: evm: security.SMACK64MMAP (disabled)
+Dec 19 23:29:01 localhost.localdomain kernel: evm: security.apparmor
+Dec 19 23:29:01 localhost.localdomain kernel: evm: security.ima
+Dec 19 23:29:01 localhost.localdomain kernel: evm: security.capability
+Dec 19 23:29:01 localhost.localdomain kernel: evm: HMAC attrs: 0x1
+Dec 19 23:29:01 localhost.localdomain kernel: RAS: Correctable Errors collector initialized.
+Dec 19 23:29:01 localhost.localdomain kernel: clk: Disabling unused clocks
+Dec 19 23:29:01 localhost.localdomain kernel: PM: genpd: Disabling unused power domains
+Dec 19 23:29:01 localhost.localdomain kernel: Freeing unused decrypted memory: 2028K
+Dec 19 23:29:01 localhost.localdomain kernel: Freeing unused kernel image (initmem) memory: 4184K
+Dec 19 23:29:01 localhost.localdomain kernel: Write protecting the kernel read-only data: 28672k
+Dec 19 23:29:01 localhost.localdomain kernel: Freeing unused kernel image (rodata/data gap) memory: 440K
+Dec 19 23:29:01 localhost.localdomain kernel: x86/mm: Checked W+X mappings: passed, no W+X pages found.
+Dec 19 23:29:01 localhost.localdomain kernel: Run /init as init process
+Dec 19 23:29:01 localhost.localdomain kernel:   with arguments:
+Dec 19 23:29:01 localhost.localdomain kernel:     /init
+Dec 19 23:29:01 localhost.localdomain kernel:     components
+Dec 19 23:29:01 localhost.localdomain kernel:     splash
+Dec 19 23:29:01 localhost.localdomain kernel:   with environment:
+Dec 19 23:29:01 localhost.localdomain kernel:     HOME=/
+Dec 19 23:29:01 localhost.localdomain kernel:     TERM=linux
+Dec 19 23:29:01 localhost.localdomain kernel:     boot=live
+Dec 19 23:29:01 localhost.localdomain kernel:     username=udaya
+Dec 19 23:29:01 localhost.localdomain kernel:     locales=en_IN.UTF-8
+Dec 19 23:29:01 localhost.localdomain kernel:     timezone=Asia/Kolkata
+Dec 19 23:29:01 localhost.localdomain kernel:     findiso=
+Dec 19 23:29:01 localhost.localdomain kernel: input: Power Button as /devices/LNXSYSTM:00/LNXPWRBN:00/input/input2
+Dec 19 23:29:01 localhost.localdomain kernel: Floppy drive(s): fd0 is 2.88M AMI BIOS
+Dec 19 23:29:01 localhost.localdomain kernel: ACPI: button: Power Button [PWRF]
+Dec 19 23:29:01 localhost.localdomain kernel: e1000: Intel(R) PRO/1000 Network Driver
+Dec 19 23:29:01 localhost.localdomain kernel: e1000: Copyright (c) 1999-2006 Intel Corporation.
+Dec 19 23:29:01 localhost.localdomain kernel: ACPI: \_SB_.LNKC: Enabled at IRQ 11
+Dec 19 23:29:01 localhost.localdomain kernel: cryptd: max_cpu_qlen set to 1000
+Dec 19 23:29:01 localhost.localdomain kernel: virtio_blk virtio1: 4/0/0 default/read/poll queues
+Dec 19 23:29:01 localhost.localdomain kernel: virtio_blk virtio1: [vda] 50331648 512-byte logical blocks (25.8 GB/24.0 GiB)
+Dec 19 23:29:01 localhost.localdomain kernel: virtio_blk virtio2: 4/0/0 default/read/poll queues
+Dec 19 23:29:01 localhost.localdomain kernel: FDC 0 is a S82078B
+Dec 19 23:29:01 localhost.localdomain kernel: virtio_blk virtio2: [vdb] 16384 512-byte logical blocks (8.39 MB/8.00 MiB)
+Dec 19 23:29:01 localhost.localdomain kernel:  vdb:
+Dec 19 23:29:01 localhost.localdomain kernel: piix4_smbus 0000:00:01.3: SMBus Host Controller at 0xb100, revision 0
+Dec 19 23:29:01 localhost.localdomain kernel: i2c i2c-0: Memory type 0x07 not supported yet, not instantiating SPD
+Dec 19 23:29:01 localhost.localdomain kernel: SCSI subsystem initialized
+Dec 19 23:29:01 localhost.localdomain kernel: AES CTR mode by8 optimization enabled
+Dec 19 23:29:01 localhost.localdomain kernel: input: VirtualPS/2 VMware VMMouse as /devices/platform/i8042/serio1/input/input4
+Dec 19 23:29:01 localhost.localdomain kernel: input: VirtualPS/2 VMware VMMouse as /devices/platform/i8042/serio1/input/input3
+Dec 19 23:29:01 localhost.localdomain kernel: libata version 3.00 loaded.
+Dec 19 23:29:01 localhost.localdomain kernel: ata_piix 0000:00:01.1: version 2.13
+Dec 19 23:29:01 localhost.localdomain kernel: ACPI: bus type drm_connector registered
+Dec 19 23:29:01 localhost.localdomain kernel: scsi host0: ata_piix
+Dec 19 23:29:01 localhost.localdomain kernel: scsi host1: ata_piix
+Dec 19 23:29:01 localhost.localdomain kernel: ata1: PATA max MWDMA2 cmd 0x1f0 ctl 0x3f6 bmdma 0xc140 irq 14 lpm-pol 0
+Dec 19 23:29:01 localhost.localdomain kernel: ata2: PATA max MWDMA2 cmd 0x170 ctl 0x376 bmdma 0xc148 irq 15 lpm-pol 0
+Dec 19 23:29:01 localhost.localdomain kernel: ata2: found unknown device (class 0)
+Dec 19 23:29:01 localhost.localdomain kernel: ata2.00: ATAPI: QEMU DVD-ROM, 2.5+, max UDMA/100
+Dec 19 23:29:01 localhost.localdomain kernel: scsi 1:0:0:0: CD-ROM            QEMU     QEMU DVD-ROM     2.5+ PQ: 0 ANSI: 5
+Dec 19 23:29:01 localhost.localdomain kernel: [drm] pci: virtio-vga detected at 0000:00:02.0
+Dec 19 23:29:01 localhost.localdomain kernel: Console: switching to colour dummy device 80x25
+Dec 19 23:29:01 localhost.localdomain kernel: virtio-pci 0000:00:02.0: vgaarb: deactivate vga console
+Dec 19 23:29:01 localhost.localdomain kernel: [drm] features: -virgl +edid -resource_blob -host_visible
+Dec 19 23:29:01 localhost.localdomain kernel: [drm] features: -context_init
+Dec 19 23:29:01 localhost.localdomain kernel: sr 1:0:0:0: [sr0] scsi3-mmc drive: 4x/4x cd/rw xa/form2 tray
+Dec 19 23:29:01 localhost.localdomain kernel: [drm] number of scanouts: 1
+Dec 19 23:29:01 localhost.localdomain kernel: [drm] number of cap sets: 0
+Dec 19 23:29:01 localhost.localdomain kernel: [drm] Initialized virtio_gpu 0.1.0 for 0000:00:02.0 on minor 0
+Dec 19 23:29:01 localhost.localdomain kernel: fbcon: virtio_gpudrmfb (fb0) is primary device
+Dec 19 23:29:01 localhost.localdomain kernel: Console: switching to colour frame buffer device 160x50
+Dec 19 23:29:01 localhost.localdomain kernel: virtio-pci 0000:00:02.0: [drm] fb0: virtio_gpudrmfb frame buffer device
+Dec 19 23:29:01 localhost.localdomain kernel: cdrom: Uniform CD-ROM driver Revision: 3.20
+Dec 19 23:29:01 localhost.localdomain kernel: e1000 0000:00:03.0 eth0: (PCI:33MHz:32-bit) 52:54:00:12:34:56
+Dec 19 23:29:01 localhost.localdomain kernel: e1000 0000:00:03.0 eth0: Intel(R) PRO/1000 Network Connection
+Dec 19 23:29:01 localhost.localdomain kernel: e1000 0000:00:03.0 ens3: renamed from eth0
+Dec 19 23:29:01 localhost.localdomain kernel: sr 1:0:0:0: Attached scsi CD-ROM sr0
+Dec 19 23:29:01 localhost.localdomain kernel: ISO 9660 Extensions: Microsoft Joliet Level 3
+Dec 19 23:29:01 localhost.localdomain kernel: ISO 9660 Extensions: RRIP_1991A
+Dec 19 23:29:01 localhost.localdomain kernel: loop: module loaded
+Dec 19 23:29:01 localhost.localdomain kernel: loop0: detected capacity change from 0 to 4265464
+Dec 19 23:29:01 localhost.localdomain kernel: squashfs: version 4.0 (2009/01/31) Phillip Lougher
+Dec 19 23:29:01 localhost.localdomain kernel: evm: overlay not supported
+Dec 19 23:29:01 localhost.localdomain kernel: Not activating Mandatory Access Control as /sbin/tomoyo-init does not exist.
+Dec 19 23:29:01 localhost.localdomain systemd[1]: Inserted module 'autofs4'
+Dec 19 23:29:01 localhost.localdomain systemd[1]: systemd 257.13-1~deb13u1 running in system mode (+PAM +AUDIT +SELINUX +APPARMOR +IMA +IPE +SMACK +SECCOMP +GCRYPT -GNUTLS +OPENSSL +ACL +BLKID +CURL +ELFUTILS +FIDO2 +IDN2 -IDN +IPTC +KMOD +LIBCRYPTSETUP +LIBCRYPTSETUP_PLUGINS +LIBFDISK +PCRE2 +PWQUALITY +P11KIT +QRENCODE +TPM2 +BZIP2 +LZ4 +XZ +ZLIB +ZSTD +BPF_FRAMEWORK +BTF -XKBCOMMON -UTMP +SYSVINIT +LIBARCHIVE)
+Dec 19 23:29:01 localhost.localdomain systemd[1]: Detected virtualization kvm.
+Dec 19 23:29:01 localhost.localdomain systemd[1]: Detected architecture x86-64.
+Dec 19 23:29:01 localhost.localdomain systemd[1]: Hostname set to <localhost.localdomain>.
+Dec 19 23:29:01 localhost.localdomain systemd[1]: Initializing machine ID from random generator.
+Dec 19 23:29:01 localhost.localdomain systemd[1]: bpf-restrict-fs: LSM BPF program attached
+Dec 19 23:29:01 localhost.localdomain systemd-gpt-auto-generator[487]: EFI loader partition unknown, exiting.
+Dec 19 23:29:01 localhost.localdomain systemd-gpt-auto-generator[487]: (The boot loader did not set EFI variable LoaderDevicePartUUID.)
+Dec 19 23:29:01 localhost.localdomain systemd[1]: Queued start job for default target graphical.target.
+Dec 19 23:29:01 localhost.localdomain systemd[1]: Created slice system-modprobe.slice - Slice /system/modprobe.
+Dec 19 23:29:01 localhost.localdomain systemd[1]: Created slice user.slice - User and Session Slice.
+Dec 19 23:29:01 localhost.localdomain systemd[1]: Started systemd-ask-password-wall.path - Forward Password Requests to Wall Directory Watch.
+Dec 19 23:29:01 localhost.localdomain systemd[1]: Set up automount proc-sys-fs-binfmt_misc.automount - Arbitrary Executable File Formats File System Automount Point.
+Dec 19 23:29:01 localhost.localdomain systemd[1]: Reached target remote-fs.target - Remote File Systems.
+Dec 19 23:29:01 localhost.localdomain systemd[1]: Reached target slices.target - Slice Units.
+Dec 19 23:29:01 localhost.localdomain systemd[1]: Reached target swap.target - Swaps.
+Dec 19 23:29:01 localhost.localdomain systemd[1]: Listening on systemd-creds.socket - Credential Encryption/Decryption.
+Dec 19 23:29:01 localhost.localdomain systemd[1]: Listening on systemd-initctl.socket - initctl Compatibility Named Pipe.
+Dec 19 23:29:01 localhost.localdomain systemd[1]: Listening on systemd-journald-dev-log.socket - Journal Socket (/dev/log).
+Dec 19 23:29:01 localhost.localdomain systemd[1]: Listening on systemd-journald.socket - Journal Sockets.
+Dec 19 23:29:01 localhost.localdomain systemd[1]: systemd-pcrextend.socket - TPM PCR Measurements skipped, unmet condition check ConditionSecurity=measured-uki
+Dec 19 23:29:01 localhost.localdomain systemd[1]: systemd-pcrlock.socket - Make TPM PCR Policy skipped, unmet condition check ConditionSecurity=measured-uki
+Dec 19 23:29:01 localhost.localdomain systemd[1]: Listening on systemd-udevd-control.socket - udev Control Socket.
+Dec 19 23:29:01 localhost.localdomain systemd[1]: Listening on systemd-udevd-kernel.socket - udev Kernel Socket.
+Dec 19 23:29:01 localhost.localdomain systemd[1]: Mounting dev-hugepages.mount - Huge Pages File System...
+Dec 19 23:29:01 localhost.localdomain systemd[1]: Mounting dev-mqueue.mount - POSIX Message Queue File System...
+Dec 19 23:29:01 localhost.localdomain systemd[1]: Mounting run-lock.mount - Legacy Locks Directory /run/lock...
+Dec 19 23:29:01 localhost.localdomain systemd[1]: Mounting sys-kernel-debug.mount - Kernel Debug File System...
+Dec 19 23:29:01 localhost.localdomain systemd[1]: Mounting sys-kernel-tracing.mount - Kernel Trace File System...
+Dec 19 23:29:01 localhost.localdomain systemd[1]: Starting keyboard-setup.service - Set the console keyboard layout...
+Dec 19 23:29:01 localhost.localdomain systemd[1]: Starting kmod-static-nodes.service - Create List of Static Device Nodes...
+Dec 19 23:29:01 localhost.localdomain systemd[1]: Starting modprobe@configfs.service - Load Kernel Module configfs...
+Dec 19 23:29:01 localhost.localdomain systemd[1]: Starting modprobe@drm.service - Load Kernel Module drm...
+Dec 19 23:29:01 localhost.localdomain systemd[1]: Starting modprobe@efi_pstore.service - Load Kernel Module efi_pstore...
+Dec 19 23:29:01 localhost.localdomain systemd[1]: Starting modprobe@fuse.service - Load Kernel Module fuse...
+Dec 19 23:29:01 localhost.localdomain systemd[1]: systemd-hibernate-clear.service - Clear Stale Hibernate Storage Info skipped, unmet condition check ConditionPathExists=/sys/firmware/efi/efivars/HibernateLocation-8cf2644b-4b0b-428f-9387-6d876050dc67
+Dec 19 23:29:01 localhost.localdomain systemd[1]: Starting systemd-journald.service - Journal Service...
+Dec 19 23:29:01 localhost.localdomain systemd[1]: Starting systemd-modules-load.service - Load Kernel Modules...
+Dec 19 23:29:01 localhost.localdomain systemd[1]: systemd-pcrmachine.service - TPM PCR Machine ID Measurement skipped, unmet condition check ConditionSecurity=measured-uki
+Dec 19 23:29:01 localhost.localdomain systemd[1]: Starting systemd-remount-fs.service - Remount Root and Kernel File Systems...
+Dec 19 23:29:01 localhost.localdomain systemd[1]: systemd-tpm2-setup-early.service - Early TPM SRK Setup skipped, unmet condition check ConditionSecurity=measured-uki
+Dec 19 23:29:01 localhost.localdomain systemd[1]: Starting systemd-udev-load-credentials.service - Load udev Rules from Credentials...
+Dec 19 23:29:01 localhost.localdomain kernel: pstore: Using crash dump compression: deflate
+Dec 19 23:29:01 localhost.localdomain systemd[1]: Starting systemd-udev-trigger.service - Coldplug All udev Devices...
+Dec 19 23:29:01 localhost.localdomain systemd[1]: Mounted dev-hugepages.mount - Huge Pages File System.
+Dec 19 23:29:01 localhost.localdomain systemd[1]: Mounted dev-mqueue.mount - POSIX Message Queue File System.
+Dec 19 23:29:01 localhost.localdomain systemd[1]: Mounted run-lock.mount - Legacy Locks Directory /run/lock.
+Dec 19 23:29:01 localhost.localdomain systemd[1]: Mounted sys-kernel-debug.mount - Kernel Debug File System.
+Dec 19 23:29:01 localhost.localdomain systemd[1]: Mounted sys-kernel-tracing.mount - Kernel Trace File System.
+Dec 19 23:29:01 localhost.localdomain systemd[1]: Finished keyboard-setup.service - Set the console keyboard layout.
+Dec 19 23:29:01 localhost.localdomain systemd[1]: Finished kmod-static-nodes.service - Create List of Static Device Nodes.
+Dec 19 23:29:01 localhost.localdomain systemd[1]: modprobe@configfs.service: Deactivated successfully.
+Dec 19 23:29:01 localhost.localdomain kernel: pstore: Registered efi_pstore as persistent store backend
+Dec 19 23:29:01 localhost.localdomain systemd[1]: Finished modprobe@configfs.service - Load Kernel Module configfs.
+Dec 19 23:29:01 localhost.localdomain systemd[1]: modprobe@drm.service: Deactivated successfully.
+Dec 19 23:29:01 localhost.localdomain systemd[1]: Finished modprobe@drm.service - Load Kernel Module drm.
+Dec 19 23:29:01 localhost.localdomain systemd[1]: modprobe@efi_pstore.service: Deactivated successfully.
+Dec 19 23:29:01 localhost.localdomain systemd[1]: Finished modprobe@efi_pstore.service - Load Kernel Module efi_pstore.
+Dec 19 23:29:01 localhost.localdomain systemd[1]: modprobe@fuse.service: Deactivated successfully.
+Dec 19 23:29:01 localhost.localdomain systemd[1]: Finished modprobe@fuse.service - Load Kernel Module fuse.
+Dec 19 23:29:01 localhost.localdomain systemd[1]: Mounting sys-fs-fuse-connections.mount - FUSE Control File System...
+Dec 19 23:29:01 localhost.localdomain systemd[1]: Mounting sys-kernel-config.mount - Kernel Configuration File System...
+Dec 19 23:29:01 localhost.localdomain systemd[1]: Starting systemd-tmpfiles-setup-dev-early.service - Create Static Device Nodes in /dev gracefully...
+Dec 19 23:29:01 localhost.localdomain systemd[1]: Finished systemd-remount-fs.service - Remount Root and Kernel File Systems.
+Dec 19 23:29:01 localhost.localdomain systemd[1]: Mounted sys-fs-fuse-connections.mount - FUSE Control File System.
+Dec 19 23:29:01 localhost.localdomain systemd[1]: run-vmblock\x2dfuse.mount - VMware vmblock fuse mount skipped, unmet condition check ConditionVirtualization=vmware
+Dec 19 23:29:01 localhost.localdomain systemd[1]: systemd-hwdb-update.service - Rebuild Hardware Database skipped, no trigger condition checks were met.
+Dec 19 23:29:01 localhost.localdomain systemd[1]: systemd-pstore.service - Platform Persistent Storage Archival skipped, unmet condition check ConditionDirectoryNotEmpty=/sys/fs/pstore
+Dec 19 23:29:01 localhost.localdomain systemd[1]: Starting systemd-random-seed.service - Load/Save OS Random Seed...
+Dec 19 23:29:01 localhost.localdomain systemd[1]: systemd-tpm2-setup.service - TPM SRK Setup skipped, unmet condition check ConditionSecurity=measured-uki
+Dec 19 23:29:01 localhost.localdomain systemd[1]: Mounted sys-kernel-config.mount - Kernel Configuration File System.
+Dec 19 23:29:01 localhost.localdomain systemd[1]: Finished systemd-udev-load-credentials.service - Load udev Rules from Credentials.
+Dec 19 23:29:01 localhost.localdomain systemd[1]: Finished systemd-random-seed.service - Load/Save OS Random Seed.
+Dec 19 23:29:01 localhost.localdomain systemd-journald[523]: Collecting audit messages is disabled.
+Dec 19 23:29:01 localhost.localdomain systemd[1]: Finished systemd-tmpfiles-setup-dev-early.service - Create Static Device Nodes in /dev gracefully.
+Dec 19 23:29:01 localhost.localdomain kernel: lp: driver loaded but no devices found
+Dec 19 23:29:01 localhost.localdomain systemd[1]: Starting systemd-sysusers.service - Create System Users...
+Dec 19 23:29:01 localhost.localdomain systemd-journald[523]: Journal started
+Dec 19 23:29:01 localhost.localdomain systemd-journald[523]: Runtime Journal (/run/log/journal/fcf26da38817424eaac663817452b2d5) is 4.8M, max 39.1M, 34.2M free.
+Dec 19 23:29:01 localhost.localdomain systemd-modules-load[524]: Inserted module 'lp'
+Dec 19 23:29:01 localhost.localdomain systemd[1]: Starting systemd-journal-flush.service - Flush Journal to Persistent Storage...
+Dec 19 23:29:01 localhost.localdomain systemd[1]: Started systemd-journald.service - Journal Service.
+Dec 19 23:29:01 localhost.localdomain systemd-modules-load[524]: Inserted module 'ppdev'
+Dec 19 23:29:01 localhost.localdomain kernel: ppdev: user-space parallel port driver
+Dec 19 23:29:01 localhost.localdomain kernel: parport_pc 00:03: reported by Plug and Play ACPI
+Dec 19 23:29:01 localhost.localdomain kernel: parport0: PC-style at 0x378, irq 7 [PCSPP,TRISTATE]
+Dec 19 23:29:01 localhost.localdomain systemd[1]: Finished systemd-udev-trigger.service - Coldplug All udev Devices.
+Dec 19 23:29:01 localhost.localdomain systemd[1]: Starting ifupdown-pre.service - Helper to synchronize boot up for ifupdown...
+Dec 19 23:29:01 localhost.localdomain systemd-journald[523]: Time spent on flushing to /var/log/journal/fcf26da38817424eaac663817452b2d5 is 5.065ms for 650 entries.
+Dec 19 23:29:01 localhost.localdomain systemd-journald[523]: System Journal (/var/log/journal/fcf26da38817424eaac663817452b2d5) is 8M, max 195.6M, 187.6M free.
+Dec 19 23:29:01 localhost.localdomain systemd-journald[523]: Received client request to flush runtime journal.
+Dec 19 23:29:01 localhost.localdomain systemd[1]: Finished systemd-sysusers.service - Create System Users.
+Dec 19 23:29:01 localhost.localdomain systemd[1]: Starting systemd-tmpfiles-setup-dev.service - Create Static Device Nodes in /dev...
+Dec 19 23:29:01 localhost.localdomain systemd[1]: Finished ifupdown-pre.service - Helper to synchronize boot up for ifupdown.
+Dec 19 23:29:01 localhost.localdomain systemd[1]: Finished systemd-journal-flush.service - Flush Journal to Persistent Storage.
+Dec 19 23:29:01 localhost.localdomain systemd[1]: Finished systemd-tmpfiles-setup-dev.service - Create Static Device Nodes in /dev.
+Dec 19 23:29:01 localhost.localdomain systemd[1]: Reached target local-fs-pre.target - Preparation for Local File Systems.
+Dec 19 23:29:01 localhost.localdomain systemd[1]: Starting systemd-udevd.service - Rule-based Manager for Device Events and Files...
+Dec 19 23:29:01 localhost.localdomain systemd[1]: Started systemd-udevd.service - Rule-based Manager for Device Events and Files.
+Dec 19 23:29:01 localhost.localdomain systemd[1]: Starting plymouth-start.service - Show Plymouth Boot Screen...
+Dec 19 23:29:01 localhost.localdomain systemd-modules-load[524]: Inserted module 'parport_pc'
+Dec 19 23:29:01 localhost.localdomain kernel: lp0: using parport0 (interrupt-driven).
+Dec 19 23:29:01 localhost.localdomain systemd-modules-load[524]: Module 'fuse' is built in
+Dec 19 23:29:02 localhost.localdomain systemd-modules-load[524]: Inserted module 'vmwgfx'
+Dec 19 23:29:02 localhost.localdomain kernel: sr 1:0:0:0: Attached scsi generic sg0 type 5
+Dec 19 23:29:02 localhost.localdomain systemd[1]: Finished systemd-modules-load.service - Load Kernel Modules.
+Dec 19 23:29:02 localhost.localdomain systemd[1]: Starting systemd-sysctl.service - Apply Kernel Variables...
+Dec 19 23:29:02 localhost.localdomain systemd[1]: Starting modprobe@efi_pstore.service - Load Kernel Module efi_pstore...
+Dec 19 23:29:02 localhost.localdomain systemd[1]: systemd-hibernate-clear.service - Clear Stale Hibernate Storage Info skipped, unmet condition check ConditionPathExists=/sys/firmware/efi/efivars/HibernateLocation-8cf2644b-4b0b-428f-9387-6d876050dc67
+Dec 19 23:29:02 localhost.localdomain systemd[1]: systemd-hwdb-update.service - Rebuild Hardware Database skipped, no trigger condition checks were met.
+Dec 19 23:29:02 localhost.localdomain systemd[1]: systemd-pcrmachine.service - TPM PCR Machine ID Measurement skipped, unmet condition check ConditionSecurity=measured-uki
+Dec 19 23:29:02 localhost.localdomain systemd[1]: systemd-tpm2-setup-early.service - Early TPM SRK Setup skipped, unmet condition check ConditionSecurity=measured-uki
+Dec 19 23:29:02 localhost.localdomain systemd[1]: systemd-tpm2-setup.service - TPM SRK Setup skipped, unmet condition check ConditionSecurity=measured-uki
+Dec 19 23:29:02 localhost.localdomain systemd[1]: Started plymouth-start.service - Show Plymouth Boot Screen.
+Dec 19 23:29:02 localhost.localdomain systemd[1]: systemd-ask-password-console.path - Dispatch Password Requests to Console Directory Watch skipped, unmet condition check ConditionPathExists=!/run/plymouth/pid
+Dec 19 23:29:02 localhost.localdomain systemd[1]: Started systemd-ask-password-plymouth.path - Forward Password Requests to Plymouth Directory Watch.
+Dec 19 23:29:02 localhost.localdomain kernel: input: PC Speaker as /devices/platform/pcspkr/input/input5
+Dec 19 23:29:02 localhost.localdomain systemd[1]: modprobe@efi_pstore.service: Deactivated successfully.
+Dec 19 23:29:02 localhost.localdomain systemd[1]: Finished modprobe@efi_pstore.service - Load Kernel Module efi_pstore.
+Dec 19 23:29:02 localhost.localdomain systemd[1]: Finished systemd-sysctl.service - Apply Kernel Variables.
+Dec 19 23:29:02 localhost.localdomain systemd[1]: systemd-pstore.service - Platform Persistent Storage Archival skipped, unmet condition check ConditionDirectoryNotEmpty=/sys/fs/pstore
+Dec 19 23:29:02 localhost.localdomain systemd[1]: Mounting tmp.mount - /tmp...
+Dec 19 23:29:02 localhost.localdomain systemd[1]: Mounted tmp.mount - /tmp.
+Dec 19 23:29:02 localhost.localdomain systemd[1]: Reached target local-fs.target - Local File Systems.
+Dec 19 23:29:02 localhost.localdomain systemd[1]: Listening on systemd-sysext.socket - System Extension Image Management.
+Dec 19 23:29:02 localhost.localdomain systemd[1]: apparmor.service - Load AppArmor profiles skipped, unmet condition check ConditionPathExists=!/run/live/overlay/work
+Dec 19 23:29:02 localhost.localdomain systemd[1]: Starting console-setup.service - Set console font and keymap...
+Dec 19 23:29:02 localhost.localdomain systemd[1]: Starting plymouth-read-write.service - Tell Plymouth To Write Out Runtime Data...
+Dec 19 23:29:02 localhost.localdomain systemd[1]: Starting systemd-binfmt.service - Set Up Additional Binary Formats...
+Dec 19 23:29:02 localhost.localdomain systemd[1]: Starting systemd-tmpfiles-setup.service - Create System Files and Directories...
+Dec 19 23:29:02 localhost.localdomain systemd[1]: Starting udaya-lowmem.service - Udaya OS: Lite mode on PCs with little RAM...
+Dec 19 23:29:02 localhost.localdomain systemd[1]: Starting ufw.service - Uncomplicated firewall...
+Dec 19 23:29:02 localhost.localdomain systemd-tmpfiles[656]: /usr/lib/tmpfiles.d/legacy.conf:14: Duplicate line for path "/run/lock", ignoring.
+Dec 19 23:29:02 localhost.localdomain systemd[1]: Received SIGRTMIN+20 from PID 335 (plymouthd).
+Dec 19 23:29:02 localhost.localdomain systemd[1]: Finished plymouth-read-write.service - Tell Plymouth To Write Out Runtime Data.
+Dec 19 23:29:02 localhost.localdomain systemd[1]: proc-sys-fs-binfmt_misc.automount: Got automount request for /proc/sys/fs/binfmt_misc, triggered by 655 (systemd-binfmt)
+Dec 19 23:29:02 localhost.localdomain systemd[1]: Mounting proc-sys-fs-binfmt_misc.mount - Arbitrary Executable File Formats File System...
+Dec 19 23:29:02 localhost.localdomain systemd[1]: Mounted proc-sys-fs-binfmt_misc.mount - Arbitrary Executable File Formats File System.
+Dec 19 23:29:02 localhost.localdomain systemd[1]: udaya-lowmem.service: Deactivated successfully.
+Dec 19 23:29:02 localhost.localdomain systemd[1]: Finished udaya-lowmem.service - Udaya OS: Lite mode on PCs with little RAM.
+Dec 19 23:29:02 localhost.localdomain systemd[1]: Finished systemd-tmpfiles-setup.service - Create System Files and Directories.
+Dec 19 23:29:02 localhost.localdomain systemd[1]: Finished systemd-binfmt.service - Set Up Additional Binary Formats.
+Dec 19 23:29:02 localhost.localdomain systemd[1]: Starting ldconfig.service - Rebuild Dynamic Linker Cache...
+Dec 19 23:29:02 localhost.localdomain systemd[1]: Starting live-config.service - live-config contains the components that configure a live system during the boot process (late userspace)....
+Dec 19 23:29:02 localhost.localdomain systemd[1]: systemd-firstboot.service - First Boot Wizard skipped, unmet condition check ConditionFirstBoot=yes
+Dec 19 23:29:02 localhost.localdomain systemd[1]: first-boot-complete.target - First Boot Complete skipped, unmet condition check ConditionFirstBoot=yes
+Dec 19 23:29:02 localhost.localdomain systemd[1]: Starting systemd-journal-catalog-update.service - Rebuild Journal Catalog...
+Dec 19 23:29:02 localhost.localdomain systemd[1]: systemd-machine-id-commit.service - Save Transient machine-id to Disk skipped, unmet condition check ConditionPathIsMountPoint=/etc/machine-id
+Dec 19 23:29:02 localhost.localdomain systemd[1]: vgauth.service - Authentication service for virtual machines hosted on VMware skipped, unmet condition check ConditionVirtualization=vmware
+Dec 19 23:29:02 localhost.localdomain systemd[1]: open-vm-tools.service - Service for virtual machines hosted on VMware skipped, unmet condition check ConditionVirtualization=vmware
+Dec 19 23:29:02 localhost.localdomain systemd[1]: Finished systemd-journal-catalog-update.service - Rebuild Journal Catalog.
+Dec 19 23:29:02 localhost.localdomain live-config[706]: live-config: debconf hostnameDevice "eth0" does not exist.
+Dec 19 23:29:02 localhost.localdomain live-config[706]: Device "eth0" does not exist.
+Dec 19 23:29:02 localhost.localdomain live-config[706]: Device "eth0" does not exist.
+Dec 19 23:29:03 udaya systemd[1]: Finished ufw.service - Uncomplicated firewall.
+Dec 19 23:29:03 udaya systemd[1]: Reached target network-pre.target - Preparation for Network.
+Dec 19 23:29:03 udaya systemd[1]: Starting networking.service - Raise network interfaces...
+Dec 19 23:29:03 udaya systemd[1]: Finished console-setup.service - Set console font and keymap.
+Dec 19 23:29:03 udaya systemd[1]: Finished networking.service - Raise network interfaces.
+Dec 19 23:29:03 udaya usermod[1064]: change user 'root' password
+Dec 19 23:29:03 udaya adduser[1072]: Adding user `udaya' ...
+Dec 19 23:29:03 udaya adduser[1072]: Adding new group `udaya' (1000) ...
+Dec 19 23:29:03 udaya groupadd[1075]: group added to /etc/group: name=udaya, GID=1000
+Dec 19 23:29:03 udaya groupadd[1075]: group added to /etc/gshadow: name=udaya
+Dec 19 23:29:03 udaya groupadd[1075]: new group: name=udaya, GID=1000
+Dec 19 23:29:03 udaya adduser[1072]: Adding new user `udaya' (1000) with group `udaya (1000)' ...
+Dec 19 23:29:03 udaya useradd[1080]: new user: name=udaya, UID=1000, GID=1000, home=/home/udaya, shell=/bin/bash, from=none
+Dec 19 23:29:03 udaya adduser[1072]: Creating home directory `/home/udaya' ...
+Dec 19 23:29:03 udaya adduser[1072]: Copying files from `/etc/skel' ...
+Dec 19 23:29:03 udaya adduser[1072]: Adding new user `udaya' to supplemental / extra groups `users' ...
+Dec 19 23:29:03 udaya adduser[1072]: Adding user `udaya' to group `users' ...
+Dec 19 23:29:03 udaya gpasswd[1096]: members of group users set by root to udaya
+Dec 19 23:29:03 udaya chfn[1100]: changed user 'udaya' information
+Dec 19 23:29:03 udaya usermod[1107]: change user 'udaya' password
+Dec 19 23:29:03 udaya adduser[1112]: Adding user `udaya' to group `audio' ...
+Dec 19 23:29:03 udaya usermod[1114]: add 'udaya' to group 'audio'
+Dec 19 23:29:03 udaya usermod[1114]: add 'udaya' to shadow group 'audio'
+Dec 19 23:29:03 udaya adduser[1119]: Adding user `udaya' to group `cdrom' ...
+Dec 19 23:29:03 udaya usermod[1121]: add 'udaya' to group 'cdrom'
+Dec 19 23:29:03 udaya usermod[1121]: add 'udaya' to shadow group 'cdrom'
+Dec 19 23:29:03 udaya adduser[1126]: Adding user `udaya' to group `dip' ...
+Dec 19 23:29:03 udaya usermod[1128]: add 'udaya' to group 'dip'
+Dec 19 23:29:03 udaya usermod[1128]: add 'udaya' to shadow group 'dip'
+Dec 19 23:29:03 udaya adduser[1133]: Adding user `udaya' to group `floppy' ...
+Dec 19 23:29:03 udaya usermod[1135]: add 'udaya' to group 'floppy'
+Dec 19 23:29:03 udaya usermod[1135]: add 'udaya' to shadow group 'floppy'
+Dec 19 23:29:03 udaya adduser[1140]: Adding user `udaya' to group `video' ...
+Dec 19 23:29:03 udaya usermod[1142]: add 'udaya' to group 'video'
+Dec 19 23:29:03 udaya usermod[1142]: add 'udaya' to shadow group 'video'
+Dec 19 23:29:03 udaya adduser[1147]: Adding user `udaya' to group `plugdev' ...
+Dec 19 23:29:03 udaya usermod[1149]: add 'udaya' to group 'plugdev'
+Dec 19 23:29:03 udaya usermod[1149]: add 'udaya' to shadow group 'plugdev'
+Dec 19 23:29:04 udaya adduser[1154]: Adding user `udaya' to group `netdev' ...
+Dec 19 23:29:04 udaya usermod[1156]: add 'udaya' to group 'netdev'
+Dec 19 23:29:04 udaya usermod[1156]: add 'udaya' to shadow group 'netdev'
+Dec 19 23:29:04 udaya adduser[1161]: The group `powerdev' does not exist.
+Dec 19 23:29:04 udaya adduser[1163]: Adding user `udaya' to group `scanner' ...
+Dec 19 23:29:04 udaya usermod[1165]: add 'udaya' to group 'scanner'
+Dec 19 23:29:04 udaya usermod[1165]: add 'udaya' to shadow group 'scanner'
+Dec 19 23:29:04 udaya adduser[1170]: Adding user `udaya' to group `bluetooth' ...
+Dec 19 23:29:04 udaya usermod[1172]: add 'udaya' to group 'bluetooth'
+Dec 19 23:29:04 udaya usermod[1172]: add 'udaya' to shadow group 'bluetooth'
+Dec 19 23:29:04 udaya adduser[1177]: The group `debian-tor' does not exist.
+Dec 19 23:29:04 udaya usermod[1185]: add 'udaya' to group 'sudo'
+Dec 19 23:29:04 udaya usermod[1185]: add 'udaya' to shadow group 'sudo'
+Dec 19 23:29:04 udaya sudo[1190]:     root : PWD=/ ; USER=udaya ; COMMAND=/usr/bin/sh -c 'echo \'SU_TO_ROOT_SU=sudo\' >> /home/udaya/.su-to-rootrc'
+Dec 19 23:29:04 udaya sudo[1190]: pam_unix(sudo:session): session opened for user udaya(uid=1000) by (uid=0)
+Dec 19 23:29:04 udaya sudo[1190]: pam_unix(sudo:session): session closed for user udaya
+Dec 19 23:29:04 udaya sudo[1193]:     root : PWD=/ ; USER=udaya ; COMMAND=/usr/bin/sh -c 'umask 0077 && mkdir -p /home/udaya/.kde/share/config && cat > /home/udaya/.kde/share/config/kdesurc'
+Dec 19 23:29:04 udaya sudo[1193]: pam_unix(sudo:session): session opened for user udaya(uid=1000) by (uid=0)
+Dec 19 23:29:04 udaya sudo[1193]: pam_unix(sudo:session): session closed for user udaya
+Dec 19 23:29:04 udaya live-config[706]:  user-setup sudo locales tzdata
+Dec 19 23:29:04 udaya live-config[706]: Current default time zone: 'Asia/Kolkata'
+Dec 19 23:29:04 udaya live-config[706]: Local time is now:      Sat Dec 19 23:29:04 IST 2026.
+Dec 19 23:29:04 udaya live-config[706]: Universal Time is now:  Sat Dec 19 17:59:04 UTC 2026.
+Dec 19 23:29:04 udaya systemd[1]: Finished ldconfig.service - Rebuild Dynamic Linker Cache.
+Dec 19 23:29:04 udaya systemd[1]: Starting systemd-update-done.service - Update is Completed...
+Dec 19 23:29:04 udaya systemd[1]: Finished systemd-update-done.service - Update is Completed.
+Dec 19 23:29:04 udaya systemd[1]: Reached target sysinit.target - System Initialization.
+Dec 19 23:29:04 udaya systemd[1]: Started cups.path - CUPS Scheduler.
+Dec 19 23:29:04 udaya systemd[1]: Started apt-daily.timer - Daily apt download activities.
+Dec 19 23:29:04 udaya systemd[1]: Started apt-daily-upgrade.timer - Daily apt upgrade and clean activities.
+Dec 19 23:29:04 udaya systemd[1]: Started apt-listchanges.timer - Try hourly to initialize apt-listchanges database for APT.
+Dec 19 23:29:04 udaya systemd[1]: Started dpkg-db-backup.timer - Daily dpkg database backup timer.
+Dec 19 23:29:04 udaya systemd[1]: Started e2scrub_all.timer - Periodic ext4 Online Metadata Check for All Filesystems.
+Dec 19 23:29:04 udaya systemd[1]: Started fstrim.timer - Discard unused filesystem blocks once a week.
+Dec 19 23:29:04 udaya systemd[1]: Started logrotate.timer - Daily rotation of log files.
+Dec 19 23:29:04 udaya systemd[1]: Started man-db.timer - Daily man-db regeneration.
+Dec 19 23:29:04 udaya systemd[1]: Started systemd-tmpfiles-clean.timer - Daily Cleanup of Temporary Directories.
+Dec 19 23:29:04 udaya systemd[1]: Reached target paths.target - Path Units.
+Dec 19 23:29:04 udaya systemd[1]: Reached target timers.target - Timer Units.
+Dec 19 23:29:04 udaya systemd[1]: Listening on cups.socket - CUPS Scheduler.
+Dec 19 23:29:04 udaya systemd[1]: Listening on dbus.socket - D-Bus System Message Bus Socket.
+Dec 19 23:29:04 udaya systemd[1]: Listening on systemd-hostnamed.socket - Hostname Service Socket.
+Dec 19 23:29:04 udaya systemd[1]: Listening on uuidd.socket - UUID daemon activation socket.
+Dec 19 23:29:04 udaya systemd[1]: Reached target sockets.target - Socket Units.
+Dec 19 23:29:04 udaya systemd[1]: systemd-pcrphase-sysinit.service - TPM PCR Barrier (Initialization) skipped, unmet condition check ConditionSecurity=measured-uki
+Dec 19 23:29:05 udaya live-config[706]:  keyboard-configuration policykit ssl-cert util-linux login.
+Dec 19 23:29:05 udaya systemd[1]: Finished live-config.service - live-config contains the components that configure a live system during the boot process (late userspace)..
+Dec 19 23:29:05 udaya systemd[1]: Reached target basic.target - Basic System.
+Dec 19 23:29:05 udaya systemd[1]: System is tainted: unmerged-bin
+Dec 19 23:29:05 udaya systemd[1]: Started earlyoom.service - Early OOM Daemon.
+Dec 19 23:29:05 udaya systemd[1]: Started cron.service - Regular background program processing daemon.
+Dec 19 23:29:05 udaya systemd[1]: Starting dbus.service - D-Bus System Message Bus...
+Dec 19 23:29:05 udaya systemd[1]: getty-static.service - getty on tty2-tty6 if dbus and logind are not available skipped, unmet condition check ConditionPathExists=!/usr/bin/dbus-daemon
+Dec 19 23:29:05 udaya systemd[1]: Reached target getty.target - Login Prompts.
+Dec 19 23:29:05 udaya systemd[1]: grub-common.service - Record successful boot for GRUB skipped, unmet condition check ConditionPathExists=/boot/grub/grub.cfg
+Dec 19 23:29:05 udaya systemd[1]: Starting systemd-logind.service - User Login Management...
+Dec 19 23:29:05 udaya systemd[1]: systemd-pcrphase.service - TPM PCR Barrier (User) skipped, unmet condition check ConditionSecurity=measured-uki
+Dec 19 23:29:05 udaya systemd[1]: Starting udaya-autoinstall.service - Udaya OS: unattended install (only with a UDAYACFG drive attached)...
+Dec 19 23:29:05 udaya systemd[1]: udaya-postinstall.service - Udaya OS: tidy up after installing skipped, unmet condition check ConditionKernelCommandLine=!boot=live
+Dec 19 23:29:05 udaya systemd[1]: Starting udisks2.service - Disk Manager...
+Dec 19 23:29:05 udaya cron[1351]: (CRON) INFO (pidfile fd = 3)
+Dec 19 23:29:05 udaya systemd[1]: Starting zramswap.service - Linux zramswap setup...
+Dec 19 23:29:05 udaya cron[1351]: (CRON) INFO (Running @reboot jobs)
+Dec 19 23:29:05 udaya root[1365]: Starting Zram
+Dec 19 23:29:05 udaya zramswap[1365]: <13>Dec 19 23:29:05 root: Starting Zram
+Dec 19 23:29:05 udaya systemd[1]: Started dbus.service - D-Bus System Message Bus.
+Dec 19 23:29:05 udaya udisksd[1355]: udisks daemon version 2.10.1 starting
+Dec 19 23:29:05 udaya systemd[1]: Starting NetworkManager.service - Network Manager...
+Dec 19 23:29:05 udaya systemd[1]: Starting wpa_supplicant.service - WPA supplicant...
+Dec 19 23:29:05 udaya earlyoom[1350]: earlyoom v1.8.2
+Dec 19 23:29:05 udaya earlyoom[1350]: mem total: 3913 MiB, user mem total: 3555 MiB, swap total:    0 MiB
+Dec 19 23:29:05 udaya earlyoom[1350]: sending SIGTERM when mem avail <= 10.00% and swap free <= 10.00%,
+Dec 19 23:29:05 udaya earlyoom[1350]:         SIGKILL when mem avail <=  5.00% and swap free <=  5.00%
+Dec 19 23:29:05 udaya earlyoom[1350]: mem avail:  3521 of  3553 MiB (99.11%), swap free:    0 of    0 MiB ( 0.00%)
+Dec 19 23:29:05 udaya systemd-logind[1353]: New seat seat0.
+Dec 19 23:29:05 udaya systemd-logind[1353]: Watching system buttons on /dev/input/event1 (Power Button)
+Dec 19 23:29:05 udaya systemd-logind[1353]: Watching system buttons on /dev/input/event0 (AT Translated Set 2 keyboard)
+Dec 19 23:29:05 udaya systemd[1]: Started systemd-logind.service - User Login Management.
+Dec 19 23:29:05 udaya kernel: zram: Added device: zram0
+Dec 19 23:29:05 udaya dbus-daemon[1352]: [system] Activating via systemd: service name='org.freedesktop.PolicyKit1' unit='polkit.service' requested by ':1.1' (uid=0 pid=1355 comm="/usr/libexec/udisks2/udisksd")
+Dec 19 23:29:05 udaya kernel: zram0: detected capacity change from 0 to 4007216
+Dec 19 23:29:05 udaya zramswap[1379]: Setting up swapspace version 1, size = 1.9 GiB (2051690496 bytes)
+Dec 19 23:29:05 udaya zramswap[1379]: no label, UUID=3e1a5e2b-cb17-4241-84ce-c3c267e34222
+Dec 19 23:29:05 udaya kernel: Adding 2003604k swap on /dev/zram0.  Priority:100 extents:1 across:2003604k SS
+Dec 19 23:29:05 udaya systemd[1]: Starting polkit.service - Authorization Manager...
+Dec 19 23:29:05 udaya autoinstall[1354]: starting
+Dec 19 23:29:05 udaya wpa_supplicant[1374]: Successfully initialized wpa_supplicant
+Dec 19 23:29:05 udaya systemd[1]: Finished zramswap.service - Linux zramswap setup.
+Dec 19 23:29:05 udaya NetworkManager[1370]: <info>  [1797703145.2661] NetworkManager (version 1.52.1) is starting... (boot:d6a8bd42-9d52-4fec-9fe2-ca2c602c9898)
+Dec 19 23:29:05 udaya NetworkManager[1370]: <info>  [1797703145.2661] Read config: /etc/NetworkManager/NetworkManager.conf, /usr/lib/NetworkManager/conf.d/no-mac-addr-change.conf, /etc/NetworkManager/conf.d/20-udaya-connectivity.conf
+Dec 19 23:29:05 udaya systemd[1]: Started wpa_supplicant.service - WPA supplicant.
+Dec 19 23:29:05 udaya NetworkManager[1370]: <info>  [1797703145.2772] manager[0x55618bd1bef0]: monitoring kernel firmware directory '/lib/firmware'.
+Dec 19 23:29:05 udaya NetworkManager[1370]: <info>  [1797703145.2772] monitoring ifupdown state file '/run/network/ifstate'.
+Dec 19 23:29:05 udaya dbus-daemon[1352]: [system] Activating via systemd: service name='org.freedesktop.hostname1' unit='dbus-org.freedesktop.hostname1.service' requested by ':1.4' (uid=0 pid=1370 comm="/usr/sbin/NetworkManager --no-daemon")
+Dec 19 23:29:05 udaya systemd[1]: Starting systemd-hostnamed.service - Hostname Service...
+Dec 19 23:29:05 udaya polkitd[1381]: Started polkitd version 126
+Dec 19 23:29:05 udaya polkitd[1381]: Loading rules from directory /etc/polkit-1/rules.d
+Dec 19 23:29:05 udaya polkitd[1381]: Loading rules from directory /run/polkit-1/rules.d
+Dec 19 23:29:05 udaya polkitd[1381]: Error opening rules directory: Error opening directory “/run/polkit-1/rules.d”: No such file or directory (g-file-error-quark, 4)
+Dec 19 23:29:05 udaya polkitd[1381]: Loading rules from directory /usr/local/share/polkit-1/rules.d
+Dec 19 23:29:05 udaya polkitd[1381]: Error opening rules directory: Error opening directory “/usr/local/share/polkit-1/rules.d”: No such file or directory (g-file-error-quark, 4)
+Dec 19 23:29:05 udaya polkitd[1381]: Loading rules from directory /usr/share/polkit-1/rules.d
+Dec 19 23:29:05 udaya polkitd[1381]: Finished loading, compiling and executing 6 rules
+Dec 19 23:29:05 udaya systemd[1]: Started polkit.service - Authorization Manager.
+Dec 19 23:29:05 udaya dbus-daemon[1352]: [system] Successfully activated service 'org.freedesktop.PolicyKit1'
+Dec 19 23:29:05 udaya polkitd[1381]: Acquired the name org.freedesktop.PolicyKit1 on the system bus
+Dec 19 23:29:05 udaya systemd[1]: Started udisks2.service - Disk Manager.
+Dec 19 23:29:05 udaya udisksd[1355]: Acquired the name org.freedesktop.UDisks2 on the system message bus
+Dec 19 23:29:05 udaya systemd[1]: Started systemd-hostnamed.service - Hostname Service.
+Dec 19 23:29:05 udaya dbus-daemon[1352]: [system] Successfully activated service 'org.freedesktop.hostname1'
+Dec 19 23:29:05 udaya NetworkManager[1370]: <info>  [1797703145.3543] hostname: hostname: using hostnamed
+Dec 19 23:29:05 udaya NetworkManager[1370]: <info>  [1797703145.3544] hostname: static hostname changed from (none) to "udaya"
+Dec 19 23:29:05 udaya NetworkManager[1370]: <info>  [1797703145.3556] dns-mgr: init: dns=default,systemd-resolved rc-manager=symlink (auto)
+Dec 19 23:29:05 udaya NetworkManager[1370]: <info>  [1797703145.3669] manager[0x55618bd1bef0]: rfkill: Wi-Fi hardware radio set enabled
+Dec 19 23:29:05 udaya NetworkManager[1370]: <info>  [1797703145.3670] manager[0x55618bd1bef0]: rfkill: WWAN hardware radio set enabled
+Dec 19 23:29:05 udaya systemd[1]: Listening on systemd-rfkill.socket - Load/Save RF Kill Switch Status /dev/rfkill Watch.
+Dec 19 23:29:05 udaya NetworkManager[1370]: <info>  [1797703145.3721] Loaded device plugin: NMAtmManager (/usr/lib/x86_64-linux-gnu/NetworkManager/1.52.1/libnm-device-plugin-adsl.so)
+Dec 19 23:29:05 udaya NetworkManager[1370]: <info>  [1797703145.3785] Loaded device plugin: NMBluezManager (/usr/lib/x86_64-linux-gnu/NetworkManager/1.52.1/libnm-device-plugin-bluetooth.so)
+Dec 19 23:29:05 udaya NetworkManager[1370]: <info>  [1797703145.3807] Loaded device plugin: NMTeamFactory (/usr/lib/x86_64-linux-gnu/NetworkManager/1.52.1/libnm-device-plugin-team.so)
+Dec 19 23:29:05 udaya NetworkManager[1370]: <info>  [1797703145.3834] Loaded device plugin: NMWifiFactory (/usr/lib/x86_64-linux-gnu/NetworkManager/1.52.1/libnm-device-plugin-wifi.so)
+Dec 19 23:29:05 udaya NetworkManager[1370]: <info>  [1797703145.3836] Loaded device plugin: NMWwanFactory (/usr/lib/x86_64-linux-gnu/NetworkManager/1.52.1/libnm-device-plugin-wwan.so)
+Dec 19 23:29:05 udaya NetworkManager[1370]: <info>  [1797703145.3838] manager: rfkill: Wi-Fi enabled by radio killswitch; enabled by state file
+Dec 19 23:29:05 udaya dbus-daemon[1352]: [system] Activating via systemd: service name='org.freedesktop.nm_dispatcher' unit='dbus-org.freedesktop.nm-dispatcher.service' requested by ':1.4' (uid=0 pid=1370 comm="/usr/sbin/NetworkManager --no-daemon")
+Dec 19 23:29:05 udaya NetworkManager[1370]: <info>  [1797703145.3839] manager: rfkill: WWAN enabled by radio killswitch; enabled by state file
+Dec 19 23:29:05 udaya NetworkManager[1370]: <info>  [1797703145.3839] manager: Networking is enabled by state file
+Dec 19 23:29:05 udaya systemd[1]: Starting NetworkManager-dispatcher.service - Network Manager Script Dispatcher Service...
+Dec 19 23:29:05 udaya NetworkManager[1370]: <info>  [1797703145.3897] settings: Loaded settings plugin: ifupdown ("/usr/lib/x86_64-linux-gnu/NetworkManager/1.52.1/libnm-settings-plugin-ifupdown.so")
+Dec 19 23:29:05 udaya NetworkManager[1370]: <info>  [1797703145.3899] settings: Loaded settings plugin: keyfile (internal)
+Dec 19 23:29:05 udaya NetworkManager[1370]: <info>  [1797703145.3899] ifupdown: management mode: unmanaged
+Dec 19 23:29:05 udaya NetworkManager[1370]: <info>  [1797703145.3900] ifupdown:       interface-parser: parsing file /etc/network/interfaces
+Dec 19 23:29:05 udaya NetworkManager[1370]: <info>  [1797703145.3900] ifupdown:       interface-parser: finished parsing file /etc/network/interfaces
+Dec 19 23:29:05 udaya NetworkManager[1370]: <info>  [1797703145.3926] dhcp: init: Using DHCP client 'internal'
+Dec 19 23:29:05 udaya NetworkManager[1370]: <info>  [1797703145.3928] manager: (lo): new Loopback device (/org/freedesktop/NetworkManager/Devices/1)
+Dec 19 23:29:05 udaya NetworkManager[1370]: <info>  [1797703145.3947] device (lo): state change: unmanaged -> unavailable (reason 'connection-assumed', managed-type: 'external')
+Dec 19 23:29:05 udaya NetworkManager[1370]: <info>  [1797703145.3953] device (lo): state change: unavailable -> disconnected (reason 'connection-assumed', managed-type: 'external')
+Dec 19 23:29:05 udaya NetworkManager[1370]: <info>  [1797703145.3958] device (lo): Activation: starting connection 'lo' (ae43e133-3594-4a6c-b24e-c33f242fb0ed)
+Dec 19 23:29:05 udaya NetworkManager[1370]: <info>  [1797703145.3964] manager: (ens3): new Ethernet device (/org/freedesktop/NetworkManager/Devices/2)
+Dec 19 23:29:05 udaya NetworkManager[1370]: <info>  [1797703145.3972] settings: (ens3): created default wired connection 'Wired connection 1'
+Dec 19 23:29:05 udaya NetworkManager[1370]: <info>  [1797703145.3972] device (ens3): state change: unmanaged -> unavailable (reason 'managed', managed-type: 'external')
+Dec 19 23:29:05 udaya systemd[1]: Started NetworkManager.service - Network Manager.
+Dec 19 23:29:05 udaya NetworkManager[1370]: <info>  [1797703145.4067] bus-manager: acquired D-Bus service "org.freedesktop.NetworkManager"
+Dec 19 23:29:05 udaya systemd[1]: Reached target network.target - Network.
+Dec 19 23:29:05 udaya kernel: e1000: ens3 NIC Link is Up 1000 Mbps Full Duplex, Flow Control: RX
+Dec 19 23:29:05 udaya NetworkManager[1370]: <info>  [1797703145.4089] device (lo): state change: disconnected -> prepare (reason 'none', managed-type: 'external')
+Dec 19 23:29:05 udaya NetworkManager[1370]: <info>  [1797703145.4090] device (lo): state change: prepare -> config (reason 'none', managed-type: 'external')
+Dec 19 23:29:05 udaya NetworkManager[1370]: <info>  [1797703145.4091] device (lo): state change: config -> ip-config (reason 'none', managed-type: 'external')
+Dec 19 23:29:05 udaya NetworkManager[1370]: <info>  [1797703145.4093] device (ens3): carrier: link connected
+Dec 19 23:29:05 udaya NetworkManager[1370]: <info>  [1797703145.4095] modem-manager: oFono is not available
+Dec 19 23:29:05 udaya NetworkManager[1370]: <info>  [1797703145.4096] device (lo): state change: ip-config -> ip-check (reason 'none', managed-type: 'external')
+Dec 19 23:29:05 udaya NetworkManager[1370]: <info>  [1797703145.4098] device (ens3): state change: unavailable -> disconnected (reason 'carrier-changed', managed-type: 'full')
+Dec 19 23:29:05 udaya systemd[1]: Starting cups.service - CUPS Scheduler...
+Dec 19 23:29:05 udaya NetworkManager[1370]: <info>  [1797703145.4142] policy: auto-activating connection 'Wired connection 1' (1d2e2dfe-b912-3ef5-be00-168a803787f5)
+Dec 19 23:29:05 udaya NetworkManager[1370]: <info>  [1797703145.4144] device (ens3): Activation: starting connection 'Wired connection 1' (1d2e2dfe-b912-3ef5-be00-168a803787f5)
+Dec 19 23:29:05 udaya NetworkManager[1370]: <info>  [1797703145.4145] device (ens3): state change: disconnected -> prepare (reason 'none', managed-type: 'full')
+Dec 19 23:29:05 udaya NetworkManager[1370]: <info>  [1797703145.4145] manager: NetworkManager state is now CONNECTING
+Dec 19 23:29:05 udaya NetworkManager[1370]: <info>  [1797703145.4152] device (ens3): state change: prepare -> config (reason 'none', managed-type: 'full')
+Dec 19 23:29:05 udaya systemd[1]: Starting systemd-user-sessions.service - Permit User Sessions...
+Dec 19 23:29:05 udaya systemd[1]: Started unattended-upgrades.service - Unattended Upgrades Shutdown.
+Dec 19 23:29:05 udaya systemd[1]: dev-disk-by\x2ddiskseq-23.swap: Deactivated successfully.
+Dec 19 23:29:05 udaya systemd[1]: dev-disk-by\x2duuid-3e1a5e2b\x2dcb17\x2d4241\x2d84ce\x2dc3c267e34222.swap: Deactivated successfully.
+Dec 19 23:29:05 udaya systemd[1]: dev-zram0.swap: Deactivated successfully.
+Dec 19 23:29:05 udaya NetworkManager[1370]: <info>  [1797703145.4234] device (ens3): state change: config -> ip-config (reason 'none', managed-type: 'full')
+Dec 19 23:29:05 udaya NetworkManager[1370]: <info>  [1797703145.4280] dhcp4 (ens3): activation: beginning transaction (timeout in 45 seconds)
+Dec 19 23:29:05 udaya dbus-daemon[1352]: [system] Successfully activated service 'org.freedesktop.nm_dispatcher'
+Dec 19 23:29:05 udaya systemd[1]: Started NetworkManager-dispatcher.service - Network Manager Script Dispatcher Service.
+Dec 19 23:29:05 udaya systemd[1]: Finished systemd-user-sessions.service - Permit User Sessions.
+Dec 19 23:29:05 udaya systemd[1]: Starting plymouth-quit-wait.service - Hold until boot process finishes up...
+Dec 19 23:29:05 udaya systemd[1]: Starting plymouth-quit.service - Terminate Plymouth Boot Screen...
+Dec 19 23:29:05 udaya NetworkManager[1370]: <info>  [1797703145.4528] device (lo): state change: ip-check -> secondaries (reason 'none', managed-type: 'external')
+Dec 19 23:29:05 udaya NetworkManager[1370]: <info>  [1797703145.4530] device (lo): state change: secondaries -> activated (reason 'none', managed-type: 'external')
+Dec 19 23:29:05 udaya NetworkManager[1370]: <info>  [1797703145.4533] device (lo): Activation: successful, device activated.
+Dec 19 23:29:05 udaya systemd[1]: Started cups.service - CUPS Scheduler.
+Dec 19 23:29:05 udaya systemd[1]: Reached target printer.target - Printer Support.
+Dec 19 23:29:05 udaya systemd[1]: Received SIGRTMIN+21 from PID 335 (plymouthd).
+Dec 19 23:29:05 udaya systemd[1]: Finished plymouth-quit.service - Terminate Plymouth Boot Screen.
+Dec 19 23:29:05 udaya systemd[1]: Finished plymouth-quit-wait.service - Hold until boot process finishes up.
+Dec 19 23:29:05 udaya systemd[1]: Started greetd.service - Greeter daemon.
+Dec 19 23:29:05 udaya greetd[1423]: pam_unix(greetd:session): session opened for user udaya(uid=1000) by udaya(uid=0)
+Dec 19 23:29:05 udaya systemd[1]: Created slice user-1000.slice - User Slice of UID 1000.
+Dec 19 23:29:05 udaya systemd[1]: Starting user-runtime-dir@1000.service - User Runtime Directory /run/user/1000...
+Dec 19 23:29:05 udaya systemd-logind[1353]: New session 1 of user udaya.
+Dec 19 23:29:05 udaya systemd[1]: Finished user-runtime-dir@1000.service - User Runtime Directory /run/user/1000.
+Dec 19 23:29:05 udaya systemd[1]: Starting user@1000.service - User Manager for UID 1000...
+Dec 19 23:29:05 udaya (systemd)[1432]: pam_unix(systemd-user:session): session opened for user udaya(uid=1000) by udaya(uid=0)
+Dec 19 23:29:05 udaya systemd-logind[1353]: New session 2 of user udaya.
+Dec 19 23:29:05 udaya systemd[1432]: Queued start job for default target default.target.
+Dec 19 23:29:05 udaya systemd[1432]: Created slice app.slice - User Application Slice.
+Dec 19 23:29:05 udaya systemd[1432]: Created slice session.slice - User Core Session Slice.
+Dec 19 23:29:05 udaya systemd[1432]: Reached target paths.target - Paths.
+Dec 19 23:29:05 udaya systemd[1432]: Reached target timers.target - Timers.
+Dec 19 23:29:05 udaya systemd[1432]: Starting dbus.socket - D-Bus User Message Bus Socket...
+Dec 19 23:29:05 udaya systemd[1432]: Listening on dirmngr.socket - GnuPG network certificate management daemon.
+Dec 19 23:29:05 udaya systemd[1432]: Starting gcr-ssh-agent.socket - GCR ssh-agent wrapper...
+Dec 19 23:29:05 udaya systemd[1432]: Listening on gnome-keyring-daemon.socket - GNOME Keyring daemon.
+Dec 19 23:29:05 udaya systemd[1432]: Listening on gpg-agent-browser.socket - GnuPG cryptographic agent and passphrase cache (access for web browsers).
+Dec 19 23:29:05 udaya systemd[1432]: Listening on gpg-agent-extra.socket - GnuPG cryptographic agent and passphrase cache (restricted).
+Dec 19 23:29:05 udaya systemd[1432]: Starting gpg-agent-ssh.socket - GnuPG cryptographic agent (ssh-agent emulation)...
+Dec 19 23:29:05 udaya systemd[1432]: Starting gpg-agent.socket - GnuPG cryptographic agent and passphrase cache...
+Dec 19 23:29:05 udaya systemd[1432]: Listening on keyboxd.socket - GnuPG public key management service.
+Dec 19 23:29:05 udaya systemd[1432]: Listening on pipewire-pulse.socket - PipeWire PulseAudio.
+Dec 19 23:29:05 udaya systemd[1432]: Listening on pipewire.socket - PipeWire Multimedia System Sockets.
+Dec 19 23:29:05 udaya systemd[1432]: Listening on dbus.socket - D-Bus User Message Bus Socket.
+Dec 19 23:29:05 udaya systemd[1432]: Listening on gcr-ssh-agent.socket - GCR ssh-agent wrapper.
+Dec 19 23:29:05 udaya systemd[1432]: Listening on gpg-agent.socket - GnuPG cryptographic agent and passphrase cache.
+Dec 19 23:29:05 udaya systemd[1432]: Listening on gpg-agent-ssh.socket - GnuPG cryptographic agent (ssh-agent emulation).
+Dec 19 23:29:05 udaya systemd[1432]: Reached target sockets.target - Sockets.
+Dec 19 23:29:05 udaya systemd[1432]: Reached target basic.target - Basic System.
+Dec 19 23:29:05 udaya systemd[1]: Started user@1000.service - User Manager for UID 1000.
+Dec 19 23:29:05 udaya systemd[1432]: Starting dbus.service - D-Bus User Message Bus...
+Dec 19 23:29:05 udaya systemd[1432]: Started pipewire.service - PipeWire Multimedia Service.
+Dec 19 23:29:05 udaya systemd[1]: Started session-1.scope - Session 1 of User udaya.
+Dec 19 23:29:05 udaya systemd[1432]: Started filter-chain.service - PipeWire filter chain daemon.
+Dec 19 23:29:05 udaya systemd[1432]: Started wireplumber.service - Multimedia Service Session Manager.
+Dec 19 23:29:05 udaya systemd[1432]: Started pipewire-pulse.service - PipeWire PulseAudio.
+Dec 19 23:29:05 udaya systemd[1432]: Started gnome-keyring-daemon.service - GNOME Keyring daemon.
+Dec 19 23:29:05 udaya gnome-keyring-daemon[1460]: GNOME_KEYRING_CONTROL=/run/user/1000/keyring
+Dec 19 23:29:05 udaya systemd[1432]: Started dbus.service - D-Bus User Message Bus.
+Dec 19 23:29:05 udaya dbus-daemon[1352]: [system] Activating via systemd: service name='org.freedesktop.RealtimeKit1' unit='rtkit-daemon.service' requested by ':1.15' (uid=1000 pid=1456 comm="/usr/bin/pipewire -c filter-chain.conf")
+Dec 19 23:29:05 udaya systemd[1432]: Started mpris-proxy.service - Bluetooth mpris proxy.
+Dec 19 23:29:05 udaya systemd[1432]: Reached target default.target - Main User Target.
+Dec 19 23:29:05 udaya systemd[1432]: Startup finished in 216ms.
+Dec 19 23:29:05 udaya systemd[1]: Starting rtkit-daemon.service - RealtimeKit Scheduling Policy Service...
+Dec 19 23:29:05 udaya greetd[1423]: gkr-pam: couldn't unlock the login keyring.
+Dec 19 23:29:05 udaya wireplumber[1458]: wp-internal-comp-loader: Loading profile 'main'
+Dec 19 23:29:05 udaya dbus-daemon[1352]: [system] Successfully activated service 'org.freedesktop.RealtimeKit1'
+Dec 19 23:29:05 udaya rtkit-daemon[1468]: Successfully called chroot.
+Dec 19 23:29:05 udaya rtkit-daemon[1468]: Successfully dropped privileges.
+Dec 19 23:29:05 udaya systemd[1]: Started rtkit-daemon.service - RealtimeKit Scheduling Policy Service.
+Dec 19 23:29:05 udaya rtkit-daemon[1468]: Successfully limited resources.
+Dec 19 23:29:05 udaya rtkit-daemon[1468]: Canary thread running.
+Dec 19 23:29:05 udaya rtkit-daemon[1468]: Running.
+Dec 19 23:29:05 udaya rtkit-daemon[1468]: Watchdog thread running.
+Dec 19 23:29:05 udaya rtkit-daemon[1468]: Supervising 0 threads of 0 processes of 0 users.
+Dec 19 23:29:05 udaya rtkit-daemon[1468]: Supervising 0 threads of 0 processes of 0 users.
+Dec 19 23:29:05 udaya rtkit-daemon[1468]: Supervising 0 threads of 0 processes of 0 users.
+Dec 19 23:29:05 udaya rtkit-daemon[1468]: Supervising 0 threads of 0 processes of 0 users.
+Dec 19 23:29:05 udaya rtkit-daemon[1468]: Supervising 0 threads of 0 processes of 0 users.
+Dec 19 23:29:05 udaya rtkit-daemon[1468]: Supervising 0 threads of 0 processes of 0 users.
+Dec 19 23:29:05 udaya rtkit-daemon[1468]: Supervising 0 threads of 0 processes of 0 users.
+Dec 19 23:29:05 udaya rtkit-daemon[1468]: Supervising 0 threads of 0 processes of 0 users.
+Dec 19 23:29:05 udaya rtkit-daemon[1468]: Supervising 0 threads of 0 processes of 0 users.
+Dec 19 23:29:05 udaya rtkit-daemon[1468]: Supervising 0 threads of 0 processes of 0 users.
+Dec 19 23:29:05 udaya rtkit-daemon[1468]: Supervising 0 threads of 0 processes of 0 users.
+Dec 19 23:29:05 udaya rtkit-daemon[1468]: Supervising 0 threads of 0 processes of 0 users.
+Dec 19 23:29:05 udaya rtkit-daemon[1468]: Successfully made thread 1455 of process 1455 owned by '1000' high priority at nice level -11.
+Dec 19 23:29:05 udaya rtkit-daemon[1468]: Supervising 1 threads of 1 processes of 1 users.
+Dec 19 23:29:05 udaya rtkit-daemon[1468]: Successfully made thread 1475 of process 1455 owned by '1000' RT at priority 20.
+Dec 19 23:29:05 udaya rtkit-daemon[1468]: Supervising 2 threads of 1 processes of 1 users.
+Dec 19 23:29:05 udaya rtkit-daemon[1468]: Successfully made thread 1458 of process 1458 owned by '1000' high priority at nice level -11.
+Dec 19 23:29:05 udaya rtkit-daemon[1468]: Supervising 3 threads of 2 processes of 1 users.
+Dec 19 23:29:05 udaya rtkit-daemon[1468]: Successfully made thread 1459 of process 1459 owned by '1000' high priority at nice level -11.
+Dec 19 23:29:05 udaya rtkit-daemon[1468]: Supervising 4 threads of 3 processes of 1 users.
+Dec 19 23:29:05 udaya rtkit-daemon[1468]: Successfully made thread 1477 of process 1459 owned by '1000' RT at priority 20.
+Dec 19 23:29:05 udaya rtkit-daemon[1468]: Supervising 5 threads of 3 processes of 1 users.
+Dec 19 23:29:05 udaya rtkit-daemon[1468]: Successfully made thread 1490 of process 1458 owned by '1000' RT at priority 20.
+Dec 19 23:29:05 udaya rtkit-daemon[1468]: Supervising 6 threads of 3 processes of 1 users.
+Dec 19 23:29:05 udaya wireplumber[1458]: wp-device: SPA handle 'api.bluez5.enum.dbus' could not be loaded; is it installed?
+Dec 19 23:29:05 udaya wireplumber[1458]: s-monitors: PipeWire's BlueZ SPA plugin is missing or broken. Bluetooth devices will not be supported.
+Dec 19 23:29:05 udaya wireplumber[1458]: wp-device: SPA handle 'api.bluez5.midi.enum' could not be loaded; is it installed?
+Dec 19 23:29:05 udaya wireplumber[1458]: s-monitors: PipeWire's BlueZ MIDI SPA missing or broken. Bluetooth not supported.
+Dec 19 23:29:05 udaya wireplumber[1458]: pw.resource: can't create node: No such file or directory
+Dec 19 23:29:05 udaya wireplumber[1458]: wp-node: failed to create node from factory 'spa-node-factory'
+Dec 19 23:29:05 udaya wireplumber[1458]: s-monitors: Failed to create BLE MIDI server.
+Dec 19 23:29:05 udaya wireplumber[1458]: wp-device: SPA handle 'api.libcamera.enum.manager' could not be loaded; is it installed?
+Dec 19 23:29:05 udaya wireplumber[1458]: s-monitors-libcamera: PipeWire's libcamera SPA plugin is missing or broken. Some camera types may not be supported.
+Dec 19 23:29:06 udaya NetworkManager[1370]: <info>  [1797703146.4285] dhcp4 (ens3): state changed new lease, address=10.0.2.15, acd pending
+Dec 19 23:29:06 udaya NetworkManager[1370]: <info>  [1797703146.5768] dhcp4 (ens3): state changed new lease, address=10.0.2.15
+Dec 19 23:29:06 udaya NetworkManager[1370]: <info>  [1797703146.5778] policy: set 'Wired connection 1' (ens3) as default for IPv4 routing and DNS
+Dec 19 23:29:06 udaya NetworkManager[1370]: <info>  [1797703146.5791] device (ens3): state change: ip-config -> ip-check (reason 'none', managed-type: 'full')
+Dec 19 23:29:06 udaya NetworkManager[1370]: <info>  [1797703146.5806] device (ens3): state change: ip-check -> secondaries (reason 'none', managed-type: 'full')
+Dec 19 23:29:06 udaya NetworkManager[1370]: <info>  [1797703146.5808] device (ens3): state change: secondaries -> activated (reason 'none', managed-type: 'full')
+Dec 19 23:29:06 udaya NetworkManager[1370]: <info>  [1797703146.5810] manager: NetworkManager state is now CONNECTED_SITE
+Dec 19 23:29:06 udaya NetworkManager[1370]: <info>  [1797703146.5811] device (ens3): Activation: successful, device activated.
+Dec 19 23:29:06 udaya NetworkManager[1370]: <info>  [1797703146.5816] manager: startup complete
+Dec 19 23:29:06 udaya NetworkManager[1370]: <info>  [1797703146.6604] manager: NetworkManager state is now CONNECTED_GLOBAL
+Dec 19 23:29:06 udaya dbus-daemon[1454]: [session uid=1000 pid=1454 pidfd=5] Activating via systemd: service name='ca.desrt.dconf' unit='dconf.service' requested by ':1.11' (uid=1000 pid=1508 comm="Hyprland --watchdog-fd 4")
+Dec 19 23:29:06 udaya systemd[1432]: Starting dconf.service - User preferences database...
+Dec 19 23:29:06 udaya dbus-daemon[1454]: [session uid=1000 pid=1454 pidfd=5] Successfully activated service 'ca.desrt.dconf'
+Dec 19 23:29:06 udaya systemd[1432]: Started dconf.service - User preferences database.
+Dec 19 23:29:07 udaya NetworkManager[1370]: <info>  [1797703147.1151] policy: set 'Wired connection 1' (ens3) as default for IPv6 routing and DNS
+Dec 19 23:29:07 udaya dbus-daemon[1454]: [session uid=1000 pid=1454 pidfd=5] Activating via systemd: service name='org.freedesktop.portal.Desktop' unit='xdg-desktop-portal.service' requested by ':1.18' (uid=1000 pid=1562 comm="qs -p /usr/share/udaya-installer")
+Dec 19 23:29:07 udaya systemd[1432]: Starting xdg-desktop-portal.service - Portal service...
+Dec 19 23:29:07 udaya dbus-daemon[1454]: [session uid=1000 pid=1454 pidfd=5] Activating via systemd: service name='org.freedesktop.impl.portal.PermissionStore' unit='xdg-permission-store.service' requested by ':1.20' (uid=1000 pid=1579 comm="/usr/libexec/xdg-desktop-portal")
+Dec 19 23:29:07 udaya systemd[1432]: Starting xdg-permission-store.service - sandboxed app permission store...
+Dec 19 23:29:07 udaya dbus-daemon[1454]: [session uid=1000 pid=1454 pidfd=5] Successfully activated service 'org.freedesktop.impl.portal.PermissionStore'
+Dec 19 23:29:07 udaya systemd[1432]: Started xdg-permission-store.service - sandboxed app permission store.
+Dec 19 23:29:07 udaya dbus-daemon[1454]: [session uid=1000 pid=1454 pidfd=5] Activating via systemd: service name='org.freedesktop.portal.Documents' unit='xdg-document-portal.service' requested by ':1.20' (uid=1000 pid=1579 comm="/usr/libexec/xdg-desktop-portal")
+Dec 19 23:29:07 udaya systemd[1432]: Starting xdg-document-portal.service - flatpak document portal service...
+Dec 19 23:29:07 udaya dbus-daemon[1454]: [session uid=1000 pid=1454 pidfd=5] Successfully activated service 'org.freedesktop.portal.Documents'
+Dec 19 23:29:07 udaya systemd[1432]: Started xdg-document-portal.service - flatpak document portal service.
+Dec 19 23:29:07 udaya dbus-daemon[1454]: [session uid=1000 pid=1454 pidfd=5] Activating via systemd: service name='org.freedesktop.impl.portal.desktop.gtk' unit='xdg-desktop-portal-gtk.service' requested by ':1.20' (uid=1000 pid=1579 comm="/usr/libexec/xdg-desktop-portal")
+Dec 19 23:29:07 udaya systemd[1432]: Starting xdg-desktop-portal-gtk.service - Portal service (GTK/GNOME implementation)...
+Dec 19 23:29:07 udaya dbus-daemon[1454]: [session uid=1000 pid=1454 pidfd=5] Activating via systemd: service name='org.a11y.Bus' unit='at-spi-dbus-bus.service' requested by ':1.24' (uid=1000 pid=1558 comm="nm-applet --indicator")
+Dec 19 23:29:07 udaya systemd[1432]: Starting at-spi-dbus-bus.service - Accessibility services bus...
+Dec 19 23:29:07 udaya xdg-desktop-por[1603]: Locale not supported by C library.
+                                                     Using the fallback 'C' locale.
+Dec 19 23:29:07 udaya dbus-daemon[1454]: [session uid=1000 pid=1454 pidfd=5] Successfully activated service 'org.a11y.Bus'
+Dec 19 23:29:07 udaya systemd[1432]: Started at-spi-dbus-bus.service - Accessibility services bus.
+Dec 19 23:29:07 udaya at-spi-bus-launcher[1629]: dbus-daemon[1629]: Activating service name='org.a11y.atspi.Registry' requested by ':1.0' (uid=1000 pid=1603 comm="/usr/libexec/xdg-desktop-portal-gtk")
+Dec 19 23:29:07 udaya at-spi-bus-launcher[1629]: dbus-daemon[1629]: Successfully activated service 'org.a11y.atspi.Registry'
+Dec 19 23:29:07 udaya at-spi-bus-launcher[1635]: SpiRegistry daemon is running with well-known name - org.a11y.atspi.Registry
+Dec 19 23:29:07 udaya dbus-daemon[1454]: [session uid=1000 pid=1454 pidfd=5] Successfully activated service 'org.freedesktop.impl.portal.desktop.gtk'
+Dec 19 23:29:07 udaya systemd[1432]: Started xdg-desktop-portal-gtk.service - Portal service (GTK/GNOME implementation).
+Dec 19 23:29:07 udaya kernel:  vda: vda1 vda2 vda3
+Dec 19 23:29:07 udaya NetworkManager[1370]: <info>  [1797703147.5098] agent-manager: agent[2fc3854650e0ea8e,:1.23/org.freedesktop.nm-applet/1000]: agent registered
+Dec 19 23:29:07 udaya rtkit-daemon[1468]: Supervising 6 threads of 3 processes of 1 users.
+Dec 19 23:29:07 udaya rtkit-daemon[1468]: Supervising 6 threads of 3 processes of 1 users.
+Dec 19 23:29:07 udaya rtkit-daemon[1468]: Supervising 6 threads of 3 processes of 1 users.
+Dec 19 23:29:07 udaya rtkit-daemon[1468]: Supervising 6 threads of 3 processes of 1 users.
+Dec 19 23:29:07 udaya rtkit-daemon[1468]: Supervising 6 threads of 3 processes of 1 users.
+Dec 19 23:29:07 udaya dbus-daemon[1454]: [session uid=1000 pid=1454 pidfd=5] Activating via systemd: service name='org.freedesktop.impl.portal.desktop.hyprland' unit='xdg-desktop-portal-hyprland.service' requested by ':1.20' (uid=1000 pid=1579 comm="/usr/libexec/xdg-desktop-portal")
+Dec 19 23:29:07 udaya rtkit-daemon[1468]: Supervising 6 threads of 3 processes of 1 users.
+Dec 19 23:29:07 udaya systemd[1432]: Starting xdg-desktop-portal-hyprland.service - Portal service (Hyprland implementation)...
+Dec 19 23:29:07 udaya kernel:  vda: vda1 vda2 vda3
+Dec 19 23:29:07 udaya dbus-daemon[1454]: [session uid=1000 pid=1454 pidfd=5] Successfully activated service 'org.freedesktop.impl.portal.desktop.hyprland'
+Dec 19 23:29:07 udaya systemd[1432]: Started xdg-desktop-portal-hyprland.service - Portal service (Hyprland implementation).
+Dec 19 23:29:07 udaya rtkit-daemon[1468]: Supervising 6 threads of 3 processes of 1 users.
+Dec 19 23:29:07 udaya rtkit-daemon[1468]: Supervising 6 threads of 3 processes of 1 users.
+Dec 19 23:29:07 udaya rtkit-daemon[1468]: Supervising 6 threads of 3 processes of 1 users.
+Dec 19 23:29:07 udaya xdg-desktop-portal-hyprland[1674]: [LOG] Initializing xdph...
+Dec 19 23:29:07 udaya xdg-desktop-portal-hyprland[1674]: [LOG] XDG_CURRENT_DESKTOP set to Hyprland
+Dec 19 23:29:07 udaya xdg-desktop-portal-hyprland[1674]: [LOG] Gathering exported interfaces
+Dec 19 23:29:07 udaya xdg-desktop-portal-hyprland[1674]: [LOG]  | Got interface: wl_seat (ver 9)
+Dec 19 23:29:07 udaya xdg-desktop-portal-hyprland[1674]: [LOG]  | Got interface: wl_data_device_manager (ver 3)
+Dec 19 23:29:07 udaya xdg-desktop-portal-hyprland[1674]: [LOG]  | Got interface: wl_compositor (ver 6)
+Dec 19 23:29:07 udaya xdg-desktop-portal-hyprland[1674]: [LOG]  | Got interface: wl_subcompositor (ver 1)
+Dec 19 23:29:07 udaya xdg-desktop-portal-hyprland[1674]: [LOG]  | Got interface: wl_shm (ver 2)
+Dec 19 23:29:07 udaya xdg-desktop-portal-hyprland[1674]: [LOG]  | Got interface: wp_viewporter (ver 1)
+Dec 19 23:29:07 udaya xdg-desktop-portal-hyprland[1674]: [LOG]  | Got interface: wp_tearing_control_manager_v1 (ver 1)
+Dec 19 23:29:07 udaya xdg-desktop-portal-hyprland[1674]: [LOG]  | Got interface: wp_fractional_scale_manager_v1 (ver 1)
+Dec 19 23:29:07 udaya xdg-desktop-portal-hyprland[1674]: [LOG]  | Got interface: zxdg_output_manager_v1 (ver 3)
+Dec 19 23:29:07 udaya xdg-desktop-portal-hyprland[1674]: [LOG]  | Got interface: wp_cursor_shape_manager_v1 (ver 2)
+Dec 19 23:29:07 udaya xdg-desktop-portal-hyprland[1674]: [LOG]  | Got interface: zwp_idle_inhibit_manager_v1 (ver 1)
+Dec 19 23:29:07 udaya xdg-desktop-portal-hyprland[1674]: [LOG]  | Got interface: zwp_relative_pointer_manager_v1 (ver 1)
+Dec 19 23:29:07 udaya xdg-desktop-portal-hyprland[1674]: [LOG]  | Got interface: zxdg_decoration_manager_v1 (ver 1)
+Dec 19 23:29:07 udaya xdg-desktop-portal-hyprland[1674]: [LOG]  | Got interface: wp_alpha_modifier_v1 (ver 1)
+Dec 19 23:29:07 udaya xdg-desktop-portal-hyprland[1674]: [LOG]  | Got interface: zwlr_gamma_control_manager_v1 (ver 1)
+Dec 19 23:29:07 udaya xdg-desktop-portal-hyprland[1674]: [LOG]  | Got interface: ext_foreign_toplevel_list_v1 (ver 1)
+Dec 19 23:29:07 udaya xdg-desktop-portal-hyprland[1674]: [LOG]  | Got interface: zwp_pointer_gestures_v1 (ver 3)
+Dec 19 23:29:07 udaya xdg-desktop-portal-hyprland[1674]: [LOG]  | Got interface: zwlr_foreign_toplevel_manager_v1 (ver 3)
+Dec 19 23:29:07 udaya xdg-desktop-portal-hyprland[1674]: [LOG] [toplevel] (activate) locks: 1
+Dec 19 23:29:07 udaya xdg-desktop-portal-hyprland[1674]: [LOG]  | Got interface: zwp_keyboard_shortcuts_inhibit_manager_v1 (ver 1)
+Dec 19 23:29:07 udaya xdg-desktop-portal-hyprland[1674]: [LOG]  | Got interface: zwp_text_input_manager_v1 (ver 1)
+Dec 19 23:29:07 udaya xdg-desktop-portal-hyprland[1674]: [LOG]  | Got interface: zwp_text_input_manager_v3 (ver 1)
+Dec 19 23:29:07 udaya xdg-desktop-portal-hyprland[1674]: [LOG]  | Got interface: zwp_pointer_constraints_v1 (ver 1)
+Dec 19 23:29:07 udaya xdg-desktop-portal-hyprland[1674]: [LOG]  | Got interface: zwlr_output_power_manager_v1 (ver 1)
+Dec 19 23:29:07 udaya xdg-desktop-portal-hyprland[1674]: [LOG]  | Got interface: xdg_activation_v1 (ver 1)
+Dec 19 23:29:07 udaya xdg-desktop-portal-hyprland[1674]: [LOG]  | Got interface: ext_idle_notifier_v1 (ver 2)
+Dec 19 23:29:07 udaya xdg-desktop-portal-hyprland[1674]: [LOG]  | Got interface: hyprland_lock_notifier_v1 (ver 1)
+Dec 19 23:29:07 udaya xdg-desktop-portal-hyprland[1674]: [LOG]  | Got interface: ext_session_lock_manager_v1 (ver 1)
+Dec 19 23:29:07 udaya xdg-desktop-portal-hyprland[1674]: [LOG]  | Got interface: zwp_input_method_manager_v2 (ver 1)
+Dec 19 23:29:07 udaya xdg-desktop-portal-hyprland[1674]: [LOG]  | Got interface: zwp_virtual_keyboard_manager_v1 (ver 1)
+Dec 19 23:29:07 udaya xdg-desktop-portal-hyprland[1674]: [LOG]  | Got interface: zwlr_virtual_pointer_manager_v1 (ver 2)
+Dec 19 23:29:07 udaya xdg-desktop-portal-hyprland[1674]: [LOG]  | Got interface: zwlr_output_manager_v1 (ver 4)
+Dec 19 23:29:07 udaya xdg-desktop-portal-hyprland[1674]: [LOG]  | Got interface: org_kde_kwin_server_decoration_manager (ver 1)
+Dec 19 23:29:07 udaya xdg-desktop-portal-hyprland[1674]: [LOG]  | Got interface: hyprland_focus_grab_manager_v1 (ver 1)
+Dec 19 23:29:07 udaya xdg-desktop-portal-hyprland[1674]: [LOG]  | Got interface: zwp_tablet_manager_v2 (ver 1)
+Dec 19 23:29:07 udaya xdg-desktop-portal-hyprland[1674]: [LOG]  | Got interface: zwlr_layer_shell_v1 (ver 5)
+Dec 19 23:29:07 udaya xdg-desktop-portal-hyprland[1674]: [LOG]  | Got interface: wp_presentation (ver 2)
+Dec 19 23:29:07 udaya xdg-desktop-portal-hyprland[1674]: [LOG]  | Got interface: xdg_wm_base (ver 7)
+Dec 19 23:29:07 udaya xdg-desktop-portal-hyprland[1674]: [LOG]  | Got interface: zwlr_data_control_manager_v1 (ver 2)
+Dec 19 23:29:07 udaya xdg-desktop-portal-hyprland[1674]: [LOG]  | Got interface: zwp_primary_selection_device_manager_v1 (ver 1)
+Dec 19 23:29:07 udaya xdg-desktop-portal-hyprland[1674]: [LOG]  | Got interface: xwayland_shell_v1 (ver 1)
+Dec 19 23:29:07 udaya xdg-desktop-portal-hyprland[1674]: [LOG]  | Got interface: hyprland_toplevel_mapping_manager_v1 (ver 1)
+Dec 19 23:29:07 udaya xdg-desktop-portal-hyprland[1674]: [LOG] [toplevel mapping] registered manager
+Dec 19 23:29:07 udaya xdg-desktop-portal-hyprland[1674]: [LOG]  | Got interface: hyprland_global_shortcuts_manager_v1 (ver 1)
+Dec 19 23:29:07 udaya xdg-desktop-portal-hyprland[1674]: [LOG] [globalshortcuts] registered
+Dec 19 23:29:07 udaya xdg-desktop-portal-hyprland[1674]: [LOG]  | Got interface: xdg_wm_dialog_v1 (ver 1)
+Dec 19 23:29:07 udaya xdg-desktop-portal-hyprland[1674]: [LOG]  | Got interface: wp_single_pixel_buffer_manager_v1 (ver 1)
+Dec 19 23:29:07 udaya xdg-desktop-portal-hyprland[1674]: [LOG]  | Got interface: wp_security_context_manager_v1 (ver 1)
+Dec 19 23:29:07 udaya xdg-desktop-portal-hyprland[1674]: [LOG]  | Got interface: hyprland_ctm_control_manager_v1 (ver 2)
+Dec 19 23:29:07 udaya xdg-desktop-portal-hyprland[1674]: [LOG]  | Got interface: hyprland_surface_manager_v1 (ver 2)
+Dec 19 23:29:07 udaya xdg-desktop-portal-hyprland[1674]: [LOG]  | Got interface: wp_content_type_manager_v1 (ver 1)
+Dec 19 23:29:07 udaya xdg-desktop-portal-hyprland[1674]: [LOG]  | Got interface: xdg_toplevel_tag_manager_v1 (ver 1)
+Dec 19 23:29:07 udaya xdg-desktop-portal-hyprland[1674]: [LOG]  | Got interface: xdg_system_bell_v1 (ver 1)
+Dec 19 23:29:07 udaya xdg-desktop-portal-hyprland[1674]: [LOG]  | Got interface: ext_workspace_manager_v1 (ver 1)
+Dec 19 23:29:07 udaya xdg-desktop-portal-hyprland[1674]: [LOG]  | Got interface: ext_data_control_manager_v1 (ver 1)
+Dec 19 23:29:07 udaya xdg-desktop-portal-hyprland[1674]: [LOG]  | Got interface: wp_pointer_warp_v1 (ver 1)
+Dec 19 23:29:07 udaya xdg-desktop-portal-hyprland[1674]: [LOG]  | Got interface: wp_fifo_manager_v1 (ver 1)
+Dec 19 23:29:07 udaya xdg-desktop-portal-hyprland[1674]: [LOG]  | Got interface: zxdg_exporter_v2 (ver 1)
+Dec 19 23:29:07 udaya xdg-desktop-portal-hyprland[1674]: [LOG]  | Got interface: zxdg_importer_v2 (ver 1)
+Dec 19 23:29:07 udaya xdg-desktop-portal-hyprland[1674]: [LOG]  | Got interface: wp_commit_timing_manager_v1 (ver 1)
+Dec 19 23:29:07 udaya xdg-desktop-portal-hyprland[1674]: [LOG]  | Got interface: zwlr_screencopy_manager_v1 (ver 3)
+Dec 19 23:29:07 udaya xdg-desktop-portal-hyprland[1674]: [LOG] [pipewire] connected
+Dec 19 23:29:07 udaya xdg-desktop-portal-hyprland[1674]: [LOG] [screencopy] init successful
+Dec 19 23:29:07 udaya xdg-desktop-portal-hyprland[1674]: [LOG]  | Got interface: hyprland_toplevel_export_manager_v1 (ver 2)
+Dec 19 23:29:07 udaya xdg-desktop-portal-hyprland[1674]: [LOG]  | Got interface: ext_output_image_capture_source_manager_v1 (ver 1)
+Dec 19 23:29:07 udaya xdg-desktop-portal-hyprland[1674]: [LOG]  | Got interface: ext_foreign_toplevel_image_capture_source_manager_v1 (ver 1)
+Dec 19 23:29:07 udaya xdg-desktop-portal-hyprland[1674]: [LOG]  | Got interface: ext_image_copy_capture_manager_v1 (ver 1)
+Dec 19 23:29:07 udaya xdg-desktop-portal-hyprland[1674]: [LOG]  | Got interface: wp_color_manager_v1 (ver 1)
+Dec 19 23:29:07 udaya xdg-desktop-portal-hyprland[1674]: [LOG]  | Got interface: wp_drm_lease_device_v1 (ver 1)
+Dec 19 23:29:07 udaya xdg-desktop-portal-hyprland[1674]: [LOG]  | Got interface: wp_linux_drm_syncobj_manager_v1 (ver 1)
+Dec 19 23:29:07 udaya dbus-daemon[1454]: [session uid=1000 pid=1454 pidfd=5] Successfully activated service 'org.freedesktop.portal.Desktop'
+Dec 19 23:29:07 udaya systemd[1432]: Started xdg-desktop-portal.service - Portal service.
+Dec 19 23:29:07 udaya dbus-daemon[1352]: [system] Activating via systemd: service name='org.freedesktop.UPower.PowerProfiles' unit='power-profiles-daemon.service' requested by ':1.24' (uid=1000 pid=1579 comm="/usr/libexec/xdg-desktop-portal")
+Dec 19 23:29:07 udaya polkitd[1381]: Registered Authentication Agent for unix-session:1 (system bus name :1.28 [qs -p /usr/share/udaya/polkit], object path /org/quickshell/PolkitAgent, locale en_IN.UTF-8)
+Dec 19 23:29:08 udaya sudo[1691]:    udaya : TTY=tty1 ; PWD=/home/udaya ; USER=root ; COMMAND=/usr/lib/udaya/installer/engine --auth
+Dec 19 23:29:08 udaya sudo[1691]: pam_unix(sudo:session): session opened for user root(uid=0) by udaya(uid=1000)
+Dec 19 23:29:08 udaya dbus-daemon[1352]: [system] Activating via systemd: service name='net.reactivated.Fprint' unit='fprintd.service' requested by ':1.29' (uid=0 pid=1708 comm="fprintd-list root")
+Dec 19 23:29:08 udaya systemd[1]: Starting fprintd.service - Fingerprint Authentication Daemon...
+Dec 19 23:29:08 udaya dbus-daemon[1454]: [session uid=1000 pid=1454 pidfd=5] Activating via systemd: service name='org.bluez.obex' unit='obex.service' requested by ':1.17' (uid=1000 pid=1559 comm="/usr/bin/python3 /usr/bin/blueman-applet")
+Dec 19 23:29:08 udaya dbus-daemon[1352]: [system] Activating via systemd: service name='org.bluez' unit='dbus-org.bluez.service' requested by ':1.27' (uid=1000 pid=1559 comm="/usr/bin/python3 /usr/bin/blueman-applet")
+Dec 19 23:29:08 udaya systemd[1]: bluetooth.service - Bluetooth service skipped, unmet condition check ConditionPathIsDirectory=/sys/class/bluetooth
+Dec 19 23:29:08 udaya systemd[1432]: Starting obex.service - Bluetooth OBEX service...
+Dec 19 23:29:08 udaya dbus-daemon[1352]: [system] Successfully activated service 'net.reactivated.Fprint'
+Dec 19 23:29:08 udaya systemd[1]: Started fprintd.service - Fingerprint Authentication Daemon.
+Dec 19 23:29:08 udaya obexd[1717]: OBEX daemon 5.82
+Dec 19 23:29:08 udaya dbus-daemon[1454]: [session uid=1000 pid=1454 pidfd=5] Successfully activated service 'org.bluez.obex'
+Dec 19 23:29:08 udaya systemd[1432]: Started obex.service - Bluetooth OBEX service.
+Dec 19 23:29:08 udaya dbus-daemon[1454]: [session uid=1000 pid=1454 pidfd=5] Activating via systemd: service name='org.gnome.evolution.dataserver.Sources5' unit='evolution-source-registry.service' requested by ':1.41' (uid=1000 pid=1717 comm="/usr/libexec/bluetooth/obexd")
+Dec 19 23:29:08 udaya dbus-daemon[1454]: [session uid=1000 pid=1454 pidfd=5] Activation via systemd failed for unit 'evolution-source-registry.service': Unit evolution-source-registry.service not found.
+Dec 19 23:29:08 udaya obexd[1717]: Unable to acquire registry: Error calling StartServiceByName for org.gnome.evolution.dataserver.Sources5: Unit evolution-source-registry.service not found.
+Dec 19 23:29:08 udaya dbus-daemon[1454]: [session uid=1000 pid=1454 pidfd=5] Activating via systemd: service name='org.gnome.evolution.dataserver.Sources5' unit='evolution-source-registry.service' requested by ':1.41' (uid=1000 pid=1717 comm="/usr/libexec/bluetooth/obexd")
+Dec 19 23:29:08 udaya dbus-daemon[1454]: [session uid=1000 pid=1454 pidfd=5] Activation via systemd failed for unit 'evolution-source-registry.service': Unit evolution-source-registry.service not found.
+Dec 19 23:29:08 udaya obexd[1717]: Unable to acquire registry: Error calling StartServiceByName for org.gnome.evolution.dataserver.Sources5: Unit evolution-source-registry.service not found.
+Dec 19 23:29:08 udaya sudo[1691]: pam_unix(sudo:session): session closed for user root
+Dec 19 23:29:14 udaya kernel: device-mapper: core: CONFIG_IMA_DISABLE_HTABLE is disabled. Duplicate IMA measurements will not be recorded in the IMA log.
+Dec 19 23:29:14 udaya kernel: device-mapper: uevent: version 1.0.3
+Dec 19 23:29:14 udaya kernel: device-mapper: ioctl: 4.48.0-ioctl (2023-03-01) initialised: dm-devel@lists.linux.dev
+Dec 19 23:29:15 udaya systemd[1]: NetworkManager-dispatcher.service: Deactivated successfully.
+Dec 19 23:29:15 udaya kernel: raid6: avx512x4 gen() 43152 MB/s
+Dec 19 23:29:15 udaya kernel: raid6: avx512x2 gen() 39653 MB/s
+Dec 19 23:29:15 udaya kernel: raid6: avx512x1 gen() 30153 MB/s
+Dec 19 23:29:15 udaya kernel: raid6: avx2x4   gen() 41423 MB/s
+Dec 19 23:29:15 udaya kernel: raid6: avx2x2   gen() 42650 MB/s
+Dec 19 23:29:15 udaya kernel: raid6: avx2x1   gen() 35525 MB/s
+Dec 19 23:29:15 udaya kernel: raid6: using algorithm avx512x4 gen() 43152 MB/s
+Dec 19 23:29:16 udaya kernel: raid6: .... xor() 6907 MB/s, rmw enabled
+Dec 19 23:29:16 udaya kernel: raid6: using avx512x2 recovery algorithm
+Dec 19 23:29:16 udaya kernel: xor: automatically using best checksumming function   avx       
+Dec 19 23:29:16 udaya kernel: Btrfs loaded, zoned=yes, fsverity=yes
+Dec 19 23:29:16 udaya kernel: BTRFS: device label udaya devid 1 transid 8 /dev/mapper/udaya-root (252:0) scanned by mount (2331)
+Dec 19 23:29:16 udaya kernel: BTRFS info (device dm-0): first mount of filesystem 1e3fc620-0596-4f38-98b1-c3ff3f6d42dd
+Dec 19 23:29:16 udaya kernel: BTRFS info (device dm-0): using crc32c (crc32c-intel) checksum algorithm
+Dec 19 23:29:16 udaya kernel: BTRFS info (device dm-0): checking UUID tree
+Dec 19 23:29:16 udaya kernel: BTRFS info (device dm-0): turning on async discard
+Dec 19 23:29:16 udaya kernel: BTRFS info (device dm-0): enabling free space tree
+Dec 19 23:29:16 udaya systemd[1]: mnt-udaya\x2dtarget.mount: Deactivated successfully.
+Dec 19 23:29:16 udaya kernel: BTRFS info (device dm-0): last unmount of filesystem 1e3fc620-0596-4f38-98b1-c3ff3f6d42dd
+Dec 19 23:29:16 udaya kernel: BTRFS: device label udaya devid 1 transid 9 /dev/mapper/udaya-root (252:0) scanned by mount (2351)
+Dec 19 23:29:16 udaya kernel: BTRFS info (device dm-0): first mount of filesystem 1e3fc620-0596-4f38-98b1-c3ff3f6d42dd
+Dec 19 23:29:16 udaya kernel: BTRFS info (device dm-0): using crc32c (crc32c-intel) checksum algorithm
+Dec 19 23:29:16 udaya kernel: BTRFS info (device dm-0): turning on async discard
+Dec 19 23:29:16 udaya kernel: BTRFS info (device dm-0): enabling free space tree
+Dec 19 23:29:16 udaya kernel: BTRFS info (device dm-0): use zstd compression, level 1
+Dec 19 23:29:16 udaya kernel: EXT4-fs (vda2): mounted filesystem 606ac9d6-4309-4e1a-855a-87b0d6fdc213 r/w with ordered data mode. Quota mode: none.
+Dec 19 23:29:32 udaya dbus-daemon[1352]: [system] Failed to activate service 'org.freedesktop.UPower.PowerProfiles': timed out (service_start_timeout=25000ms)
+Dec 19 23:29:33 udaya dbus-daemon[1352]: [system] Failed to activate service 'org.bluez': timed out (service_start_timeout=25000ms)
+Dec 19 23:29:35 udaya systemd[1]: systemd-hostnamed.service: Deactivated successfully.
+Dec 19 23:29:38 udaya systemd[1]: fprintd.service: Deactivated successfully.
+Dec 19 23:29:57 udaya useradd[2439]: new group: name=test, GID=1000
+Dec 19 23:29:57 udaya useradd[2439]: new user: name=test, UID=1000, GID=1000, home=/home/test, shell=/bin/bash, from=none
+Dec 19 23:29:57 udaya useradd[2439]: add 'test' to group 'adm'
+Dec 19 23:29:57 udaya useradd[2439]: add 'test' to group 'cdrom'
+Dec 19 23:29:57 udaya useradd[2439]: add 'test' to group 'sudo'
+Dec 19 23:29:57 udaya useradd[2439]: add 'test' to group 'audio'
+Dec 19 23:29:57 udaya useradd[2439]: add 'test' to group 'video'
+Dec 19 23:29:57 udaya useradd[2439]: add 'test' to group 'plugdev'
+Dec 19 23:29:57 udaya useradd[2439]: add 'test' to group 'users'
+Dec 19 23:29:57 udaya useradd[2439]: add 'test' to group 'netdev'
+Dec 19 23:29:57 udaya useradd[2439]: add 'test' to group 'scanner'
+Dec 19 23:29:57 udaya useradd[2439]: add 'test' to group 'bluetooth'
+Dec 19 23:29:57 udaya useradd[2439]: add 'test' to group 'lpadmin'
+Dec 19 23:29:57 udaya useradd[2439]: add 'test' to shadow group 'adm'
+Dec 19 23:29:57 udaya useradd[2439]: add 'test' to shadow group 'cdrom'
+Dec 19 23:29:57 udaya useradd[2439]: add 'test' to shadow group 'sudo'
+Dec 19 23:29:57 udaya useradd[2439]: add 'test' to shadow group 'audio'
+Dec 19 23:29:57 udaya useradd[2439]: add 'test' to shadow group 'video'
+Dec 19 23:29:57 udaya useradd[2439]: add 'test' to shadow group 'plugdev'
+Dec 19 23:29:57 udaya useradd[2439]: add 'test' to shadow group 'users'
+Dec 19 23:29:57 udaya useradd[2439]: add 'test' to shadow group 'netdev'
+Dec 19 23:29:57 udaya useradd[2439]: add 'test' to shadow group 'scanner'
+Dec 19 23:29:57 udaya useradd[2439]: add 'test' to shadow group 'bluetooth'
+Dec 19 23:29:57 udaya useradd[2439]: add 'test' to shadow group 'lpadmin'
+Dec 19 23:29:57 udaya chpasswd[2444]: pam_unix(chpasswd:chauthtok): password changed for test
+Dec 19 23:29:57 udaya chpasswd[2444]: gkr-pam: couldn't update the login keyring password: no old password was entered
+Dec 19 23:29:57 udaya passwd[2449]: password for 'root' changed by 'root'
+Dec 19 23:30:34 udaya systemd[1]: mnt-udaya\x2dtarget-sys-firmware-efi-efivars.mount: Deactivated successfully.
+Dec 19 23:30:34 udaya systemd[1]: mnt-udaya\x2dtarget-run.mount: Deactivated successfully.
+Dec 19 23:30:34 udaya systemd[1]: mnt-udaya\x2dtarget-sys.mount: Deactivated successfully.
+Dec 19 23:30:34 udaya systemd[1]: mnt-udaya\x2dtarget-proc.mount: Deactivated successfully.
+Dec 19 23:30:34 udaya systemd[1]: mnt-udaya\x2dtarget-dev-pts.mount: Deactivated successfully.
+Dec 19 23:30:34 udaya kernel: EXT4-fs (vda2): unmounting filesystem 606ac9d6-4309-4e1a-855a-87b0d6fdc213.
+Dec 19 23:30:34 udaya kernel: BTRFS info (device dm-0): last unmount of filesystem 1e3fc620-0596-4f38-98b1-c3ff3f6d42dd
