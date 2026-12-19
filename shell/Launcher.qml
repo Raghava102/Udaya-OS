@@ -1,7 +1,8 @@
-// Udaya launcher, "split palette": one frosted panel over a blurred desktop.
-// Results on the left; on the right a big view of the chosen one: what it is,
-// what it does, its actions, a picture preview for images. Omarchy Walker's
-// simplicity with a macOS-like finish.
+// Udaya launcher, glass ("Glass redesign", B): a big search capsule, and under
+// it a frosted panel. Nothing typed: "continue where you left off", the goals,
+// and a grid of big app icons. Typing: results on the left and the top hit,
+// large, on the right. Hyprland blurs the desktop behind (layerrule
+// "udaya-launcher"), so the glass is see-through; in Lite it is nearly solid.
 //
 //   search  → apps, things you can say ("movie", "wifi", "పాట"), sums (25*4),
 //             recent files, and the App Store when nothing matches
@@ -129,7 +130,25 @@ Item {
 
     // the list: headers plus rows you can pick
     readonly property var rows: build(query, cat, apps, usage, recent)
-    readonly property var picks: rows.filter(r => r.kind !== "header")
+    readonly property var grid: buildGrid(cat, apps, usage)
+    readonly property var picks: query.trim() ? rows.filter(r => r.kind !== "header") : grid
+    readonly property bool gridMode: !query.trim()
+    readonly property int cols: 6
+    // little helper programs people never open by hand: kept out of the grid (search still finds them)
+    readonly property var helperRe: /^(org\.fcitx|fcitx|nm-connection-editor|blueman-manager|kbd-layout-viewer|org\.freedesktop\.IBus|ibus-setup|display-im6|debian-|xdg-|vim\.desktop|htop|nvtop|qv4l2|qvidcap)/i
+    function buildGrid(cc) {
+        const g = goal(cc)
+        if (g.id === "fix") return fixRows
+        const usable = apps.filter(a => !helperRe.test(a.id))
+        if (g.id === "All") return usable.slice().sort((x, y) => x.name.localeCompare(y.name)).map(appRow)
+        let list = usable.filter(a => has(a, g.cats))
+        if (list.length < 6) {           // too few for this goal: fill with your most used apps
+            const more = usable.filter(a => list.indexOf(a) < 0).sort((x, y) => score(y) - score(x) || x.name.localeCompare(y.name))
+            list = list.concat(more.slice(0, 12 - list.length))
+        }
+        list.sort((x, y) => score(y) - score(x) || x.name.localeCompare(y.name))
+        return list.slice(0, 18).map(appRow)
+    }
     readonly property var selected: picks.length ? picks[Math.max(0, Math.min(sel, picks.length - 1))] : null
     function build(qq, cc) {
         const q = qq.trim().toLowerCase()
@@ -196,7 +215,7 @@ Item {
         query = ""; search_.text = ""; cat = goalForNow(); sel = 0; confirmPower = ""
         phase = "open"
         search_.forceActiveFocus()
-        if (lite) { dim.opacity = 1; panel.opacity = 1; panel.scale = 1; return }
+        if (lite) { dim.opacity = 1; stack.opacity = 1; stack.scale = 1; return }
         openFx.restart()
     }
     function close() {
@@ -205,9 +224,9 @@ Item {
         if (lite) { finish(); return }
         closeFx.restart()
     }
-    function finish() { phase = "hidden"; dim.opacity = 0; panel.opacity = 0; closed() }
+    function finish() { phase = "hidden"; dim.opacity = 0; stack.opacity = 0; closed() }
     function setQuery(t) { search_.text = t }
-    function pickGoal(id) { cat = id; sel = 0; search_.text = ""; list.positionViewAtBeginning() }
+    function pickGoal(id) { cat = id; sel = 0; search_.text = ""; gridView.positionViewAtBeginning() }
     function nextGoal(d) {
         const i = goals.findIndex(g => g.id === cat)
         pickGoal(goals[(i + d + goals.length) % goals.length].id)
@@ -225,388 +244,498 @@ Item {
     }
     function move(d) {
         if (!picks.length) return
+        if (gridMode) {
+            sel = Math.max(0, Math.min(picks.length - 1, sel + d))
+            gridView.positionViewAtIndex(sel, GridView.Contain)
+            return
+        }
         sel = (sel + d + picks.length) % picks.length
         const i = rows.indexOf(picks[sel])
         list.positionViewAtIndex(i === 1 ? 0 : i, ListView.Contain)
     }
 
-    // ---- the desktop behind, dimmed (Hyprland blurs this layer) -------------------
+    // ---- colours of the glass ---------------------------------------------------------
+    readonly property color glass: lite ? (light ? Qt.rgba(0.97, 0.96, 0.99, 0.97) : Qt.rgba(0.10, 0.09, 0.15, 0.96))
+                                        : (light ? Qt.rgba(1, 1, 1, 0.58) : Qt.rgba(0.09, 0.09, 0.16, 0.52))
+    readonly property color glassEdge: light ? Qt.rgba(1, 1, 1, 0.85) : Qt.rgba(1, 1, 1, 0.20)
+    readonly property color well: light ? Qt.rgba(1, 1, 1, 0.5) : Qt.rgba(1, 1, 1, 0.08)
+    readonly property color wellHover: light ? Qt.rgba(1, 1, 1, 0.8) : Qt.rgba(1, 1, 1, 0.14)
+
+    // ---- the desktop behind, dimmed a little (Hyprland blurs this layer) ----------------
     Rectangle {
         id: dim
         anchors.fill: parent
-        color: lx.light ? Qt.rgba(1, 1, 1, 0.18) : Qt.rgba(0.03, 0.02, 0.07, 0.38)
+        color: lx.light ? Qt.rgba(1, 1, 1, 0.12) : Qt.rgba(0.02, 0.02, 0.06, 0.30)
         opacity: 0
         MouseArea { anchors.fill: parent; onClicked: lx.close() }
     }
 
-    // ---- the panel -------------------------------------------------------------------
-    Rectangle {
-        id: panel
-        width: Math.min(1000, lx.width - 80)
-        height: Math.min(lx.height * 0.72, col.implicitHeight)
+    Column {
+        id: stack
+        readonly property real top_: Math.round(lx.height * 0.11)
+        width: Math.min(lx.gridMode ? 800 : 920, lx.width - 60)
         anchors.horizontalCenter: parent.horizontalCenter
-        y: Math.round(lx.height * 0.13)
-        radius: 20
-        clip: true
+        y: top_
+        spacing: 14
         opacity: 0
         transformOrigin: Item.Top
-        color: lx.light ? Qt.rgba(0.985, 0.98, 1, 0.86) : Qt.rgba(0.11, 0.094, 0.16, 0.80)
-        border.color: lx.light ? Qt.rgba(0, 0, 0, 0.1) : Qt.rgba(1, 1, 1, 0.14)
-        border.width: 1
-        MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons; onWheel: (w) => w.accepted = false }   // clicks inside do not close
+        Behavior on width { enabled: !lx.lite; NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
 
-        // the light catching the top edge, and the sunrise line in the theme's colour
+        // ---- the search capsule ----
         Rectangle {
-            x: 1; y: 1; width: parent.width - 2; height: 1
-            color: lx.light ? Qt.rgba(1, 1, 1, 0.9) : Qt.rgba(1, 1, 1, 0.12)
+            width: parent.width; height: 66; radius: 33
+            color: lx.glass; border.color: lx.glassEdge
+            MouseArea { anchors.fill: parent; onClicked: search_.forceActiveFocus() }
+            Rectangle { x: 30; y: 1; width: parent.width - 60; height: 1; color: Qt.rgba(1, 1, 1, lx.light ? 0.95 : 0.3) }
+            LineIcon { x: 26; anchors.verticalCenter: parent.verticalCenter; width: 22; height: 22; d: Ic.I.search; color: lx.ink_(0.6); stroke: 2 }
+            TextInput {
+                id: search_
+                x: 62; width: parent.width - 62 - 76
+                anchors.verticalCenter: parent.verticalCenter
+                color: lx.ink; font.family: "Inter"; font.pixelSize: 22
+                selectionColor: lx.accent; selectedTextColor: lx.onAccent
+                clip: true
+                onTextChanged: { lx.query = text; lx.sel = 0; if (text.trim()) list.positionViewAtBeginning() }
+                Text {
+                    visible: !search_.text
+                    text: lx.tr("l_search_hint")
+                    color: lx.ink_(0.45); font: search_.font
+                    width: parent.width; elide: Text.ElideRight
+                }
+                Keys.onPressed: (e) => {
+                    const g = lx.gridMode
+                    if (e.key === Qt.Key_Escape) { e.accepted = true; if (search_.text) search_.text = ""; else lx.close() }
+                    else if (e.key === Qt.Key_Down) { e.accepted = true; lx.move(g ? lx.cols : 1) }
+                    else if (e.key === Qt.Key_Up) { e.accepted = true; lx.move(g ? -lx.cols : -1) }
+                    else if (g && e.key === Qt.Key_Right && !search_.text) { e.accepted = true; lx.move(1) }
+                    else if (g && e.key === Qt.Key_Left && !search_.text) { e.accepted = true; lx.move(-1) }
+                    else if (e.key === Qt.Key_PageDown) { e.accepted = true; lx.move(g ? 3 * lx.cols : 6) }
+                    else if (e.key === Qt.Key_PageUp) { e.accepted = true; lx.move(g ? -3 * lx.cols : -6) }
+                    else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) { e.accepted = true; lx.run(lx.selected) }
+                    else if (e.key === Qt.Key_Tab) { e.accepted = true; lx.nextGoal(1) }
+                    else if (e.key === Qt.Key_Backtab) { e.accepted = true; lx.nextGoal(-1) }
+                }
+            }
+            Rectangle {
+                anchors.right: parent.right; anchors.rightMargin: 22; anchors.verticalCenter: parent.verticalCenter
+                width: escT.implicitWidth + 14; height: 24; radius: 8
+                color: lx.well; border.color: lx.ink_(0.14)
+                Text { id: escT; anchors.centerIn: parent; text: "esc"; color: lx.ink_(0.6); font.family: "JetBrains Mono"; font.pixelSize: 12 }
+            }
         }
+
+        // ---- the glass panel ----
         Rectangle {
-            width: parent.width; height: 2
-            gradient: Gradient {
-                orientation: Gradient.Horizontal
-                GradientStop { position: 0.0; color: "transparent" }
-                GradientStop { position: 0.5; color: lx.accent }
-                GradientStop { position: 1.0; color: "transparent" }
-            }
-        }
-
-        Column {
-            id: col
+            id: panel
             width: parent.width
+            height: lx.gridMode ? gridCol.implicitHeight : Math.min(470, lx.height * 0.66)
+            radius: 30
+            clip: true
+            color: lx.glass; border.color: lx.glassEdge
+            MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons; onWheel: (w) => w.accepted = false }   // clicks inside do not close
+            Rectangle { x: 30; y: 1; width: parent.width - 60; height: 1; color: Qt.rgba(1, 1, 1, lx.light ? 0.95 : 0.3) }
 
-            // search
-            Item {
-                width: parent.width; height: 62
-                LineIcon { x: 20; anchors.verticalCenter: parent.verticalCenter; width: 21; height: 21; d: Ic.I.search; color: lx.ink_(0.55); stroke: 2 }
-                TextInput {
-                    id: search_
-                    x: 54; width: parent.width - 54 - 70
-                    anchors.verticalCenter: parent.verticalCenter
-                    color: lx.ink; font.family: "Inter"; font.pixelSize: 20
-                    selectionColor: lx.accent; selectedTextColor: lx.onAccent
-                    clip: true
-                    onTextChanged: { lx.query = text; lx.sel = 0; list.positionViewAtBeginning() }
-                    Text {
-                        visible: !search_.text
-                        text: lx.tr(Sun.greetingKey(lx.now.getHours())) + (lx.userName ? ", " + lx.userName : "") + ". " + lx.tr("l_ask")
-                        color: lx.ink_(0.45); font: search_.font
-                        width: parent.width; elide: Text.ElideRight
-                    }
-                    Keys.onPressed: (e) => {
-                        if (e.key === Qt.Key_Escape) { e.accepted = true; if (search_.text) search_.text = ""; else lx.close() }
-                        else if (e.key === Qt.Key_Down) { e.accepted = true; lx.move(1) }
-                        else if (e.key === Qt.Key_Up) { e.accepted = true; lx.move(-1) }
-                        else if (e.key === Qt.Key_PageDown) { e.accepted = true; lx.move(6) }
-                        else if (e.key === Qt.Key_PageUp) { e.accepted = true; lx.move(-6) }
-                        else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) { e.accepted = true; lx.run(lx.selected) }
-                        else if (e.key === Qt.Key_Tab) { e.accepted = true; lx.nextGoal(1) }
-                        else if (e.key === Qt.Key_Backtab) { e.accepted = true; lx.nextGoal(-1) }
-                    }
-                }
-                Rectangle {
-                    anchors.right: parent.right; anchors.rightMargin: 18; anchors.verticalCenter: parent.verticalCenter
-                    width: escT.implicitWidth + 12; height: 22; radius: 6
-                    color: "transparent"; border.color: lx.ink_(0.18)
-                    Text { id: escT; anchors.centerIn: parent; text: "esc"; color: lx.ink_(0.55); font.family: "JetBrains Mono"; font.pixelSize: 12 }
-                }
-            }
+            // ======== nothing typed: continue, goals, the app grid, the foot ========
+            Column {
+                id: gridCol
+                visible: lx.gridMode
+                width: parent.width
+                topPadding: 20
+                spacing: 16
 
-            // goals
-            Flow {
-                x: 16; width: parent.width - 32; spacing: 8
-                bottomPadding: 12
-                Repeater {
-                    model: lx.goals
-                    Rectangle {
-                        required property var modelData
-                        readonly property bool on: modelData.id === lx.cat && !lx.query
-                        width: gRow.implicitWidth + 24; height: 30; radius: 15
-                        color: on ? lx.accent : gMouse.containsMouse ? lx.ink_(0.08) : "transparent"
-                        border.color: on ? "transparent" : lx.ink_(0.16)
-                        Behavior on color { ColorAnimation { duration: 160 } }
-                        Row {
-                            id: gRow
-                            anchors.centerIn: parent; spacing: 6
-                            LineIcon { width: 15; height: 15; anchors.verticalCenter: parent.verticalCenter; d: modelData.icon; color: parent.parent.on ? lx.onAccent : lx.ink_(0.8); stroke: 2 }
-                            Text { text: lx.tr(modelData.key); color: parent.parent.on ? lx.onAccent : lx.ink_(0.85); font.family: "Inter"; font.pixelSize: 13; font.weight: parent.parent.on ? Font.DemiBold : Font.Normal }
-                        }
-                        MouseArea { id: gMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: lx.pickGoal(modelData.id) }
-                    }
-                }
-            }
-            Rectangle { width: parent.width; height: 1; color: lx.ink_(0.08) }
-
-            // the body: rows on the left, the chosen one in detail on the right
-            Row {
-            width: parent.width
-            height: Math.min(440, lx.height * 0.72 - 62 - 42 - 1 - 44)
-            ListView {
-                id: list
-                width: Math.round(parent.width * 0.47)
-                height: parent.height
-                topMargin: 6; bottomMargin: 10
-                clip: true
-                boundsBehavior: Flickable.StopAtBounds
-                model: lx.rows
-                // the selection glides from row to row (worked out from the rows
-                // themselves: ListView resets currentIndex whenever the list changes)
-                readonly property int selIndex: lx.selected ? lx.rows.indexOf(lx.selected) : -1
-                function yOf(i) { let y = 0; for (let k = 0; k < i; k++) y += lx.rows[k].kind === "header" ? 30 : 46; return y }
-                Rectangle {
-                    id: hl
-                    parent: list.contentItem
-                    visible: list.selIndex >= 0
-                    x: 8; width: list.width - 16
-                    y: list.yOf(list.selIndex)
-                    height: 46; radius: 11
-                    color: lx.light ? Qt.rgba(0, 0, 0, 0.06) : Qt.rgba(1, 1, 1, 0.09)
-                    border.color: lx.light ? Qt.rgba(0, 0, 0, 0.04) : Qt.rgba(1, 1, 1, 0.06)
-                    Behavior on y { enabled: !lx.lite; NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
-                }
-                delegate: Item {
-                    id: rowItem
-                    required property var modelData
-                    required property int index
-                    readonly property bool header: modelData.kind === "header"
-                    readonly property bool chosen: modelData === lx.selected
-                    width: list.width
-                    height: header ? 30 : 46
-                    Text {
-                        visible: rowItem.header
-                        x: 22; anchors.bottom: parent.bottom; anchors.bottomMargin: 6
-                        text: rowItem.modelData.title || ""
-                        color: lx.ink_(0.5); font.family: "Inter"; font.pixelSize: 12; font.weight: Font.DemiBold; font.letterSpacing: 0.3
-                    }
-                    Row {
-                        visible: !rowItem.header
-                        x: 18; anchors.verticalCenter: parent.verticalCenter; spacing: 12
-                        Rectangle {
-                            width: 32; height: 32; radius: 9
-                            anchors.verticalCenter: parent.verticalCenter
-                            color: rowItem.modelData.kind === "app" ? "transparent" : (rowItem.modelData.color || lx.accent)
-                            Image {
-                                visible: rowItem.modelData.kind === "app"
-                                anchors.fill: parent; sourceSize: Qt.size(64, 64); asynchronous: true
-                                source: rowItem.modelData.kind === "app" ? (rowItem.modelData.iconUrl || "") : ""
-                            }
-                            LineIcon {
-                                visible: rowItem.modelData.kind !== "app"
-                                anchors.centerIn: parent; width: 18; height: 18; stroke: 2
-                                d: rowItem.modelData.glyph || ""; color: "white"
-                            }
-                        }
-                        Text {
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: rowItem.modelData.title || ""
-                            color: lx.ink
-                            font.family: "Inter"; font.pixelSize: rowItem.modelData.kind === "calc" ? 22 : 15
-                            font.weight: rowItem.modelData.kind === "calc" ? Font.DemiBold : Font.Medium
-                        }
-                        Text {
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: rowItem.modelData.sub || ""
-                            color: lx.ink_(0.5); font.family: "Inter"; font.pixelSize: 13
-                            width: Math.max(0, list.width - 120 - Math.min(rowItem.width * 0.45, 200)); elide: Text.ElideRight
-                        }
-                    }
-                    Rectangle {
-                        visible: rowItem.chosen && !rowItem.header
-                        anchors.right: parent.right; anchors.rightMargin: 20; anchors.verticalCenter: parent.verticalCenter
-                        width: 26; height: 22; radius: 6
-                        color: "transparent"; border.color: lx.ink_(0.2)
-                        Text { anchors.centerIn: parent; text: "↵"; color: lx.ink_(0.65); font.pixelSize: 13 }
-                    }
-                    MouseArea {
-                        enabled: !rowItem.header
-                        anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                        acceptedButtons: Qt.LeftButton | Qt.RightButton
-                        onEntered: lx.sel = lx.picks.indexOf(rowItem.modelData)
-                        onClicked: (m) => {
-                            if (m.button === Qt.RightButton) {
-                                const p = rowItem.mapToItem(lx, m.x, m.y)
-                                lx.rowMenu(rowItem.modelData, p.x, p.y)
-                                return
-                            }
-                            lx.run(rowItem.modelData)
-                        }
-                    }
-                }
-            }
-
-            Rectangle { width: 1; height: parent.height; color: lx.ink_(0.08) }
-            // ---- the chosen one, in detail ----
-            Item {
-                id: detail
-                width: parent.width - list.width - 1
-                height: parent.height
-                readonly property var r: lx.selected
-                readonly property bool isImage: r && r.kind === "file" && ["png", "jpg", "jpeg", "webp", "gif", "svg"].indexOf(r.ext) >= 0
-                clip: true
+                // continue where you left off
                 Column {
-                    visible: detail.r !== null
-                    x: 28; y: 26; width: parent.width - 56; spacing: 12
-                    // the big picture: the app icon, an image preview, or the action's sign
-                    Item {
-                        width: parent.width; height: detail.isImage ? 170 : 76
-                        Rectangle {
-                            visible: !detail.isImage
-                            width: 76; height: 76; radius: 22
-                            color: detail.r && detail.r.kind === "app" ? lx.ink_(0.06) : (detail.r ? detail.r.color || lx.accent : lx.accent)
-                            Image {
-                                visible: detail.r && detail.r.kind === "app"
-                                anchors.centerIn: parent; width: 60; height: 60; sourceSize: Qt.size(120, 120); asynchronous: true
-                                source: detail.r && detail.r.kind === "app" ? (detail.r.iconUrl || "") : ""
-                            }
-                            LineIcon {
-                                visible: detail.r && detail.r.kind !== "app"
-                                anchors.centerIn: parent; width: 36; height: 36; stroke: 1.8; color: "white"
-                                d: detail.r ? detail.r.glyph || "" : ""
-                            }
-                        }
-                        Rectangle {
-                            visible: detail.isImage
-                            width: parent.width; height: 170; radius: 14; clip: true
-                            color: lx.ink_(0.06)
-                            Image {
-                                anchors.fill: parent; fillMode: Image.PreserveAspectCrop; asynchronous: true
-                                sourceSize: Qt.size(640, 400)
-                                source: detail.isImage ? detail.r.url : ""
-                            }
-                        }
-                    }
-                    Text {
-                        width: parent.width; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight
-                        text: detail.r ? detail.r.title : ""
-                        color: lx.ink; font.family: "Inter"; font.weight: Font.Bold
-                        font.pixelSize: detail.r && detail.r.kind === "calc" ? 44 : 24
-                    }
-                    Text {
-                        width: parent.width; wrapMode: Text.Wrap; maximumLineCount: 4; elide: Text.ElideRight
-                        text: !detail.r ? "" : detail.r.kind === "app" ? (detail.r.about || detail.r.sub || "")
-                              : detail.r.kind === "file" ? decodeURIComponent(String(detail.r.url).replace("file://", ""))
-                              : detail.r.kind === "calc" ? lx.tr("l_copy")
-                              : detail.r.kind === "store" ? lx.tr("li_store_s")
-                              : (detail.r.sub || "")
-                        color: lx.ink_(0.65); font.family: "Inter"; font.pixelSize: 14; lineHeight: 1.25
-                    }
-                    // what you can do with it
-                    Flow {
-                        width: parent.width; spacing: 8
+                    visible: lx.recent.length > 0
+                    x: 24; width: parent.width - 48; spacing: 10
+                    Text { text: lx.tr("l_continue"); color: lx.ink_(0.55); font.family: "Inter"; font.pixelSize: 12; font.weight: Font.DemiBold; font.letterSpacing: 0.4 }
+                    Row {
+                        spacing: 10
                         Repeater {
-                            model: !detail.r ? []
-                                 : detail.r.kind === "app" ? [{ t: lx.tr("l_open") + "  ↵", k: -1 }].concat(detail.r.actions.slice(0, 3).map((a, i) => ({ t: a, k: i })))
-                                                              .concat([{ t: lx.pinned.indexOf(detail.r.id) >= 0 ? lx.tr("m_unpin") : lx.tr("m_pin"), k: -3 }])
-                                 : detail.r.kind === "file" ? [{ t: lx.tr("l_open") + "  ↵", k: -1 }, { t: lx.tr("d_files"), k: -2 }]
-                                 : [{ t: (detail.r.kind === "calc" ? lx.tr("l_copyshort") : lx.tr("l_open")) + "  ↵", k: -1 }]
+                            model: lx.recent.slice(0, 3)
                             Rectangle {
                                 required property var modelData
-                                required property int index
-                                height: 32; radius: 16
-                                width: aT.implicitWidth + 28
-                                color: index === 0 ? lx.accent : aMouse.containsMouse ? lx.ink_(0.12) : lx.ink_(0.07)
-                                border.color: index === 0 ? "transparent" : lx.ink_(0.1)
-                                Text { id: aT; anchors.centerIn: parent; text: modelData.t; color: index === 0 ? lx.onAccent : lx.ink; font.family: "Inter"; font.pixelSize: 13; font.weight: Font.DemiBold }
+                                readonly property string ext: (modelData.ext || "").toLowerCase()
+                                readonly property bool img: ["png", "jpg", "jpeg", "webp", "gif"].indexOf(ext) >= 0
+                                width: (gridCol.width - 48 - 20) / 3; height: 56; radius: 18
+                                color: rM.containsMouse ? lx.wellHover : lx.well
+                                border.color: lx.ink_(0.08)
+                                Rectangle {
+                                    x: 8; anchors.verticalCenter: parent.verticalCenter
+                                    width: 40; height: 40; radius: 12; clip: true
+                                    gradient: Gradient {
+                                        GradientStop { position: 0; color: Qt.lighter(lx.extColor(parent.parent.ext), 1.25) }
+                                        GradientStop { position: 1; color: lx.extColor(parent.parent.ext) }
+                                    }
+                                    LineIcon { visible: !parent.parent.img; anchors.centerIn: parent; width: 18; height: 18; d: Ic.I.doc; color: "white"; stroke: 2 }
+                                    Image { visible: parent.parent.img; anchors.fill: parent; fillMode: Image.PreserveAspectCrop; asynchronous: true
+                                            sourceSize: Qt.size(80, 80); source: parent.parent.img ? modelData.url : "" }
+                                }
+                                Column {
+                                    x: 58; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 68
+                                    Text { width: parent.width; elide: Text.ElideMiddle; text: modelData.name; color: lx.ink; font.family: "Inter"; font.pixelSize: 13; font.weight: Font.DemiBold }
+                                    Text { text: (parent.parent.ext || "file").toUpperCase(); color: lx.ink_(0.5); font.family: "Inter"; font.pixelSize: 11 }
+                                }
+                                MouseArea { id: rM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { lx.openRecent(modelData.url); lx.close() } }
+                            }
+                        }
+                    }
+                }
+
+                // goals
+                Flow {
+                    x: 24; width: parent.width - 48; spacing: 8
+                    Repeater {
+                        model: lx.goals
+                        Rectangle {
+                            required property var modelData
+                            readonly property bool on: modelData.id === lx.cat
+                            width: gRow.implicitWidth + 26; height: 34; radius: 17
+                            color: on ? (lx.light ? "#2a2238" : "#ffffff") : gMouse.containsMouse ? lx.wellHover : lx.well
+                            border.color: on ? "transparent" : lx.ink_(0.08)
+                            Behavior on color { enabled: !lx.lite; ColorAnimation { duration: 160 } }
+                            Row {
+                                id: gRow
+                                anchors.centerIn: parent; spacing: 7
+                                LineIcon { width: 15; height: 15; anchors.verticalCenter: parent.verticalCenter; d: modelData.icon; stroke: 2
+                                           color: parent.parent.on ? (lx.light ? "#ffffff" : "#1a1626") : lx.ink_(0.8) }
+                                Text { text: lx.tr(modelData.key); font.family: "Inter"; font.pixelSize: 13; font.weight: Font.DemiBold
+                                       color: parent.parent.on ? (lx.light ? "#ffffff" : "#1a1626") : lx.ink_(0.85) }
+                            }
+                            MouseArea { id: gMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: lx.pickGoal(modelData.id) }
+                        }
+                    }
+                }
+
+                // the apps, big
+                GridView {
+                    id: gridView
+                    x: 14; width: parent.width - 28
+                    readonly property int rowsShown: Math.max(1, Math.min(Math.ceil(lx.grid.length / lx.cols),
+                                                     Math.floor((lx.height * 0.70 - 66 - 14 - 200 - (lx.recent.length ? 82 : 0)) / cellHeight)))
+                    height: rowsShown * cellHeight
+                    cellWidth: width / lx.cols; cellHeight: 112
+                    clip: true
+                    boundsBehavior: Flickable.StopAtBounds
+                    model: lx.gridMode ? lx.grid : []
+                    delegate: Item {
+                        id: cell
+                        required property var modelData
+                        required property int index
+                        readonly property bool chosen: index === lx.sel
+                        width: gridView.cellWidth; height: gridView.cellHeight
+                        Rectangle {          // the chosen one: a soft glass well
+                            anchors.fill: parent; anchors.margins: 4; radius: 20
+                            color: cell.chosen ? lx.wellHover : cM.containsMouse ? lx.well : "transparent"
+                            border.color: cell.chosen ? lx.ink_(0.14) : "transparent"
+                        }
+                        Item {
+                            id: tileIcon
+                            y: 12; anchors.horizontalCenter: parent.horizontalCenter
+                            width: 64; height: 64
+                            scale: cM.pressed ? 0.92 : cM.containsMouse && !lx.lite ? 1.06 : 1
+                            Behavior on scale { enabled: !lx.lite; NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+                            Image {
+                                visible: cell.modelData.kind === "app"
+                                anchors.fill: parent; sourceSize: Qt.size(128, 128); asynchronous: true; smooth: true
+                                source: cell.modelData.kind === "app" ? (cell.modelData.iconUrl || "") : ""
+                            }
+                            Rectangle {      // actions (Fix): a coloured tile with a sign
+                                visible: cell.modelData.kind !== "app"
+                                anchors.fill: parent; radius: 18
+                                gradient: Gradient {
+                                    GradientStop { position: 0; color: Qt.lighter(cell.modelData.color || lx.accent, 1.3) }
+                                    GradientStop { position: 1; color: cell.modelData.color || lx.accent }
+                                }
+                                LineIcon { anchors.centerIn: parent; width: 28; height: 28; stroke: 2; d: cell.modelData.glyph || ""; color: "white" }
+                            }
+                        }
+                        Text {
+                            anchors.top: tileIcon.bottom; anchors.topMargin: 8
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            width: parent.width - 12; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight
+                            text: cell.modelData.title || ""
+                            color: lx.ink; font.family: "Inter"; font.pixelSize: 13; font.weight: Font.Medium
+                        }
+                        MouseArea {
+                            id: cM
+                            anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                            acceptedButtons: Qt.LeftButton | Qt.RightButton
+                            onEntered: lx.sel = cell.index
+                            onClicked: (m) => {
+                                if (m.button === Qt.RightButton) { const p = cell.mapToItem(lx, m.x, m.y); lx.rowMenu(cell.modelData, p.x, p.y); return }
+                                lx.run(cell.modelData)
+                            }
+                        }
+                    }
+                }
+
+                // the foot: key hints and power
+                Item {
+                    width: parent.width; height: 52
+                    Rectangle { x: 24; width: parent.width - 48; height: 1; color: lx.ink_(0.08) }
+                    Row {
+                        x: 26; anchors.verticalCenter: parent.verticalCenter; spacing: 16
+                        Repeater {
+                            model: [["↑↓←→", "k_move"], ["tab", "k_goals"], ["↵", "l_open"]]
+                            Row {
+                                required property var modelData
+                                spacing: 6
+                                Rectangle {
+                                    width: kT.implicitWidth + 12; height: 22; radius: 7
+                                    color: lx.well; border.color: lx.ink_(0.12)
+                                    Text { id: kT; anchors.centerIn: parent; text: modelData[0]; color: lx.ink_(0.65); font.family: "JetBrains Mono"; font.pixelSize: 11 }
+                                }
+                                Text { text: lx.tr(modelData[1]); color: lx.ink_(0.55); font.family: "Inter"; font.pixelSize: 12; anchors.verticalCenter: parent.verticalCenter }
+                            }
+                        }
+                    }
+                    Row {
+                        anchors.right: parent.right; anchors.rightMargin: 18; anchors.verticalCenter: parent.verticalCenter; spacing: 8
+                        Repeater {
+                            model: [{ id: "lock", icon: Ic.I.lock, tip: "lock" }, { id: "restart", icon: Ic.I.restart, tip: "restart" }, { id: "off", icon: Ic.I.power, tip: "shutdown" }]
+                            Rectangle {
+                                required property var modelData
+                                readonly property bool armed: lx.confirmPower === modelData.id
+                                width: armed ? armT.implicitWidth + 24 : 36; height: 36; radius: 18
+                                Behavior on width { enabled: !lx.lite; NumberAnimation { duration: 160 } }
+                                color: armed ? "#ff6b61" : pMouse.containsMouse ? lx.wellHover : lx.well
+                                border.color: armed ? "transparent" : lx.ink_(0.1)
+                                LineIcon { visible: !parent.armed; anchors.centerIn: parent; width: 16; height: 16; d: modelData.icon; color: lx.ink_(0.8); stroke: 2 }
+                                Text { id: armT; visible: parent.armed; anchors.centerIn: parent; text: lx.tr(modelData.tip) + "?"; color: "white"; font.family: "Inter"; font.pixelSize: 12; font.weight: Font.DemiBold }
                                 MouseArea {
-                                    id: aMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                    id: pMouse
+                                    anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                                     onClicked: {
-                                        const r = detail.r
-                                        if (modelData.k === -1) lx.run(r)
-                                        else if (modelData.k === -2) { lx.intent("reveal:" + r.url); lx.close() }
-                                        else if (modelData.k === -3) lx.togglePin(r.id)
-                                        else { lx.launchAction(r.id, modelData.k); lx.close() }
+                                        if (modelData.id === "lock" || parent.armed) { lx.power(modelData.id); lx.close() }
+                                        else lx.confirmPower = modelData.id
                                     }
                                 }
                             }
                         }
                     }
-                    // a little more about an app: its kinds, in plain words
-                    Text {
-                        visible: detail.r && detail.r.kind === "app" && detail.r.cats.length > 0
-                        width: parent.width; wrapMode: Text.Wrap
-                        text: detail.r && detail.r.cats ? detail.r.cats.filter(c => c.indexOf("X-") !== 0 && c !== "Qt" && c !== "KDE" && c !== "GTK" && c !== "GNOME").slice(0, 4).join(" · ") : ""
-                        color: lx.ink_(0.4); font.family: "Inter"; font.pixelSize: 12
-                    }
                 }
-                // nothing chosen yet
-                Text {
-                    visible: detail.r === null
-                    anchors.centerIn: parent
-                    text: lx.tr("l_ask"); color: lx.ink_(0.35); font.family: "Inter"; font.pixelSize: 14
-                }
-            }
             }
 
-            // the foot: the sun, key hints, power
-            Rectangle {
-                width: parent.width; height: 44
-                color: lx.light ? Qt.rgba(0, 0, 0, 0.03) : Qt.rgba(0, 0, 0, 0.14)
-                Rectangle { width: parent.width; height: 1; color: lx.ink_(0.08) }
-                Row {
-                    x: 18; anchors.verticalCenter: parent.verticalCenter; spacing: 8
-                    Rectangle {           // half a sun on the horizon
-                        width: 16; height: 8; radius: 8
-                        anchors.verticalCenter: parent.verticalCenter
-                        color: lx.accent
-                        Rectangle { y: 4; width: 16; height: 4; color: lx.accent }
+            // ======== typing: results on the left, the top hit on the right ========
+            Row {
+                visible: !lx.gridMode
+                anchors.fill: parent
+                ListView {
+                    id: list
+                    width: Math.round(parent.width * 0.5)
+                    height: parent.height
+                    topMargin: 10; bottomMargin: 12
+                    clip: true
+                    boundsBehavior: Flickable.StopAtBounds
+                    model: lx.gridMode ? [] : lx.rows
+                    readonly property int selIndex: lx.selected && !lx.gridMode ? lx.rows.indexOf(lx.selected) : -1
+                    function yOf(i) { let y = 0; for (let k = 0; k < i; k++) y += lx.rows[k].kind === "header" ? 30 : 52; return y }
+                    Rectangle {
+                        id: hl
+                        parent: list.contentItem
+                        visible: list.selIndex >= 0
+                        x: 10; width: list.width - 20
+                        y: list.yOf(list.selIndex)
+                        height: 52; radius: 16
+                        color: Qt.rgba(lx.accent.r, lx.accent.g, lx.accent.b, lx.light ? 0.18 : 0.24)
+                        border.color: Qt.rgba(lx.accent.r, lx.accent.g, lx.accent.b, 0.35)
+                        Behavior on y { enabled: !lx.lite; NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
                     }
-                    Text { text: "Udaya"; color: lx.ink_(0.65); font.family: "Inter"; font.pixelSize: 12; font.weight: Font.DemiBold; anchors.verticalCenter: parent.verticalCenter }
-                }
-                Row {
-                    anchors.centerIn: parent; spacing: 16
-                    Repeater {
-                        model: [["↑↓", "k_move"], ["tab", "k_goals"], ["↵", "l_open"]]
+                    delegate: Item {
+                        id: rowItem
+                        required property var modelData
+                        required property int index
+                        readonly property bool header: modelData.kind === "header"
+                        readonly property bool chosen: modelData === lx.selected
+                        width: list.width
+                        height: header ? 30 : 52
+                        Text {
+                            visible: rowItem.header
+                            x: 24; anchors.bottom: parent.bottom; anchors.bottomMargin: 6
+                            text: rowItem.modelData.title || ""
+                            color: lx.ink_(0.5); font.family: "Inter"; font.pixelSize: 12; font.weight: Font.DemiBold; font.letterSpacing: 0.3
+                        }
                         Row {
-                            required property var modelData
-                            spacing: 6
+                            visible: !rowItem.header
+                            x: 20; anchors.verticalCenter: parent.verticalCenter; spacing: 12
                             Rectangle {
-                                width: kT.implicitWidth + 10; height: 20; radius: 5
-                                color: "transparent"; border.color: lx.ink_(0.18)
-                                Text { id: kT; anchors.centerIn: parent; text: modelData[0]; color: lx.ink_(0.6); font.family: "JetBrains Mono"; font.pixelSize: 11 }
+                                width: 36; height: 36; radius: 11
+                                anchors.verticalCenter: parent.verticalCenter
+                                color: rowItem.modelData.kind === "app" ? "transparent" : (rowItem.modelData.color || lx.accent)
+                                Image {
+                                    visible: rowItem.modelData.kind === "app"
+                                    anchors.fill: parent; sourceSize: Qt.size(72, 72); asynchronous: true
+                                    source: rowItem.modelData.kind === "app" ? (rowItem.modelData.iconUrl || "") : ""
+                                }
+                                LineIcon {
+                                    visible: rowItem.modelData.kind !== "app"
+                                    anchors.centerIn: parent; width: 18; height: 18; stroke: 2
+                                    d: rowItem.modelData.glyph || ""; color: "white"
+                                }
                             }
-                            Text { text: lx.tr(modelData[1]); color: lx.ink_(0.55); font.family: "Inter"; font.pixelSize: 12; anchors.verticalCenter: parent.verticalCenter }
+                            Column {
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: list.width - 20 - 36 - 12 - 60
+                                Text {
+                                    width: parent.width; elide: Text.ElideRight
+                                    text: rowItem.modelData.title || ""
+                                    color: lx.ink
+                                    font.family: "Inter"; font.pixelSize: rowItem.modelData.kind === "calc" ? 22 : 15
+                                    font.weight: rowItem.modelData.kind === "calc" ? Font.DemiBold : Font.Medium
+                                }
+                                Text {
+                                    visible: text !== ""
+                                    width: parent.width; elide: Text.ElideRight
+                                    text: rowItem.modelData.sub || ""
+                                    color: lx.ink_(0.55); font.family: "Inter"; font.pixelSize: 12
+                                }
+                            }
+                        }
+                        Rectangle {
+                            visible: rowItem.chosen && !rowItem.header
+                            anchors.right: parent.right; anchors.rightMargin: 22; anchors.verticalCenter: parent.verticalCenter
+                            width: 28; height: 22; radius: 7
+                            color: lx.well; border.color: lx.ink_(0.16)
+                            Text { anchors.centerIn: parent; text: "↵"; color: lx.ink_(0.7); font.pixelSize: 13 }
+                        }
+                        MouseArea {
+                            enabled: !rowItem.header
+                            anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                            acceptedButtons: Qt.LeftButton | Qt.RightButton
+                            onEntered: lx.sel = lx.picks.indexOf(rowItem.modelData)
+                            onClicked: (m) => {
+                                if (m.button === Qt.RightButton) {
+                                    const p = rowItem.mapToItem(lx, m.x, m.y)
+                                    lx.rowMenu(rowItem.modelData, p.x, p.y)
+                                    return
+                                }
+                                lx.run(rowItem.modelData)
+                            }
                         }
                     }
                 }
-                Row {
-                    anchors.right: parent.right; anchors.rightMargin: 12; anchors.verticalCenter: parent.verticalCenter; spacing: 4
-                    Repeater {
-                        model: [{ id: "lock", icon: Ic.I.lock, tip: "lock" }, { id: "restart", icon: Ic.I.restart, tip: "restart" }, { id: "off", icon: Ic.I.power, tip: "shutdown" }]
-                        Rectangle {
-                            required property var modelData
-                            readonly property bool armed: lx.confirmPower === modelData.id
-                            width: armed ? armT.implicitWidth + 20 : 30; height: 30; radius: 15
-                            Behavior on width { NumberAnimation { duration: 160 } }
-                            color: armed ? "#ff6b61" : pMouse.containsMouse ? lx.ink_(0.1) : "transparent"
-                            LineIcon { visible: !parent.armed; anchors.centerIn: parent; width: 16; height: 16; d: modelData.icon; color: lx.ink_(0.7); stroke: 2 }
-                            Text { id: armT; visible: parent.armed; anchors.centerIn: parent; text: lx.tr(modelData.tip) + "?"; color: "white"; font.family: "Inter"; font.pixelSize: 12; font.weight: Font.DemiBold }
-                            MouseArea {
-                                id: pMouse
-                                anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                                onClicked: {
-                                    if (modelData.id === "lock" || parent.armed) { lx.power(modelData.id); lx.close() }
-                                    else lx.confirmPower = modelData.id
+
+                // ---- the top hit, large, in its own glass card ----
+                Item {
+                    id: detail
+                    width: parent.width - list.width
+                    height: parent.height
+                    readonly property var r: lx.gridMode ? null : lx.selected
+                    readonly property bool isImage: r && r.kind === "file" && ["png", "jpg", "jpeg", "webp", "gif", "svg"].indexOf(r.ext) >= 0
+                    Rectangle {
+                        anchors.fill: parent; anchors.margins: 12; anchors.leftMargin: 0
+                        radius: 24; color: lx.well; border.color: lx.ink_(0.08)
+                        clip: true
+                        Column {
+                            visible: detail.r !== null
+                            x: 26; y: 26; width: parent.width - 52; spacing: 12
+                            Item {
+                                width: parent.width; height: detail.isImage ? 170 : 80
+                                Item {
+                                    visible: !detail.isImage
+                                    width: 80; height: 80
+                                    Image {
+                                        visible: detail.r && detail.r.kind === "app"
+                                        anchors.fill: parent; sourceSize: Qt.size(160, 160); asynchronous: true
+                                        source: detail.r && detail.r.kind === "app" ? (detail.r.iconUrl || "") : ""
+                                    }
+                                    Rectangle {
+                                        visible: detail.r && detail.r.kind !== "app"
+                                        anchors.fill: parent; radius: 24
+                                        gradient: Gradient {
+                                            GradientStop { position: 0; color: Qt.lighter(detail.r ? detail.r.color || lx.accent : lx.accent, 1.3) }
+                                            GradientStop { position: 1; color: detail.r ? detail.r.color || lx.accent : lx.accent }
+                                        }
+                                        LineIcon { anchors.centerIn: parent; width: 36; height: 36; stroke: 1.8; color: "white"; d: detail.r ? detail.r.glyph || "" : "" }
+                                    }
+                                }
+                                Rectangle {
+                                    visible: detail.isImage
+                                    width: parent.width; height: 170; radius: 16; clip: true
+                                    color: lx.ink_(0.06)
+                                    Image {
+                                        anchors.fill: parent; fillMode: Image.PreserveAspectCrop; asynchronous: true
+                                        sourceSize: Qt.size(640, 400)
+                                        source: detail.isImage ? detail.r.url : ""
+                                    }
                                 }
                             }
+                            Text {
+                                width: parent.width; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight
+                                text: detail.r ? detail.r.title : ""
+                                color: lx.ink; font.family: "Inter"; font.weight: Font.Bold
+                                font.pixelSize: detail.r && detail.r.kind === "calc" ? 44 : 26
+                            }
+                            Text {
+                                width: parent.width; wrapMode: Text.Wrap; maximumLineCount: 4; elide: Text.ElideRight
+                                text: !detail.r ? "" : detail.r.kind === "app" ? (detail.r.about || detail.r.sub || "")
+                                      : detail.r.kind === "file" ? decodeURIComponent(String(detail.r.url).replace("file://", ""))
+                                      : detail.r.kind === "calc" ? lx.tr("l_copy")
+                                      : detail.r.kind === "store" ? lx.tr("li_store_s")
+                                      : (detail.r.sub || "")
+                                color: lx.ink_(0.65); font.family: "Inter"; font.pixelSize: 14; lineHeight: 1.25
+                            }
+                            Flow {
+                                width: parent.width; spacing: 8
+                                Repeater {
+                                    model: !detail.r ? []
+                                         : detail.r.kind === "app" ? [{ t: lx.tr("l_open") + "  ↵", k: -1 }].concat(detail.r.actions.slice(0, 2).map((a, i) => ({ t: a, k: i })))
+                                                                      .concat([{ t: lx.pinned.indexOf(detail.r.id) >= 0 ? lx.tr("m_unpin") : lx.tr("m_pin"), k: -3 }])
+                                         : detail.r.kind === "file" ? [{ t: lx.tr("l_open") + "  ↵", k: -1 }, { t: lx.tr("d_files"), k: -2 }]
+                                         : [{ t: (detail.r.kind === "calc" ? lx.tr("l_copyshort") : lx.tr("l_open")) + "  ↵", k: -1 }]
+                                    Rectangle {
+                                        required property var modelData
+                                        required property int index
+                                        height: 36; radius: 18
+                                        width: aT.implicitWidth + 30
+                                        color: index === 0 ? lx.accent : aMouse.containsMouse ? lx.wellHover : lx.well
+                                        border.color: index === 0 ? "transparent" : lx.ink_(0.1)
+                                        Text { id: aT; anchors.centerIn: parent; text: modelData.t; color: index === 0 ? lx.onAccent : lx.ink; font.family: "Inter"; font.pixelSize: 13; font.weight: Font.DemiBold }
+                                        MouseArea {
+                                            id: aMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                            onClicked: {
+                                                const r = detail.r
+                                                if (modelData.k === -1) lx.run(r)
+                                                else if (modelData.k === -2) { lx.intent("reveal:" + r.url); lx.close() }
+                                                else if (modelData.k === -3) lx.togglePin(r.id)
+                                                else { lx.launchAction(r.id, modelData.k); lx.close() }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        Text {
+                            visible: detail.r === null
+                            anchors.centerIn: parent
+                            text: lx.tr("l_ask"); color: lx.ink_(0.4); font.family: "Inter"; font.pixelSize: 14
                         }
                     }
                 }
             }
         }
+    }
+
+    function extColor(e) {
+        return ["pdf"].indexOf(e) >= 0 ? "#e5484d" : ["doc", "docx", "odt", "txt", "md"].indexOf(e) >= 0 ? "#3e7bfa"
+             : ["xls", "xlsx", "ods", "csv"].indexOf(e) >= 0 ? "#2f9e6b" : ["ppt", "pptx", "odp"].indexOf(e) >= 0 ? "#f08a24"
+             : ["mp4", "mkv", "webm", "mov", "avi"].indexOf(e) >= 0 ? "#8a5bd6" : ["mp3", "flac", "ogg", "m4a", "wav", "opus"].indexOf(e) >= 0 ? "#d94f7a"
+             : ["png", "jpg", "jpeg", "webp", "gif", "svg"].indexOf(e) >= 0 ? "#2bb3c0" : "#6b6585"
     }
 
     // ---- motion: a quick, soft pop (none in Lite) -----------------------------------
     ParallelAnimation {
         id: openFx
         NumberAnimation { target: dim; property: "opacity"; from: 0; to: 1; duration: 180 }
-        NumberAnimation { target: panel; property: "opacity"; from: 0; to: 1; duration: 200 }
-        NumberAnimation { target: panel; property: "scale"; from: 0.96; to: 1; duration: 280; easing.type: Easing.OutBack; easing.overshoot: 1.3 }
-        NumberAnimation { target: panel; property: "y"; from: Math.round(lx.height * 0.13) - 10; to: Math.round(lx.height * 0.13); duration: 280; easing.type: Easing.OutCubic }
+        NumberAnimation { target: stack; property: "opacity"; from: 0; to: 1; duration: 200 }
+        NumberAnimation { target: stack; property: "scale"; from: 0.96; to: 1; duration: 300; easing.type: Easing.OutBack; easing.overshoot: 1.2 }
+        NumberAnimation { target: stack; property: "y"; from: stack.top_ - 12; to: stack.top_; duration: 300; easing.type: Easing.OutCubic }
     }
     ParallelAnimation {
         id: closeFx
         NumberAnimation { target: dim; property: "opacity"; to: 0; duration: 150 }
-        NumberAnimation { target: panel; property: "opacity"; to: 0; duration: 140 }
-        NumberAnimation { target: panel; property: "scale"; to: 0.97; duration: 150; easing.type: Easing.InCubic }
+        NumberAnimation { target: stack; property: "opacity"; to: 0; duration: 140 }
+        NumberAnimation { target: stack; property: "scale"; to: 0.97; duration: 150; easing.type: Easing.InCubic }
         onStopped: lx.finish()
     }
 

@@ -352,6 +352,7 @@ ShellRoot {
         }
     }
     Timer { id: minTimer; interval: 250; onTriggered: minProbe.running = true }
+    Timer { id: shotDelay; interval: 450; onTriggered: Quickshell.execDetached(["/usr/lib/udaya/screenshot", "area"]) }
     Timer { id: fitTimer; interval: 400; onTriggered: { Quickshell.execDetached(["/usr/lib/udaya/fit-windows"]); fitAgain.restart() } }
     Timer { id: fitAgain; interval: 1200; onTriggered: Quickshell.execDetached(["/usr/lib/udaya/fit-windows"]) }
     Connections {
@@ -566,6 +567,8 @@ ShellRoot {
         case "bluetooth": Quickshell.execDetached(["udaya-settings", "--page", "bluetooth"]); break
         case "sound": Quickshell.execDetached(["udaya-settings", "--page", "sound"]); break
         case "themes": root.toggleThemes(); break
+        case "screens": root.openScreens(); break
+        case "screenshot": shotDelay.restart(); break       // after the panel has gone
         case "logout": Hyprland.dispatch("exit"); break
         case "restart": sh("systemctl reboot"); break
         case "off": sh("systemctl poweroff"); break
