@@ -1,0 +1,8 @@
+[Default Applications]
+application/vnd.debian.binary-package=org.udaya.install-package.desktop
+application/x-deb=org.udaya.install-package.desktop
+application/vnd.appimage=org.udaya.install-package.desktop
+application/x-appimage=org.udaya.install-package.desktop
+application/x-iso9660-appimage=org.udaya.install-package.desktop
+application/vnd.flatpak.ref=org.udaya.install-package.desktop
+application/vnd.flatpak=org.udaya.install-package.desktop

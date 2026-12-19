@@ -44,10 +44,13 @@ APPS = [
      "", "See what is using your computer", "task manager;processes;cpu;memory;"),
 ]
 
+# apps whose .desktop entry lives elsewhere, but which wear the same kind of icon
+ICON_ONLY = [("settings", "gear", "#9aa4b8", "#5b6478")]
+
 ICONS = C / "usr/share/icons/hicolor/scalable/apps"
 DESKTOP = C / "usr/share/applications"
 ICONS.mkdir(parents=True, exist_ok=True)
-for aid, name, key, glyph, c1, c2, ex, cats, mimes, comment, kw in APPS:
+def write_icon(aid, glyph, c1, c2):
     (ICONS / f"org.udaya.{aid}.svg").write_text(f'''<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
   <defs>
     <linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{c1}"/><stop offset="1" stop-color="{c2}"/></linearGradient>
@@ -59,6 +62,12 @@ for aid, name, key, glyph, c1, c2, ex, cats, mimes, comment, kw in APPS:
   <g transform="translate(28 26) scale(3)" fill="none" stroke="#ffffff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="{PATHS[glyph]}"/></g>
 </svg>
 ''')
+
+
+for aid, glyph, c1, c2 in ICON_ONLY:
+    write_icon(aid, glyph, c1, c2)
+for aid, name, key, glyph, c1, c2, ex, cats, mimes, comment, kw in APPS:
+    write_icon(aid, glyph, c1, c2)
     names = "".join(f"Name[{lang}]={STRINGS['strings'].get(key, {}).get(lang)}\n"
                     for lang in ("te", "hi", "ta", "kn", "ml", "mr", "bn") if STRINGS["strings"].get(key, {}).get(lang))
     entry = (f"[Desktop Entry]\nType=Application\nName={name}\n{names}Comment={comment}\nExec={ex}\nIcon=org.udaya.{aid}\n"

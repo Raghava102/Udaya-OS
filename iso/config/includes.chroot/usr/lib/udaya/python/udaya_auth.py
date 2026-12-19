@@ -58,11 +58,12 @@ def usb_reader():
     for dev in Path("/sys/bus/usb/devices").glob("*"):
         try:
             vid = (dev / "idVendor").read_text().strip()
+            pid = (dev / "idProduct").read_text().strip()
             prod = (dev / "product").read_text().strip() if (dev / "product").exists() else ""
         except OSError:
             continue
         if vid in FP_ONLY or (vid in FP_SOMETIMES and re.search(r"finger|\bFP\b|biometric", prod, re.I)):
-            return FP_ONLY.get(vid) or FP_SOMETIMES[vid]
+            return f"{FP_ONLY.get(vid) or FP_SOMETIMES[vid]} {vid}:{pid}"
     return ""
 
 

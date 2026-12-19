@@ -1,3 +1,4 @@
+//@ pragma IconTheme Papirus-Dark
 // udaya-shell: the Udaya OS desktop, run by Quickshell on Hyprland.
 // Start: qs -p /usr/share/udaya-shell   (Hyprland runs it, see /usr/lib/udaya/session)
 //
@@ -147,7 +148,8 @@ ShellRoot {
             if (e.noDisplay) continue
             out.push({
                 id: e.id, name: e.name, generic: e.genericName || "", comment: e.comment || "",
-                icon: e.icon ? Quickshell.iconPath(e.icon, true) : "",
+                // icon by name from Papirus (or hicolor); some apps (AppImages, a few Flatpaks) give a file path
+                icon: !e.icon ? "" : e.icon.indexOf("/") === 0 ? "file://" + e.icon : Quickshell.iconPath(e.icon, true),
                 color: colorFor(e.id), cats: e.categories || [],
                 keywords: (e.keywords || []).join(" "),
                 actions: (e.actions || []).map(a => a.name)

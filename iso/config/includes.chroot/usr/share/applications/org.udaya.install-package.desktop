@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Install app
+Comment=Install a downloaded app (.deb, AppImage, Flatpak)
+Exec=udaya-install-package %f
+Icon=org.udaya.store
+Categories=System;PackageManager;
+MimeType=application/vnd.debian.binary-package;application/x-deb;application/vnd.appimage;application/x-appimage;application/x-iso9660-appimage;application/vnd.flatpak.ref;application/vnd.flatpak;
+NoDisplay=true
+Terminal=false

@@ -135,7 +135,7 @@ Item {
     readonly property bool gridMode: !query.trim()
     readonly property int cols: 6
     // little helper programs people never open by hand: kept out of the grid (search still finds them)
-    readonly property var helperRe: /^(org\.fcitx|fcitx|nm-connection-editor|blueman-manager|kbd-layout-viewer|org\.freedesktop\.IBus|ibus-setup|display-im6|debian-|xdg-|vim\.desktop|htop|nvtop|qv4l2|qvidcap)/i
+    readonly property var helperRe: /^(org\.fcitx|fcitx|im-config|nm-connection-editor|blueman-manager|kbd-layout-viewer|org\.freedesktop\.IBus|ibus-setup|display-im6|debian-|xdg-|qv4l2|qvidcap|(vim|htop|nvtop)$)/i
     function buildGrid(cc) {
         const g = goal(cc)
         if (g.id === "fix") return fixRows
@@ -435,9 +435,20 @@ Item {
                             scale: cM.pressed ? 0.92 : cM.containsMouse && !lx.lite ? 1.06 : 1
                             Behavior on scale { enabled: !lx.lite; NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
                             Image {
-                                visible: cell.modelData.kind === "app"
+                                id: appImg
+                                visible: cell.modelData.kind === "app" && status === Image.Ready
                                 anchors.fill: parent; sourceSize: Qt.size(128, 128); asynchronous: true; smooth: true
                                 source: cell.modelData.kind === "app" ? (cell.modelData.iconUrl || "") : ""
+                            }
+                            Rectangle {      // an app without an icon: its first letter on its colour
+                                visible: cell.modelData.kind === "app" && appImg.status !== Image.Ready && appImg.status !== Image.Loading
+                                anchors.fill: parent; anchors.margins: 4; radius: 16
+                                gradient: Gradient {
+                                    GradientStop { position: 0; color: Qt.lighter(cell.modelData.color || lx.accent, 1.3) }
+                                    GradientStop { position: 1; color: cell.modelData.color || lx.accent }
+                                }
+                                Text { anchors.centerIn: parent; text: (cell.modelData.title || "?").charAt(0).toUpperCase(); color: "white"
+                                       font.family: "Inter"; font.pixelSize: 26; font.weight: Font.Bold }
                             }
                             Rectangle {      // actions (Fix): a coloured tile with a sign
                                 visible: cell.modelData.kind !== "app"

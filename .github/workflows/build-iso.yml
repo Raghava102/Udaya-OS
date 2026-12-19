@@ -50,6 +50,15 @@ jobs:
             bash scripts/build-hyprbars.sh iso/config/includes.chroot/usr/lib/udaya/hyprland
           ls -l iso/config/includes.chroot/usr/lib/udaya/hyprland
 
+      - name: Newest libfprint (more fingerprint readers than Debian 13's)
+        continue-on-error: true       # if it fails, the ISO keeps Debian's libfprint
+        run: |
+          sudo docker run --rm -v "$PWD":/src -w /src debian:trixie \
+            bash scripts/build-libfprint.sh iso/config/packages.chroot
+          sudo chown -R "$(id -u):$(id -g)" iso/config/packages.chroot
+          mkdir -p iso/config/includes.chroot/usr/share/udaya
+          mv iso/config/packages.chroot/libfprint.ids iso/config/includes.chroot/usr/share/udaya/libfprint.ids
+
       - name: Build ISO in a Debian 13 container
         run: |
           sudo docker run --rm --privileged \

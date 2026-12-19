@@ -460,11 +460,13 @@ def auth_detect():
     for dev in Path("/sys/bus/usb/devices").glob("*"):
         try:
             vid = (dev / "idVendor").read_text().strip()
+            pid = (dev / "idProduct").read_text().strip()
             prod = (dev / "product").read_text().strip() if (dev / "product").exists() else ""
         except OSError:
             continue
         if vid in FP_ONLY or (vid in FP_SOMETIMES and re.search(r"finger|\bFP\b|biometric", prod, re.I)):
-            res["reader"] = FP_ONLY.get(vid) or FP_SOMETIMES[vid]
+            # the maker and the exact model id (e.g. "Goodix 27c6:55a4"), so it can be looked up
+            res["reader"] = f"{FP_ONLY.get(vid) or FP_SOMETIMES[vid]} {vid}:{pid}"
     try:
         out = subprocess.run(["fprintd-list", "root"], capture_output=True, text=True, timeout=15).stdout
         res["fingerprint"] = bool(re.search(r"found [1-9]\d* devices", out))

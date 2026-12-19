@@ -10,6 +10,6 @@ Name[mr]=सेटिंग्ज
 Name[bn]=সেটিংস
 Comment=Language, look, Wi-Fi, safety and apps
 Exec=udaya-settings
-Icon=preferences-system
+Icon=org.udaya.settings
 Categories=Settings;System;
 Keywords=settings;language;wifi;firewall;updates;theme;

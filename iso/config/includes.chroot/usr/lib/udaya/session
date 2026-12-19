@@ -10,6 +10,15 @@ done
 # language picked in Udaya Welcome
 [ -s "$CONF/udaya/language" ] && export LANGUAGE="$(cat "$CONF/udaya/language")"
 export XDG_CURRENT_DESKTOP=Hyprland XDG_SESSION_DESKTOP=Hyprland XDG_SESSION_TYPE=wayland
+# Apps from the App Store / Welcome (Flatpak) and AppImages added to your apps: their
+# menu entries and icons live here. Made now so the launcher can watch them for new apps.
+DATA="${XDG_DATA_HOME:-$HOME/.local/share}"
+mkdir -p "$DATA/applications" "$DATA/flatpak/exports/share/applications" "$DATA/icons"
+case ":${XDG_DATA_DIRS:=/usr/local/share:/usr/share}:" in
+    *flatpak/exports*) ;;
+    *) XDG_DATA_DIRS="$DATA/flatpak/exports/share:/var/lib/flatpak/exports/share:$XDG_DATA_DIRS" ;;
+esac
+export XDG_DATA_DIRS
 # Hyprland's start-up messages go to a file, never onto the screen during boot
 # (it has its own full log in $XDG_RUNTIME_DIR/hypr too)
 LOG="${XDG_CACHE_HOME:-$HOME/.cache}/udaya"

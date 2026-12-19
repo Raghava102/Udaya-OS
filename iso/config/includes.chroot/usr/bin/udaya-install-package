@@ -1,0 +1,241 @@
+#!/usr/bin/python3
+"""Install an app you downloaded: a .deb, an AppImage or a Flatpak (.flatpakref/.flatpak).
+
+Opens when you double-click such a file (Files, browser downloads). It shows what
+the app is and, after you press Install, puts it in your apps:
+  .deb          apt installs it with what it needs (asks for your password)
+  AppImage      kept in ~/Applications and added to the app launcher (with its icon)
+  Flatpak       installed for you from the file (Flathub apps)
+  udaya-install-package FILE
+"""
+import configparser
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+sys.path.insert(0, "/usr/lib/udaya/python")
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib/udaya/python"))
+import udaya_app as K  # noqa: E402
+import udaya_ui as U  # noqa: E402
+from PyQt6 import QtCore, QtGui, QtWidgets  # noqa: E402
+from PyQt6.QtCore import Qt  # noqa: E402
+
+t = K.t
+HOME = Path.home()
+DATA = Path(os.environ.get("XDG_DATA_HOME", HOME / ".local/share"))
+APPS_DIR = HOME / "Applications"
+
+
+def kind_of(path):
+    n = path.name.lower()
+    if n.endswith(".deb"):
+        return "deb"
+    if n.endswith(".appimage"):
+        return "appimage"
+    if n.endswith(".flatpakref") or n.endswith(".flatpak"):
+        return "flatpak"
+    try:                                   # an AppImage without the .AppImage name: ELF + "AI" magic
+        with open(path, "rb") as f:
+            head = f.read(11)
+        if head[:4] == b"\x7fELF" and head[8:10] == b"AI":
+            return "appimage"
+    except OSError:
+        pass
+    return ""
+
+
+def slug(s):
+    return re.sub(r"[^a-z0-9]+", "-", s.lower()).strip("-") or "app"
+
+
+def deb_info(path):
+    out = subprocess.run(["dpkg-deb", "-f", str(path), "Package", "Version", "Description"],
+                         capture_output=True, text=True).stdout
+    info = dict(re.findall(r"^(\w+): (.*)$", out, re.M))
+    return info.get("Package", path.stem), info.get("Version", ""), info.get("Description", "")
+
+
+def appimage_integrate(src):
+    """Copy the AppImage to ~/Applications and write a menu entry with its own name and icon."""
+    APPS_DIR.mkdir(parents=True, exist_ok=True)
+    dest = APPS_DIR / src.name
+    if src.resolve() != dest.resolve():
+        shutil.copy2(src, dest)
+    dest.chmod(dest.stat().st_mode | 0o755)
+    name, icon_file, cats, comment = re.sub(r"[-_.]?(x86_64|amd64|linux|\d[\d.]*)", "", src.stem, flags=re.I) or src.stem, None, "Utility;", ""
+    with tempfile.TemporaryDirectory() as tmp:
+        # an AppImage can unpack its own menu entry and icon (needs no FUSE)
+        for pattern in ("*.desktop", ".DirIcon", "*.png", "*.svg", "usr/share/icons/*"):
+            try:
+                subprocess.run([str(dest), "--appimage-extract", pattern], cwd=tmp, capture_output=True, timeout=120)
+            except (OSError, subprocess.SubprocessError):
+                break                      # an old (type 1) AppImage: still added, with a plain icon
+        root = Path(tmp) / "squashfs-root"
+        desk = next(iter(sorted(root.glob("*.desktop"))), None) if root.exists() else None
+        icon_name = ""
+        if desk:
+            cp = configparser.ConfigParser(interpolation=None, strict=False)
+            cp.optionxform = str
+            try:
+                cp.read(desk, encoding="utf-8")
+                e = cp["Desktop Entry"]
+                name = e.get("Name", name)
+                icon_name = e.get("Icon", "")
+                cats = e.get("Categories", cats)
+                comment = e.get("Comment", "")
+            except (configparser.Error, KeyError, UnicodeDecodeError):
+                pass
+        if root.exists():
+            cands = []
+            if icon_name:
+                cands += sorted(root.glob(f"{icon_name}.png")) + sorted(root.glob(f"{icon_name}.svg"))
+                cands += sorted(root.glob(f"usr/share/icons/**/{icon_name}.png"), key=lambda p: -len(str(p)))
+                cands += sorted(root.glob(f"usr/share/icons/**/{icon_name}.svg"))
+            di = root / ".DirIcon"
+            if di.exists():
+                cands.append(di.resolve() if di.is_symlink() and (root / os.readlink(di)).exists() else di)
+            for c in cands:
+                if c.exists() and c.is_file():
+                    ext = ".svg" if c.read_bytes()[:256].lstrip().startswith((b"<svg", b"<?xml")) else ".png"
+                    icons = DATA / "icons"
+                    icons.mkdir(parents=True, exist_ok=True)
+                    icon_file = icons / f"appimage-{slug(name)}{ext}"
+                    shutil.copyfile(c, icon_file)
+                    break
+    apps = DATA / "applications"
+    apps.mkdir(parents=True, exist_ok=True)
+    entry = apps / f"appimage-{slug(name)}.desktop"
+    entry.write_text("[Desktop Entry]\nType=Application\n"
+                     f"Name={name}\nComment={comment}\nExec=\"{dest}\" %U\n"
+                     f"Icon={icon_file or 'application-x-executable'}\nCategories={cats}\n"
+                     f"TryExec={dest}\nTerminal=false\nX-Udaya-AppImage=true\n")
+    return name
+
+
+class Installer(QtWidgets.QDialog):
+    def __init__(self, path):
+        super().__init__()
+        self.path = path
+        self.kind = kind_of(path)
+        self.setWindowTitle(t("ip_title", "Install app"))
+        self.setMinimumWidth(480)
+        v = QtWidgets.QVBoxLayout(self)
+        v.setContentsMargins(28, 24, 28, 22)
+        v.setSpacing(10)
+        top = QtWidgets.QHBoxLayout()
+        ic = QtWidgets.QLabel()
+        ic.setPixmap(K.icon("store", U.palette()["accent"], 48).pixmap(48, 48))
+        top.addWidget(ic, 0, Qt.AlignmentFlag.AlignTop)
+        col = QtWidgets.QVBoxLayout()
+        self.name = QtWidgets.QLabel(path.name)
+        self.name.setStyleSheet("font-size: 18px; font-weight: 700;")
+        self.name.setWordWrap(True)
+        col.addWidget(self.name)
+        self.about = QtWidgets.QLabel("")
+        self.about.setObjectName("note")
+        self.about.setWordWrap(True)
+        col.addWidget(self.about)
+        top.addLayout(col, 1)
+        v.addLayout(top)
+        self.status = QtWidgets.QLabel("")
+        self.status.setWordWrap(True)
+        v.addWidget(self.status)
+        self.bar = QtWidgets.QProgressBar()
+        self.bar.setRange(0, 0)
+        self.bar.setTextVisible(False)
+        self.bar.setFixedHeight(6)
+        self.bar.hide()
+        v.addWidget(self.bar)
+        row = QtWidgets.QHBoxLayout()
+        row.addStretch(1)
+        self.cancel = QtWidgets.QPushButton(t("cancel", "Cancel"))
+        self.cancel.clicked.connect(self.reject)
+        self.go = QtWidgets.QPushButton(t("ip_install", "Install"))
+        self.go.setObjectName("primary")
+        self.go.clicked.connect(self.install)
+        row.addWidget(self.cancel)
+        row.addWidget(self.go)
+        v.addLayout(row)
+        self.proc = None
+
+        if self.kind == "deb":
+            pkg, ver, desc = deb_info(path)
+            self.name.setText(f"{pkg} {ver}".strip())
+            self.about.setText((desc.splitlines() or [""])[0] + "\n" + t("ip_deb", "A Debian package. Installing it asks for your password."))
+        elif self.kind == "appimage":
+            self.about.setText(t("ip_appimage", "An AppImage. It will be kept in your Applications folder and added to your apps."))
+        elif self.kind == "flatpak":
+            self.about.setText(t("ip_flatpak", "A Flatpak app. It is installed just for you."))
+        else:
+            self.about.setText(t("ip_unknown", "This file is not an app Udaya can install (.deb, AppImage or Flatpak)."))
+            self.go.setEnabled(False)
+
+    def install(self):
+        self.go.setEnabled(False)
+        self.bar.show()
+        self.status.setText(t("ip_working", "Installing…"))
+        if self.kind == "appimage":
+            QtCore.QTimer.singleShot(50, self.do_appimage)
+            return
+        if self.kind == "deb":
+            cmd = ["pkexec", "/usr/bin/apt-get", "install", "-y", "--no-install-recommends", str(self.path.resolve())]
+        else:
+            flag = "--from" if self.path.name.lower().endswith(".flatpakref") else "--bundle"
+            cmd = ["flatpak", "install", "--user", "-y", "--noninteractive", flag, str(self.path.resolve())]
+        self.proc = QtCore.QProcess(self)
+        self.proc.setProcessChannelMode(QtCore.QProcess.ProcessChannelMode.MergedChannels)
+        self.proc.readyRead.connect(self.progress)
+        self.proc.finished.connect(self.done_)
+        self.proc.start(cmd[0], cmd[1:])
+
+    def progress(self):
+        lines = bytes(self.proc.readAll()).decode(errors="replace").strip().splitlines()
+        if lines:
+            self.status.setText(lines[-1][:140])
+
+    def done_(self, code, _status):
+        self.finish(code == 0, "" if code == 0 else self.status.text())
+
+    def do_appimage(self):
+        try:
+            name = appimage_integrate(self.path)
+            self.name.setText(name)
+            self.finish(True, "")
+        except (OSError, subprocess.SubprocessError) as e:
+            self.finish(False, str(e))
+
+    def finish(self, ok, err):
+        self.bar.hide()
+        if ok:
+            self.status.setText(t("ip_done", "Installed. You'll find it in your apps (Super)."))
+            self.cancel.hide()
+            self.go.setText(t("close", "Close"))
+            self.go.setEnabled(True)
+            self.go.clicked.disconnect()
+            self.go.clicked.connect(self.accept)
+        else:
+            self.status.setText(t("ip_failed", "It could not be installed.") + (f"\n{err}" if err else ""))
+            self.go.setEnabled(True)
+
+
+def main():
+    app = QtWidgets.QApplication(sys.argv)
+    app.setDesktopFileName("org.udaya.install-package")
+    app.setStyleSheet(K.app_qss())
+    arg = sys.argv[1] if len(sys.argv) > 1 else ""
+    if arg.startswith("file://"):
+        arg = QtCore.QUrl(arg).toLocalFile()
+    if not arg or not Path(arg).is_file():
+        print(__doc__)
+        return 2
+    d = Installer(Path(arg))
+    d.show()
+    return app.exec()
+
+
+if __name__ == "__main__":
+    sys.exit(main())
