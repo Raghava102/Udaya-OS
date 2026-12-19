@@ -491,7 +491,10 @@ class DisplayPage(Page):
         self.scale.activated.connect(self.set_scale)
         self.add(row_card(tr("st_scale"), tr("st_scale_sub"), self.scale))
         # a second screen (monitor, TV, projector): how to use it
-        self.screens_card, sl = card()
+        self.screens_card, row = card()
+        sl = QtWidgets.QVBoxLayout()
+        sl.setSpacing(8)
+        row.addLayout(sl, 1)
         sl.addWidget(label(tr("ds_title"), "cardTitle"))
         self.screens_note = label("", "cardSub")
         self.screens_note.setWordWrap(True)

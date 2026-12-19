@@ -17,10 +17,10 @@ Item {
     // as wide as the longest line (so nothing is cut), within limits
     readonly property real widest: {
         let w = 0
-        for (const it of items) if (it.label) { measure.text = it.label; w = Math.max(w, measure.implicitWidth) }
+        for (const it of items) if (it.label) w = Math.max(w, measure.advanceWidth(it.label))
         return w
     }
-    Text { id: measure; visible: false; font.pixelSize: 14; font.family: "Inter" }
+    FontMetrics { id: measure; font.pixelSize: 14; font.family: "Inter" }
     signal closed()
 
     readonly property color bg: theme ? Qt.alpha(theme.dock.pill, 0.97) : "#211b38"
