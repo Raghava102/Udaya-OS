@@ -1034,17 +1034,28 @@ class Files(K.AppWindow):
                 w.deleteLater()
         show = not self.is_trash() and Path(self.cur()) == HOME and not self.search.text()
         files = recent_files(4) if show else []
+        self.jump_cards = []
         for f in files:
             idx = self.fs.index(str(f))
             ic = self.fs.fileIcon(idx) if idx.isValid() else K.IconProvider().icon(QtCore.QFileInfo(str(f)))
             c = RecentCard(f, ic)
             c.clicked.connect(open_path)
             self.jump_row.addWidget(c, 1)
+            self.jump_cards.append(c)
         for _ in range(4 - len(files)):
             spacer = QtWidgets.QWidget()
             spacer.setObjectName("clear")
             self.jump_row.addWidget(spacer, 1)
         self.jump.setVisible(bool(files))
+        QtCore.QTimer.singleShot(0, self.fit_jump)
+
+    def fit_jump(self):
+        """Only as many cards as fit side by side (never squeezed on top of each other)."""
+        cards = getattr(self, "jump_cards", [])
+        room = self.jump.width() - 32 or self.width() - 560
+        fit = max(1, (room + 12) // (170 + 12))
+        for i, c in enumerate(cards):
+            c.setVisible(i < fit)
 
     # ------------------------------------------------------------ the preview pane
     def build_aside(self):
@@ -1111,6 +1122,7 @@ class Files(K.AppWindow):
         super().resizeEvent(e)
         if hasattr(self, "aside"):
             self.show_preview()
+            QtCore.QTimer.singleShot(0, self.fit_jump)
         if hasattr(self, "_meter"):
             QtCore.QTimer.singleShot(0, lambda: self.meter_fill.setFixedSize(max(6, int(self.meter_back.width() * self._meter)), 6))
 
