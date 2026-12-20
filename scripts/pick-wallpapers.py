@@ -134,7 +134,7 @@ PICKS = {
                "s:lighthouse-lamp-room", "c:GL", "s:the-lighthouse-and-the-city", "c:FO", "s:signal-tower-cabin"],
     "chai": ["c:IN", "s:tuk-tuk-tea-stand", "c:NP", "s:the-tea-and-modem", "c:LK", "s:tea-house-and-server-rack", "c:BT",
              "s:bakery-back-room", "c:TR", "s:coffee-roastery-night", "c:MA", "s:the-kitchen-at-four"],
-    "nebula": ["c:IS", "s:the-telescope-window", "m:quantum-computer-chandelier", "s:observatory-dome-inside", "c:NO",
+    "nebula": ["s:observatory-dome-inside", "m:quantum-computer-chandelier", "c:IS", "s:the-telescope-window", "c:NO",
                "m:space-probe-computer-cleanroom", "c:GL", "m:mars-rover-panorama", "c:AQ", "s:the-observatory-shed",
                "m:iss-laptops-cupola", "c:FO"],
     "glacier": ["c:IS", "c:NO", "s:snowplough-shelter", "c:GL", "s:the-ski-lift-shed", "c:CH", "c:AQ", "s:the-cable-car-station",
