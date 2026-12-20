@@ -1,7 +1,6 @@
 // Desktop widget: a photo frame. Shows the pictures in your Pictures folder one after
 // another (a new one every 15 seconds, gently faded). Click it to open the photo.
 import QtQuick
-import QtQuick.Effects
 import Qt.labs.folderlistmodel
 import Quickshell
 import "icons.js" as Ic
@@ -37,20 +36,16 @@ WidgetCard {
     Item {
         id: frame
         width: w.content.width; height: w.content.height
-        Rectangle { anchors.fill: parent; radius: 16; color: w.ink_(0.07) }
+        Rectangle { anchors.fill: parent; radius: 8; color: w.ink_(0.07) }
         Item {
             id: pair
-            anchors.fill: parent; visible: pics.count > 0
-            // rounded corners: the pair is drawn through a mask
-            layer.enabled: true
-            layer.effect: MultiEffect { maskEnabled: true; maskSource: mask }
+            anchors.fill: parent; anchors.margins: 1; visible: pics.count > 0
+            clip: true
             Image { id: a; anchors.fill: parent; fillMode: Image.PreserveAspectCrop; asynchronous: true; sourceSize: Qt.size(680, 440)
                     opacity: w.flip ? 0 : 1; Behavior on opacity { NumberAnimation { duration: 900 } } }
             Image { id: b; anchors.fill: parent; fillMode: Image.PreserveAspectCrop; asynchronous: true; sourceSize: Qt.size(680, 440)
                     opacity: w.flip ? 1 : 0; Behavior on opacity { NumberAnimation { duration: 900 } } }
         }
-        Item { id: mask; anchors.fill: parent; visible: false; layer.enabled: true
-               Rectangle { anchors.fill: parent; radius: 16 } }
         Column {
             visible: pics.count === 0
             anchors.centerIn: parent; spacing: 10; width: parent.width - 40

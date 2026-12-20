@@ -1,7 +1,6 @@
 // Desktop widget: what's playing (any app that speaks MPRIS: browsers, VLC, Spotify...),
 // with its cover, a progress line and previous / play / next.
 import QtQuick
-import QtQuick.Effects
 import "icons.js" as Ic
 
 WidgetCard {
@@ -42,13 +41,10 @@ WidgetCard {
                 GradientStop { position: 0; color: Qt.lighter(w.accent, 1.3) }
                 GradientStop { position: 1; color: "#6a4cff" }
             }
-            LineIcon { anchors.centerIn: parent; width: w.small ? 28 : 36; height: width; d: Ic.I.music; color: "white"; visible: art.status !== Image.Ready }
+            LineIcon { anchors.centerIn: parent; width: w.small ? 28 : 36; height: width; d: Ic.I.music; color: "white"; visible: !art.ready }
         }
-        Image { id: art; anchors.fill: coverBack; visible: false; fillMode: Image.PreserveAspectCrop; asynchronous: true
-                source: w.player ? (w.player.trackArtUrl || "") : ""; sourceSize: Qt.size(400, 400) }
-        Item { id: artMask; anchors.fill: coverBack; visible: false; layer.enabled: true
-               Rectangle { anchors.fill: parent; radius: coverBack.radius } }
-        MultiEffect { anchors.fill: coverBack; source: art; maskEnabled: true; maskSource: artMask; visible: art.status === Image.Ready }
+        RoundImage { id: art; anchors.fill: coverBack; radius: coverBack.radius
+                     source: w.player ? (w.player.trackArtUrl || "") : "" }
 
         // small: play / pause beside the cover
         Rectangle {

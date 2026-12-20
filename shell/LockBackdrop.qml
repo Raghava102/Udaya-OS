@@ -10,7 +10,6 @@
 // Lite mode (2 GB PCs) keeps the picture but stops the movement.
 import QtQuick
 import QtQuick.Shapes
-import QtQuick.Effects
 import Qt.labs.folderlistmodel
 
 Item {
@@ -27,20 +26,15 @@ Item {
     clip: true
 
     // ---- desktop: the wallpaper, blurred and drifting --------------------------------
+    // (a tiny copy stretched to the screen is a soft blur that costs nothing)
     Item {
         anchors.fill: parent
         visible: bd.style === "desktop" && bd.wallpaper !== ""
         Image {
-            id: wall
-            anchors.fill: parent; visible: false
+            anchors.fill: parent
             source: bd.style === "desktop" && bd.wallpaper ? "file://" + bd.wallpaper : ""
-            fillMode: Image.PreserveAspectCrop; asynchronous: true
-            sourceSize: Qt.size(1280, 720)
-        }
-        MultiEffect {
-            anchors.fill: parent; source: wall
-            blurEnabled: true; blur: 0.7; blurMax: 48
-            brightness: -0.12; saturation: 0.1
+            fillMode: Image.PreserveAspectCrop; asynchronous: true; smooth: true
+            sourceSize: Qt.size(160, 90)
             transformOrigin: Item.Center
             SequentialAnimation on scale {
                 running: bd.moving && bd.style === "desktop"; loops: Animation.Infinite
@@ -48,6 +42,7 @@ Item {
                 NumberAnimation { from: 1.16; to: 1.04; duration: 40000; easing.type: Easing.InOutSine }
             }
         }
+        Rectangle { anchors.fill: parent; color: "black"; opacity: 0.18 }
     }
     // with no picture, "desktop" is the living sky (that's what the desktop shows then)
     Loader {
@@ -72,28 +67,17 @@ Item {
         Item {
             id: curtains
             anchors.fill: parent
-            layer.enabled: true
-            layer.effect: MultiEffect { blurEnabled: true; blur: 1.0; blurMax: 64 }
             Repeater {
                 model: [
-                    { c: "#3dffa8", x: 0.05, w: 0.55, r: -14, d: 17000, o: 0.75 },
-                    { c: "#2fe0d0", x: 0.32, w: 0.5, r: 10, d: 21000, o: 0.6 },
-                    { c: "#7c5cff", x: 0.55, w: 0.45, r: -6, d: 25000, o: 0.45 },
-                    { c: "#9dff6b", x: 0.18, w: 0.35, r: 18, d: 19000, o: 0.5 }]
-                Rectangle {
+                    { c: "#3dffa8", x: 0.02, w: 0.6, r: -14, d: 17000, o: 0.8 },
+                    { c: "#2fe0d0", x: 0.3, w: 0.55, r: 10, d: 21000, o: 0.65 },
+                    { c: "#7c5cff", x: 0.52, w: 0.5, r: -6, d: 25000, o: 0.5 },
+                    { c: "#9dff6b", x: 0.15, w: 0.4, r: 18, d: 19000, o: 0.45 }]
+                SoftBlob {
                     required property var modelData
-                    required property int index
-                    x: bd.width * modelData.x; y: bd.height * 0.04
-                    width: bd.width * modelData.w; height: bd.height * 0.62
-                    rotation: modelData.r
-                    radius: width / 3
-                    opacity: modelData.o
-                    gradient: Gradient {
-                        GradientStop { position: 0.0; color: "transparent" }
-                        GradientStop { position: 0.35; color: Qt.alpha(modelData.c, 0.25) }
-                        GradientStop { position: 0.75; color: modelData.c }
-                        GradientStop { position: 1.0; color: "transparent" }
-                    }
+                    x: bd.width * modelData.x; y: -bd.height * 0.05
+                    width: bd.width * modelData.w; height: bd.height * 0.8
+                    color: modelData.c; stretch: 2.6; opacity: modelData.o; rotation: modelData.r
                     SequentialAnimation on x {
                         running: bd.moving && bd.style === "aurora"; loops: Animation.Infinite
                         NumberAnimation { to: bd.width * (modelData.x + 0.12); duration: modelData.d; easing.type: Easing.InOutSine }
@@ -101,7 +85,7 @@ Item {
                     }
                     SequentialAnimation on opacity {
                         running: bd.moving && bd.style === "aurora"; loops: Animation.Infinite
-                        NumberAnimation { to: modelData.o * 0.4; duration: modelData.d * 0.6; easing.type: Easing.InOutSine }
+                        NumberAnimation { to: modelData.o * 0.35; duration: modelData.d * 0.6; easing.type: Easing.InOutSine }
                         NumberAnimation { to: modelData.o; duration: modelData.d * 0.6; easing.type: Easing.InOutSine }
                     }
                     SequentialAnimation on rotation {
@@ -235,20 +219,18 @@ Item {
         Item {
             id: lamps
             anchors.fill: parent
-            layer.enabled: true
-            layer.effect: MultiEffect { blurEnabled: true; blur: 1.0; blurMax: 64 }
             Repeater {
                 model: [
-                    { c: bd.accent, x: 0.15, y: 0.2, s: 0.55, d: 23000 },
-                    { c: bd.theme ? bd.theme.dock.launcherTile || "#6b8cff" : "#6b8cff", x: 0.6, y: 0.1, s: 0.5, d: 29000 },
-                    { c: bd.theme ? bd.theme.sun || "#ffb347" : "#ffb347", x: 0.45, y: 0.55, s: 0.45, d: 26000 },
-                    { c: Qt.lighter(bd.accent, 1.4), x: 0.8, y: 0.6, s: 0.35, d: 31000 },
-                    { c: "#c58ad6", x: 0.05, y: 0.7, s: 0.4, d: 27000 }]
-                Rectangle {
+                    { c: bd.accent, x: 0.05, y: 0.05, s: 0.9, d: 23000 },
+                    { c: bd.theme && bd.theme.dock ? bd.theme.dock.launcherTile || "#6b8cff" : "#6b8cff", x: 0.5, y: -0.1, s: 0.85, d: 29000 },
+                    { c: bd.theme ? bd.theme.sun || "#ffb347" : "#ffb347", x: 0.35, y: 0.45, s: 0.8, d: 26000 },
+                    { c: Qt.lighter(bd.accent, 1.4), x: 0.7, y: 0.5, s: 0.65, d: 31000 },
+                    { c: "#c58ad6", x: -0.05, y: 0.55, s: 0.7, d: 27000 }]
+                SoftBlob {
                     required property var modelData
-                    width: bd.height * modelData.s; height: width; radius: width / 2
+                    width: bd.height * modelData.s; height: width
                     x: bd.width * modelData.x; y: bd.height * modelData.y
-                    color: modelData.c; opacity: 0.55
+                    color: modelData.c; opacity: 0.7
                     SequentialAnimation on x {
                         running: bd.moving && bd.style === "glow"; loops: Animation.Infinite
                         NumberAnimation { to: bd.width * (modelData.x + 0.14); duration: modelData.d; easing.type: Easing.InOutSine }
@@ -358,6 +340,30 @@ Item {
                     PathLine { x: 1000; y: 400 } PathLine { x: 0; y: 400 }
                 }
             }
+        }
+    }
+    // a soft round glow, painted once (no shader effects, so it works on every graphics chip)
+    component SoftBlob: Canvas {
+        id: blob
+        property color color: "white"
+        property real stretch: 1          // > 1: a tall ribbon instead of a round glow
+        onColorChanged: requestPaint()
+        onWidthChanged: requestPaint(); onHeightChanged: requestPaint()
+        onPaint: {
+            const g = getContext("2d")
+            g.reset()
+            const r = Math.min(width, height / stretch) / 2
+            g.save()
+            g.translate(width / 2, height / 2)
+            g.scale(1, stretch)
+            const grad = g.createRadialGradient(0, 0, 0, 0, 0, r)
+            const c = blob.color
+            grad.addColorStop(0, Qt.rgba(c.r, c.g, c.b, 0.85))
+            grad.addColorStop(0.45, Qt.rgba(c.r, c.g, c.b, 0.4))
+            grad.addColorStop(1, Qt.rgba(c.r, c.g, c.b, 0))
+            g.fillStyle = grad
+            g.beginPath(); g.arc(0, 0, r, 0, 2 * Math.PI); g.fill()
+            g.restore()
         }
     }
 }

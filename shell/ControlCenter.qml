@@ -5,7 +5,6 @@
 // (layerrule for "udaya-control"). Pure QtQuick: the shell feeds it the real
 // state and acts on the signals.
 import QtQuick
-import QtQuick.Effects
 import "icons.js" as Ic
 import "sun.js" as Sun
 
@@ -351,12 +350,7 @@ Item {
                     gradient: Gradient { GradientStop { position: 0; color: "#ffd16b" } GradientStop { position: 1; color: cc.accent } }
                     Text { anchors.centerIn: parent; text: (cc.userName || "U").charAt(0).toUpperCase(); color: "#1a1430"; font.family: "Inter"; font.pixelSize: 15; font.weight: Font.Bold }
                     // your photo, cut round (Settings > Users)
-                    Image { id: facePic; anchors.fill: parent; visible: false; source: cc.phase === "open" ? cc.face : ""; cache: false
-                            fillMode: Image.PreserveAspectCrop; sourceSize: Qt.size(68, 68); asynchronous: true }
-                    Item { id: faceMask; anchors.fill: parent; visible: false; layer.enabled: true
-                           Rectangle { anchors.fill: parent; radius: width / 2 } }
-                    MultiEffect { anchors.fill: parent; source: facePic; visible: facePic.status === Image.Ready
-                                  maskEnabled: true; maskSource: faceMask }
+                    RoundImage { anchors.fill: parent; radius: width / 2; source: cc.phase === "open" ? cc.face : "" }
                 }
                 Column {
                     x: 44; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 44 - powerRow.width - 8
