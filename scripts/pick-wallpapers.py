@@ -143,7 +143,8 @@ PICKS = {
 
 
 # Indian mood themes: India's own master goes 4th, so each opens with its own look
-for _t in ("deccan", "backwaters", "himalaya", "coast", "metro", "gulabi", "dunes"):
+for _t in ("deccan", "backwaters", "himalaya", "coast", "metro", "gulabi", "dunes",
+           "peacock", "marigold", "monsoon", "lotus", "sandalwood", "neelam", "chai"):
     _k = PICKS[_t]; _k.remove("c:IN"); _k.insert(3, "c:IN")
 
 

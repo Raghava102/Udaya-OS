@@ -3206,12 +3206,6 @@
   ],
   "peacock": [
    {
-    "id": "omarchy-country-IN-India-2K",
-    "name": "India",
-    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-IN-India-2K.webp",
-    "master_sha256": "f856a44836803eaa1765231c7428c4671b792a3067c139946a922a5105eb77d8"
-   },
-   {
     "id": "omarchy-shelter-060-rooftop-koi-pond-2K",
     "name": "rooftop koi pond",
     "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/shelters/omarchy-shelter-060-rooftop-koi-pond-2K.webp",
@@ -3228,6 +3222,12 @@
     "name": "moss garden teahouse",
     "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/shelters/omarchy-shelter-006-moss-garden-teahouse-2K.webp",
     "master_sha256": "3f406e4984e0529f9e2743c42a99066e2e84576c1d0cb7e278f5561244b4819b"
+   },
+   {
+    "id": "omarchy-country-IN-India-2K",
+    "name": "India",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-IN-India-2K.webp",
+    "master_sha256": "f856a44836803eaa1765231c7428c4671b792a3067c139946a922a5105eb77d8"
    },
    {
     "id": "omarchy-country-VN-Vietnam-2K",
@@ -3280,12 +3280,6 @@
   ],
   "marigold": [
    {
-    "id": "omarchy-country-IN-India-2K",
-    "name": "India",
-    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-IN-India-2K.webp",
-    "master_sha256": "f856a44836803eaa1765231c7428c4671b792a3067c139946a922a5105eb77d8"
-   },
-   {
     "id": "omarchy-shelter-133-flower-stall-rain-2K",
     "name": "flower stall rain",
     "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/shelters/omarchy-shelter-133-flower-stall-rain-2K.webp",
@@ -3302,6 +3296,12 @@
     "name": "tuk tuk tea stand",
     "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/shelters/omarchy-shelter-081-tuk-tuk-tea-stand-2K.webp",
     "master_sha256": "0b1742d832b8ed30d01864b16fede9d5cd1f86b89877245fb93f91dce9058236"
+   },
+   {
+    "id": "omarchy-country-IN-India-2K",
+    "name": "India",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-IN-India-2K.webp",
+    "master_sha256": "f856a44836803eaa1765231c7428c4671b792a3067c139946a922a5105eb77d8"
    },
    {
     "id": "omarchy-country-MA-Morocco-2K",
@@ -3354,12 +3354,6 @@
   ],
   "monsoon": [
    {
-    "id": "omarchy-country-IN-India-2K",
-    "name": "India",
-    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-IN-India-2K.webp",
-    "master_sha256": "f856a44836803eaa1765231c7428c4671b792a3067c139946a922a5105eb77d8"
-   },
-   {
     "id": "omarchy-shelter-015-laundry-terrace-2K",
     "name": "laundry terrace",
     "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/shelters/omarchy-shelter-015-laundry-terrace-2K.webp",
@@ -3376,6 +3370,12 @@
     "name": "flooded street boat",
     "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/shelters/omarchy-shelter-049-flooded-street-boat-2K.webp",
     "master_sha256": "53925a4abef21b42041982728b1b474c4026415e57c56559da05eaf4e35a07b3"
+   },
+   {
+    "id": "omarchy-country-IN-India-2K",
+    "name": "India",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-IN-India-2K.webp",
+    "master_sha256": "f856a44836803eaa1765231c7428c4671b792a3067c139946a922a5105eb77d8"
    },
    {
     "id": "omarchy-country-LK-Sri-Lanka-2K",
@@ -3428,12 +3428,6 @@
   ],
   "lotus": [
    {
-    "id": "omarchy-country-IN-India-2K",
-    "name": "India",
-    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-IN-India-2K.webp",
-    "master_sha256": "f856a44836803eaa1765231c7428c4671b792a3067c139946a922a5105eb77d8"
-   },
-   {
     "id": "omarchy-shelter-241-the-fern-house-2K",
     "name": "the fern house",
     "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/shelters/omarchy-shelter-241-the-fern-house-2K.webp",
@@ -3450,6 +3444,12 @@
     "name": "rooftop koi pond",
     "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/shelters/omarchy-shelter-060-rooftop-koi-pond-2K.webp",
     "master_sha256": "cd383ee8e0282c086982b0c6ffd66549e732d81947027f690f7b27d57e41e46c"
+   },
+   {
+    "id": "omarchy-country-IN-India-2K",
+    "name": "India",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-IN-India-2K.webp",
+    "master_sha256": "f856a44836803eaa1765231c7428c4671b792a3067c139946a922a5105eb77d8"
    },
    {
     "id": "omarchy-country-VN-Vietnam-2K",
@@ -3502,12 +3502,6 @@
   ],
   "sandalwood": [
    {
-    "id": "omarchy-country-IN-India-2K",
-    "name": "India",
-    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-IN-India-2K.webp",
-    "master_sha256": "f856a44836803eaa1765231c7428c4671b792a3067c139946a922a5105eb77d8"
-   },
-   {
     "id": "omarchy-shelter-102-the-bookbinder-2K",
     "name": "the bookbinder",
     "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/shelters/omarchy-shelter-102-the-bookbinder-2K.webp",
@@ -3524,6 +3518,12 @@
     "name": "the tea corner",
     "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/shelters/omarchy-shelter-017-the-tea-corner-2K.webp",
     "master_sha256": "ea4cc2d7b4f0fb82d22278052b7c8f508f642fbd0f02aba7ac40e6d3cbc3e127"
+   },
+   {
+    "id": "omarchy-country-IN-India-2K",
+    "name": "India",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-IN-India-2K.webp",
+    "master_sha256": "f856a44836803eaa1765231c7428c4671b792a3067c139946a922a5105eb77d8"
    },
    {
     "id": "omarchy-country-NP-Nepal-2K",
@@ -3576,12 +3576,6 @@
   ],
   "neelam": [
    {
-    "id": "omarchy-country-IN-India-2K",
-    "name": "India",
-    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-IN-India-2K.webp",
-    "master_sha256": "f856a44836803eaa1765231c7428c4671b792a3067c139946a922a5105eb77d8"
-   },
-   {
     "id": "omarchy-shelter-203-the-telescope-window-2K",
     "name": "the telescope window",
     "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/shelters/omarchy-shelter-203-the-telescope-window-2K.webp",
@@ -3598,6 +3592,12 @@
     "name": "observatory dome inside",
     "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/shelters/omarchy-shelter-248-observatory-dome-inside-2K.webp",
     "master_sha256": "a12ef8c4a069a685469c29aadb27c2f71b87b95df494890ffa5552e365cc9a52"
+   },
+   {
+    "id": "omarchy-country-IN-India-2K",
+    "name": "India",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-IN-India-2K.webp",
+    "master_sha256": "f856a44836803eaa1765231c7428c4671b792a3067c139946a922a5105eb77d8"
    },
    {
     "id": "omarchy-country-IS-Iceland-2K",
@@ -3650,12 +3650,6 @@
   ],
   "chai": [
    {
-    "id": "omarchy-country-IN-India-2K",
-    "name": "India",
-    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-IN-India-2K.webp",
-    "master_sha256": "f856a44836803eaa1765231c7428c4671b792a3067c139946a922a5105eb77d8"
-   },
-   {
     "id": "omarchy-shelter-081-tuk-tuk-tea-stand-2K",
     "name": "tuk tuk tea stand",
     "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/shelters/omarchy-shelter-081-tuk-tuk-tea-stand-2K.webp",
@@ -3672,6 +3666,12 @@
     "name": "the tea and modem",
     "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/shelters/omarchy-shelter-086-the-tea-and-modem-2K.webp",
     "master_sha256": "3efb6954c7144a67b67a45e9b5acc36c4f2b32bba368e1bad7a6a1f91565678b"
+   },
+   {
+    "id": "omarchy-country-IN-India-2K",
+    "name": "India",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-IN-India-2K.webp",
+    "master_sha256": "f856a44836803eaa1765231c7428c4671b792a3067c139946a922a5105eb77d8"
    },
    {
     "id": "omarchy-country-LK-Sri-Lanka-2K",
