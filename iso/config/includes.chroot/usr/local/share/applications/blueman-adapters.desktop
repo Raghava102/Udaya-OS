@@ -1,0 +1,5 @@
+[Desktop Entry]
+Type=Application
+Name=blueman-adapters
+NoDisplay=true
+# Udaya: hidden from the launcher (Settings covers it, and it opens no window here)
