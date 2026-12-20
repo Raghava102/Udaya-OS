@@ -1,10 +1,22 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
   <defs>
-    <linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4cc2ff"/><stop offset="1" stop-color="#2378d8"/></linearGradient>
-    <linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity="0.28"/><stop offset="0.5" stop-color="#ffffff" stop-opacity="0"/></linearGradient>
+    <linearGradient id="bg" x1="0.1" y1="0" x2="0.9" y2="1"><stop offset="0" stop-color="#4fd0ff" stop-opacity="0.62"/><stop offset="1" stop-color="#2163e6" stop-opacity="0.82"/></linearGradient>
+    <linearGradient id="gloss" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity="0.42"/><stop offset="0.55" stop-color="#ffffff" stop-opacity="0.06"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></linearGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="0.3" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity="0.95"/><stop offset="0.45" stop-color="#ffffff" stop-opacity="0.25"/><stop offset="1" stop-color="#ffffff" stop-opacity="0.55"/></linearGradient>
+    <linearGradient id="frost" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity="0.98"/><stop offset="1" stop-color="#ffffff" stop-opacity="0.72"/></linearGradient>
+    <linearGradient id="frost2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity="0.55"/><stop offset="1" stop-color="#ffffff" stop-opacity="0.28"/></linearGradient>
+    <linearGradient id="star" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffc24d" stop-opacity="1"/><stop offset="1" stop-color="#ff6a3d" stop-opacity="1"/></linearGradient>
   </defs>
-  <rect x="8" y="10" width="112" height="112" rx="30" fill="#000000" opacity="0.18"/>
-  <rect x="8" y="6" width="112" height="112" rx="30" fill="url(#g)"/>
-  <rect x="8" y="6" width="112" height="112" rx="30" fill="url(#s)"/>
-  <g transform="translate(28 26) scale(3)" fill="none" stroke="#ffffff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h14l-1 12H6zM9 8V6a3 3 0 0 1 6 0v2"/></g>
+  <rect x="7" y="9" width="114" height="114" rx="30" fill="#000000" opacity="0.14"/>
+  <rect x="7" y="7" width="114" height="114" rx="30" fill="url(#bg)"/>
+  <rect x="7" y="7" width="114" height="64" rx="30" fill="url(#gloss)"/>
+
+  <path d="M48 50 v-8 a16 16 0 0 1 32 0 v8" fill="none" stroke="#ffffff" stroke-opacity="0.9" stroke-width="6" stroke-linecap="round"/>
+  <rect x="31" y="51" width="66" height="56" rx="14" fill="#0a2f80" opacity="0.2"/>
+  <rect x="31" y="46" width="66" height="58" rx="14" fill="url(#frost)"/>
+  <rect x="38" y="47.5" width="52" height="2" rx="1" fill="#ffffff"/>
+  <circle cx="48" cy="57" r="3" fill="#2b6de6" opacity="0.75"/>
+  <circle cx="80" cy="57" r="3" fill="#2b6de6" opacity="0.75"/>
+  <path d="M64 64 C65.6 73 67 74.4 76 76 C67 77.6 65.6 79 64 88 C62.4 79 61 77.6 52 76 C61 74.4 62.4 73 64 64 Z" fill="url(#star)"/>
+  <rect x="7.75" y="7.75" width="112.5" height="112.5" rx="29.25" fill="none" stroke="url(#rim)" stroke-width="1.5"/>
 </svg>

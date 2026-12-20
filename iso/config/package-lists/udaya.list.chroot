@@ -131,3 +131,6 @@ desktop-file-utils
 # battery level and charging for the top bar and widgets
 upower
 libfuse2t64
+python3-usb
+python3-unicorn
+innoextract

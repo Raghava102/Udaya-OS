@@ -405,7 +405,9 @@ ShellRoot {
                                     Text { width: parent.width; wrapMode: Text.WordWrap; color: win.fg; font.pixelSize: 17; font.weight: Font.DemiBold; font.family: "Inter"
                                            text: root.auth.fingerprint ? root.tr("fp_title") : root.tr("fp_unsupported_t") }
                                     Text { width: parent.width; wrapMode: Text.WordWrap; color: win.faint; font.pixelSize: 14; font.family: "Inter"
-                                           text: !root.auth.fingerprint ? root.tr("fp_unsupported").replace("{maker}", root.auth.reader || "")
+                                           text: !root.auth.fingerprint ? ((root.auth.reader || "").indexOf("27c6:5503") >= 0
+                                                   ? root.tr("fp_later").replace("{maker}", root.auth.reader)
+                                                   : root.tr("fp_unsupported").replace("{maker}", root.auth.reader || ""))
                                                : root.fpState === "touch" ? root.tr("fp_touch")
                                                : root.fpState === "again" ? root.tr("fp_again") + "  (" + root.fpPasses + ")"
                                                : root.fpState === "retry" ? root.tr("fp_retry")

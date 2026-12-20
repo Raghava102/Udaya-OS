@@ -1,0 +1,96 @@
+#!/bin/bash
+# Make the Goodix 27c6:5503 fingerprint reader work (community driver).
+# Opened in a terminal from Settings / Welcome. Every step says what it does;
+# the one step that writes to the sensor asks you to type a sentence first.
+#
+#  1. checks the reader is a 27c6:5503 and the internet works
+#  2. installs the driver package that came with Udaya (replaces libfprint)
+#     + python3-usb, python3-unicorn, innoextract (from Debian)
+#  3. downloads Lenovo's Windows fingerprint driver (checked by SHA-256); a tool
+#     uses it to compute the sensor's pairing key. Nothing from it is installed.
+#  4. pairs the sensor with a new random key (the tool checks the firmware first
+#     and refuses unsupported ones without writing anything). Firmware is not changed.
+#     Windows Hello on this laptop would need its finger added again.
+#  5. adds your finger (about 40-50 touches) and turns on fingerprint unlock (lock screen).
+# Undo: udaya-goodix5503-setup --undo  (puts Udaya's normal libfprint back)
+set -uo pipefail
+SRC=/usr/share/udaya/goodix5503
+DEB=$(ls /usr/share/udaya/drivers/libfprint-goodix5503_*.deb 2>/dev/null | head -n1)
+WORK="${XDG_DATA_HOME:-$HOME/.local/share}/udaya/goodix5503"
+B=$'\e[1m' D=$'\e[2m' G=$'\e[32m' R=$'\e[31m' N=$'\e[0m'
+
+say()  { printf '\n%s==> %s%s\n' "$B" "$*" "$N"; }
+ok()   { printf '%s    ok%s %s\n' "$G" "$N" "$*"; }
+fail() { printf '\n%s    %s%s\n' "$R" "$*" "$N"; finish 1; }
+finish() {
+    printf '\n%sPress Enter to close this window.%s' "$D" "$N"
+    read -r _ || true
+    exit "${1:-0}"
+}
+
+if [ "$(id -u)" = 0 ]; then
+    echo "Run this as yourself (not root); it asks for your password when needed."; exit 1
+fi
+
+if [ "${1:-}" = "--undo" ]; then
+    say "Putting Udaya's normal fingerprint library back"
+    sudo apt-get install -y --allow-downgrades libfprint-2-2 && sudo systemctl restart fprintd.service
+    ok "done. The 27c6:5503 driver is removed."
+    finish 0
+fi
+
+clear
+cat <<EOF
+${B}Fingerprint reader set-up: Goodix 27c6:5503${N}
+
+This reader has no driver in Linux itself. A community driver
+(github.com/RubarMo/goodix-5503-10062-linux) makes it work. This will:
+
+  • install that driver (it came with Udaya)
+  • download Lenovo's Windows fingerprint driver (~40 MB) to compute
+    the sensor's pairing key. Nothing from it is installed.
+  • pair the sensor with a new key. It checks the firmware first and
+    stops, without writing anything, if the firmware isn't supported.
+    The firmware itself is never changed.
+    (If this laptop also runs Windows, add your finger again there.)
+  • add your fingerprint (touch the reader about 40-50 times)
+
+It needs the internet and takes about 5 minutes.
+EOF
+printf '\n%sContinue? [y/N] %s' "$B" "$N"
+read -r yn
+case "$yn" in y|Y|yes|YES) ;; *) echo "Nothing was changed."; finish 0 ;; esac
+
+say "1/5  Checking the reader and the internet"
+lsusb -d 27c6:5503 >/dev/null 2>&1 || fail "No Goodix 27c6:5503 reader found on this computer."
+ok "Goodix 27c6:5503 found"
+[ -n "$DEB" ] && [ -d "$SRC" ] || fail "The driver files are missing from this Udaya build. Update Udaya and try again."
+curl -fsS --max-time 10 -o /dev/null https://download.lenovo.com/ || fail "No internet. Connect to Wi-Fi and run this again."
+ok "internet works"
+
+say "2/5  Installing the driver (asks for your password)"
+sudo apt-get update -qq || true
+sudo apt-get install -y python3-usb python3-unicorn python3-venv innoextract "$DEB" || fail "Installing the driver failed (see above)."
+ok "driver installed"
+
+say "3/5  Getting Lenovo's driver files for the pairing key"
+rm -rf "$WORK" && mkdir -p "$WORK" && cp -a "$SRC/." "$WORK/" && cd "$WORK" || fail "Could not prepare $WORK"
+python3 -m venv --system-site-packages .venv || fail "Could not make a Python environment."
+.venv/bin/pip install --no-deps --no-build-isolation -q -e . || fail "Could not set up the pairing tool."
+bash scripts/download-windows-drivers.sh || fail "Download failed (or the files' checksums did not match)."
+bash scripts/extract-windows-drivers.sh || fail "Could not unpack the driver files."
+ok "ready"
+
+say "4/5  Pairing the sensor"
+echo "${D}The tool checks your firmware first. To go ahead it asks you to type:${N} REPLACE WINDOWS PAIRING"
+.venv/bin/goodix-5503-setup || fail "Pairing did not finish. If the reader stopped answering, shut the laptop down fully (not restart) and try again."
+ok "sensor paired"
+
+say "5/5  Adding your fingerprint: touch the reader each time it asks"
+goodix5503-enroll --finger right-index-finger --user "$USER" || fail "Adding the finger did not finish. You can try again from Settings → Fingerprint."
+# fingerprint unlock on for the lock screen (same switch as Settings → Fingerprint)
+mkdir -p "${XDG_CONFIG_HOME:-$HOME/.config}/udaya" && echo on > "${XDG_CONFIG_HOME:-$HOME/.config}/udaya/fingerprint"
+ok "fingerprint added"
+
+printf '\n%sAll set. Touch the reader on the lock screen to unlock; your password still works too.%s\n' "$G" "$N"
+finish 0

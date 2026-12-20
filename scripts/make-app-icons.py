@@ -50,7 +50,15 @@ ICON_ONLY = [("settings", "gear", "#9aa4b8", "#5b6478")]
 ICONS = C / "usr/share/icons/hicolor/scalable/apps"
 DESKTOP = C / "usr/share/applications"
 ICONS.mkdir(parents=True, exist_ok=True)
+import sys  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import app_icon_art  # noqa: E402
+
+
 def write_icon(aid, glyph, c1, c2):
+    if aid in app_icon_art.ART:          # the drawn icons (folder, bag, page, ...)
+        (ICONS / f"org.udaya.{aid}.svg").write_text(app_icon_art.svg(aid))
+        return
     (ICONS / f"org.udaya.{aid}.svg").write_text(f'''<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
   <defs>
     <linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{c1}"/><stop offset="1" stop-color="{c2}"/></linearGradient>

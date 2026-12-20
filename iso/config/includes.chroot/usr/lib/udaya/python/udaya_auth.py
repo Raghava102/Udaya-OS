@@ -9,6 +9,7 @@ The Udaya lock screen checks the finger on its own (/etc/pam.d/udaya-fingerprint
 next to the password box; ~/.config/udaya/fingerprint says it is switched on.
 """
 import getpass
+import os
 import re
 import shutil
 import subprocess
@@ -20,6 +21,7 @@ from PyQt6.QtCore import Qt
 import udaya_ui as U
 
 FLAG = U.UDAYA / "fingerprint"
+GOODIX5503_SETUP = "/usr/lib/udaya/goodix5503-setup"
 FINGERS = ["right-index-finger", "left-index-finger", "right-thumb", "left-thumb", "right-middle-finger",
            "left-middle-finger", "right-ring-finger", "left-ring-finger", "right-little-finger", "left-little-finger"]
 
@@ -198,9 +200,18 @@ class FingerCard(QtWidgets.QFrame):
         row.addWidget(self.remove)
         v.addLayout(row)
         self.works = reader()
+        self.fixable = False
         if not self.works:          # a reader Linux can't use yet: say so plainly
             title.setText(t("fp_unsupported_t", "A fingerprint reader was found"))
             self.add.hide()
+            # Goodix 27c6:5503: a community driver comes with Udaya; set it up on request
+            self.fixable = "27c6:5503" in usb_reader() and os.path.exists(GOODIX5503_SETUP) \
+                and any(Path("/usr/share/udaya/drivers").glob("libfprint-goodix5503_*.deb"))
+            if self.fixable:
+                self.setup = QtWidgets.QPushButton(t("fp_setup", "Set up this reader"))
+                self.setup.setObjectName("primary")
+                self.setup.clicked.connect(self.setup_driver)
+                row.addWidget(self.setup)
         cam = ir_camera()
         self.face = QtWidgets.QLabel(t("fp_face", "Face unlock: this computer has an infrared camera ({cam}). "
                                                   "Face unlock is coming in an update.").replace("{cam}", cam))
@@ -210,7 +221,18 @@ class FingerCard(QtWidgets.QFrame):
         v.addWidget(self.face)
         self.refresh()
 
+    def setup_driver(self):
+        """Guided set-up in a terminal (it explains each step and asks before pairing)."""
+        QtCore.QProcess.startDetached("foot", ["--title", t("fp_setup", "Set up this reader"),
+                                               "--window-size-chars=90x34", GOODIX5503_SETUP])
+
     def refresh(self):
+        if not self.works and self.fixable:
+            self.sub.setText(t("fp_fixable", "Linux has no driver for this {maker} reader, but a community driver "
+                                             "came with Udaya. Set-up needs the internet and about 5 minutes.")
+                             .replace("{maker}", usb_reader()))
+            self.remove.hide()
+            return
         if not self.works:
             self.sub.setText(t("fp_unsupported", "This {maker} reader doesn't work on Linux yet. Use your password for now; "
                                                  "an update may add it.").replace("{maker}", usb_reader()))
