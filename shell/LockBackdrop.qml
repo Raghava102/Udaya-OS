@@ -71,7 +71,9 @@ Item {
         Stars { anchors.fill: parent; count: 140; upTo: 0.7; twinkle: bd.moving && bd.style === "aurora" }
         Item {
             id: curtains
-            anchors.fill: parent; visible: false; layer.enabled: true
+            anchors.fill: parent
+            layer.enabled: true
+            layer.effect: MultiEffect { blurEnabled: true; blur: 1.0; blurMax: 64 }
             Repeater {
                 model: [
                     { c: "#3dffa8", x: 0.05, w: 0.55, r: -14, d: 17000, o: 0.75 },
@@ -109,10 +111,6 @@ Item {
                     }
                 }
             }
-        }
-        MultiEffect {
-            anchors.fill: parent; source: curtains
-            blurEnabled: true; blur: 1.0; blurMax: 64
         }
         Mountains { anchors.fill: parent; far: "#0b2230"; near: "#03090f" }
     }
@@ -236,7 +234,9 @@ Item {
         Rectangle { anchors.fill: parent; color: Qt.darker(bd.bg, 1.25) }
         Item {
             id: lamps
-            anchors.fill: parent; visible: false; layer.enabled: true
+            anchors.fill: parent
+            layer.enabled: true
+            layer.effect: MultiEffect { blurEnabled: true; blur: 1.0; blurMax: 64 }
             Repeater {
                 model: [
                     { c: bd.accent, x: 0.15, y: 0.2, s: 0.55, d: 23000 },
@@ -262,7 +262,6 @@ Item {
                 }
             }
         }
-        MultiEffect { anchors.fill: parent; source: lamps; blurEnabled: true; blur: 1.0; blurMax: 64 }
         Rectangle {          // fine grain, like frosted glass
             anchors.fill: parent
             gradient: Gradient {

@@ -169,7 +169,10 @@ def main():
             base = [sys.executable, "-m", "terminaltexteffects", "-i", f.name, "--frame-rate", "60",
                     "--canvas-width", "0", "--canvas-height", str(max(5, lines - 2)),
                     "--anchor-canvas", "c", "--anchor-text", "c", eff]
-            tries = [base + ["--final-gradient-stops", *theme_stops()], base] if c.get("colours") == "theme" else [base]
+            # matrix rains Japanese letters by default; the ISO has no CJK font, so use these
+            extra = ["--rain-symbols", *"0123456789ABCDEFXYZ*+=<>$#"] if eff == "matrix" else []
+            grad = ["--final-gradient-stops", *theme_stops()] if c.get("colours") == "theme" else []
+            tries = [base + extra + grad, base + extra, base] if extra or grad else [base]
             if not have_tte:
                 tries = []
                 sys.stdout.write("\033[2J\033[H" + "\n" * max(0, (lines - text.count("\n")) // 2) +

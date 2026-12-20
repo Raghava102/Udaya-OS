@@ -40,7 +40,10 @@ WidgetCard {
         Rectangle { anchors.fill: parent; radius: 16; color: w.ink_(0.07) }
         Item {
             id: pair
-            anchors.fill: parent; visible: false; layer.enabled: true
+            anchors.fill: parent; visible: pics.count > 0
+            // rounded corners: the pair is drawn through a mask
+            layer.enabled: true
+            layer.effect: MultiEffect { maskEnabled: true; maskSource: mask }
             Image { id: a; anchors.fill: parent; fillMode: Image.PreserveAspectCrop; asynchronous: true; sourceSize: Qt.size(680, 440)
                     opacity: w.flip ? 0 : 1; Behavior on opacity { NumberAnimation { duration: 900 } } }
             Image { id: b; anchors.fill: parent; fillMode: Image.PreserveAspectCrop; asynchronous: true; sourceSize: Qt.size(680, 440)
@@ -48,7 +51,6 @@ WidgetCard {
         }
         Item { id: mask; anchors.fill: parent; visible: false; layer.enabled: true
                Rectangle { anchors.fill: parent; radius: 16 } }
-        MultiEffect { anchors.fill: parent; source: pair; maskEnabled: true; maskSource: mask; visible: pics.count > 0 }
         Column {
             visible: pics.count === 0
             anchors.centerIn: parent; spacing: 10; width: parent.width - 40
