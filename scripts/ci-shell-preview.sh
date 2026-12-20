@@ -16,7 +16,8 @@ apt-get update -q > "$OUT/apt.log" 2>&1
 apt-get install -y -q -t trixie-backports quickshell hyprland >> "$OUT/apt.log" 2>&1 || { tail -30 "$OUT/apt.log"; exit 1; }
 apt-get install -y -q python3 python3-pyqt6 sway grim foot fonts-inter fonts-noto-core papirus-icon-theme fonts-jetbrains-mono \
     qt6-svg-plugins libgl1-mesa-dri libegl-mesa0 mesa-utils libnotify-bin dbus-x11 fonts-noto-ui-core \
-    breeze-cursor-theme poppler-utils libarchive-tools python3-psutil zip xdg-user-dirs wlrctl >> "$OUT/apt.log" 2>&1
+    breeze-cursor-theme poppler-utils libarchive-tools python3-psutil zip xdg-user-dirs wlrctl \
+    qml6-module-qtquick-effects qml6-module-qt-labs-folderlistmodel >> "$OUT/apt.log" 2>&1
 dpkg-query -W -f '${Package} ${Version}\n' quickshell hyprland sway > "$OUT/versions.log"
 
 export HOME=/root USER=root

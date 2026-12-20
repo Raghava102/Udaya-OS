@@ -34,6 +34,8 @@ xwayland
 foot
 qt6-wayland
 qt6-svg-plugins
+qml6-module-qtquick-effects
+qml6-module-qt-labs-folderlistmodel
 qt6-qpa-plugins
 xdg-desktop-portal-gtk
 pavucontrol-qt
