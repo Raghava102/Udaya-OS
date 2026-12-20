@@ -17,8 +17,10 @@ Item {
 
     readonly property var place: host && host.widgetPos[wid] ? host.widgetPos[wid] : null
     readonly property bool shown: host ? host.widgets.indexOf(wid) >= 0 : false
-    // small, medium or large (the card inside takes its size from this)
-    readonly property string size: host ? host.widgetSize(wid) : "m"
+    // small, medium or large: the size you chose (wantSize), or a smaller one when the
+    // screen has no room for it (the desk's layout decides). The card takes `size`.
+    readonly property string wantSize: host ? host.widgetSize(wid) : "m"
+    readonly property string size: slot && slot.size && !place ? slot.size : wantSize
     // not moved by hand: the desk packs it into the shortest column that fits on the screen
     readonly property var slot: desk && desk.slots ? desk.slots[wid] : undefined
     readonly property real defX: slot ? slot.x : startX
@@ -61,7 +63,7 @@ Item {
             ]
             const sizes = [{ v: "s", k: "wz_small", i: Ic.I.sizeS }, { v: "m", k: "wz_medium", i: Ic.I.sizeM }, { v: "l", k: "wz_large", i: Ic.I.sizeL }]
             for (const z of sizes)
-                items.push({ label: host.tr(z.k), icon: wf.size === z.v ? Ic.I.check : z.i, run: () => host.setWidgetSize(wf.wid, z.v) })
+                items.push({ label: host.tr(z.k), icon: wf.wantSize === z.v ? Ic.I.check : z.i, run: () => host.setWidgetSize(wf.wid, z.v) })
             items.push({ sep: true })
             if (wf.place) items.push({ label: host.tr("m_putback"), icon: Ic.I.restart, run: () => host.placeWidget(wf.wid, -1, -1) })
             items.push({ sep: true })

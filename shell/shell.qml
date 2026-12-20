@@ -777,8 +777,8 @@ ShellRoot {
     IpcHandler {
         target: "saver"
         // the screensaver's scenes (udaya-screensaver starts them when the computer is idle)
-        function show(scene: string): void { root.saverScene = scene || "aurora" }
-        function hide(): void { root.saverScene = "" }
+        function play(scene: string): void { root.saverScene = scene || "aurora" }
+        function stop(): void { root.saverScene = "" }
     }
     IpcHandler {
         target: "lock"
@@ -916,28 +916,46 @@ ShellRoot {
                     readonly property var frames: [wClock, wCal, wSys, wWeather, wFest, wFocus, wNotes, wMusic, wPhotos, wNet]
                     // where each widget goes when you haven't moved it: in order, into the shortest
                     // column. Columns are as wide as a medium widget; two small ones share a row.
+                    // where each widget goes when you haven't moved it: in order, into the shortest
+                    // column it fits in above the dock. Columns are as wide as a medium widget; two
+                    // small ones share a row. A widget with no room at its own size takes the next
+                    // smaller size that fits (a small screen), instead of covering another one.
                     readonly property var slots: {
-                        const colW = Sz.W.m + Sz.GAP, x0 = 56, y0 = 56
+                        const colW = Sz.W.m + Sz.GAP, x0 = 56, y0 = 56, room = height - 110
                         const cols = Math.max(1, Math.floor((width - x0 + Sz.GAP) / colW))
                         const h = [], out = {}
                         let half = null                     // a small widget waiting for a partner
                         for (let i = 0; i < cols; i++) h.push(y0)
-                        for (const f of frames) {
-                            if (!f || !f.shown || f.place) continue
-                            if (f.size === "s" && half) {
-                                out[f.wid] = { x: half.x + Sz.CELL + Sz.GAP, y: half.y }
-                                half = null
-                                continue
-                            }
-                            // the shortest column it still fits in above the dock; if none, the shortest
-                            const hh = Sz.h(f.size), room = height - 110
+                        function column(hh) {
                             let c = -1
                             for (let i = 0; i < cols; i++)
                                 if (h[i] + hh <= room && (c < 0 || h[i] < h[c] - 1)) c = i
+                            return c
+                        }
+                        for (const f of frames) {
+                            if (!f || !f.shown || f.place) continue
+                            let size = f.wantSize
+                            if (size === "s" && half) {
+                                out[f.wid] = { x: half.x + Sz.CELL + Sz.GAP, y: half.y, size: "s" }
+                                half = null
+                                continue
+                            }
+                            let c = column(Sz.h(size))
+                            for (const smaller of size === "l" ? ["m", "s"] : size === "m" ? ["s"] : []) {
+                                if (c >= 0) break
+                                if (smaller === "s" && half) { size = "s"; break }
+                                const k = column(Sz.h(smaller))
+                                if (k >= 0) { size = smaller; c = k }
+                            }
+                            if (size === "s" && half && c < 0) {
+                                out[f.wid] = { x: half.x + Sz.CELL + Sz.GAP, y: half.y, size: "s" }
+                                half = null
+                                continue
+                            }
                             if (c < 0) { c = 0; for (let i = 1; i < cols; i++) if (h[i] < h[c] - 1) c = i }
-                            out[f.wid] = { x: x0 + c * colW, y: h[c] }
-                            if (f.size === "s") half = { x: x0 + c * colW, y: h[c] }
-                            h[c] += Sz.h(f.size) + Sz.GAP
+                            out[f.wid] = { x: x0 + c * colW, y: h[c], size: size }
+                            if (size === "s") half = { x: x0 + c * colW, y: h[c] }
+                            h[c] += Sz.h(size) + Sz.GAP
                         }
                         return out
                     }

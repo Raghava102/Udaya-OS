@@ -12,7 +12,7 @@ CONF="${XDG_CONFIG_HOME:-$HOME/.config}/udaya/screensaver.json"
 
 SHELL_IPC="qs -p /usr/share/udaya-shell ipc call saver"
 stop() {
-    $SHELL_IPC hide >/dev/null 2>&1
+    $SHELL_IPC stop >/dev/null 2>&1
     touch "${XDG_RUNTIME_DIR:-/tmp}/udaya-saver-stop"       # a window still starting up sees this and leaves
     pkill -f "app-id=$CLASS" 2>/dev/null
     pkill -f /usr/lib/udaya/screensaver-run 2>/dev/null
@@ -31,7 +31,7 @@ esac
 
 kind=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("kind", "text"))' "$CONF" 2>/dev/null || echo text)
 if [ "$kind" != text ]; then                           # a scene: the desktop shows it on every screen
-    exec $SHELL_IPC show "$kind"
+    exec $SHELL_IPC play "$kind"
 fi
 pgrep -f "app-id=$CLASS" >/dev/null && exit 0          # already showing
 rm -f "${XDG_RUNTIME_DIR:-/tmp}/udaya-saver-stop"

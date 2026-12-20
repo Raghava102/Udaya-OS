@@ -285,6 +285,7 @@ QL=$!; sleep 5; shot "lock-glow-latte"; kill $QL; wait $QL 2>/dev/null
 printf 'clock calendar system weather festival focus notes music photos network\n' > "$HOME/.config/udaya/widgets"
 printf '17.385 78.487 Hyderabad\n' > "$HOME/.config/udaya/location"
 printf '{"clock":"s","calendar":"s","system":"s","weather":"s","festival":"s","focus":"s","notes":"s","music":"s","photos":"s","network":"s"}' > "$HOME/.config/udaya/widget-sizes.json"
+install -D -m 755 "$INC/usr/lib/udaya/icon-map" /usr/lib/udaya/icon-map
 UDAYA_DEMO_BATTERY=64 qs -p "$SHELL_DIR" >> "$OUT/shell.log" 2>&1 &
 QS=$!; sleep 12; shot widgets-small
 printf '{"clock":"m","calendar":"m","system":"m","weather":"m","festival":"m","focus":"m","notes":"m","music":"m","photos":"m","network":"m"}' > "$HOME/.config/udaya/widget-sizes.json"
@@ -296,7 +297,7 @@ sleep 3; shot widgets-mixed
 ipc menu widget; sleep 1.2; shot menu-widget-sizes; ipc menu close; sleep 0.5
 # the screensaver's scenes (drawn by the shell)
 for sc in aurora stars waves glow fireflies rain sky photos; do
-    ipc saver show $sc; sleep 4; shot "saver-$sc"; ipc saver hide; sleep 0.8
+    ipc saver play $sc; sleep 4; shot "saver-$sc"; ipc saver stop; sleep 0.8
 done
 kill $QS; wait $QS 2>/dev/null
 rm -f "$HOME/.config/udaya/widgets" "$HOME/.config/udaya/location" "$HOME/.config/udaya/widget-sizes.json"
@@ -307,7 +308,7 @@ if [ "$COMP" = hyprland ]; then
     pip install -q --break-system-packages --no-compile --target /usr/lib/udaya/tte terminaltexteffects==0.15.0 >> "$OUT/screensaver.log" 2>&1
     install -D -m 755 "$INC/usr/bin/udaya-screensaver" /usr/bin/udaya-screensaver
     install -D -m 755 "$INC/usr/lib/udaya/screensaver-run" /usr/lib/udaya/screensaver-run
-    install -D -m 644 "$INC/usr/share/udaya/screensaver/udaya.txt" /usr/share/udaya/screensaver/udaya.txt
+    mkdir -p /usr/share/udaya/screensaver; cp "$INC"/usr/share/udaya/screensaver/*.txt /usr/share/udaya/screensaver/
     mkdir -p /usr/share/udaya-shell; cp -r "$SHELL_DIR/themes" /usr/share/udaya-shell/ 2>/dev/null || true
     for art in udaya charminar lotus himalaya clock words; do
         printf '{"on": true, "effect": "%s", "art": "%s", "words": "Hello VR", "colours": "theme"}' \
