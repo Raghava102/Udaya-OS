@@ -1,27 +1,13 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
-  <defs>
-    <linearGradient id="bg" x1="0.1" y1="0" x2="0.9" y2="1"><stop offset="0" stop-color="#6c7487" stop-opacity="0.62"/><stop offset="1" stop-color="#1c1f27" stop-opacity="0.82"/></linearGradient>
-    <linearGradient id="gloss" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity="0.42"/><stop offset="0.55" stop-color="#ffffff" stop-opacity="0.06"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></linearGradient>
-    <linearGradient id="rim" x1="0" y1="0" x2="0.3" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity="0.95"/><stop offset="0.45" stop-color="#ffffff" stop-opacity="0.25"/><stop offset="1" stop-color="#ffffff" stop-opacity="0.55"/></linearGradient>
-    <linearGradient id="frost" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity="0.98"/><stop offset="1" stop-color="#ffffff" stop-opacity="0.72"/></linearGradient>
-    <linearGradient id="frost2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity="0.55"/><stop offset="1" stop-color="#ffffff" stop-opacity="0.28"/></linearGradient>
-    <linearGradient id="op" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb94a" stop-opacity="1"/><stop offset="1" stop-color="#ff7a1a" stop-opacity="1"/></linearGradient>
-  </defs>
-  <rect x="7" y="9" width="114" height="114" rx="30" fill="#000000" opacity="0.14"/>
-  <rect x="7" y="7" width="114" height="114" rx="30" fill="url(#bg)"/>
-  <rect x="7" y="7" width="114" height="64" rx="30" fill="url(#gloss)"/>
-
-  <rect x="24" y="22" width="80" height="26" rx="9" fill="url(#frost2)"/>
-  <rect x="64" y="31" width="8" height="9" rx="2" fill="#ffffff"/><rect x="75" y="31" width="8" height="9" rx="2" fill="#ffffff"/>
-  <rect x="86" y="31" width="8" height="9" rx="2" fill="#ffffff"/>
-  <circle cx="35" cy="64" r="8.5" fill="url(#frost)"/><circle cx="54" cy="64" r="8.5" fill="url(#frost)"/>
-  <circle cx="73" cy="64" r="8.5" fill="url(#frost)"/><circle cx="93" cy="64" r="8.5" fill="url(#op)"/>
-  <circle cx="35" cy="84" r="8.5" fill="url(#frost2)"/><circle cx="54" cy="84" r="8.5" fill="url(#frost2)"/>
-  <circle cx="73" cy="84" r="8.5" fill="url(#frost2)"/><circle cx="93" cy="84" r="8.5" fill="url(#op)"/>
-  <rect x="26.5" y="95.5" width="36" height="17" rx="8.5" fill="url(#frost2)"/>
-  <circle cx="73" cy="104" r="8.5" fill="url(#frost2)"/><circle cx="93" cy="104" r="8.5" fill="url(#op)"/>
-  <rect x="88" y="62.8" width="10" height="2.4" rx="1.2" fill="#ffffff"/>
-  <rect x="88" y="82.8" width="10" height="2.4" rx="1.2" fill="#ffffff"/><rect x="91.8" y="79" width="2.4" height="10" rx="1.2" fill="#ffffff"/>
-  <rect x="88" y="101" width="10" height="2.2" rx="1.1" fill="#ffffff"/><rect x="88" y="105" width="10" height="2.2" rx="1.1" fill="#ffffff"/>
-  <rect x="7.75" y="7.75" width="112.5" height="112.5" rx="29.25" fill="none" stroke="url(#rim)" stroke-width="1.5"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128"><defs>
+<linearGradient id="t" x1="0" y1="0" x2="0.35" y2="1"><stop offset="0" stop-color="#9aa2b6"/><stop offset="1" stop-color="#3a4052"/></linearGradient>
+<linearGradient id="gl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.32"/><stop offset="0.5" stop-color="#fff" stop-opacity="0.04"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+<linearGradient id="rim" x1="0" y1="0" x2="0.3" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.55"/><stop offset="0.5" stop-color="#fff" stop-opacity="0.12"/><stop offset="1" stop-color="#fff" stop-opacity="0.275"/></linearGradient>
+<linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e9eefb"/></linearGradient>
+</defs>
+<rect x="6" y="9" width="116" height="116" rx="30" fill="#000" opacity="0.16"/>
+<rect x="6" y="6" width="116" height="116" rx="30" fill="url(#t)"/>
+<rect x="6" y="6" width="116" height="64" rx="30" fill="url(#gl)"/>
+<path d="M49 24 H79 A13 13 0 0 1 92 37 V91 A13 13 0 0 1 79 104 H49 A13 13 0 0 1 36 91 V37 A13 13 0 0 1 49 24 Z M48.5 32 H79.5 A4.5 4.5 0 0 1 84 36.5 V42.5 A4.5 4.5 0 0 1 79.5 47 H48.5 A4.5 4.5 0 0 1 44 42.5 V36.5 A4.5 4.5 0 0 1 48.5 32 Z M47.5 55 H52.5 A3.5 3.5 0 0 1 56 58.5 V62.5 A3.5 3.5 0 0 1 52.5 66 H47.5 A3.5 3.5 0 0 1 44 62.5 V58.5 A3.5 3.5 0 0 1 47.5 55 Z M61.5 55 H66.5 A3.5 3.5 0 0 1 70 58.5 V62.5 A3.5 3.5 0 0 1 66.5 66 H61.5 A3.5 3.5 0 0 1 58 62.5 V58.5 A3.5 3.5 0 0 1 61.5 55 Z M75.5 55 H80.5 A3.5 3.5 0 0 1 84 58.5 V62.5 A3.5 3.5 0 0 1 80.5 66 H75.5 A3.5 3.5 0 0 1 72 62.5 V58.5 A3.5 3.5 0 0 1 75.5 55 Z M47.5 69 H52.5 A3.5 3.5 0 0 1 56 72.5 V76.5 A3.5 3.5 0 0 1 52.5 80 H47.5 A3.5 3.5 0 0 1 44 76.5 V72.5 A3.5 3.5 0 0 1 47.5 69 Z M61.5 69 H66.5 A3.5 3.5 0 0 1 70 72.5 V76.5 A3.5 3.5 0 0 1 66.5 80 H61.5 A3.5 3.5 0 0 1 58 76.5 V72.5 A3.5 3.5 0 0 1 61.5 69 Z M75.5 69 H80.5 A3.5 3.5 0 0 1 84 72.5 V76.5 A3.5 3.5 0 0 1 80.5 80 H75.5 A3.5 3.5 0 0 1 72 76.5 V72.5 A3.5 3.5 0 0 1 75.5 69 Z M47.5 83 H52.5 A3.5 3.5 0 0 1 56 86.5 V90.5 A3.5 3.5 0 0 1 52.5 94 H47.5 A3.5 3.5 0 0 1 44 90.5 V86.5 A3.5 3.5 0 0 1 47.5 83 Z M61.5 83 H66.5 A3.5 3.5 0 0 1 70 86.5 V90.5 A3.5 3.5 0 0 1 66.5 94 H61.5 A3.5 3.5 0 0 1 58 90.5 V86.5 A3.5 3.5 0 0 1 61.5 83 Z M75.5 83 H80.5 A3.5 3.5 0 0 1 84 86.5 V90.5 A3.5 3.5 0 0 1 80.5 94 H75.5 A3.5 3.5 0 0 1 72 90.5 V86.5 A3.5 3.5 0 0 1 75.5 83 Z " fill="#000" fill-opacity="0.2" fill-rule="evenodd" transform="translate(0 2.5)"/>
+<path d="M49 24 H79 A13 13 0 0 1 92 37 V91 A13 13 0 0 1 79 104 H49 A13 13 0 0 1 36 91 V37 A13 13 0 0 1 49 24 Z M48.5 32 H79.5 A4.5 4.5 0 0 1 84 36.5 V42.5 A4.5 4.5 0 0 1 79.5 47 H48.5 A4.5 4.5 0 0 1 44 42.5 V36.5 A4.5 4.5 0 0 1 48.5 32 Z M47.5 55 H52.5 A3.5 3.5 0 0 1 56 58.5 V62.5 A3.5 3.5 0 0 1 52.5 66 H47.5 A3.5 3.5 0 0 1 44 62.5 V58.5 A3.5 3.5 0 0 1 47.5 55 Z M61.5 55 H66.5 A3.5 3.5 0 0 1 70 58.5 V62.5 A3.5 3.5 0 0 1 66.5 66 H61.5 A3.5 3.5 0 0 1 58 62.5 V58.5 A3.5 3.5 0 0 1 61.5 55 Z M75.5 55 H80.5 A3.5 3.5 0 0 1 84 58.5 V62.5 A3.5 3.5 0 0 1 80.5 66 H75.5 A3.5 3.5 0 0 1 72 62.5 V58.5 A3.5 3.5 0 0 1 75.5 55 Z M47.5 69 H52.5 A3.5 3.5 0 0 1 56 72.5 V76.5 A3.5 3.5 0 0 1 52.5 80 H47.5 A3.5 3.5 0 0 1 44 76.5 V72.5 A3.5 3.5 0 0 1 47.5 69 Z M61.5 69 H66.5 A3.5 3.5 0 0 1 70 72.5 V76.5 A3.5 3.5 0 0 1 66.5 80 H61.5 A3.5 3.5 0 0 1 58 76.5 V72.5 A3.5 3.5 0 0 1 61.5 69 Z M75.5 69 H80.5 A3.5 3.5 0 0 1 84 72.5 V76.5 A3.5 3.5 0 0 1 80.5 80 H75.5 A3.5 3.5 0 0 1 72 76.5 V72.5 A3.5 3.5 0 0 1 75.5 69 Z M47.5 83 H52.5 A3.5 3.5 0 0 1 56 86.5 V90.5 A3.5 3.5 0 0 1 52.5 94 H47.5 A3.5 3.5 0 0 1 44 90.5 V86.5 A3.5 3.5 0 0 1 47.5 83 Z M61.5 83 H66.5 A3.5 3.5 0 0 1 70 86.5 V90.5 A3.5 3.5 0 0 1 66.5 94 H61.5 A3.5 3.5 0 0 1 58 90.5 V86.5 A3.5 3.5 0 0 1 61.5 83 Z M75.5 83 H80.5 A3.5 3.5 0 0 1 84 86.5 V90.5 A3.5 3.5 0 0 1 80.5 94 H75.5 A3.5 3.5 0 0 1 72 90.5 V86.5 A3.5 3.5 0 0 1 75.5 83 Z " fill="url(#s)" fill-rule="evenodd"/>
+<rect x="6.75" y="6.75" width="114.5" height="114.5" rx="29.25" fill="none" stroke="url(#rim)" stroke-width="1.5"/>
 </svg>

@@ -1,26 +1,13 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
-  <defs>
-    <linearGradient id="bg" x1="0.1" y1="0" x2="0.9" y2="1"><stop offset="0" stop-color="#ffc35a" stop-opacity="0.62"/><stop offset="1" stop-color="#ff5a3c" stop-opacity="0.82"/></linearGradient>
-    <linearGradient id="gloss" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity="0.42"/><stop offset="0.55" stop-color="#ffffff" stop-opacity="0.06"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></linearGradient>
-    <linearGradient id="rim" x1="0" y1="0" x2="0.3" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity="0.95"/><stop offset="0.45" stop-color="#ffffff" stop-opacity="0.25"/><stop offset="1" stop-color="#ffffff" stop-opacity="0.55"/></linearGradient>
-    <linearGradient id="frost" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity="0.98"/><stop offset="1" stop-color="#ffffff" stop-opacity="0.72"/></linearGradient>
-    <linearGradient id="frost2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity="0.55"/><stop offset="1" stop-color="#ffffff" stop-opacity="0.28"/></linearGradient>
-    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7cc8ff" stop-opacity="1"/><stop offset="1" stop-color="#d2f0ff" stop-opacity="1"/></linearGradient>
-    <linearGradient id="hill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4cc883" stop-opacity="1"/><stop offset="1" stop-color="#22834d" stop-opacity="1"/></linearGradient>
-    <linearGradient id="hill2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fe0a8" stop-opacity="1"/><stop offset="1" stop-color="#3aa968" stop-opacity="1"/></linearGradient>
-  </defs>
-  <rect x="7" y="9" width="114" height="114" rx="30" fill="#000000" opacity="0.14"/>
-  <rect x="7" y="7" width="114" height="114" rx="30" fill="url(#bg)"/>
-  <rect x="7" y="7" width="114" height="64" rx="30" fill="url(#gloss)"/>
-
-  <g transform="rotate(-11 64 66)"><rect x="28" y="34" width="70" height="58" rx="10" fill="url(#frost2)"/></g>
-  <g transform="rotate(7 64 66)">
-    <rect x="31" y="39" width="70" height="58" rx="10" fill="#7a2a10" opacity="0.18"/>
-    <rect x="29" y="35" width="70" height="58" rx="10" fill="url(#frost)"/>
-    <rect x="35" y="41" width="58" height="40" rx="6" fill="url(#sky)"/>
-    <circle cx="79" cy="52" r="6.5" fill="#ffd23f"/>
-    <path d="M35 81 L35 72 L48 60 L58 69 L64 64 L76 74 L93 66 L93 81 Z" fill="url(#hill2)"/>
-    <path d="M35 81 L35 76 L52 66 L66 76 L80 70 L93 77 L93 81 Z" fill="url(#hill)"/>
-  </g>
-  <rect x="7.75" y="7.75" width="112.5" height="112.5" rx="29.25" fill="none" stroke="url(#rim)" stroke-width="1.5"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128"><defs>
+<linearGradient id="t" x1="0" y1="0" x2="0.35" y2="1"><stop offset="0" stop-color="#ffad4d"/><stop offset="1" stop-color="#ec4f3c"/></linearGradient>
+<linearGradient id="gl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.32"/><stop offset="0.5" stop-color="#fff" stop-opacity="0.04"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+<linearGradient id="rim" x1="0" y1="0" x2="0.3" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.55"/><stop offset="0.5" stop-color="#fff" stop-opacity="0.12"/><stop offset="1" stop-color="#fff" stop-opacity="0.275"/></linearGradient>
+<linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e9eefb"/></linearGradient>
+</defs>
+<rect x="6" y="9" width="116" height="116" rx="30" fill="#000" opacity="0.16"/>
+<rect x="6" y="6" width="116" height="116" rx="30" fill="url(#t)"/>
+<rect x="6" y="6" width="116" height="64" rx="30" fill="url(#gl)"/>
+<path d="M37 34 H91 A11 11 0 0 1 102 45 V83 A11 11 0 0 1 91 94 H37 A11 11 0 0 1 26 83 V45 A11 11 0 0 1 37 34 Z M75.5 52 A6.5 6.5 0 1 0 88.5 52 A6.5 6.5 0 1 0 75.5 52 Z M35 85 L54 62 L66 76 L74 68 L93 85 Z" fill="#000" fill-opacity="0.2" fill-rule="evenodd" transform="translate(0 2.5)"/>
+<path d="M37 34 H91 A11 11 0 0 1 102 45 V83 A11 11 0 0 1 91 94 H37 A11 11 0 0 1 26 83 V45 A11 11 0 0 1 37 34 Z M75.5 52 A6.5 6.5 0 1 0 88.5 52 A6.5 6.5 0 1 0 75.5 52 Z M35 85 L54 62 L66 76 L74 68 L93 85 Z" fill="url(#s)" fill-rule="evenodd"/>
+<rect x="6.75" y="6.75" width="114.5" height="114.5" rx="29.25" fill="none" stroke="url(#rim)" stroke-width="1.5"/>
 </svg>
