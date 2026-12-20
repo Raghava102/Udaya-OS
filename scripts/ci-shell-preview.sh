@@ -141,6 +141,7 @@ ipc keys toggle; sleep 1.2; shot te-keys; ipc keys toggle
 kill $QS; wait $QS 2>/dev/null; rm -f "$HOME/.config/udaya/language"
 
 # ---- 5b2. The newer desktop widgets (weather needs the internet; the rest work offline) --
+install -D -m 644 "$INC/usr/share/udaya/festivals.json" /usr/share/udaya/festivals.json
 printf '[{"t":"Finish the DBMS record","done":false},{"t":"Pay the Wi-Fi bill","done":true},{"t":"Call Amma","done":false}]' > "$HOME/.config/udaya/todo.json"
 printf '[{"date":"2027-01-20","name":"Semester exams"}]' > "$HOME/.config/udaya/countdowns.json"
 printf '17.385 78.487 Hyderabad\n' > "$HOME/.config/udaya/location"

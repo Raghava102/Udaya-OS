@@ -17,10 +17,10 @@ Item {
 
     readonly property var place: host && host.widgetPos[wid] ? host.widgetPos[wid] : null
     readonly property bool shown: host ? host.widgets.indexOf(wid) >= 0 : false
-    // in the stack: under the one before, or a new column when the screen is too short
-    readonly property bool wrap: startY > 56 && startY + height > dh - 100
-    readonly property real defX: wrap ? startX + width + 16 : startX
-    readonly property real defY: wrap ? 56 : startY
+    // not moved by hand: the desk packs it into the shortest column that fits on the screen
+    readonly property var slot: desk && desk.slots ? desk.slots[wid] : undefined
+    readonly property real defX: slot ? slot.x : startX
+    readonly property real defY: slot ? slot.y : startY
     readonly property bool stacked: shown && !place
     readonly property real nextX: stacked ? defX : startX
     readonly property real nextY: stacked ? defY + height + 16 : startY

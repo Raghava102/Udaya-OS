@@ -828,6 +828,22 @@ ShellRoot {
                 Item {
                     id: desk
                     anchors.fill: parent
+                    // where each widget goes when you haven't moved it: in order, into the
+                    // shortest column, with as many 380 px columns as fit on this screen
+                    readonly property var frames: [wClock, wCal, wSys, wWeather, wFest, wFocus, wNotes, wMusic, wPhotos, wNet]
+                    readonly property var slots: {
+                        const colW = 396, cols = Math.max(1, Math.floor((width - 56) / colW))
+                        const h = [], out = {}
+                        for (let i = 0; i < cols; i++) h.push(56)
+                        for (const f of frames) {
+                            if (!f || !f.shown || f.place) continue
+                            let c = 0
+                            for (let i = 1; i < cols; i++) if (h[i] < h[c] - 1) c = i
+                            out[f.wid] = { x: 56 + c * colW, y: h[c] }
+                            h[c] += f.height + 16
+                        }
+                        return out
+                    }
                     WidgetFrame {
                         id: wClock; wid: "clock"; host: root; desk: desk; menu: deskCm
                         ClockCard {
@@ -916,7 +932,7 @@ ShellRoot {
                         }
                     }
                     WidgetFrame {
-                        wid: "network"; host: root; desk: desk; menu: deskCm
+                        id: wNet; wid: "network"; host: root; desk: desk; menu: deskCm
                         startX: wPhotos.nextX; startY: wPhotos.nextY
                         Loader {
                             active: parent.parent.shown

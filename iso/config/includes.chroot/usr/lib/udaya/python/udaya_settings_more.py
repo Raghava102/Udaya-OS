@@ -541,28 +541,68 @@ KINDS = [("sx_web", ["x-scheme-handler/https", "x-scheme-handler/http", "text/ht
                      "application/x-rar"])]
 
 
-def gio_mime(mime):
-    out = S.run("gio", "mime", mime)
-    m = re.search(r"Default application for .*?:\s*(\S+\.desktop)", out)
-    default = m.group(1) if m else ""
-    reg_part = out.split("Registered applications:", 1)[1] if "Registered applications:" in out else ""
-    reg = re.findall(r"^\s+(\S+\.desktop)\s*$", reg_part.split("Recommended applications:")[0], re.M)
-    return default, reg
+APP_DIRS = [HOME / ".local/share/applications", HOME / ".local/share/flatpak/exports/share/applications",
+            Path("/var/lib/flatpak/exports/share/applications"), Path("/usr/local/share/applications"),
+            Path("/usr/share/applications")]
+MIMEAPPS = [U.CONFIG / "mimeapps.list", Path("/etc/xdg/mimeapps.list"), Path("/usr/share/applications/mimeapps.list")]
 
 
-def app_name(desktop):
-    for d in [HOME / ".local/share/applications",
-              HOME / ".local/share/flatpak/exports/share/applications", Path("/var/lib/flatpak/exports/share/applications"),
-              Path("/usr/local/share/applications"), Path("/usr/share/applications")]:
-        f = d / desktop
-        if f.exists():
+def desktop_entries():
+    """{file name: (Name, [mime types])} for every app that can be shown."""
+    out = {}
+    for d in reversed(APP_DIRS):          # earlier folders win
+        for f in d.glob("*.desktop") if d.is_dir() else []:
             try:
-                m = re.search(r"^Name=(.+)$", f.read_text(errors="replace"), re.M)
-                if m:
-                    return m.group(1)
+                t = f.read_text(errors="replace")
             except OSError:
-                pass
-    return desktop.removesuffix(".desktop")
+                continue
+            main = t.split("\n[", 1)[0]
+            if re.search(r"^(NoDisplay|Hidden)=true", main, re.M) or not re.search(r"^Type=Application", main, re.M):
+                if f.name in out:
+                    del out[f.name]
+                continue
+            name = re.search(r"^Name=(.+)$", main, re.M)
+            mimes = re.search(r"^MimeType=(.+)$", main, re.M)
+            out[f.name] = (name.group(1).strip() if name else f.stem, mimes.group(1).strip(";").split(";") if mimes else [])
+    return out
+
+
+def defaults():
+    """mime -> app.desktop, from the mimeapps.list files (yours first)."""
+    import configparser
+    out = {}
+    for f in reversed(MIMEAPPS):
+        cp = configparser.ConfigParser(interpolation=None, strict=False, delimiters=("=",))
+        cp.optionxform = str
+        try:
+            cp.read(f, encoding="utf-8")
+        except (configparser.Error, UnicodeDecodeError):
+            continue
+        if cp.has_section("Default Applications"):
+            for k, v in cp.items("Default Applications"):
+                first = v.strip(";").split(";")[0]
+                if first:
+                    out[k] = first
+    return out
+
+
+def set_default(mimes, app):
+    """Write [Default Applications] in ~/.config/mimeapps.list (keeps everything else in it)."""
+    import configparser
+    f = U.CONFIG / "mimeapps.list"
+    cp = configparser.ConfigParser(interpolation=None, strict=False, delimiters=("=",))
+    cp.optionxform = str
+    try:
+        cp.read(f, encoding="utf-8")
+    except (configparser.Error, UnicodeDecodeError):
+        pass
+    if not cp.has_section("Default Applications"):
+        cp.add_section("Default Applications")
+    for m in mimes:
+        cp.set("Default Applications", m, app + ";")
+    f.parent.mkdir(parents=True, exist_ok=True)
+    with f.open("w") as fh:
+        cp.write(fh, space_around_delimiters=False)
 
 
 class AppsPage(S.Page):
@@ -582,28 +622,26 @@ class AppsPage(S.Page):
         if self.filled:
             return
         self.filled = True
+        apps, cur = desktop_entries(), defaults()
         for c, mimes in self.rows:
-            default, apps = gio_mime(mimes[0])
-            for m in mimes[1:]:
-                apps += [a for a in gio_mime(m)[1] if a not in apps]
-            if default and default not in apps:
-                apps.insert(0, default)
+            can = [a for a, (_n, ms) in apps.items() if any(m in ms for m in mimes) and a != "org.udaya.install-package.desktop"]
+            default = next((cur[m] for m in mimes if cur.get(m) in apps), "")
+            if default and default not in can:
+                can.insert(0, default)
+            can.sort(key=lambda a: apps[a][0].lower())
             c.clear()
-            if not apps:
+            c.setEnabled(bool(can))
+            if not can:
                 c.addItem(tr("sx_noapp"), "")
-                c.setEnabled(False)
-            for a in apps:
-                if a == "org.udaya.install-package.desktop":
-                    continue
-                c.addItem(app_name(a), a)
+            for a in can:
+                c.addItem(apps[a][0], a)
                 if a == default:
                     c.setCurrentIndex(c.count() - 1)
 
     def pick(self, c, mimes):
         app = c.currentData()
         if app:
-            for m in mimes:
-                S.run("gio", "mime", m, app)
+            set_default(mimes, app)
 
 
 # ======================================================================= Privacy
