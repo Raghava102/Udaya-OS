@@ -1079,6 +1079,8 @@ class LockPage(S.Page):
             sub.setWordWrap(True)
             sub.setAttribute(QtCore.Qt.WidgetAttribute.WA_TransparentForMouseEvents)
             v.addWidget(sub)
+            for w_ in (pic, name, sub):
+                w_.setStyleSheet("background: transparent; border: none;")
             b.setMinimumHeight(220)
             b.clicked.connect(lambda _c=False, s=st: self.pick(s))
             self.group.addButton(b)
