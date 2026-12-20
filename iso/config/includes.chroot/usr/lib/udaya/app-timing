@@ -22,9 +22,10 @@ def clients():
 
 
 def apps():
-    seen = {}
-    for d in [Path("/usr/share/applications"), Path("/var/lib/flatpak/exports/share/applications"),
-              Path.home() / ".local/share/applications"]:
+    seen, hidden = {}, set()
+    # same order as the launcher: your own, then /usr/local (Udaya's overrides), then the rest
+    for d in [Path.home() / ".local/share/applications", Path("/usr/local/share/applications"),
+              Path("/var/lib/flatpak/exports/share/applications"), Path("/usr/share/applications")]:
         for f in sorted(d.glob("*.desktop")) if d.is_dir() else []:
             c = configparser.ConfigParser(interpolation=None, strict=False)
             try:
@@ -32,25 +33,30 @@ def apps():
                 e = c["Desktop Entry"]
             except Exception:
                 continue
+            if f.stem in seen or f.stem in hidden:
+                continue
             if e.get("NoDisplay", "false") == "true" or e.get("Hidden", "false") == "true" or e.get("Type") != "Application":
+                hidden.add(f.stem)
                 continue
             if e.get("Terminal", "false") == "true" or any(s in f.stem for s in SKIP):
                 continue
-            seen[f.stem] = e.get("Name", f.stem)
+            exe = (e.get("Exec", "").replace('"', "").split() or [""])[0]
+            seen[f.stem] = (e.get("Name", f.stem), os.path.basename(exe))
     return seen
 
 
 def main():
     out = sys.stdout
     rows = []
-    for app_id, name in apps().items():
+    for app_id, (name, exe) in apps().items():
         before = {c["address"] for c in clients()}
         t0 = time.time()
         subprocess.Popen(["gtk-launch", app_id], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
         new = None
         while time.time() - t0 < 40:
             time.sleep(0.1)
-            now = [c for c in clients() if c["address"] not in before and c.get("mapped", True)]
+            # a real window: mapped and with a name (not a loading splash)
+            now = [c for c in clients() if c["address"] not in before and c.get("mapped", True) and c.get("class")]
             if now:
                 new = now
                 break
@@ -63,7 +69,11 @@ def main():
         for c in clients():                       # anything left over from it
             if c["address"] not in before:
                 subprocess.run(["hyprctl", "dispatch", "closewindow", "address:" + c["address"]], capture_output=True)
-        time.sleep(1)
+        # quit it fully, so the next app starts cold too (LibreOffice keeps running otherwise)
+        for name_ in {exe, "soffice.bin", "oosplash"} if "libreoffice" in app_id else {exe}:
+            if name_:
+                subprocess.run(["pkill", "-x", name_[:15]], capture_output=True)
+        time.sleep(1.5)
     print("\nslowest first:", file=out)
     for dt, name, app_id, cls in sorted(rows, reverse=True):
         print(f"{dt:5.1f}s  {name}  ({app_id})  {cls}", file=out)
