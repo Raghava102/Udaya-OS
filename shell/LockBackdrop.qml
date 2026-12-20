@@ -268,12 +268,12 @@ Item {
                     x: bd.width * modelData.x; y: bd.height * modelData.y
                     color: modelData.c; opacity: 0.85
                     SequentialAnimation on x {
-                        running: bd.moving && bd.style === "glow"; loops: Animation.Infinite
+                        running: bd.moving && bd.style === "glow" && bd.width > 0; loops: Animation.Infinite
                         NumberAnimation { to: bd.width * (modelData.x + 0.14); duration: modelData.d; easing.type: Easing.InOutSine }
                         NumberAnimation { to: bd.width * (modelData.x - 0.06); duration: modelData.d; easing.type: Easing.InOutSine }
                     }
                     SequentialAnimation on y {
-                        running: bd.moving && bd.style === "glow"; loops: Animation.Infinite
+                        running: bd.moving && bd.style === "glow" && bd.width > 0; loops: Animation.Infinite
                         NumberAnimation { to: bd.height * (modelData.y - 0.1); duration: modelData.d * 1.3; easing.type: Easing.InOutSine }
                         NumberAnimation { to: bd.height * (modelData.y + 0.08); duration: modelData.d * 1.3; easing.type: Easing.InOutSine }
                     }
@@ -315,25 +315,24 @@ Item {
                 x: bd.width * r1; y: bd.height * (0.45 + 0.5 * r2)
                 SoftBlob { anchors.fill: parent; color: fly.r3 > 0.7 ? "#c8ff8a" : "#f3ff9a" }
                 Rectangle { anchors.centerIn: parent; width: 3; height: 3; radius: 1.5; color: "#fbffd9" }
-                opacity: 0
+                opacity: 0.25 + 0.65 * r3
                 SequentialAnimation on opacity {
-                    running: bd.moving && bd.style === "fireflies"; loops: Animation.Infinite
+                    running: bd.moving && bd.style === "fireflies" && bd.width > 0; loops: Animation.Infinite
                     PauseAnimation { duration: 400 + fly.r1 * 4000 }
                     NumberAnimation { to: 0.95; duration: 900 + fly.r2 * 900; easing.type: Easing.InOutSine }
                     PauseAnimation { duration: 300 + fly.r3 * 1400 }
                     NumberAnimation { to: 0.05; duration: 1400 + fly.r1 * 1200; easing.type: Easing.InOutSine }
                 }
                 SequentialAnimation on x {
-                    running: bd.moving && bd.style === "fireflies"; loops: Animation.Infinite
+                    running: bd.moving && bd.style === "fireflies" && bd.width > 0; loops: Animation.Infinite
                     NumberAnimation { to: bd.width * fly.r1 + 90 * (fly.r2 - 0.5) * 2; duration: 6000 + fly.r3 * 6000; easing.type: Easing.InOutSine }
                     NumberAnimation { to: bd.width * fly.r1; duration: 6000 + fly.r2 * 6000; easing.type: Easing.InOutSine }
                 }
                 SequentialAnimation on y {
-                    running: bd.moving && bd.style === "fireflies"; loops: Animation.Infinite
+                    running: bd.moving && bd.style === "fireflies" && bd.width > 0; loops: Animation.Infinite
                     NumberAnimation { to: bd.height * (0.45 + 0.5 * fly.r2) - 60 * fly.r3; duration: 5000 + fly.r1 * 5000; easing.type: Easing.InOutSine }
                     NumberAnimation { to: bd.height * (0.45 + 0.5 * fly.r2); duration: 5000 + fly.r3 * 5000; easing.type: Easing.InOutSine }
                 }
-                Component.onCompleted: if (!bd.moving) opacity = 0.3 + 0.6 * r3
             }
         }
     }
