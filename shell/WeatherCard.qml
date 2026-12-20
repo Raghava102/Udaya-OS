@@ -17,10 +17,9 @@ WidgetCard {
     property var wx: null                 // Open-Meteo's answer
     property bool offline: false
     property bool h24: false
-    title: w.tr("wg_weather")
+    title: w.small && w.place ? w.place : w.tr("wg_weather")
     icon: Ic.I.partly
     note: w.place
-    height: 56 + 238
 
     // WMO weather codes -> (icon, words)
     function kind(code, day) {
@@ -73,60 +72,109 @@ WidgetCard {
     readonly property var cur: wx && wx.current ? wx.current : null
     readonly property var daily: wx && wx.daily ? wx.daily : null
 
+    readonly property var now_: w.cur ? w.kind(w.cur.weather_code, w.cur.is_day === 1) : null
+
     Text {
         visible: !w.cur
         width: w.content.width; wrapMode: Text.WordWrap
-        text: w.tr("wx_wait"); color: w.ink_(0.6); font.family: "Inter"; font.pixelSize: 14
+        text: w.tr("wx_wait"); color: w.ink_(0.6); font.family: "Inter"; font.pixelSize: w.small ? 12 : 14
     }
+
+    // ---- small: the temperature, the sky, today's high and low ----
     Item {
-        visible: !!w.cur
-        width: w.content.width; height: 104
-        LineIcon { x: 0; y: 6; width: 64; height: 64; stroke: 1.5; color: w.accent
-                   d: w.cur ? w.kind(w.cur.weather_code, w.cur.is_day === 1).i : "" }
+        visible: w.small && !!w.cur
+        width: w.content.width; height: w.content.height
+        Text { y: -4; text: w.cur ? Math.round(w.cur.temperature_2m) + "°" : ""
+               color: w.ink; font.family: "Inter"; font.pixelSize: 46; font.weight: Font.Light }
+        LineIcon { anchors.right: parent.right; y: 2; width: 34; height: 34; stroke: 1.6; color: w.accent; d: w.now_ ? w.now_.i : "" }
+        Column {
+            anchors.bottom: parent.bottom; width: parent.width; spacing: 2
+            Text { width: parent.width; elide: Text.ElideRight; text: w.now_ ? w.tr(w.now_.t) : ""
+                   color: w.ink; font.family: "Inter"; font.pixelSize: 13; font.weight: Font.DemiBold }
+            Text { color: w.ink_(0.65); font.family: "Inter"; font.pixelSize: 12
+                   text: w.daily ? "↑" + Math.round(w.daily.temperature_2m_max[0]) + "°  ↓" + Math.round(w.daily.temperature_2m_min[0]) + "°" : "" }
+        }
+    }
+
+    // ---- medium and large: now on the left, the next days on the right (medium) or below (large) ----
+    Item {
+        visible: !w.small && !!w.cur
+        width: w.content.width; height: w.large ? 104 : w.content.height
+        LineIcon { x: 0; y: w.large ? 6 : 2; width: w.large ? 64 : 40; height: width; stroke: 1.5; color: w.accent; d: w.now_ ? w.now_.i : "" }
         Text {
-            x: 80; y: 0
+            x: w.large ? 80 : 48; y: w.large ? 0 : -6
             text: w.cur ? Math.round(w.cur.temperature_2m) + "°" : ""
-            color: w.ink; font.family: "Inter"; font.pixelSize: 52; font.weight: Font.Light
+            color: w.ink; font.family: "Inter"; font.pixelSize: w.large ? 52 : 46; font.weight: Font.Light
         }
         Column {
+            visible: w.large
             anchors.right: parent.right; y: 8; spacing: 4
-            Text { anchors.right: parent.right; text: w.cur ? w.tr(w.kind(w.cur.weather_code, w.cur.is_day === 1).t) : ""
+            Text { anchors.right: parent.right; text: w.now_ ? w.tr(w.now_.t) : ""
                    color: w.ink; font.family: "Inter"; font.pixelSize: 15; font.weight: Font.DemiBold }
             Text { anchors.right: parent.right; color: w.ink_(0.65); font.family: "Inter"; font.pixelSize: 12
                    text: w.cur ? w.tr("wx_feels").replace("{n}", Math.round(w.cur.apparent_temperature)) : "" }
             Text { anchors.right: parent.right; color: w.ink_(0.65); font.family: "Inter"; font.pixelSize: 12
                    text: w.daily ? "↑" + Math.round(w.daily.temperature_2m_max[0]) + "°  ↓" + Math.round(w.daily.temperature_2m_min[0]) + "°" : "" }
         }
-        Row {
-            y: 80; spacing: 18
-            Text { color: w.ink_(0.65); font.family: "Inter"; font.pixelSize: 12; text: w.daily ? "↑ " + w.hm(w.daily.sunrise[0]) + "   ↓ " + w.hm(w.daily.sunset[0]) : "" }
-            Text { color: w.ink_(0.65); font.family: "Inter"; font.pixelSize: 12; text: w.cur ? w.tr("wx_hum").replace("{n}", w.cur.relative_humidity_2m) + "  ·  " + w.tr("wx_wind").replace("{n}", Math.round(w.cur.wind_speed_10m)) : "" }
+        Column {
+            visible: !w.large
+            anchors.bottom: parent.bottom; width: 150; spacing: 2
+            Text { width: parent.width; elide: Text.ElideRight; text: w.now_ ? w.tr(w.now_.t) : ""
+                   color: w.ink; font.family: "Inter"; font.pixelSize: 14; font.weight: Font.DemiBold }
+            Text { color: w.ink_(0.65); font.family: "Inter"; font.pixelSize: 12
+                   text: w.daily ? "↑" + Math.round(w.daily.temperature_2m_max[0]) + "°  ↓" + Math.round(w.daily.temperature_2m_min[0]) + "°" : "" }
+        }
+        Text {
+            visible: w.large
+            y: 80; width: parent.width; elide: Text.ElideRight
+            color: w.ink_(0.65); font.family: "Inter"; font.pixelSize: 12
+            text: w.cur ? w.tr("wx_hum").replace("{n}", w.cur.relative_humidity_2m) + "  ·  " + w.tr("wx_wind").replace("{n}", Math.round(w.cur.wind_speed_10m)) : ""
         }
     }
     Row {
-        visible: !!w.daily
-        y: 116; spacing: 10
+        visible: !w.small && !!w.daily
+        x: w.large ? 0 : w.content.width - width
+        y: w.large ? 116 : 0
+        spacing: w.large ? 10 : 6
         Repeater {
             model: w.daily ? [1, 2, 3] : []
             Rectangle {
                 required property int modelData
-                width: (w.content.width - 20) / 3; height: 100; radius: 16
+                width: w.large ? (w.content.width - 20) / 3 : 56; height: w.large ? 100 : w.content.height; radius: w.large ? 16 : 14
                 color: w.ink_(0.07)
                 Column {
-                    anchors.centerIn: parent; spacing: 6
+                    anchors.centerIn: parent; spacing: w.large ? 6 : 5
                     Text { anchors.horizontalCenter: parent.horizontalCenter; color: w.ink_(0.7); font.family: "Inter"; font.pixelSize: 12; font.weight: Font.DemiBold
                            text: w.loc.toString(new Date(w.daily.time[modelData] + "T12:00:00"), "ddd") }
-                    LineIcon { anchors.horizontalCenter: parent.horizontalCenter; width: 26; height: 26; color: w.ink
+                    LineIcon { anchors.horizontalCenter: parent.horizontalCenter; width: w.large ? 26 : 22; height: width; color: w.ink
                                d: w.kind(w.daily.weather_code[modelData], true).i }
-                    Text { anchors.horizontalCenter: parent.horizontalCenter; color: w.ink; font.family: "Inter"; font.pixelSize: 13
-                           text: Math.round(w.daily.temperature_2m_max[modelData]) + "°  " + Math.round(w.daily.temperature_2m_min[modelData]) + "°" }
+                    Text { anchors.horizontalCenter: parent.horizontalCenter; color: w.ink; font.family: "Inter"; font.pixelSize: w.large ? 13 : 12
+                           text: Math.round(w.daily.temperature_2m_max[modelData]) + "°" + (w.large ? "  " : "\n") + Math.round(w.daily.temperature_2m_min[modelData]) + "°"
+                           horizontalAlignment: Text.AlignHCenter; lineHeight: 0.95 }
                 }
             }
         }
     }
+    // large only: sunrise, sunset and how the air feels
+    Grid {
+        visible: w.large && !!w.daily
+        y: 230; columns: 2; columnSpacing: 10; rowSpacing: 8
+        Repeater {
+            model: w.large && w.daily && w.cur ? [
+                { i: Ic.I.sun, t: w.tr("sunrise") + "  " + w.hm(w.daily.sunrise[0]) },
+                { i: Ic.I.moon, t: w.tr("sunset") + "  " + w.hm(w.daily.sunset[0]) }] : []
+            Rectangle {
+                required property var modelData
+                width: (w.content.width - 10) / 2; height: 34; radius: 12; color: w.ink_(0.06)
+                LineIcon { x: 10; anchors.verticalCenter: parent.verticalCenter; width: 16; height: 16; d: modelData.i; color: w.accent }
+                Text { x: 34; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 42; elide: Text.ElideRight
+                       text: modelData.t; color: w.ink; font.family: "Inter"; font.pixelSize: 12 }
+            }
+        }
+    }
     Text {
-        visible: w.offline && !!w.cur
-        anchors.bottom: parent.bottom; anchors.bottomMargin: -14; anchors.right: parent.right
+        visible: w.offline && !!w.cur && !w.small
+        anchors.bottom: parent.bottom; anchors.right: parent.right
         text: w.tr("wx_offline"); color: w.ink_(0.45); font.family: "Inter"; font.pixelSize: 11
     }
 }

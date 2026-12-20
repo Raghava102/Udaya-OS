@@ -22,6 +22,7 @@ import Quickshell.Services.SystemTray
 import QtQuick
 import "sun.js" as Sun
 import "icons.js" as Ic
+import "Sizes.js" as Sz
 
 ShellRoot {
     id: root
@@ -268,6 +269,24 @@ ShellRoot {
         if (fx < 0) delete p[id]; else p[id] = { x: fx, y: fy }
         root.widgetPos = p
         widgetPosFile.setText(JSON.stringify(p))
+    }
+    // each widget's size: small, medium or large (right-click a widget, or Settings > Desktop widgets)
+    property var widgetSizes: ({})
+    FileView {
+        id: widgetSizesFile
+        path: root.conf + "/widget-sizes.json"; printErrors: false; watchChanges: true
+        onFileChanged: reload()
+        onLoaded: { try { root.widgetSizes = JSON.parse(text()) } catch (e) { root.widgetSizes = {} } }
+    }
+    function widgetSize(id) {
+        const v = root.widgetSizes[id]
+        return v === "s" || v === "m" || v === "l" ? v : (Sz.DEFAULT[id] || "m")
+    }
+    function setWidgetSize(id, v) {
+        const p = Object.assign({}, root.widgetSizes)
+        p[id] = v
+        root.widgetSizes = p
+        widgetSizesFile.setText(JSON.stringify(p, null, 1) + "\n")
     }
     function desktopMenuItems() {
         return [
@@ -743,6 +762,8 @@ ShellRoot {
     IpcHandler {
         target: "lock"
         function lock(): void { root.lockNow() }
+        // change the lock picture straight away (previews)
+        function style(s: string): void { root.lockStyle = s }
     }
     function toggleKeys() {
         if (keysWin.visible) { keys.close(); return }
@@ -758,6 +779,20 @@ ShellRoot {
         if (keysWin.visible) keys.close()
         themesWin.visible = true
         themes.open()
+    }
+    // what the lock screen shows (Settings > Lock screen): ~/.config/udaya/lock-style, lock-photos
+    property string lockStyle: "reflection"
+    property string lockPhotos: root.home + "/Pictures"
+    FileView {
+        path: root.conf + "/lock-style"; printErrors: false; watchChanges: true
+        onFileChanged: reload()
+        onLoaded: root.lockStyle = text().trim() || "reflection"
+        onLoadFailed: root.lockStyle = "reflection"
+    }
+    FileView {
+        path: root.conf + "/lock-photos"; printErrors: false; watchChanges: true
+        onFileChanged: reload()
+        onLoaded: root.lockPhotos = text().trim() || (root.home + "/Pictures")
     }
     function lockNow() {
         if (launcherWin.visible) launcher.close()
@@ -828,25 +863,34 @@ ShellRoot {
                 Item {
                     id: desk
                     anchors.fill: parent
-                    // where each widget goes when you haven't moved it: in order, into the
-                    // shortest column, with as many 380 px columns as fit on this screen
                     readonly property var frames: [wClock, wCal, wSys, wWeather, wFest, wFocus, wNotes, wMusic, wPhotos, wNet]
+                    // where each widget goes when you haven't moved it: in order, into the shortest
+                    // column. Columns are as wide as a medium widget; two small ones share a row.
                     readonly property var slots: {
-                        const colW = 396, cols = Math.max(1, Math.floor((width - 56) / colW))
+                        const colW = Sz.W.m + Sz.GAP, x0 = 56, y0 = 56
+                        const cols = Math.max(1, Math.floor((width - x0 + Sz.GAP) / colW))
                         const h = [], out = {}
-                        for (let i = 0; i < cols; i++) h.push(56)
+                        let half = null                     // a small widget waiting for a partner
+                        for (let i = 0; i < cols; i++) h.push(y0)
                         for (const f of frames) {
                             if (!f || !f.shown || f.place) continue
+                            if (f.size === "s" && half) {
+                                out[f.wid] = { x: half.x + Sz.CELL + Sz.GAP, y: half.y }
+                                half = null
+                                continue
+                            }
                             let c = 0
                             for (let i = 1; i < cols; i++) if (h[i] < h[c] - 1) c = i
-                            out[f.wid] = { x: 56 + c * colW, y: h[c] }
-                            h[c] += f.height + 16
+                            out[f.wid] = { x: x0 + c * colW, y: h[c] }
+                            if (f.size === "s") half = { x: x0 + c * colW, y: h[c] }
+                            h[c] += Sz.h(f.size) + Sz.GAP
                         }
                         return out
                     }
                     WidgetFrame {
                         id: wClock; wid: "clock"; host: root; desk: desk; menu: deskCm
                         ClockCard {
+                            size: wClock.size
                             h24: root.h24
                             tr: root.tr
                             loc: root.loc
@@ -862,6 +906,7 @@ ShellRoot {
                         id: wCal; wid: "calendar"; host: root; desk: desk; menu: deskCm
                         startX: wClock.nextX; startY: wClock.nextY
                         CalendarCard {
+                            size: wCal.size
                             now: root.now
                             loc: root.loc
                             theme: root.theme
@@ -871,6 +916,7 @@ ShellRoot {
                         id: wSys; wid: "system"; host: root; desk: desk; menu: deskCm
                         startX: wCal.nextX; startY: wCal.nextY
                         SystemCard {
+                            size: wSys.size
                             tr: root.tr
                             theme: root.theme
                             lite: root.lite
@@ -882,7 +928,7 @@ ShellRoot {
                         startX: wSys.nextX; startY: wSys.nextY
                         Loader {
                             active: parent.parent.shown
-                            sourceComponent: WeatherCard {
+                            sourceComponent: WeatherCard { size: wWeather.size;
                                 tr: root.tr; loc: root.loc; theme: root.theme; lite: root.lite; h24: root.h24
                                 lat: root.coords ? root.coords.lat : 17.385
                                 lon: root.coords ? root.coords.lon : 78.487
@@ -896,7 +942,7 @@ ShellRoot {
                         startX: wWeather.nextX; startY: wWeather.nextY
                         Loader {
                             active: parent.parent.shown
-                            sourceComponent: FestivalCard { tr: root.tr; loc: root.loc; theme: root.theme; now: root.now; mine: root.conf + "/countdowns.json" }
+                            sourceComponent: FestivalCard { size: wFest.size; tr: root.tr; loc: root.loc; theme: root.theme; now: root.now; mine: root.conf + "/countdowns.json" }
                         }
                     }
                     WidgetFrame {
@@ -904,7 +950,7 @@ ShellRoot {
                         startX: wFest.nextX; startY: wFest.nextY
                         Loader {
                             active: parent.parent.shown
-                            sourceComponent: FocusCard { tr: root.tr; theme: root.theme; logFile: root.conf + "/focus-today"; quiet: (on) => root.setSilent(on) }
+                            sourceComponent: FocusCard { size: wFocus.size; tr: root.tr; theme: root.theme; logFile: root.conf + "/focus-today"; quiet: (on) => root.setSilent(on) }
                         }
                     }
                     WidgetFrame {
@@ -912,7 +958,7 @@ ShellRoot {
                         startX: wFocus.nextX; startY: wFocus.nextY
                         Loader {
                             active: parent.parent.shown
-                            sourceComponent: NotesCard { tr: root.tr; theme: root.theme; dir: root.conf }
+                            sourceComponent: NotesCard { size: wNotes.size; tr: root.tr; theme: root.theme; dir: root.conf }
                         }
                     }
                     WidgetFrame {
@@ -920,7 +966,7 @@ ShellRoot {
                         startX: wNotes.nextX; startY: wNotes.nextY
                         Loader {
                             active: parent.parent.shown
-                            sourceComponent: MusicCard { tr: root.tr; theme: root.theme; player: root.player }
+                            sourceComponent: MusicCard { size: wMusic.size; tr: root.tr; theme: root.theme; player: root.player }
                         }
                     }
                     WidgetFrame {
@@ -928,7 +974,7 @@ ShellRoot {
                         startX: wMusic.nextX; startY: wMusic.nextY
                         Loader {
                             active: parent.parent.shown
-                            sourceComponent: PhotoCard { tr: root.tr; theme: root.theme; folder: root.home + "/Pictures" }
+                            sourceComponent: PhotoCard { size: wPhotos.size; tr: root.tr; theme: root.theme; folder: root.home + "/Pictures" }
                         }
                     }
                     WidgetFrame {
@@ -936,7 +982,7 @@ ShellRoot {
                         startX: wPhotos.nextX; startY: wPhotos.nextY
                         Loader {
                             active: parent.parent.shown
-                            sourceComponent: NetCard { tr: root.tr; theme: root.theme; todayFile: root.conf + "/net-today" }
+                            sourceComponent: NetCard { size: wNet.size; tr: root.tr; theme: root.theme; todayFile: root.conf + "/net-today" }
                         }
                     }
                 }
@@ -1226,6 +1272,11 @@ ShellRoot {
                 standalone: false
                 locked: true
                 userName: root.userName
+                bgStyle: Quickshell.env("UDAYA_LOCK_STYLE") || root.lockStyle
+                theme: root.theme
+                lite: root.lite
+                wallpaper: root.wallpaper
+                photos: root.lockPhotos
                 auth: lockAuth
                 onUnlocked: {
                     sessionLock.locked = false

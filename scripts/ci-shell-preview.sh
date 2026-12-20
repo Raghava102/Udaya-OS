@@ -171,7 +171,7 @@ ipc menu desktop; sleep 1.2; shot menu-desktop; ipc menu close; sleep 0.5
 ipc menu widget; sleep 1.2; shot menu-widget; ipc menu close; sleep 0.5
 ipc menu pin foot; ipc menu pin org.udaya.welcome; sleep 1.5; shot dock-pinned
 if python3 -c 'import PyQt6' 2>/dev/null; then
-    for pg in bluetooth appearance widgets display safety power input notifications users apps privacy storage a11y; do
+    for pg in bluetooth appearance widgets display safety power input notifications users apps privacy storage a11y lock screensaver; do
         QT_QPA_PLATFORM=wayland python3 "$INC/usr/bin/udaya-settings" --page $pg >> "$OUT/settings.log" 2>&1 &
         SP=$!; sleep 4; shot "settings-light-$pg"; kill $SP; wait $SP 2>/dev/null
     done
@@ -240,6 +240,82 @@ XB
 fi
 kill $QS; wait $QS 2>/dev/null
 rm -f "$HOME/.config/udaya/theme" "$HOME/.config/udaya/widgets" "$HOME/.config/udaya/language"
+
+# ---- 5d. The lock screen pictures (Settings > Lock screen), in a plain window ----------
+LP=/tmp/udaya-lockprev; mkdir -p $LP
+cat > $LP/shell.qml <<'QML'
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import Quickshell.Wayland
+import "../udaya-shell"
+ShellRoot {
+    id: sr
+    property var theme: null
+    property var words: ({})
+    FileView { path: "/tmp/udaya-shell/themes/" + (Quickshell.env("UDAYA_THEME") || "udaya") + ".json"; blockLoading: true
+               onLoaded: sr.theme = JSON.parse(text()) }
+    FileView { path: "/tmp/udaya-shell/strings.json"; blockLoading: true
+               onLoaded: { const d = JSON.parse(text()); const o = {}; for (const k in d.strings) o[k] = d.strings[k].en; sr.words = o } }
+    PanelWindow {
+        anchors { top: true; bottom: true; left: true; right: true }
+        exclusionMode: ExclusionMode.Ignore
+        WlrLayershell.layer: WlrLayer.Overlay
+        color: "black"
+        LockScreen {
+            anchors.fill: parent; standalone: false; locked: true; viewVisible: true
+            userName: "Vishnu Raghava"; theme: sr.theme
+            tr: function (k) { return sr.words[k] || k }
+            bgStyle: Quickshell.env("UDAYA_LOCK_STYLE") || "aurora"
+            wallpaper: Quickshell.env("UDAYA_WALLPAPER") || ""
+            photos: Quickshell.env("HOME") + "/Pictures"
+        }
+    }
+}
+QML
+cp "$ROOT/i18n/strings.json" $LP/ 2>/dev/null || true
+for st in reflection desktop sky aurora stars waves glow photos; do
+    UDAYA_LOCK_STYLE=$st UDAYA_DEMO_HOUR=19 qs -p $LP >> "$OUT/lock-styles.log" 2>&1 &
+    QL=$!; sleep 5; shot "lock-$st"; kill $QL; wait $QL 2>/dev/null
+done
+UDAYA_THEME=catppuccin-latte UDAYA_LOCK_STYLE=glow qs -p $LP >> "$OUT/lock-styles.log" 2>&1 &
+QL=$!; sleep 5; shot "lock-glow-latte"; kill $QL; wait $QL 2>/dev/null
+
+# ---- 5e. Widget sizes: small, medium and large ------------------------------------------
+printf 'clock calendar system weather festival focus notes music photos network\n' > "$HOME/.config/udaya/widgets"
+printf '17.385 78.487 Hyderabad\n' > "$HOME/.config/udaya/location"
+printf '{"clock":"s","calendar":"s","system":"s","weather":"s","festival":"s","focus":"s","notes":"s","music":"s","photos":"s","network":"s"}' > "$HOME/.config/udaya/widget-sizes.json"
+qs -p "$SHELL_DIR" >> "$OUT/shell.log" 2>&1 &
+QS=$!; sleep 12; shot widgets-small
+printf '{"clock":"m","calendar":"m","system":"m","weather":"m","festival":"m","focus":"m","notes":"m","music":"m","photos":"m","network":"m"}' > "$HOME/.config/udaya/widget-sizes.json"
+sleep 3; shot widgets-medium
+printf '{"clock":"l","calendar":"l","system":"l","weather":"l","festival":"l","focus":"l","notes":"l","music":"l","photos":"l","network":"l"}' > "$HOME/.config/udaya/widget-sizes.json"
+sleep 3; shot widgets-large
+printf '{"clock":"l","calendar":"s","system":"s","weather":"m","festival":"s","focus":"s","notes":"m","music":"m","photos":"l","network":"m"}' > "$HOME/.config/udaya/widget-sizes.json"
+sleep 3; shot widgets-mixed
+ipc menu widget; sleep 1.2; shot menu-widget-sizes; ipc menu close; sleep 0.5
+kill $QS; wait $QS 2>/dev/null
+rm -f "$HOME/.config/udaya/widgets" "$HOME/.config/udaya/location" "$HOME/.config/udaya/widget-sizes.json"
+
+# ---- 5f. The screensaver (TerminalTextEffects, like Omarchy) ---------------------------
+if [ "$COMP" = hyprland ]; then
+    apt-get install -y -q python3-pip >> "$OUT/apt.log" 2>&1
+    pip install -q --break-system-packages --no-compile --target /usr/lib/udaya/tte terminaltexteffects==0.15.0 >> "$OUT/screensaver.log" 2>&1
+    install -D -m 755 "$INC/usr/bin/udaya-screensaver" /usr/bin/udaya-screensaver
+    install -D -m 755 "$INC/usr/lib/udaya/screensaver-run" /usr/lib/udaya/screensaver-run
+    install -D -m 644 "$INC/usr/share/udaya/screensaver/udaya.txt" /usr/share/udaya/screensaver/udaya.txt
+    mkdir -p /usr/share/udaya-shell; cp -r "$SHELL_DIR/themes" /usr/share/udaya-shell/ 2>/dev/null || true
+    for art in udaya clock words; do
+        printf '{"on": true, "effect": "%s", "art": "%s", "words": "Hello VR", "colours": "theme"}' \
+            "$( [ $art = udaya ] && echo beams || ( [ $art = clock ] && echo matrix || echo fireworks ) )" "$art" > "$HOME/.config/udaya/screensaver.json"
+        udaya-screensaver preview >> "$OUT/screensaver.log" 2>&1
+        sleep 2.5; shot "screensaver-$art-moving"
+        sleep 6; shot "screensaver-$art"
+        hyprctl clients >> "$OUT/screensaver.log" 2>&1
+        udaya-screensaver stop; sleep 1
+    done
+    rm -f "$HOME/.config/udaya/screensaver.json"
+fi
 
 # ---- 5b. Lite mode -------------------------------------------------------------------
 touch /run/udaya-lowmem

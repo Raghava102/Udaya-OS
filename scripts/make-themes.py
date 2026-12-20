@@ -77,6 +77,21 @@ for _tid in sorted(_OMARCHY, key=lambda k: (k != "tokyo-night", k)):
                       _c.get("dark_foreground", _c.get("muted")), _c["red"], _c.get("orange", _c["yellow"]), _c["yellow"],
                       _c["green"], _c["cyan"], _c["blue"], _c["magenta"], _c["accent"])
 PALETTES.update(_PLACES_AND_FIELDS)
+
+# ---- nine more, Udaya's own (December 2026): nature and things from home ----
+# bg, surface, text, muted, red, orange, yellow, green, cyan, blue, magenta, accent
+NEW_THEMES = {
+    "peacock": ("Peacock", True, "#071a1f", "#0e2a31", "#dff6f3", "#6f9a9c", "#ef6f7a", "#f2a15e", "#e8c96a", "#3fd1a0", "#29c5d6", "#2f7be8", "#8f6be8", "#14b3c9"),
+    "marigold": ("Marigold", True, "#1e0d0d", "#2d1515", "#fbe7d2", "#a3806e", "#e0473e", "#ff8f1f", "#ffc22e", "#8fbf5a", "#6fbfb6", "#6f8ed6", "#d06a9a", "#ffa51f"),
+    "monsoon": ("Monsoon", True, "#111a1f", "#1a262d", "#dbe7ec", "#6f858f", "#d9737d", "#d9a06b", "#d6c88a", "#7fc49d", "#63c1cc", "#5aa9e6", "#a68ad0", "#5aa9e6"),
+    "lotus": ("Lotus", False, "#fbf3f6", "#f1e3ea", "#3a2233", "#9b8090", "#d43f5e", "#e07a3f", "#c99a1e", "#3f9a6a", "#2a95a8", "#4a6fd1", "#b04aa0", "#d4589a"),
+    "sandalwood": ("Sandalwood", False, "#f8f0e3", "#eee2cf", "#3b2a1c", "#9a8468", "#c0453a", "#c8742a", "#b58a1a", "#5f8a3a", "#3a8a86", "#3f6aa8", "#9a4f7a", "#b8742a"),
+    "neelam": ("Neelam", True, "#0b1030", "#141a45", "#e6ebff", "#7c85b8", "#ff6b8b", "#ffa36b", "#ffd86b", "#6be0a8", "#6bd3ff", "#4d7cff", "#b48bff", "#5b8cff"),
+    "chai": ("Chai", True, "#1c1511", "#2a201a", "#f2e4d4", "#a08a76", "#d96b5a", "#e0954f", "#e6c27a", "#a6b77a", "#8ab8ad", "#8aa3c4", "#c08aa0", "#d9a067"),
+    "nebula": ("Nebula", True, "#0f0a1f", "#1b1233", "#f1e9ff", "#8c7cb0", "#ff5c8d", "#ff9a5c", "#ffd36b", "#5cf2b5", "#5cd9ff", "#6f7dff", "#e45cff", "#b46bff"),
+    "glacier": ("Glacier", False, "#f2f7fb", "#e2ecf3", "#14242e", "#7d93a3", "#d64b5a", "#e0843f", "#c9a227", "#2e9a72", "#1a9cc0", "#2f6fd6", "#8a5fc9", "#1a9cc0"),
+}
+PALETTES.update(NEW_THEMES)
 OMARCHY_THEMES = set(_OMARCHY)
 
 # Field themes: the look plus the apps that field needs (dock, launcher "For you")

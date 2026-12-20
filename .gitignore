@@ -25,3 +25,5 @@ iso/config/includes.chroot/usr/share/udaya-shell/
 preview/
 wallpapers-src/
 iso/config/includes.chroot/usr/lib/udaya/hyprland/hyprbars.*
+iso/config/includes.chroot/usr/lib/udaya/tte/
+__pycache__/

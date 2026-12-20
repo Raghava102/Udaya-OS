@@ -746,11 +746,32 @@ class WidgetsPage(Page):
         super().__init__(tr("st_widgets"), tr("st_widgets_sub"))
         on = read("widgets", "clock").split() if (U.UDAYA / "widgets").exists() else ["clock"]
         self.sw = {}
+        self.sizes = self.read_sizes()
         for wid, t, s in self.ALL:
             b = switch(wid in on)
             b.clicked.connect(lambda _c: self.store())
             self.sw[wid] = b
-            self.add(row_card(tr(t), tr(s), b))
+            # small / medium / large, like macOS widgets
+            box = QtWidgets.QWidget()
+            hl = QtWidgets.QHBoxLayout(box)
+            hl.setContentsMargins(0, 0, 0, 0)
+            hl.setSpacing(4)
+            grp = QtWidgets.QButtonGroup(box)
+            cur = self.sizes.get(wid) or self.SIZE_DEFAULT.get(wid, "m")
+            for v, k in (("s", "wz_s"), ("m", "wz_m"), ("l", "wz_l")):
+                z = QtWidgets.QPushButton(tr(k))
+                z.setObjectName("switch")
+                z.setCheckable(True)
+                z.setChecked(v == cur)
+                z.setToolTip(tr({"s": "wz_small", "m": "wz_medium", "l": "wz_large"}[v]))
+                z.setCursor(Qt.CursorShape.PointingHandCursor)
+                z.setMinimumWidth(40)
+                grp.addButton(z)
+                z.clicked.connect(lambda _c=False, wid=wid, v=v: self.set_size(wid, v))
+                hl.addWidget(z)
+            hl.addSpacing(10)
+            hl.addWidget(b)
+            self.add(row_card(tr(t), tr(s), box))
         # your own dates for the countdown widget (exams, birthdays, trips)
         self.add(label(tr("cd_title"), "h2"))
         self.add(label(tr("cd_sub"), "note"))
@@ -776,6 +797,20 @@ class WidgetsPage(Page):
 
     def store(self):
         save("widgets", " ".join(w for w, *_ in self.ALL if self.sw[w].isChecked()))
+
+    SIZE_DEFAULT = {"clock": "l", "calendar": "m", "system": "m", "weather": "m", "festival": "m",
+                    "focus": "m", "notes": "l", "music": "m", "photos": "l", "network": "m"}   # shell/Sizes.js
+
+    def read_sizes(self):
+        try:
+            d = json.loads(read("widget-sizes.json", "{}") or "{}")
+            return d if isinstance(d, dict) else {}
+        except ValueError:
+            return {}
+
+    def set_size(self, wid, v):
+        self.sizes[wid] = v
+        save("widget-sizes.json", json.dumps(self.sizes, indent=1) + "\n")
 
     def dates(self):
         try:
@@ -984,6 +1019,7 @@ PAGES = ["sx_g_connect", ("wifi", None, "📶"), ("bluetooth", None, "ᛒ"),
          "sx_g_device", ("display", "st_display", "☀"), ("sound", "cc_sound", "🔊"), ("power", "sx_power", "🔋"),
          ("input", "sx_input_short", "⌨"), ("storage", "sx_storage", "◔"),
          "sx_g_you", ("appearance", "st_appearance", "🎨"), ("widgets", "st_widgets", "▦"),
+         ("lock", "sx_lockscr", "🔐"), ("screensaver", "sx_scrsaver", "✦"),
          ("notifications", "sx_notify", "🔔"), ("language", "st_language", "अ"), ("a11y", "sx_a11y", "♿"),
          "sx_g_system", ("users", "sx_users", "👤"), ("apps", "sx_defaults", "◎"), ("privacy", "sx_privacy", "🔒"),
          ("safety", "st_safety", "🛡"), ("about", "st_about", "ⓘ")]
@@ -1033,7 +1069,7 @@ class Settings(QtWidgets.QWidget):
         self.groups = []
         makers = {"wifi": WifiPage, "bluetooth": BluetoothPage, "display": DisplayPage, "sound": SoundPage,
                   "power": M.PowerPage, "input": M.InputPage, "storage": M.StoragePage,
-                  "appearance": AppearancePage, "widgets": WidgetsPage, "notifications": M.NotifyPage,
+                  "appearance": AppearancePage, "widgets": WidgetsPage, "lock": M.LockPage, "screensaver": M.SaverPage, "notifications": M.NotifyPage,
                   "language": lambda: LanguagePage(self.restyle), "a11y": M.A11yPage,
                   "users": M.UsersPage, "apps": M.AppsPage, "privacy": M.PrivacyPage,
                   "safety": SafetyPage, "about": AboutPage}

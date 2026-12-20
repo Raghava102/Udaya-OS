@@ -526,7 +526,8 @@ import sys  # noqa: E402
 sys.path.insert(0, str(Path(__file__).parent))
 import more_settings  # noqa: E402
 import more_widgets  # noqa: E402
-for extra in (more_settings.S, more_widgets.S):
+import more_lock  # noqa: E402
+for extra in (more_settings.S, more_widgets.S, more_lock.S):
     dup = [k for k in extra if k in S]
     assert not dup, f"strings named twice: {dup}"
     S.update(extra)

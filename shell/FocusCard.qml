@@ -19,9 +19,9 @@ WidgetCard {
     property int todayMin: 0
     property bool madeQuiet: false
     title: w.tr("wg_focus")
+    header: !w.small
     icon: Ic.I.timer
     note: w.tr("fo_today").replace("{n}", w.todayMin)
-    height: 56 + 210
 
     FileView {
         id: log
@@ -70,45 +70,38 @@ WidgetCard {
     readonly property real progress: w.total > 0 ? 1 - w.remain / w.total : 0
     readonly property color ring: w.phase === "break" ? "#5fd39a" : w.accent
 
-    Item {
-        width: 150; height: 150; y: 4
-        Canvas {
-            id: canvas
-            anchors.fill: parent
-            property real p: w.progress
-            property color c: w.ring
-            property color back: w.ink_(0.12)
-            onPChanged: requestPaint(); onCChanged: requestPaint(); onBackChanged: requestPaint()
-            onPaint: {
-                const g = getContext("2d")
-                g.reset()
-                g.lineWidth = 10; g.lineCap = "round"
-                g.strokeStyle = back
-                g.beginPath(); g.arc(75, 75, 64, 0, 2 * Math.PI); g.stroke()
-                if (p > 0) {
-                    g.strokeStyle = c
-                    g.beginPath(); g.arc(75, 75, 64, -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * p); g.stroke()
-                }
-            }
-        }
+    // the ring: as big as the card allows. Small: tap it to start or pause.
+    readonly property real ringSize: w.small ? w.content.height - 2 : w.large ? 196 : w.content.height
+    Ring {
+        id: ring
+        x: w.large ? (w.content.width - width) / 2 : w.small ? (w.content.width - width) / 2 : 0
+        width: w.ringSize; height: width
+        value: w.progress; color: w.ring; back: w.ink_(0.12)
+        thickness: w.large ? 12 : w.small ? 8 : 9
         Column {
             anchors.centerIn: parent
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: Math.floor(w.remain / 60) + ":" + String(w.remain % 60).padStart(2, "0")
-                color: w.ink; font.family: "Inter"; font.pixelSize: 34; font.weight: Font.Light
+                color: w.ink; font.family: "Inter"; font.pixelSize: w.large ? 46 : w.small ? 28 : 26; font.weight: Font.Light
             }
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: w.phase === "break" ? w.tr("fo_break") : w.phase === "work" ? w.tr("fo_focus") : w.tr("fo_ready")
-                color: w.ink_(0.6); font.family: "Inter"; font.pixelSize: 12
+                color: w.ink_(0.6); font.family: "Inter"; font.pixelSize: w.large ? 14 : 11
             }
         }
+        MouseArea { anchors.fill: parent; enabled: w.small; cursorShape: Qt.PointingHandCursor; onClicked: w.running ? w.pause() : w.start() }
     }
+    // medium: the buttons beside the ring. Large: below it.
     Column {
-        x: 170; y: 14; width: w.content.width - 170; spacing: 10
+        visible: !w.small
+        x: w.large ? 0 : ring.width + 18
+        y: w.large ? ring.height + 16 : 4
+        width: w.large ? w.content.width : w.content.width - ring.width - 18
+        spacing: w.large ? 12 : 8
         Rectangle {           // the main button
-            width: parent.width; height: 42; radius: 21
+            width: parent.width; height: w.large ? 46 : 40; radius: height / 2
             color: w.accent
             Row {
                 anchors.centerIn: parent; spacing: 8
@@ -118,19 +111,24 @@ WidgetCard {
             }
             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: w.running ? w.pause() : w.start() }
         }
-        Rectangle {
-            width: parent.width; height: 38; radius: 19
-            color: rM.containsMouse ? w.ink_(0.14) : w.ink_(0.08)
-            Text { anchors.centerIn: parent; text: w.tr("fo_reset"); color: w.ink; font.family: "Inter"; font.pixelSize: 13 }
-            MouseArea { id: rM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: w.reset() }
-        }
-        Row {                 // how long: 25 / 45 / 60
+        Row {                 // reset, and how long: 25 / 45 / 60
             spacing: 6
+            anchors.horizontalCenter: w.large ? parent.horizontalCenter : undefined
+            Rectangle {
+                width: w.large ? 96 : 36; height: 32; radius: 16
+                color: rM.containsMouse ? w.ink_(0.14) : w.ink_(0.08)
+                Row {
+                    anchors.centerIn: parent; spacing: 6
+                    LineIcon { width: 14; height: 14; d: Ic.I.restart; color: w.ink; anchors.verticalCenter: parent.verticalCenter }
+                    Text { visible: w.large; text: w.tr("fo_reset"); color: w.ink; font.family: "Inter"; font.pixelSize: 13; anchors.verticalCenter: parent.verticalCenter }
+                }
+                MouseArea { id: rM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: w.reset() }
+            }
             Repeater {
                 model: [25, 45, 60]
                 Rectangle {
                     required property int modelData
-                    width: 44; height: 28; radius: 14
+                    width: w.large ? 56 : 44; height: 32; radius: 16
                     color: w.workMin === modelData ? w.ink_(0.22) : "transparent"
                     border.color: w.ink_(0.16)
                     Text { anchors.centerIn: parent; text: modelData + "m"; color: w.ink; font.family: "Inter"; font.pixelSize: 12 }

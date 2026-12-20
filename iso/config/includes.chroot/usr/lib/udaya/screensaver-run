@@ -1,0 +1,221 @@
+#!/usr/bin/env python3
+"""Runs inside each screensaver terminal: plays TerminalTextEffects (MIT,
+github.com/ChrisBuilds/terminaltexteffects) over the art you chose, one effect after
+another, until a key is pressed, the mouse moves or another window takes focus.
+
+Settings > Screensaver: ~/.config/udaya/screensaver.json
+  {"on": true, "after": 150, "effect": "random" | "<name>", "art": "udaya" | "clock" | "words",
+   "words": "...", "colours": "theme" | "effect"}
+"""
+import json
+import os
+import random
+import select
+import shutil
+import signal
+import subprocess
+import sys
+import tempfile
+import termios
+import time
+import tty
+from pathlib import Path
+
+HOME = Path.home()
+CONF = Path(os.environ.get("XDG_CONFIG_HOME", HOME / ".config")) / "udaya"
+TTE = "/usr/lib/udaya/tte"
+CLASS = "org.udaya.screensaver"
+EFFECTS = ["beams", "binarypath", "blackhole", "bouncyballs", "bubbles", "burn", "colorshift", "crumble",
+           "decrypt", "errorcorrect", "expand", "fireworks", "highlight", "laseretch", "matrix", "middleout",
+           "orbittingvolley", "overflow", "pour", "print", "rain", "randomsequence", "rings", "scattered",
+           "slice", "slide", "smoke", "spotlights", "spray", "swarm", "sweep", "synthgrid", "thunderstorm",
+           "unstable", "vhstape", "waves", "wipe"]
+
+# a 5-line block font for the clock and short words
+FONT = {
+    "0": ["███", "█ █", "█ █", "█ █", "███"], "1": [" █ ", "██ ", " █ ", " █ ", "███"],
+    "2": ["███", "  █", "███", "█  ", "███"], "3": ["███", "  █", " ██", "  █", "███"],
+    "4": ["█ █", "█ █", "███", "  █", "  █"], "5": ["███", "█  ", "███", "  █", "███"],
+    "6": ["███", "█  ", "███", "█ █", "███"], "7": ["███", "  █", " █ ", " █ ", " █ "],
+    "8": ["███", "█ █", "███", "█ █", "███"], "9": ["███", "█ █", "███", "  █", "███"],
+    ":": ["   ", " █ ", "   ", " █ ", "   "], " ": ["  ", "  ", "  ", "  ", "  "],
+    "A": [" █ ", "█ █", "███", "█ █", "█ █"], "B": ["██ ", "█ █", "██ ", "█ █", "██ "],
+    "C": ["███", "█  ", "█  ", "█  ", "███"], "D": ["██ ", "█ █", "█ █", "█ █", "██ "],
+    "E": ["███", "█  ", "██ ", "█  ", "███"], "F": ["███", "█  ", "██ ", "█  ", "█  "],
+    "G": ["███", "█  ", "█ █", "█ █", "███"], "H": ["█ █", "█ █", "███", "█ █", "█ █"],
+    "I": ["███", " █ ", " █ ", " █ ", "███"], "J": ["  █", "  █", "  █", "█ █", "███"],
+    "K": ["█ █", "█ █", "██ ", "█ █", "█ █"], "L": ["█  ", "█  ", "█  ", "█  ", "███"],
+    "M": ["█   █", "██ ██", "█ █ █", "█   █", "█   █"], "N": ["█  █", "██ █", "█ ██", "█  █", "█  █"],
+    "O": ["███", "█ █", "█ █", "█ █", "███"], "P": ["███", "█ █", "███", "█  ", "█  "],
+    "Q": ["███", "█ █", "█ █", "███", "  █"], "R": ["███", "█ █", "██ ", "█ █", "█ █"],
+    "S": ["███", "█  ", "███", "  █", "███"], "T": ["███", " █ ", " █ ", " █ ", " █ "],
+    "U": ["█ █", "█ █", "█ █", "█ █", "███"], "V": ["█ █", "█ █", "█ █", "█ █", " █ "],
+    "W": ["█   █", "█   █", "█ █ █", "██ ██", "█   █"], "X": ["█ █", "█ █", " █ ", "█ █", "█ █"],
+    "Y": ["█ █", "█ █", " █ ", " █ ", " █ "], "Z": ["███", "  █", " █ ", "█  ", "███"],
+    "!": ["█", "█", "█", " ", "█"], "-": ["   ", "   ", "███", "   ", "   "], ".": [" ", " ", " ", " ", "█"],
+    "?": ["███", "  █", " ██", "   ", " █ "], "'": ["█", "█", " ", " ", " "], ",": ["  ", "  ", "  ", " █", "█ "],
+}
+
+
+def big(text, scale=2):
+    """Block letters, each pixel `scale` wide so they look square in a terminal."""
+    rows = ["", "", "", "", ""]
+    for ch in text.upper():
+        g = FONT.get(ch)
+        if g is None:
+            return None
+        for i in range(5):
+            rows[i] += "".join(c * scale for c in g[i]) + " " * scale
+    return "\n".join(r.rstrip() for r in rows)
+
+
+def conf():
+    c = {"effect": "random", "art": "udaya", "words": "", "colours": "theme"}
+    try:
+        c.update(json.loads((CONF / "screensaver.json").read_text()))
+    except (OSError, ValueError):
+        pass
+    return c
+
+
+def theme_stops():
+    try:
+        tid = (CONF / "theme").read_text().split()[0]
+    except (OSError, IndexError):
+        tid = "udaya"
+    for base in (Path("/usr/share/udaya-shell/themes"), HOME / ".local/share/udaya-shell/themes"):
+        try:
+            t = json.loads((base / f"{tid}.json").read_text())
+            return [x.lstrip("#") for x in (t.get("accent"), t.get("sun"), t.get("text")) if x]
+        except (OSError, ValueError):
+            continue
+    return ["ff8a4c", "ffb347", "fff5eb"]
+
+
+def art_text(c, width):
+    art = c.get("art", "udaya")
+    if art == "clock":
+        try:
+            h24 = (CONF / "clock").read_text().strip() == "24"
+        except OSError:
+            h24 = False
+        now = time.localtime()
+        t = time.strftime("%H:%M" if h24 else "%I:%M", now).lstrip("0") or "0"
+        b = big(t, 3 if width > 90 else 2)
+        return b + "\n\n" + time.strftime("%A, %d %B", now).center(len(b.split("\n")[0]))
+    if art == "words":
+        w = (c.get("words") or "").strip() or "Udaya OS"
+        lines = [big(x, 2) for x in w.split("\n")[:3]]
+        if all(lines) and max(len(r) for x in lines for r in x.split("\n")) <= width - 4:
+            return "\n\n".join(lines)
+        return w
+    custom = CONF / "screensaver.txt"           # your own art, like Omarchy's branding file
+    for f in (custom, Path("/usr/share/udaya/screensaver/udaya.txt")):
+        if f.exists() and f.read_text().strip():
+            return f.read_text()
+    return "Udaya OS"
+
+
+def active_is_us():
+    try:
+        out = subprocess.run(["hyprctl", "activewindow", "-j"], capture_output=True, text=True, timeout=2).stdout
+        return json.loads(out or "{}").get("class") == CLASS
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return True
+
+
+def cursor():
+    try:
+        return subprocess.run(["hyprctl", "cursorpos"], capture_output=True, text=True, timeout=2).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        return ""
+
+
+def bye(*_):
+    subprocess.Popen(["udaya-screensaver", "stop"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    sys.stdout.write("\033[?25h\033[0m\033[2J")
+    sys.stdout.flush()
+    os._exit(0)
+
+
+def main():
+    signal.signal(signal.SIGTERM, bye)
+    signal.signal(signal.SIGHUP, bye)
+    subprocess.run(["hyprctl", "keyword", "cursor:invisible", "true"], capture_output=True)
+    fd = sys.stdin.fileno()
+    old = termios.tcgetattr(fd) if os.isatty(fd) else None
+    if old:
+        tty.setcbreak(fd)
+    sys.stdout.write("\033]11;rgb:00/00/00\007\033[?25l\033[2J")
+    sys.stdout.flush()
+    time.sleep(0.6)                             # let the window settle before watching for input
+    while sys.stdin in select.select([sys.stdin], [], [], 0)[0]:
+        os.read(fd, 64)
+    start_pos = cursor()
+    env = dict(os.environ, PYTHONPATH=TTE + ":" + os.environ.get("PYTHONPATH", ""))
+    have_tte = Path(TTE, "terminaltexteffects").is_dir()
+    last = ""
+    try:
+        while True:
+            c = conf()
+            cols, lines = shutil.get_terminal_size((120, 40))
+            text = art_text(c, cols)
+            eff = c.get("effect", "random")
+            if eff not in EFFECTS:
+                eff = random.choice([e for e in EFFECTS if e != last])
+            last = eff
+            with tempfile.NamedTemporaryFile("w", suffix=".txt", delete=False) as f:
+                f.write(text)
+            base = [sys.executable, "-m", "terminaltexteffects", "-i", f.name, "--frame-rate", "60",
+                    "--canvas-width", "0", "--canvas-height", str(max(5, lines - 2)),
+                    "--anchor-canvas", "c", "--anchor-text", "c", eff]
+            tries = [base + ["--final-gradient-stops", *theme_stops()], base] if c.get("colours") == "theme" else [base]
+            if not have_tte:
+                tries = []
+                sys.stdout.write("\033[2J\033[H" + "\n" * max(0, (lines - text.count("\n")) // 2) +
+                                 "\n".join(l.center(cols) for l in text.split("\n")))
+                sys.stdout.flush()
+            for cmd in tries:
+                started = time.time()
+                p = subprocess.Popen(cmd, env=env, stdin=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                while p.poll() is None:
+                    if watch(fd, start_pos):
+                        p.kill()
+                        bye()
+                if p.returncode == 0 or time.time() - started > 1.5:
+                    break
+            # hold the finished picture a moment, still watching
+            end = time.time() + (3 if have_tte else 30)
+            while time.time() < end:
+                if watch(fd, start_pos):
+                    bye()
+            os.unlink(f.name)
+    finally:
+        if old:
+            termios.tcsetattr(fd, termios.TCSADRAIN, old)
+        bye()
+
+
+_last_check = [0.0]
+
+
+def watch(fd, start_pos):
+    """True when it's time to stop: a key, the mouse, or another window in front."""
+    r, _, _ = select.select([sys.stdin], [], [], 0.25)
+    if r:
+        return True
+    now = time.time()
+    if now - _last_check[0] > 0.75:
+        _last_check[0] = now
+        pos = cursor()
+        if start_pos and pos and pos != start_pos:
+            a, b = [list(map(float, x.replace(",", " ").split())) for x in (start_pos, pos)]
+            if abs(a[0] - b[0]) + abs(a[1] - b[1]) > 4:
+                return True
+        if not active_is_us():
+            return True
+    return False
+
+
+if __name__ == "__main__":
+    main()

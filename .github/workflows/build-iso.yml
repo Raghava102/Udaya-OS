@@ -66,6 +66,12 @@ jobs:
             bash scripts/build-goodix5503.sh iso/config/includes.chroot
           sudo chown -R "$(id -u):$(id -g)" iso/config/includes.chroot/usr/share/udaya
 
+      - name: Screensaver text effects (TerminalTextEffects, MIT, pure Python)
+        run: |
+          pip install -q --no-deps --no-compile --target iso/config/includes.chroot/usr/lib/udaya/tte terminaltexteffects==0.15.0
+          rm -rf iso/config/includes.chroot/usr/lib/udaya/tte/bin
+          ls iso/config/includes.chroot/usr/lib/udaya/tte
+
       - name: Build ISO in a Debian 13 container
         run: |
           sudo docker run --rm --privileged \

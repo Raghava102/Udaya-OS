@@ -367,5 +367,86 @@
   "bg": "#1a0f1f",
   "group": "field",
   "emoji": "\ud83c\udfb5"
+ },
+ {
+  "id": "peacock",
+  "name": "Peacock",
+  "dark": true,
+  "accent": "#14b3c9",
+  "bg": "#071a1f",
+  "group": "udaya",
+  "emoji": ""
+ },
+ {
+  "id": "marigold",
+  "name": "Marigold",
+  "dark": true,
+  "accent": "#ffa51f",
+  "bg": "#1e0d0d",
+  "group": "udaya",
+  "emoji": ""
+ },
+ {
+  "id": "monsoon",
+  "name": "Monsoon",
+  "dark": true,
+  "accent": "#5aa9e6",
+  "bg": "#111a1f",
+  "group": "udaya",
+  "emoji": ""
+ },
+ {
+  "id": "lotus",
+  "name": "Lotus",
+  "dark": false,
+  "accent": "#d4589a",
+  "bg": "#fbf3f6",
+  "group": "udaya",
+  "emoji": ""
+ },
+ {
+  "id": "sandalwood",
+  "name": "Sandalwood",
+  "dark": false,
+  "accent": "#b8742a",
+  "bg": "#f8f0e3",
+  "group": "udaya",
+  "emoji": ""
+ },
+ {
+  "id": "neelam",
+  "name": "Neelam",
+  "dark": true,
+  "accent": "#5b8cff",
+  "bg": "#0b1030",
+  "group": "udaya",
+  "emoji": ""
+ },
+ {
+  "id": "chai",
+  "name": "Chai",
+  "dark": true,
+  "accent": "#d9a067",
+  "bg": "#1c1511",
+  "group": "udaya",
+  "emoji": ""
+ },
+ {
+  "id": "nebula",
+  "name": "Nebula",
+  "dark": true,
+  "accent": "#b46bff",
+  "bg": "#0f0a1f",
+  "group": "udaya",
+  "emoji": ""
+ },
+ {
+  "id": "glacier",
+  "name": "Glacier",
+  "dark": false,
+  "accent": "#1a9cc0",
+  "bg": "#f2f7fb",
+  "group": "udaya",
+  "emoji": ""
  }
 ]

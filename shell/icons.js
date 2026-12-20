@@ -60,5 +60,9 @@ var I = {
     down: "M12 4v15M6 13l6 6l6-6",
     up: "M12 20V5M6 11l6-6l6 6",
     gift: "M4 9h16v4H4zM5 13h14v8H5zM12 9v12M12 9C10 5 6.5 5 7 7.5C7.4 9 12 9 12 9zM12 9c2-4 5.5-4 5-1.5C16.6 9 12 9 12 9z",
+    check: "M5 12.5l4.5 4.5L19 7",
+    sizeS: "M8 8h8v8H8z",
+    sizeM: "M3 8h18v8H3z",
+    sizeL: "M4 4h16v16H4z",
     picture: "M4 5h16v14H4zM4 16l5-5l4 4l3-3l4 4M15.5 8.5a1 1 0 1 0 0 .1"
 }

@@ -15,7 +15,7 @@ WidgetCard {
     title: w.tr("wg_photos")
     icon: Ic.I.picture
     note: pics.count > 0 ? (w.shown + 1) + " / " + pics.count : ""
-    height: 56 + 250
+    header: !w.small
 
     FolderListModel {
         id: pics

@@ -32,8 +32,16 @@ Item {
     property var loc: Qt.locale()
     property bool h24: false
     property bool unlocking: false
+    // the picture behind (Settings > Lock screen, LockBackdrop.qml)
+    property string bgStyle: "reflection"
+    property var theme: null
+    property bool lite: false
+    property string wallpaper: ""
+    property string photos: ""
+    readonly property bool reflection: bgStyle === "reflection" || bgStyle === ""
 
-    readonly property real horizon: height * 0.62
+    // reflection: the time sits on the horizon. Other pictures: a little higher, no mirror.
+    readonly property real horizon: height * (reflection ? 0.62 : 0.5)
     readonly property var teDays: ["ఆదివారం", "సోమవారం", "మంగళవారం", "బుధవారం", "గురువారం", "శుక్రవారం", "శనివారం"]
     readonly property var teMonths: ["జనవరి", "ఫిబ్రవరి", "మార్చి", "ఏప్రిల్", "మే", "జూన్", "జూలై", "ఆగస్టు", "సెప్టెంబర్", "అక్టోబర్", "నవంబర్", "డిసెంబర్"]
 
@@ -68,9 +76,29 @@ Item {
         password.forceActiveFocus()
     }
 
+    LockBackdrop {
+        anchors.fill: parent
+        visible: !root.reflection
+        style: root.bgStyle; theme: root.theme; lite: root.lite
+        running: root.viewVisible && !root.reflection
+        wallpaper: root.wallpaper; photos: root.photos
+    }
+    // a soft shade under the clock and the password, so they read on any picture
+    Rectangle {
+        anchors.fill: parent
+        visible: !root.reflection
+        gradient: Gradient {
+            GradientStop { position: 0.0; color: Qt.rgba(0, 0, 0, 0.0) }
+            GradientStop { position: 0.35; color: Qt.rgba(0, 0, 0, 0.18) }
+            GradientStop { position: 0.7; color: Qt.rgba(0, 0, 0, 0.3) }
+            GradientStop { position: 1.0; color: Qt.rgba(0, 0, 0, 0.1) }
+        }
+    }
+
     // ---- sky ---------------------------------------------------------------------
     Rectangle {
         id: sky
+        visible: root.reflection
         width: parent.width; height: root.horizon
         gradient: Gradient {
             GradientStop { position: 0.0; color: "#0b0a24" }
@@ -80,7 +108,7 @@ Item {
         }
     }
     Repeater {
-        model: 70
+        model: root.reflection ? 70 : 0
         Rectangle {
             required property int index
             readonly property real r1: Math.abs(Math.sin(index * 12.9898) * 43758.5453) % 1
@@ -93,6 +121,7 @@ Item {
     }
     // faint arc the sun travels on
     Canvas {
+        visible: root.reflection
         anchors.fill: parent
         onPaint: {
             const g = getContext("2d"); g.reset()
@@ -103,6 +132,7 @@ Item {
 
     // ---- water --------------------------------------------------------------------
     Rectangle {
+        visible: root.reflection
         y: root.horizon
         width: parent.width; height: parent.height - root.horizon
         gradient: Gradient {
@@ -116,6 +146,7 @@ Item {
     // ---- the sun at the edge of the world ------------------------------------------------
     Item {
         id: sunBox
+        visible: root.reflection
         x: root.width * 0.14 - 60
         y: root.horizon - 60
         width: 120; height: 120
@@ -129,6 +160,7 @@ Item {
                 g.fillStyle = r; g.fillRect(0, 0, 360, 360)
             }
             SequentialAnimation on scale {
+                running: root.reflection && !root.lite
                 loops: Animation.Infinite
                 NumberAnimation { from: 0.9; to: 1.08; duration: 3000; easing.type: Easing.InOutSine }
                 NumberAnimation { from: 1.08; to: 0.9; duration: 3000; easing.type: Easing.InOutSine }
@@ -145,6 +177,7 @@ Item {
     }
     // the water covers the lower half of the sun
     Rectangle {
+        visible: root.reflection
         y: root.horizon; width: parent.width; height: 70
         gradient: Gradient {
             GradientStop { position: 0.0; color: "#e7a27a" }
@@ -153,7 +186,7 @@ Item {
         opacity: 0.85
     }
     Repeater {        // the sun's broken reflection
-        model: 7
+        model: root.reflection ? 7 : 0
         Rectangle {
             required property int index
             x: root.width * 0.14 - width / 2
@@ -189,8 +222,10 @@ Item {
         color: "#fff8f0"
         font.family: "Inter"; font.pixelSize: Math.min(root.height * 0.22, 240); font.weight: Font.Light
         font.letterSpacing: -4
+        style: root.reflection ? Text.Normal : Text.Raised; styleColor: Qt.rgba(0, 0, 0, 0.25)
     }
     Item {
+        visible: root.reflection
         anchors.horizontalCenter: parent.horizontalCenter
         y: root.horizon + 4
         width: clock.width; height: clock.height * 0.75
@@ -203,7 +238,7 @@ Item {
         }
     }
     Repeater {    // ripples across the water, under the reflection
-        model: 7
+        model: root.reflection ? 7 : 0
         Rectangle {
             required property int index
             y: root.horizon + 18 + index * 20
@@ -216,7 +251,7 @@ Item {
     Column {
         id: form
         anchors.horizontalCenter: parent.horizontalCenter
-        y: root.horizon + clock.height * 0.75 + 30
+        y: root.horizon + (root.reflection ? clock.height * 0.75 + 30 : 44)
         spacing: 12
         transform: Translate { id: shakeX; x: 0 }
 

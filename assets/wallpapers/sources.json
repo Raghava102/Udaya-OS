@@ -3203,6 +3203,672 @@
     "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/machines/omarchy-machine-023-early-mp3-player-2K.webp",
     "master_sha256": "b62b991ae8bd4747e9ba9bfe0c0d675cb7bad324324a50438d4c98803cd0e427"
    }
+  ],
+  "peacock": [
+   {
+    "id": "omarchy-country-IN-India-2K",
+    "name": "India",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-IN-India-2K.webp",
+    "master_sha256": "f856a44836803eaa1765231c7428c4671b792a3067c139946a922a5105eb77d8"
+   },
+   {
+    "id": "omarchy-shelter-060-rooftop-koi-pond-2K",
+    "name": "rooftop koi pond",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/shelters/omarchy-shelter-060-rooftop-koi-pond-2K.webp",
+    "master_sha256": "cd383ee8e0282c086982b0c6ffd66549e732d81947027f690f7b27d57e41e46c"
+   },
+   {
+    "id": "omarchy-country-LK-Sri-Lanka-2K",
+    "name": "Sri Lanka",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-LK-Sri-Lanka-2K.webp",
+    "master_sha256": "9d1efeaefbd09a3740f90b1149907b34572e6d14e6892448353289c13d6f547a"
+   },
+   {
+    "id": "omarchy-shelter-006-moss-garden-teahouse-2K",
+    "name": "moss garden teahouse",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/shelters/omarchy-shelter-006-moss-garden-teahouse-2K.webp",
+    "master_sha256": "3f406e4984e0529f9e2743c42a99066e2e84576c1d0cb7e278f5561244b4819b"
+   },
+   {
+    "id": "omarchy-country-VN-Vietnam-2K",
+    "name": "Vietnam",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-VN-Vietnam-2K.webp",
+    "master_sha256": "bb7a812326d636e29bc2bcf9f5991d2c77d31e0e8ca2532aa714c042017f6bf3"
+   },
+   {
+    "id": "omarchy-shelter-241-the-fern-house-2K",
+    "name": "the fern house",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/shelters/omarchy-shelter-241-the-fern-house-2K.webp",
+    "master_sha256": "87aa33c03a6c0220ca725d93ecb45c18ed84ad1fc7f7339ee9bcfd6aa4b0aa00"
+   },
+   {
+    "id": "omarchy-country-ID-Indonesia-2K",
+    "name": "Indonesia",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-ID-Indonesia-2K.webp",
+    "master_sha256": "f5c2b9c133f97d4cc637c63f8d22d77c6db0567bf4624bd02041ecb9039b9ba8"
+   },
+   {
+    "id": "omarchy-shelter-226-bamboo-grove-hut-2K",
+    "name": "bamboo grove hut",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/shelters/omarchy-shelter-226-bamboo-grove-hut-2K.webp",
+    "master_sha256": "d08a5f4561e4f4518fa1c2a4256045f3a9d2a4fdcaae14f80d56ca961eff2c66"
+   },
+   {
+    "id": "omarchy-country-TH-Thailand-2K",
+    "name": "Thailand",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-TH-Thailand-2K.webp",
+    "master_sha256": "b07e961e4709cb2b55a1ff7a0c7c60657cbd752901f8a076dfc6e2a3cacf33dc"
+   },
+   {
+    "id": "omarchy-shelter-234-the-terrarium-wall-2K",
+    "name": "the terrarium wall",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/shelters/omarchy-shelter-234-the-terrarium-wall-2K.webp",
+    "master_sha256": "8b0d5e5717a486995761b0067e98a7363cf6e42dc05a1dd6ef8d9d1649e972ae"
+   },
+   {
+    "id": "omarchy-country-MY-Malaysia-2K",
+    "name": "Malaysia",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-MY-Malaysia-2K.webp",
+    "master_sha256": "8895b50ca789da62c1056ee7f3e9d92dde7eed8af02b186ee8677c7a518d7cb6"
+   },
+   {
+    "id": "omarchy-shelter-113-canal-side-flower-barge-2K",
+    "name": "canal side flower barge",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/shelters/omarchy-shelter-113-canal-side-flower-barge-2K.webp",
+    "master_sha256": "33fa8d1bb7f14fef49d023524853d341c4e9806cf1b8aacc88bef13369f68114"
+   }
+  ],
+  "marigold": [
+   {
+    "id": "omarchy-country-IN-India-2K",
+    "name": "India",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-IN-India-2K.webp",
+    "master_sha256": "f856a44836803eaa1765231c7428c4671b792a3067c139946a922a5105eb77d8"
+   },
+   {
+    "id": "omarchy-shelter-133-flower-stall-rain-2K",
+    "name": "flower stall rain",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/shelters/omarchy-shelter-133-flower-stall-rain-2K.webp",
+    "master_sha256": "9bde4b808ac6c180ffe9b19130ab4123f971a53fbf066c3189fa8b7bd6e1648b"
+   },
+   {
+    "id": "omarchy-country-NP-Nepal-2K",
+    "name": "Nepal",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-NP-Nepal-2K.webp",
+    "master_sha256": "d92ebb359dc4be5049ff047b98e156726d42a94867aeb6fec919fe332a42a5e8"
+   },
+   {
+    "id": "omarchy-shelter-081-tuk-tuk-tea-stand-2K",
+    "name": "tuk tuk tea stand",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/shelters/omarchy-shelter-081-tuk-tuk-tea-stand-2K.webp",
+    "master_sha256": "0b1742d832b8ed30d01864b16fede9d5cd1f86b89877245fb93f91dce9058236"
+   },
+   {
+    "id": "omarchy-country-MA-Morocco-2K",
+    "name": "Morocco",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-MA-Morocco-2K.webp",
+    "master_sha256": "84a79f1a391627e5c33328be982a944cf3fc23759baf7f9516a322d981b77840"
+   },
+   {
+    "id": "omarchy-shelter-134-houseboat-of-lanterns-2K",
+    "name": "houseboat of lanterns",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/shelters/omarchy-shelter-134-houseboat-of-lanterns-2K.webp",
+    "master_sha256": "f48ff4f6b49cf6447be3c650e7f379243352d737b34af6651370cd2e8bc93741"
+   },
+   {
+    "id": "omarchy-country-BD-Bangladesh-2K",
+    "name": "Bangladesh",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-BD-Bangladesh-2K.webp",
+    "master_sha256": "275120279f486e0b94be048e93f2731372e7bda56199b2d2dbc358e7b0555052"
+   },
+   {
+    "id": "omarchy-shelter-096-the-lamp-shop-2K",
+    "name": "the lamp shop",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/shelters/omarchy-shelter-096-the-lamp-shop-2K.webp",
+    "master_sha256": "6cd8f061fd4ffde6c678b535ef54318542e670794a35a7992098b29d91b0bb7b"
+   },
+   {
+    "id": "omarchy-country-MX-Mexico-2K",
+    "name": "Mexico",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-MX-Mexico-2K.webp",
+    "master_sha256": "e349931a8c85371771618821acf77fff852145e7843d67c11ea3ad7676e1e7e7"
+   },
+   {
+    "id": "omarchy-shelter-235-the-rickshaw-kitchen-2K",
+    "name": "the rickshaw kitchen",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/shelters/omarchy-shelter-235-the-rickshaw-kitchen-2K.webp",
+    "master_sha256": "12d13faaca9ac9e339ece84034867ba195390c6eca5f534c7b2fed4754e4791f"
+   },
+   {
+    "id": "omarchy-country-LK-Sri-Lanka-2K",
+    "name": "Sri Lanka",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-LK-Sri-Lanka-2K.webp",
+    "master_sha256": "9d1efeaefbd09a3740f90b1149907b34572e6d14e6892448353289c13d6f547a"
+   },
+   {
+    "id": "omarchy-shelter-127-floating-market-stall-2K",
+    "name": "floating market stall",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/shelters/omarchy-shelter-127-floating-market-stall-2K.webp",
+    "master_sha256": "785fb9a9743259195e0577f3147fc418c8207f73e845cb4043ff83c9f6abff46"
+   }
+  ],
+  "monsoon": [
+   {
+    "id": "omarchy-country-IN-India-2K",
+    "name": "India",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-IN-India-2K.webp",
+    "master_sha256": "f856a44836803eaa1765231c7428c4671b792a3067c139946a922a5105eb77d8"
+   },
+   {
+    "id": "omarchy-shelter-015-laundry-terrace-2K",
+    "name": "laundry terrace",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/shelters/omarchy-shelter-015-laundry-terrace-2K.webp",
+    "master_sha256": "170af2d482238eb8cd64acc759d4cf0025b872624fa5e11192378c6001b45f04"
+   },
+   {
+    "id": "omarchy-country-BD-Bangladesh-2K",
+    "name": "Bangladesh",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-BD-Bangladesh-2K.webp",
+    "master_sha256": "275120279f486e0b94be048e93f2731372e7bda56199b2d2dbc358e7b0555052"
+   },
+   {
+    "id": "omarchy-shelter-049-flooded-street-boat-2K",
+    "name": "flooded street boat",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/shelters/omarchy-shelter-049-flooded-street-boat-2K.webp",
+    "master_sha256": "53925a4abef21b42041982728b1b474c4026415e57c56559da05eaf4e35a07b3"
+   },
+   {
+    "id": "omarchy-country-LK-Sri-Lanka-2K",
+    "name": "Sri Lanka",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-LK-Sri-Lanka-2K.webp",
+    "master_sha256": "9d1efeaefbd09a3740f90b1149907b34572e6d14e6892448353289c13d6f547a"
+   },
+   {
+    "id": "omarchy-shelter-147-the-window-seat-2K",
+    "name": "the window seat",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/shelters/omarchy-shelter-147-the-window-seat-2K.webp",
+    "master_sha256": "02481a1a5fc13635282d81975972882ce2b25d40987837dfca8c21dc1f844097"
+   },
+   {
+    "id": "omarchy-country-VN-Vietnam-2K",
+    "name": "Vietnam",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-VN-Vietnam-2K.webp",
+    "master_sha256": "bb7a812326d636e29bc2bcf9f5991d2c77d31e0e8ca2532aa714c042017f6bf3"
+   },
+   {
+    "id": "omarchy-shelter-214-izakaya-of-wet-lanterns-2K",
+    "name": "izakaya of wet lanterns",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/shelters/omarchy-shelter-214-izakaya-of-wet-lanterns-2K.webp",
+    "master_sha256": "e820dfc5e7a251814ff156e3f72b03432eec919d91c41cb1bc18b35c7d6b7d27"
+   },
+   {
+    "id": "omarchy-country-MM-Myanmar-2K",
+    "name": "Myanmar",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-MM-Myanmar-2K.webp",
+    "master_sha256": "54081a669429b39bd27cc28d25397a31b77bc56964e0ef7964adad5d76bfc191"
+   },
+   {
+    "id": "omarchy-shelter-178-stilt-house-over-water-2K",
+    "name": "stilt house over water",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/shelters/omarchy-shelter-178-stilt-house-over-water-2K.webp",
+    "master_sha256": "26a77a362cc3a895363f9b71d7d07d2a63db4dbcb6f6b13bf1202d2d1f977d73"
+   },
+   {
+    "id": "omarchy-country-IE-Ireland-2K",
+    "name": "Ireland",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-IE-Ireland-2K.webp",
+    "master_sha256": "0911ed839391c5863a89403c004279ab5d36c972f4e59bd19806635400e25f81"
+   },
+   {
+    "id": "omarchy-shelter-109-library-in-the-fog-2K",
+    "name": "library in the fog",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/shelters/omarchy-shelter-109-library-in-the-fog-2K.webp",
+    "master_sha256": "cb2c2f7b7a5dc9512770bfa513a860b6574a8f49be95178a419f495ade7feb4b"
+   }
+  ],
+  "lotus": [
+   {
+    "id": "omarchy-country-IN-India-2K",
+    "name": "India",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-IN-India-2K.webp",
+    "master_sha256": "f856a44836803eaa1765231c7428c4671b792a3067c139946a922a5105eb77d8"
+   },
+   {
+    "id": "omarchy-shelter-241-the-fern-house-2K",
+    "name": "the fern house",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/shelters/omarchy-shelter-241-the-fern-house-2K.webp",
+    "master_sha256": "87aa33c03a6c0220ca725d93ecb45c18ed84ad1fc7f7339ee9bcfd6aa4b0aa00"
+   },
+   {
+    "id": "omarchy-country-JP-Japan-2K",
+    "name": "Japan",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-JP-Japan-2K.webp",
+    "master_sha256": "6fa2bb9135a9af11a73e7e275efce66016dbdf0e5da4b8bd1e30193eadd31ef2"
+   },
+   {
+    "id": "omarchy-shelter-060-rooftop-koi-pond-2K",
+    "name": "rooftop koi pond",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/shelters/omarchy-shelter-060-rooftop-koi-pond-2K.webp",
+    "master_sha256": "cd383ee8e0282c086982b0c6ffd66549e732d81947027f690f7b27d57e41e46c"
+   },
+   {
+    "id": "omarchy-country-VN-Vietnam-2K",
+    "name": "Vietnam",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-VN-Vietnam-2K.webp",
+    "master_sha256": "bb7a812326d636e29bc2bcf9f5991d2c77d31e0e8ca2532aa714c042017f6bf3"
+   },
+   {
+    "id": "omarchy-shelter-150-greenhouse-bedroom-2K",
+    "name": "greenhouse bedroom",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/shelters/omarchy-shelter-150-greenhouse-bedroom-2K.webp",
+    "master_sha256": "557823da3a91441f1dd341d64a5d43a815d4369969dd6167c347f3f1c3304515"
+   },
+   {
+    "id": "omarchy-country-TH-Thailand-2K",
+    "name": "Thailand",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-TH-Thailand-2K.webp",
+    "master_sha256": "b07e961e4709cb2b55a1ff7a0c7c60657cbd752901f8a076dfc6e2a3cacf33dc"
+   },
+   {
+    "id": "omarchy-shelter-113-canal-side-flower-barge-2K",
+    "name": "canal side flower barge",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/shelters/omarchy-shelter-113-canal-side-flower-barge-2K.webp",
+    "master_sha256": "33fa8d1bb7f14fef49d023524853d341c4e9806cf1b8aacc88bef13369f68114"
+   },
+   {
+    "id": "omarchy-country-KH-Cambodia-2K",
+    "name": "Cambodia",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-KH-Cambodia-2K.webp",
+    "master_sha256": "692218cb6a66248363bd1a3977457b8c2c347b16afe246cfa0aa41dc66a5fd4c"
+   },
+   {
+    "id": "omarchy-shelter-152-skylight-studio-2K",
+    "name": "skylight studio",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/shelters/omarchy-shelter-152-skylight-studio-2K.webp",
+    "master_sha256": "86d6d4649039467b93f3b55c70a558cd50eb9b4862ff7f42da78cd33420b09c4"
+   },
+   {
+    "id": "omarchy-country-LA-Laos-2K",
+    "name": "Laos",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-LA-Laos-2K.webp",
+    "master_sha256": "22f6c11f7a8b7458a606da1deb1b176c6d753908eb2054806f6d89052249a35f"
+   },
+   {
+    "id": "omarchy-shelter-017-the-tea-corner-2K",
+    "name": "the tea corner",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/shelters/omarchy-shelter-017-the-tea-corner-2K.webp",
+    "master_sha256": "ea4cc2d7b4f0fb82d22278052b7c8f508f642fbd0f02aba7ac40e6d3cbc3e127"
+   }
+  ],
+  "sandalwood": [
+   {
+    "id": "omarchy-country-IN-India-2K",
+    "name": "India",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-IN-India-2K.webp",
+    "master_sha256": "f856a44836803eaa1765231c7428c4671b792a3067c139946a922a5105eb77d8"
+   },
+   {
+    "id": "omarchy-shelter-102-the-bookbinder-2K",
+    "name": "the bookbinder",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/shelters/omarchy-shelter-102-the-bookbinder-2K.webp",
+    "master_sha256": "1aec8fa1eb821a1f66afdd1997fe7f894318d4c7c1cc28d187b315e42152e00e"
+   },
+   {
+    "id": "omarchy-country-MA-Morocco-2K",
+    "name": "Morocco",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-MA-Morocco-2K.webp",
+    "master_sha256": "84a79f1a391627e5c33328be982a944cf3fc23759baf7f9516a322d981b77840"
+   },
+   {
+    "id": "omarchy-shelter-017-the-tea-corner-2K",
+    "name": "the tea corner",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/shelters/omarchy-shelter-017-the-tea-corner-2K.webp",
+    "master_sha256": "ea4cc2d7b4f0fb82d22278052b7c8f508f642fbd0f02aba7ac40e6d3cbc3e127"
+   },
+   {
+    "id": "omarchy-country-NP-Nepal-2K",
+    "name": "Nepal",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-NP-Nepal-2K.webp",
+    "master_sha256": "d92ebb359dc4be5049ff047b98e156726d42a94867aeb6fec919fe332a42a5e8"
+   },
+   {
+    "id": "omarchy-shelter-247-painters-studio-north-light-2K",
+    "name": "painters studio north light",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/shelters/omarchy-shelter-247-painters-studio-north-light-2K.webp",
+    "master_sha256": "ec0318dd2562952c41d1070fd5126001f25df9b3665520c23ccdf8656ed57720"
+   },
+   {
+    "id": "omarchy-country-BT-Bhutan-2K",
+    "name": "Bhutan",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-BT-Bhutan-2K.webp",
+    "master_sha256": "3b00217294809a66e7a7c16715c7b5b2dcfe25b594501774771d4ab27153b203"
+   },
+   {
+    "id": "omarchy-shelter-156-bakery-before-dawn-2K",
+    "name": "bakery before dawn",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/shelters/omarchy-shelter-156-bakery-before-dawn-2K.webp",
+    "master_sha256": "eac810ef1e5e3f9471ed688de563b5058eb8fa736f72cb788a40a1c09f15872e"
+   },
+   {
+    "id": "omarchy-country-JO-Jordan-2K",
+    "name": "Jordan",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-JO-Jordan-2K.webp",
+    "master_sha256": "c9c3e09df42f74876cc9cf6b0fbe5e28263513eea57d64d2bcb0631b1a4b712d"
+   },
+   {
+    "id": "omarchy-shelter-166-the-glasshouse-library-2K",
+    "name": "the glasshouse library",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/shelters/omarchy-shelter-166-the-glasshouse-library-2K.webp",
+    "master_sha256": "2e116626911bad321886b51453d2419bbe4bef0e089705a71376ec72702a05be"
+   },
+   {
+    "id": "omarchy-country-EG-Egypt-2K",
+    "name": "Egypt",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-EG-Egypt-2K.webp",
+    "master_sha256": "31a91fafc758ffddf4cd7d080f352d650f486736b7e3b493b628631bc3183bd1"
+   },
+   {
+    "id": "omarchy-shelter-111-the-sewing-room-2K",
+    "name": "the sewing room",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/shelters/omarchy-shelter-111-the-sewing-room-2K.webp",
+    "master_sha256": "f82e9f7b19499d62ce46d836704aee5c1d76cdf8ec05923f6b18dbc7608e0e7b"
+   }
+  ],
+  "neelam": [
+   {
+    "id": "omarchy-country-IN-India-2K",
+    "name": "India",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-IN-India-2K.webp",
+    "master_sha256": "f856a44836803eaa1765231c7428c4671b792a3067c139946a922a5105eb77d8"
+   },
+   {
+    "id": "omarchy-shelter-203-the-telescope-window-2K",
+    "name": "the telescope window",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/shelters/omarchy-shelter-203-the-telescope-window-2K.webp",
+    "master_sha256": "5b038de04ce0157b058c485289d5964a5a5426e4c756c59f7e49a0a59ccceb64"
+   },
+   {
+    "id": "omarchy-country-NP-Nepal-2K",
+    "name": "Nepal",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-NP-Nepal-2K.webp",
+    "master_sha256": "d92ebb359dc4be5049ff047b98e156726d42a94867aeb6fec919fe332a42a5e8"
+   },
+   {
+    "id": "omarchy-shelter-248-observatory-dome-inside-2K",
+    "name": "observatory dome inside",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/shelters/omarchy-shelter-248-observatory-dome-inside-2K.webp",
+    "master_sha256": "a12ef8c4a069a685469c29aadb27c2f71b87b95df494890ffa5552e365cc9a52"
+   },
+   {
+    "id": "omarchy-country-IS-Iceland-2K",
+    "name": "Iceland",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-IS-Iceland-2K.webp",
+    "master_sha256": "f30f31e43e5f5aa48f58a918952ec304250f77eb40fae8b28bae60926853608f"
+   },
+   {
+    "id": "omarchy-shelter-143-the-observatory-shed-2K",
+    "name": "the observatory shed",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/shelters/omarchy-shelter-143-the-observatory-shed-2K.webp",
+    "master_sha256": "2be3770bc5f71c11b98edf8b92483f91edbedc8893eb8ac170ef0cefebcd3577"
+   },
+   {
+    "id": "omarchy-country-NO-Norway-2K",
+    "name": "Norway",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-NO-Norway-2K.webp",
+    "master_sha256": "aa4f078ac40d22cc04dabdca3de91ce71496038d187a492f091ade047ef19c5f"
+   },
+   {
+    "id": "omarchy-shelter-217-lighthouse-lamp-room-2K",
+    "name": "lighthouse lamp room",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/shelters/omarchy-shelter-217-lighthouse-lamp-room-2K.webp",
+    "master_sha256": "8c23f6ce91d5aefc06cf5949298c817c1b23304d3b5d6e4cfd5e705531e7e6de"
+   },
+   {
+    "id": "omarchy-country-GL-Greenland-2K",
+    "name": "Greenland",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-GL-Greenland-2K.webp",
+    "master_sha256": "5122de61b83eb89c5fcb1a86a7e6189bf2368569edbda0acece65c989256d732"
+   },
+   {
+    "id": "omarchy-shelter-112-the-lighthouse-and-the-city-2K",
+    "name": "the lighthouse and the city",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/shelters/omarchy-shelter-112-the-lighthouse-and-the-city-2K.webp",
+    "master_sha256": "a23274a4abf4a8f8c0b0d749fe85c7bc2c5a65543e97e978f42d5fb106a50640"
+   },
+   {
+    "id": "omarchy-country-FO-Faroe-Islands-2K",
+    "name": "Faroe Islands",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-FO-Faroe-Islands-2K.webp",
+    "master_sha256": "f71f423813c8118f2ce05d9b4c83d8ef1d581eda3d2964d74e69186aa08c4a7e"
+   },
+   {
+    "id": "omarchy-shelter-162-signal-tower-cabin-2K",
+    "name": "signal tower cabin",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/shelters/omarchy-shelter-162-signal-tower-cabin-2K.webp",
+    "master_sha256": "62240fa6295f2f95bd6a9449ede5b5f98fea62735caa6f539b6e9c16aec72359"
+   }
+  ],
+  "chai": [
+   {
+    "id": "omarchy-country-IN-India-2K",
+    "name": "India",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-IN-India-2K.webp",
+    "master_sha256": "f856a44836803eaa1765231c7428c4671b792a3067c139946a922a5105eb77d8"
+   },
+   {
+    "id": "omarchy-shelter-081-tuk-tuk-tea-stand-2K",
+    "name": "tuk tuk tea stand",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/shelters/omarchy-shelter-081-tuk-tuk-tea-stand-2K.webp",
+    "master_sha256": "0b1742d832b8ed30d01864b16fede9d5cd1f86b89877245fb93f91dce9058236"
+   },
+   {
+    "id": "omarchy-country-NP-Nepal-2K",
+    "name": "Nepal",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-NP-Nepal-2K.webp",
+    "master_sha256": "d92ebb359dc4be5049ff047b98e156726d42a94867aeb6fec919fe332a42a5e8"
+   },
+   {
+    "id": "omarchy-shelter-086-the-tea-and-modem-2K",
+    "name": "the tea and modem",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/shelters/omarchy-shelter-086-the-tea-and-modem-2K.webp",
+    "master_sha256": "3efb6954c7144a67b67a45e9b5acc36c4f2b32bba368e1bad7a6a1f91565678b"
+   },
+   {
+    "id": "omarchy-country-LK-Sri-Lanka-2K",
+    "name": "Sri Lanka",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-LK-Sri-Lanka-2K.webp",
+    "master_sha256": "9d1efeaefbd09a3740f90b1149907b34572e6d14e6892448353289c13d6f547a"
+   },
+   {
+    "id": "omarchy-shelter-084-tea-house-and-server-rack-2K",
+    "name": "tea house and server rack",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/shelters/omarchy-shelter-084-tea-house-and-server-rack-2K.webp",
+    "master_sha256": "f7eb911f9e33fc7119c944c513b0da9b6e4adc9327b58c4af98b3e24d457e21c"
+   },
+   {
+    "id": "omarchy-country-BT-Bhutan-2K",
+    "name": "Bhutan",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-BT-Bhutan-2K.webp",
+    "master_sha256": "3b00217294809a66e7a7c16715c7b5b2dcfe25b594501774771d4ab27153b203"
+   },
+   {
+    "id": "omarchy-shelter-146-bakery-back-room-2K",
+    "name": "bakery back room",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/shelters/omarchy-shelter-146-bakery-back-room-2K.webp",
+    "master_sha256": "610cbc9e0005bb4fe3cbfed077fcd9d8fa0a4a4b9bbddd445c519a4ff36d7cee"
+   },
+   {
+    "id": "omarchy-country-TR-Turkey-2K",
+    "name": "Turkey",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-TR-Turkey-2K.webp",
+    "master_sha256": "d9e40f7ca819d70fa1e13fef2a0a0140e55ddc5302fc43f90e78ed40a9b8ff97"
+   },
+   {
+    "id": "omarchy-shelter-205-coffee-roastery-night-2K",
+    "name": "coffee roastery night",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/shelters/omarchy-shelter-205-coffee-roastery-night-2K.webp",
+    "master_sha256": "e0888523af41d51440beefa245a4dda683353fe351cdf2a2adf60dbbf4ed90d6"
+   },
+   {
+    "id": "omarchy-country-MA-Morocco-2K",
+    "name": "Morocco",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-MA-Morocco-2K.webp",
+    "master_sha256": "84a79f1a391627e5c33328be982a944cf3fc23759baf7f9516a322d981b77840"
+   },
+   {
+    "id": "omarchy-shelter-153-the-kitchen-at-four-2K",
+    "name": "the kitchen at four",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/shelters/omarchy-shelter-153-the-kitchen-at-four-2K.webp",
+    "master_sha256": "85fa8f360717bf76b971ed84a75893dc66e4ede4fcc5e5a479dd68a799bf1d0c"
+   }
+  ],
+  "nebula": [
+   {
+    "id": "omarchy-country-IS-Iceland-2K",
+    "name": "Iceland",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-IS-Iceland-2K.webp",
+    "master_sha256": "f30f31e43e5f5aa48f58a918952ec304250f77eb40fae8b28bae60926853608f"
+   },
+   {
+    "id": "omarchy-shelter-203-the-telescope-window-2K",
+    "name": "the telescope window",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/shelters/omarchy-shelter-203-the-telescope-window-2K.webp",
+    "master_sha256": "5b038de04ce0157b058c485289d5964a5a5426e4c756c59f7e49a0a59ccceb64"
+   },
+   {
+    "id": "omarchy-machine-189-quantum-computer-chandelier-2K",
+    "name": "quantum computer chandelier",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/machines/omarchy-machine-189-quantum-computer-chandelier-2K.webp",
+    "master_sha256": "c5cd4580bc0b356b0cb92b3b4cbf16c11ba0813073b9835aa75ee8fd992407e3"
+   },
+   {
+    "id": "omarchy-shelter-248-observatory-dome-inside-2K",
+    "name": "observatory dome inside",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/shelters/omarchy-shelter-248-observatory-dome-inside-2K.webp",
+    "master_sha256": "a12ef8c4a069a685469c29aadb27c2f71b87b95df494890ffa5552e365cc9a52"
+   },
+   {
+    "id": "omarchy-country-NO-Norway-2K",
+    "name": "Norway",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-NO-Norway-2K.webp",
+    "master_sha256": "aa4f078ac40d22cc04dabdca3de91ce71496038d187a492f091ade047ef19c5f"
+   },
+   {
+    "id": "omarchy-machine-067-space-probe-computer-cleanroom-2K",
+    "name": "space probe computer cleanroom",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/machines/omarchy-machine-067-space-probe-computer-cleanroom-2K.webp",
+    "master_sha256": "23dd532b75607503da7083864efbadf66579615b4438d2572946625ce51bec1d"
+   },
+   {
+    "id": "omarchy-country-GL-Greenland-2K",
+    "name": "Greenland",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-GL-Greenland-2K.webp",
+    "master_sha256": "5122de61b83eb89c5fcb1a86a7e6189bf2368569edbda0acece65c989256d732"
+   },
+   {
+    "id": "omarchy-machine-040-mars-rover-panorama-2K",
+    "name": "mars rover panorama",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/machines/omarchy-machine-040-mars-rover-panorama-2K.webp",
+    "master_sha256": "d12b02c30d2a5a94e4d9c4077b1ad58ad165dbd9c2ff5f559b2b7a9917ea61f9"
+   },
+   {
+    "id": "omarchy-country-AQ-Antarctica-2K",
+    "name": "Antarctica",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-AQ-Antarctica-2K.webp",
+    "master_sha256": "c258c9d3460bacf7151539d05226f1e3a841e9fe70e3b230849812099bdd0f2e"
+   },
+   {
+    "id": "omarchy-shelter-143-the-observatory-shed-2K",
+    "name": "the observatory shed",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/shelters/omarchy-shelter-143-the-observatory-shed-2K.webp",
+    "master_sha256": "2be3770bc5f71c11b98edf8b92483f91edbedc8893eb8ac170ef0cefebcd3577"
+   },
+   {
+    "id": "omarchy-machine-090-iss-laptops-cupola-2K",
+    "name": "iss laptops cupola",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/machines/omarchy-machine-090-iss-laptops-cupola-2K.webp",
+    "master_sha256": "34b8eea3bf64cbbfc637858c14d3a9ed3ab8c423aec095a4bd1a67d5e5ba66b0"
+   },
+   {
+    "id": "omarchy-country-FO-Faroe-Islands-2K",
+    "name": "Faroe Islands",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-FO-Faroe-Islands-2K.webp",
+    "master_sha256": "f71f423813c8118f2ce05d9b4c83d8ef1d581eda3d2964d74e69186aa08c4a7e"
+   }
+  ],
+  "glacier": [
+   {
+    "id": "omarchy-country-IS-Iceland-2K",
+    "name": "Iceland",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-IS-Iceland-2K.webp",
+    "master_sha256": "f30f31e43e5f5aa48f58a918952ec304250f77eb40fae8b28bae60926853608f"
+   },
+   {
+    "id": "omarchy-country-NO-Norway-2K",
+    "name": "Norway",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-NO-Norway-2K.webp",
+    "master_sha256": "aa4f078ac40d22cc04dabdca3de91ce71496038d187a492f091ade047ef19c5f"
+   },
+   {
+    "id": "omarchy-shelter-136-snowplough-shelter-2K",
+    "name": "snowplough shelter",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/shelters/omarchy-shelter-136-snowplough-shelter-2K.webp",
+    "master_sha256": "0ec14caaa4d4c142ebd16cc09304d982cc9eb420a6836bc830ccc35f5de9ba07"
+   },
+   {
+    "id": "omarchy-country-GL-Greenland-2K",
+    "name": "Greenland",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-GL-Greenland-2K.webp",
+    "master_sha256": "5122de61b83eb89c5fcb1a86a7e6189bf2368569edbda0acece65c989256d732"
+   },
+   {
+    "id": "omarchy-shelter-114-the-ski-lift-shed-2K",
+    "name": "the ski lift shed",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/shelters/omarchy-shelter-114-the-ski-lift-shed-2K.webp",
+    "master_sha256": "2d226b5860bc213ecc7547333a62998f18d79a3aaa0ad2342600cb75496cf7a4"
+   },
+   {
+    "id": "omarchy-country-CH-Switzerland-2K",
+    "name": "Switzerland",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-CH-Switzerland-2K.webp",
+    "master_sha256": "eeb533705c2056c07d76c22196e693f01b9466addc4504e81ee95f4bd70ff661"
+   },
+   {
+    "id": "omarchy-country-AQ-Antarctica-2K",
+    "name": "Antarctica",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-AQ-Antarctica-2K.webp",
+    "master_sha256": "c258c9d3460bacf7151539d05226f1e3a841e9fe70e3b230849812099bdd0f2e"
+   },
+   {
+    "id": "omarchy-shelter-076-the-cable-car-station-2K",
+    "name": "the cable car station",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/shelters/omarchy-shelter-076-the-cable-car-station-2K.webp",
+    "master_sha256": "c211e70ad469bcdf29264998b2f58df476da12a5996cc44d775e6b89802347e0"
+   },
+   {
+    "id": "omarchy-country-FI-Finland-2K",
+    "name": "Finland",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-FI-Finland-2K.webp",
+    "master_sha256": "0693afbac6846af1667310b194dc96caff8a9ad150089003efe910f8e9e481a1"
+   },
+   {
+    "id": "omarchy-shelter-067-the-one-room-with-a-view-2K",
+    "name": "the one room with a view",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/shelters/omarchy-shelter-067-the-one-room-with-a-view-2K.webp",
+    "master_sha256": "9eee307448d7a3601ea93eaa37a14db358240cf7dc14251cbed100b8898fb205"
+   },
+   {
+    "id": "omarchy-country-NZ-New-Zealand-2K",
+    "name": "New Zealand",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-NZ-New-Zealand-2K.webp",
+    "master_sha256": "bd6aa0629e2d1853c71af1707e68a28adaa8e649c6366699d12ffeae8f87052c"
+   },
+   {
+    "id": "omarchy-country-CA-Canada-2K",
+    "name": "Canada",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-CA-Canada-2K.webp",
+    "master_sha256": "3518bb3305ddd25367d4f0229090ab194cf37aab2dd43c0339d46db41dd0c8c1"
+   }
   ]
  }
 }

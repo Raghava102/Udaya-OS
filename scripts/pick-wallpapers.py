@@ -119,6 +119,26 @@ PICKS = {
     "music": ["s:the-vinyl-basement", "s:the-recording-booth", "m:midi-computer-music-studio", "s:the-guitar-luthier",
               "s:the-instrument-rental", "s:record-press-workshop", "s:the-piano-in-the-dark", "m:click-wheel-music-player-subway",
               "s:vinyl-bar-two-glasses", "m:sound-card-pc-bedroom", "s:rooftop-radio-station", "m:early-mp3-player"],
+    # nine more (December 2026)
+    "peacock": ["c:IN", "s:rooftop-koi-pond", "c:LK", "s:moss-garden-teahouse", "c:VN", "s:the-fern-house", "c:ID",
+                "s:bamboo-grove-hut", "c:TH", "s:the-terrarium-wall", "c:MY", "s:canal-side-flower-barge"],
+    "marigold": ["c:IN", "s:flower-stall-rain", "c:NP", "s:tuk-tuk-tea-stand", "c:MA", "s:houseboat-of-lanterns", "c:BD",
+                 "s:the-lamp-shop", "c:MX", "s:the-rickshaw-kitchen", "c:LK", "s:floating-market-stall"],
+    "monsoon": ["c:IN", "s:laundry-terrace", "c:BD", "s:flooded-street-boat", "c:LK", "s:the-window-seat", "c:VN",
+                "s:izakaya-of-wet-lanterns", "c:MM", "s:stilt-house-over-water", "c:IE", "s:library-in-the-fog"],
+    "lotus": ["c:IN", "s:the-fern-house", "c:JP", "s:rooftop-koi-pond", "c:VN", "s:greenhouse-bedroom", "c:TH",
+              "s:canal-side-flower-barge", "c:KH", "s:skylight-studio", "c:LA", "s:the-tea-corner"],
+    "sandalwood": ["c:IN", "s:the-bookbinder", "c:MA", "s:the-tea-corner", "c:NP", "s:painters-studio-north-light", "c:BT",
+                   "s:bakery-before-dawn", "c:JO", "s:the-glasshouse-library", "c:EG", "s:the-sewing-room"],
+    "neelam": ["c:IN", "s:the-telescope-window", "c:NP", "s:observatory-dome-inside", "c:IS", "s:the-observatory-shed", "c:NO",
+               "s:lighthouse-lamp-room", "c:GL", "s:the-lighthouse-and-the-city", "c:FO", "s:signal-tower-cabin"],
+    "chai": ["c:IN", "s:tuk-tuk-tea-stand", "c:NP", "s:the-tea-and-modem", "c:LK", "s:tea-house-and-server-rack", "c:BT",
+             "s:bakery-back-room", "c:TR", "s:coffee-roastery-night", "c:MA", "s:the-kitchen-at-four"],
+    "nebula": ["c:IS", "s:the-telescope-window", "m:quantum-computer-chandelier", "s:observatory-dome-inside", "c:NO",
+               "m:space-probe-computer-cleanroom", "c:GL", "m:mars-rover-panorama", "c:AQ", "s:the-observatory-shed",
+               "m:iss-laptops-cupola", "c:FO"],
+    "glacier": ["c:IS", "c:NO", "s:snowplough-shelter", "c:GL", "s:the-ski-lift-shed", "c:CH", "c:AQ", "s:the-cable-car-station",
+                "c:FI", "s:the-one-room-with-a-view", "c:NZ", "c:CA"],
 }
 
 

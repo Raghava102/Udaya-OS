@@ -1,0 +1,39 @@
+#!/bin/bash
+# Udaya screensaver: moving text art on every screen, like Omarchy's
+# (TerminalTextEffects, MIT). Any key or mouse move ends it.
+#   udaya-screensaver           start on every screen (hypridle does this when idle)
+#   udaya-screensaver preview   start now, even if it's switched off in Settings
+#   udaya-screensaver stop      end it
+# Settings > Screensaver writes ~/.config/udaya/screensaver.json.
+CLASS=org.udaya.screensaver
+CONF="${XDG_CONFIG_HOME:-$HOME/.config}/udaya/screensaver.json"
+
+stop() {
+    pkill -f "app-id=$CLASS" 2>/dev/null
+    pkill -f /usr/lib/udaya/screensaver-run 2>/dev/null
+    hyprctl keyword cursor:invisible false >/dev/null 2>&1
+}
+
+case "${1:-}" in
+    stop) stop; exit 0 ;;
+    preview) ;;
+    *)
+        # switched off in Settings
+        python3 -c 'import json,sys; sys.exit(0 if json.load(open(sys.argv[1])).get("on", True) else 1)' "$CONF" 2>/dev/null
+        [ $? -eq 1 ] && exit 0
+        ;;
+esac
+
+pgrep -f "app-id=$CLASS" >/dev/null && exit 0          # already showing
+command -v foot >/dev/null || exit 0
+
+# one full-screen terminal on each screen, then back to the screen you were on
+focused=$(hyprctl monitors -j 2>/dev/null | python3 -c 'import json,sys; print(next((m["name"] for m in json.load(sys.stdin) if m.get("focused")), ""))' 2>/dev/null)
+for m in $(hyprctl monitors -j 2>/dev/null | python3 -c 'import json,sys; print(" ".join(m["name"] for m in json.load(sys.stdin)))' 2>/dev/null); do
+    hyprctl dispatch focusmonitor "$m" >/dev/null
+    hyprctl dispatch exec -- foot --app-id=$CLASS -o colors.background=000000 -o colors.alpha=1.0 -o main.pad=0x0 \
+        -o mouse.hide-when-typing=yes -o 'main.font=JetBrains Mono:size=13' /usr/lib/udaya/screensaver-run >/dev/null
+    sleep 0.25
+done
+[ -n "$focused" ] && hyprctl dispatch focusmonitor "$focused" >/dev/null
+exit 0

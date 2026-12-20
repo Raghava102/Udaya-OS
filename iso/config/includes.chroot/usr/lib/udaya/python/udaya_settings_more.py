@@ -10,6 +10,7 @@ Root-only changes go through pkexec /usr/lib/udaya/system-prefs.
 """
 import grp
 import json
+import math
 import os
 import pwd
 import re
@@ -99,6 +100,20 @@ def set_pref(key, value):
         write_idle(p)
 
 
+SAVER = U.UDAYA / "screensaver.json"
+SAVER_DEFAULTS = {"on": True, "after": 150, "effect": "random", "art": "udaya", "words": "", "colours": "theme"}
+LOCK_STYLES = ["reflection", "desktop", "sky", "aurora", "stars", "waves", "glow", "photos"]
+
+
+def saver_conf():
+    c = dict(SAVER_DEFAULTS)
+    try:
+        c.update(json.loads(SAVER.read_text()))
+    except (OSError, ValueError):
+        pass
+    return c
+
+
 def write_idle(p):
     """~/.config/hypr/hypridle.conf from the Battery and power choices, then restart hypridle."""
     off, lock, sleep = int(p["screen_off"]), bool(p["lock"]), int(p["sleep"])
@@ -108,6 +123,10 @@ def write_idle(p):
            "    before_sleep_cmd = loginctl lock-session",
            "    after_sleep_cmd = hyprctl dispatch dpms on",
            "}"]
+    saver = saver_conf()
+    if saver.get("on", True) and int(saver.get("after", 150)) > 0:
+        out += ["# the screensaver (Settings > Screensaver)", "listener {", f"    timeout = {int(saver.get('after', 150))}",
+                "    on-timeout = udaya-screensaver", "    on-resume = udaya-screensaver stop", "}"]
     if off > 0:
         if lock:
             out += ["listener {", f"    timeout = {max(60, off - 30)}", "    on-timeout = loginctl lock-session", "}"]
@@ -898,3 +917,252 @@ class A11yPage(S.Page):
 
     def restyle(self):
         QtWidgets.QApplication.instance().setStyleSheet(U.qss())
+
+
+# ======================================================================= Lock screen
+def lock_thumb(style, w=232, h=130):
+    """A small painted picture of each lock screen style (no need to lock to choose)."""
+    img = QtGui.QPixmap(w, h)
+    img.fill(QtGui.QColor("#000000"))
+    p = QtGui.QPainter(img)
+    p.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing)
+    th = U.load_theme()
+    acc = QtGui.QColor(th.get("accent", "#ff8a4c"))
+
+    def vgrad(*stops):
+        g = QtGui.QLinearGradient(0, 0, 0, h)
+        for pos, c in stops:
+            g.setColorAt(pos, QtGui.QColor(c))
+        p.fillRect(0, 0, w, h, g)
+
+    def stars(n, top):
+        p.setPen(QtCore.Qt.PenStyle.NoPen)
+        for i in range(n):
+            x = (i * 73.7) % w
+            y = (i * 37.3) % (h * top)
+            p.setBrush(QtGui.QColor(255, 255, 255, 90 + (i * 37) % 150))
+            p.drawEllipse(QtCore.QPointF(x, y), 0.9 + (i % 3) * 0.4, 0.9 + (i % 3) * 0.4)
+
+    def glow(x, y, r, c, a=150):
+        g = QtGui.QRadialGradient(x, y, r)
+        cc = QtGui.QColor(c)
+        cc.setAlpha(a)
+        g.setColorAt(0, cc)
+        cc.setAlpha(0)
+        g.setColorAt(1, cc)
+        p.setPen(QtCore.Qt.PenStyle.NoPen)
+        p.setBrush(g)
+        p.drawEllipse(QtCore.QPointF(x, y), r, r)
+
+    if style == "reflection":
+        vgrad((0, "#0b0a24"), (0.36, "#2e2158"), (0.55, "#7a3f7c"), (0.62, "#f08a5d"), (0.63, "#c9705e"), (0.75, "#6e3a6c"), (1, "#0b0a24"))
+        stars(26, 0.4)
+        glow(w * 0.14, h * 0.62, 34, "#ffd696", 170)
+    elif style in ("desktop", "photos"):
+        src = ""
+        if style == "desktop":
+            src = S.read("wallpaper", "")
+        else:
+            d = Path(S.read("lock-photos", "") or Path.home() / "Pictures")
+            pics = sorted([f for f in d.glob("*") if f.suffix.lower() in (".jpg", ".jpeg", ".png", ".webp")]) if d.is_dir() else []
+            src = str(pics[0]) if pics else ""
+        pm = QtGui.QPixmap(src) if src else QtGui.QPixmap()
+        if not pm.isNull():
+            pm = pm.scaled(w, h, QtCore.Qt.AspectRatioMode.KeepAspectRatioByExpanding, QtCore.Qt.TransformationMode.SmoothTransformation)
+            p.drawPixmap((w - pm.width()) // 2, (h - pm.height()) // 2, pm)
+            p.fillRect(0, 0, w, h, QtGui.QColor(0, 0, 0, 70))
+        else:
+            vgrad((0, "#3a5fb8"), (0.6, "#ffc9a0"), (1, "#2b3770"))
+            if style == "photos":
+                p.setPen(QtGui.QColor(255, 255, 255, 160))
+                for i in range(3):
+                    p.drawRoundedRect(QtCore.QRectF(w * 0.2 + i * 22, h * 0.28 + i * 8, w * 0.38, h * 0.4), 6, 6)
+    elif style == "sky":
+        vgrad((0, "#24184d"), (0.4, "#7a3a78"), (0.62, "#ff9a52"), (0.75, "#ffd59a"), (0.76, "#5b2e5e"), (1, "#1f1433"))
+        glow(w * 0.62, h * 0.72, 30, "#ffb070", 200)
+    elif style == "aurora":
+        vgrad((0, "#020611"), (0.6, "#061a2a"), (1, "#0b2a34"))
+        stars(30, 0.7)
+        for x, c in ((0.28, "#3dffa8"), (0.55, "#2fe0d0"), (0.75, "#7c5cff")):
+            g = QtGui.QLinearGradient(0, 0, 0, h * 0.7)
+            for pos, a in ((0, 0), (0.6, 150), (1, 0)):
+                cc = QtGui.QColor(c)
+                cc.setAlpha(a)
+                g.setColorAt(pos, cc)
+            p.setPen(QtCore.Qt.PenStyle.NoPen)
+            p.setBrush(g)
+            p.drawEllipse(QtCore.QRectF(w * x - 34, 0, 68, h * 0.75))
+        path = QtGui.QPainterPath(QtCore.QPointF(0, h))
+        for x, y in ((0, 0.8), (0.2, 0.62), (0.35, 0.74), (0.5, 0.56), (0.7, 0.76), (0.85, 0.6), (1, 0.72), (1, 1)):
+            path.lineTo(w * x, h * y)
+        p.fillPath(path, QtGui.QColor("#03090f"))
+    elif style == "stars":
+        vgrad((0, "#03020a"), (1, "#151030"))
+        p.setPen(QtGui.QPen(QtGui.QColor(235, 240, 255, 200), 1.2))
+        cx, cy = w / 2, h * 0.42
+        for i in range(48):
+            a = i * 2.39996
+            r1 = 8 + (i * 13) % 60
+            r2 = r1 + 6 + (i % 5) * 3
+            p.drawLine(QtCore.QPointF(cx + r1 * 1.6 * math.cos(a), cy + r1 * math.sin(a)),
+                       QtCore.QPointF(cx + r2 * 1.6 * math.cos(a), cy + r2 * math.sin(a)))
+    elif style == "waves":
+        vgrad((0, "#060b1f"), (0.55, "#2a3f6e"), (1, "#0a1430"))
+        stars(18, 0.45)
+        glow(w * 0.75, h * 0.22, 26, "#c9d6ff", 90)
+        p.setBrush(QtGui.QColor("#f4f1ff"))
+        p.drawEllipse(QtCore.QPointF(w * 0.75, h * 0.22), 7, 7)
+        for k, (yy, c) in enumerate(((0.62, "#283e70"), (0.72, "#1c2e5c"), (0.84, "#0a1432"))):
+            path = QtGui.QPainterPath(QtCore.QPointF(0, h))
+            for i in range(0, w + 8, 8):
+                path.lineTo(i, h * yy + 4 * math.sin(i / 18 + k * 1.7))
+            path.lineTo(w, h)
+            p.fillPath(path, QtGui.QColor(c))
+    elif style == "glow":
+        bg = QtGui.QColor(th.get("bg", "#1c1730")).darker(125)
+        p.fillRect(0, 0, w, h, bg)
+        for x, y, r, c in ((0.25, 0.35, 60, acc.name()), (0.7, 0.25, 55, th.get("sun", "#ffb347")),
+                           (0.55, 0.8, 50, "#c58ad6"), (0.9, 0.75, 40, acc.lighter(140).name())):
+            glow(w * x, h * y, r, c, 170)
+    # the clock, so it reads like a lock screen
+    f = QtGui.QFont("Inter")
+    f.setPixelSize(int(h * 0.26))
+    f.setWeight(QtGui.QFont.Weight.Light)
+    p.setFont(f)
+    p.setPen(QtGui.QColor(255, 248, 240, 235))
+    p.drawText(QtCore.QRectF(0, h * (0.36 if style == "reflection" else 0.24), w, h * 0.3), QtCore.Qt.AlignmentFlag.AlignCenter, "9:41")
+    p.setPen(QtCore.Qt.PenStyle.NoPen)
+    p.setBrush(QtGui.QColor(255, 255, 255, 40))
+    p.drawRoundedRect(QtCore.QRectF(w * 0.3, h * (0.8 if style == "reflection" else 0.6), w * 0.4, 12), 6, 6)
+    p.end()
+    rounded = QtGui.QPixmap(w, h)
+    rounded.fill(QtCore.Qt.GlobalColor.transparent)
+    q = QtGui.QPainter(rounded)
+    q.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing)
+    clip = QtGui.QPainterPath()
+    clip.addRoundedRect(QtCore.QRectF(0, 0, w, h), 12, 12)
+    q.setClipPath(clip)
+    q.drawPixmap(0, 0, img)
+    q.end()
+    return rounded
+
+
+class LockPage(S.Page):
+    def __init__(self):
+        super().__init__(tr("sx_lockscr"), tr("sx_lockscr_sub"))
+        cur = S.read("lock-style", "reflection") or "reflection"
+        if cur not in LOCK_STYLES:
+            cur = "reflection"
+        grid = QtWidgets.QGridLayout()
+        grid.setSpacing(12)
+        self.group = QtWidgets.QButtonGroup(self)
+        self.btns = {}
+        for i, st in enumerate(LOCK_STYLES):
+            b = QtWidgets.QPushButton()
+            b.setObjectName("choice")
+            b.setCheckable(True)
+            b.setChecked(st == cur)
+            b.setCursor(QtCore.Qt.CursorShape.PointingHandCursor)
+            b.setSizePolicy(QtWidgets.QSizePolicy.Policy.Expanding, QtWidgets.QSizePolicy.Policy.Preferred)
+            v = QtWidgets.QVBoxLayout(b)
+            v.setContentsMargins(10, 10, 10, 12)
+            v.setSpacing(6)
+            pic = QtWidgets.QLabel()
+            pic.setPixmap(lock_thumb(st))
+            pic.setAlignment(QtCore.Qt.AlignmentFlag.AlignCenter)
+            pic.setAttribute(QtCore.Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+            v.addWidget(pic)
+            name = S.label(tr("lk_st_" + st), "cardTitle")
+            name.setAttribute(QtCore.Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+            v.addWidget(name)
+            sub = S.label(tr("lk_st_" + st + "_sub"), "cardSub")
+            sub.setWordWrap(True)
+            sub.setAttribute(QtCore.Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+            v.addWidget(sub)
+            b.setMinimumHeight(220)
+            b.clicked.connect(lambda _c=False, s=st: self.pick(s))
+            self.group.addButton(b)
+            self.btns[st] = b
+            grid.addWidget(b, i // 3, i % 3)
+        self.lay.addLayout(grid)
+        self.add(S.label(tr("lk_more"), "h2"))
+        self.folder = S.label(S.read("lock-photos", "") or str(Path.home() / "Pictures"), "cardSub")
+        f, fl = S.card()
+        col = QtWidgets.QVBoxLayout()
+        col.addWidget(S.label(tr("lk_photos_dir"), "cardTitle"))
+        col.addWidget(self.folder)
+        fl.addLayout(col, 1)
+        fl.addWidget(S.button(tr("lk_choose"), cb=self.choose))
+        self.add(f)
+        self.add(S.row_card(tr("lk_try"), tr("lk_try_sub"), S.button(tr("lk_lock_now"), True,
+                                                                        lambda: S.detach(*S.SHELL, "lock", "lock"))))
+        self.add(S.label(tr("lk_when"), "note"))
+        self.end()
+
+    def pick(self, st):
+        S.save("lock-style", st)
+
+    def choose(self):
+        d = QtWidgets.QFileDialog.getExistingDirectory(self, tr("lk_photos_dir"), self.folder.text())
+        if d:
+            S.save("lock-photos", d)
+            self.folder.setText(d)
+            self.btns["photos"].findChild(QtWidgets.QLabel).setPixmap(lock_thumb("photos"))
+
+
+# ======================================================================= Screensaver
+EFFECT_NAMES = ["beams", "binarypath", "blackhole", "bouncyballs", "bubbles", "burn", "colorshift", "crumble",
+                "decrypt", "errorcorrect", "expand", "fireworks", "highlight", "laseretch", "matrix", "middleout",
+                "orbittingvolley", "overflow", "pour", "print", "rain", "randomsequence", "rings", "scattered",
+                "slice", "slide", "smoke", "spotlights", "spray", "swarm", "sweep", "synthgrid", "thunderstorm",
+                "unstable", "vhstape", "waves", "wipe"]
+NICE = {"binarypath": "Binary path", "blackhole": "Black hole", "bouncyballs": "Bouncy balls", "colorshift": "Colour shift",
+        "errorcorrect": "Error correct", "laseretch": "Laser etch", "middleout": "Middle out",
+        "orbittingvolley": "Orbiting volley", "randomsequence": "Random sequence", "synthgrid": "Synth grid",
+        "vhstape": "VHS tape"}
+
+
+class SaverPage(S.Page):
+    def __init__(self):
+        super().__init__(tr("sx_scrsaver"), tr("sx_scrsaver_sub"))
+        c = saver_conf()
+        on = S.switch(bool(c.get("on", True)))
+        on.clicked.connect(lambda v: self.set("on", bool(v), idle=True))
+        self.add(S.row_card(tr("ss_on"), tr("ss_on_sub"), on))
+        after = [(60, tr("ss_min").replace("{n}", "1")), (150, tr("ss_min").replace("{n}", "2.5")),
+                 (300, tr("ss_min").replace("{n}", "5")), (600, tr("ss_min").replace("{n}", "10")),
+                 (900, tr("ss_min").replace("{n}", "15"))]
+        self.add(S.row_card(tr("ss_after"), tr("ss_after_sub"), combo(after, int(c.get("after", 150)), lambda v: self.set("after", v, idle=True))))
+        self.add(S.label(tr("ss_look"), "h2"))
+        arts = [("udaya", tr("ss_art_udaya")), ("clock", tr("ss_art_clock")), ("words", tr("ss_art_words"))]
+        self.add(S.row_card(tr("ss_art"), tr("ss_art_sub"), combo(arts, c.get("art", "udaya"), self.art)))
+        self.words = QtWidgets.QLineEdit(c.get("words", ""))
+        self.words.setPlaceholderText(tr("ss_words_hint"))
+        self.words.setMaxLength(60)
+        self.words.setMinimumWidth(260)
+        self.words.editingFinished.connect(lambda: self.set("words", self.words.text().strip()))
+        self.words_row = S.row_card(tr("ss_words"), tr("ss_words_sub"), self.words)
+        self.words_row.setVisible(c.get("art") == "words")
+        self.add(self.words_row)
+        effects = [("random", tr("ss_random"))] + [(e, NICE.get(e, e.capitalize())) for e in EFFECT_NAMES]
+        self.add(S.row_card(tr("ss_effect"), tr("ss_effect_sub"), combo(effects, c.get("effect", "random"), lambda v: self.set("effect", v))))
+        cols = [("theme", tr("ss_col_theme")), ("effect", tr("ss_col_effect"))]
+        self.add(S.row_card(tr("ss_colours"), tr("ss_colours_sub"), combo(cols, c.get("colours", "theme"), lambda v: self.set("colours", v))))
+        self.add(S.row_card(tr("ss_preview"), tr("ss_preview_sub"),
+                            S.button(tr("ss_preview_btn"), True, lambda: S.detach("udaya-screensaver", "preview"))))
+        note = S.label(tr("ss_note"), "note")
+        note.setWordWrap(True)
+        self.add(note)
+        self.end()
+
+    def art(self, v):
+        self.set("art", v)
+        self.words_row.setVisible(v == "words")
+
+    def set(self, key, value, idle=False):
+        c = saver_conf()
+        c[key] = value
+        SAVER.parent.mkdir(parents=True, exist_ok=True)
+        SAVER.write_text(json.dumps(c, indent=1, ensure_ascii=False) + "\n")
+        if idle:
+            write_idle(prefs())
