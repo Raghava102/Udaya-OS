@@ -753,6 +753,8 @@ class WidgetsPage(Page):
             self.sw[wid] = b
             # small / medium / large, like macOS widgets
             box = QtWidgets.QWidget()
+            box.setObjectName("sizes")
+            box.setStyleSheet("#sizes { background: transparent; }")
             hl = QtWidgets.QHBoxLayout(box)
             hl.setContentsMargins(0, 0, 0, 0)
             hl.setSpacing(4)
