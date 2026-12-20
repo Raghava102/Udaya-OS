@@ -21,8 +21,9 @@ from pathlib import Path
 sys.path.insert(0, "/usr/lib/udaya/python")
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib/udaya/python"))
 import udaya_ui as U  # noqa: E402
+import udaya_app as K  # noqa: E402  (line icons)
 
-from PyQt6 import QtCore, QtGui, QtWidgets  # noqa: E402
+from PyQt6 import QtCore, QtGui, QtWidgets, sip  # noqa: E402
 
 Qt = QtCore.Qt
 SHELL = ["qs", "-p", "/usr/share/udaya-shell", "ipc", "call"]
@@ -68,11 +69,18 @@ class Job(QtCore.QObject):
         p.setProcessChannelMode(QtCore.QProcess.ProcessChannelMode.MergedChannels)
 
         def finished(code, _status):
+            # the page may have been rebuilt meanwhile (a new language): then nobody is listening
+            if sip.isdeleted(p) or sip.isdeleted(self):
+                return
             out = bytes(p.readAll()).decode(errors="replace")
-            self.procs.remove(p)
+            if p in self.procs:
+                self.procs.remove(p)
             p.deleteLater()
             if done:
-                done(code, out)
+                try:
+                    done(code, out)
+                except RuntimeError:            # its widgets went with the old page
+                    pass
         p.finished.connect(finished)
         self.procs.append(p)
         p.start(cmd[0], cmd[1:])
@@ -1017,14 +1025,15 @@ class AboutPage(Page):
 import udaya_settings_more as M  # noqa: E402  (uses the helpers above)
 
 # (page id, name key, sign); a string alone starts a group in the sidebar
-PAGES = ["sx_g_connect", ("wifi", None, "📶"), ("bluetooth", None, "ᛒ"),
-         "sx_g_device", ("display", "st_display", "☀"), ("sound", "cc_sound", "🔊"), ("power", "sx_power", "🔋"),
-         ("input", "sx_input_short", "⌨"), ("storage", "sx_storage", "◔"),
-         "sx_g_you", ("appearance", "st_appearance", "🎨"), ("widgets", "st_widgets", "▦"),
-         ("lock", "sx_lockscr", "🔐"), ("screensaver", "sx_scrsaver", "✦"),
-         ("notifications", "sx_notify", "🔔"), ("language", "st_language", "अ"), ("a11y", "sx_a11y", "♿"),
-         "sx_g_system", ("users", "sx_users", "👤"), ("apps", "sx_defaults", "◎"), ("privacy", "sx_privacy", "🔒"),
-         ("safety", "st_safety", "🛡"), ("about", "st_about", "ⓘ")]
+# (page, title, line icon from udaya_app.icon: drawn, so it never shows as a missing-font box)
+PAGES = ["sx_g_connect", ("wifi", None, "wifi"), ("bluetooth", None, "bluetooth"),
+         "sx_g_device", ("display", "st_display", "display2"), ("sound", "cc_sound", "volume"), ("power", "sx_power", "battery"),
+         ("input", "sx_input_short", "keyboard"), ("storage", "sx_storage", "storage"),
+         "sx_g_you", ("appearance", "st_appearance", "palette"), ("widgets", "st_widgets", "grid"),
+         ("lock", "sx_lockscr", "lockscreen"), ("screensaver", "sx_scrsaver", "saver"),
+         ("notifications", "sx_notify", "bell"), ("language", "st_language", "lang"), ("a11y", "sx_a11y", "a11y"),
+         "sx_g_system", ("users", "sx_users", "users"), ("apps", "sx_defaults", "apps"), ("privacy", "sx_privacy", "privacy"),
+         ("safety", "st_safety", "shield"), ("about", "st_about", "info")]
 PAGE_LIST = [x for x in PAGES if not isinstance(x, str)]
 
 
@@ -1084,7 +1093,9 @@ class Settings(QtWidgets.QWidget):
                 nl.addWidget(g)
                 continue
             pid, key, icon = entry
-            b = QtWidgets.QPushButton(f"{icon}    {tr(key) if key else ('Wi-Fi' if pid == 'wifi' else 'Bluetooth')}")
+            b = QtWidgets.QPushButton("  " + (tr(key) if key else ('Wi-Fi' if pid == 'wifi' else 'Bluetooth')))
+            b.setIcon(K.icon(icon, None, 18))
+            b.setIconSize(QtCore.QSize(18, 18))
             b.setObjectName("nav")
             b.setCheckable(True)
             b.setCursor(Qt.CursorShape.PointingHandCursor)

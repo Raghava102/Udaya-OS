@@ -32,6 +32,8 @@ dbus-user-session
 libpam-systemd
 xwayland
 foot
+# every mouse pointer an app may ask for (Udaya draws the common ones, Adwaita fills the rest)
+adwaita-icon-theme
 qt6-wayland
 qt6-svg-plugins
 qml6-module-qtquick-effects

@@ -101,8 +101,10 @@ def set_pref(key, value):
 
 
 SAVER = U.UDAYA / "screensaver.json"
-SAVER_DEFAULTS = {"on": True, "after": 150, "effect": "random", "art": "udaya", "words": "", "colours": "theme"}
-LOCK_STYLES = ["reflection", "desktop", "sky", "aurora", "stars", "waves", "glow", "photos"]
+SAVER_DEFAULTS = {"on": True, "after": 150, "kind": "text", "clock": True, "effect": "random", "art": "udaya", "words": "",
+                  "colours": "theme"}
+LOCK_STYLES = ["reflection", "desktop", "sky", "aurora", "stars", "waves", "glow", "fireflies", "rain", "photos"]
+SAVER_KINDS = ["text", "aurora", "stars", "waves", "glow", "fireflies", "rain", "sky", "photos"]
 
 
 def saver_conf():
@@ -264,10 +266,12 @@ class PowerPage(S.Page):
         self.add(S.row_card(tr("sx_lid"), tr("sx_lid_sub"), combo(
             [("suspend", tr("sx_do_sleep")), ("lock", tr("sx_do_lock")), ("ignore", tr("sx_do_nothing"))], lid,
             lambda v: ask_root(self, ["lid", v]))))
-        pk = self.logind("HandlePowerKey", "udaya-powerkey.conf", "poweroff")
-        self.add(S.row_card(tr("sx_pkey"), tr("sx_pkey_sub"), combo(
-            [("poweroff", tr("sx_do_off")), ("suspend", tr("sx_do_sleep")), ("ignore", tr("sx_do_nothing"))], pk,
-            lambda v: ask_root(self, ["powerkey", v]))))
+        # the desktop handles a short press (/usr/lib/udaya/power-button); holding it turns off
+        pk = S.read("power-button", "lock") or "lock"
+        self.add(S.row_card(tr("sx_pkey"), tr("sx_pkey_sub2"), combo(
+            [("lock", tr("sx_do_lock")), ("menu", tr("sx_do_menu")), ("suspend", tr("sx_do_sleep")), ("poweroff", tr("sx_do_off"))],
+            pk if pk in ("lock", "menu", "suspend", "poweroff") else "lock",
+            lambda v: S.save("power-button", v))))
         self.end()
         self.timer = QtCore.QTimer(self, interval=20000, timeout=self.shown)
 
@@ -920,8 +924,61 @@ class A11yPage(S.Page):
 
 
 # ======================================================================= Lock screen
-def lock_thumb(style, w=232, h=130):
-    """A small painted picture of each lock screen style (no need to lock to choose)."""
+PREVIEWS = Path("/usr/share/udaya/previews")
+
+
+def rounded(pm, w, h, r=12):
+    """Crop a picture to fill w x h, with rounded corners."""
+    pm = pm.scaled(w, h, QtCore.Qt.AspectRatioMode.KeepAspectRatioByExpanding, QtCore.Qt.TransformationMode.SmoothTransformation)
+    out = QtGui.QPixmap(w, h)
+    out.fill(QtCore.Qt.GlobalColor.transparent)
+    q = QtGui.QPainter(out)
+    q.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing)
+    clip = QtGui.QPainterPath()
+    clip.addRoundedRect(QtCore.QRectF(0, 0, w, h), r, r)
+    q.setClipPath(clip)
+    q.drawPixmap((w - pm.width()) // 2, (h - pm.height()) // 2, pm)
+    q.end()
+    return out
+
+
+def shipped(name, w=232, h=130):
+    """A real screenshot of it, made when Udaya was built (None if there is none)."""
+    f = PREVIEWS / f"{name}.jpg"
+    if f.exists():
+        pm = QtGui.QPixmap(str(f))
+        if not pm.isNull():
+            return rounded(pm, w, h)
+    return None
+
+
+def saver_thumb(kind, w=232, h=130):
+    got = shipped("saver-" + kind, w, h)
+    if got:
+        return got
+    if kind != "text":
+        return lock_thumb(kind, w, h, clock=False)
+    img = QtGui.QPixmap(w, h)
+    img.fill(QtGui.QColor("#000000"))
+    p = QtGui.QPainter(img)
+    f = QtGui.QFont("JetBrains Mono")
+    f.setPixelSize(15)
+    f.setBold(True)
+    p.setFont(f)
+    th = U.load_theme()
+    p.setPen(QtGui.QColor(th.get("accent", "#ff8a4c")))
+    p.drawText(QtCore.QRectF(0, 0, w, h), QtCore.Qt.AlignmentFlag.AlignCenter, "█ █ ██  ███ █ █ ███\n█ █ █ █ █▄█  █  █▄█\n▀▀▀ ██  █ █  █  █ █")
+    p.end()
+    return rounded(img, w, h)
+
+
+def lock_thumb(style, w=232, h=130, clock=True):
+    """A small picture of each lock screen style: a real screenshot when Udaya ships one,
+    else a painted sketch (your wallpaper and your photos are always drawn from the real files)."""
+    if style not in ("desktop", "photos"):
+        got = shipped("lock-" + style, w, h) if clock else None
+        if got:
+            return got
     img = QtGui.QPixmap(w, h)
     img.fill(QtGui.QColor("#000000"))
     p = QtGui.QPainter(img)
@@ -1024,6 +1081,21 @@ def lock_thumb(style, w=232, h=130):
         for x, y, r, c in ((0.25, 0.35, 60, acc.name()), (0.7, 0.25, 55, th.get("sun", "#ffb347")),
                            (0.55, 0.8, 50, "#c58ad6"), (0.9, 0.75, 40, acc.lighter(140).name())):
             glow(w * x, h * y, r, c, 170)
+    elif style == "fireflies":
+        vgrad((0, "#050a12"), (0.6, "#0b1a1f"), (1, "#08130f"))
+        for i in range(22):
+            glow(w * ((i * 0.37) % 1), h * (0.45 + 0.5 * ((i * 0.61) % 1)), 7, "#f3ff9a", 200)
+    elif style == "rain":
+        vgrad((0, "#0b1020"), (1, "#1c1726"))
+        for i, c in enumerate(("#ffb35c", "#ff7a59", "#7fb4ff", "#ff5c8a", "#ffd88a", "#9bf0ff")):
+            glow(w * (0.1 + i * 0.16), h * (0.45 + 0.2 * ((i * 0.7) % 1)), 18, c, 140)
+        p.setPen(QtGui.QPen(QtGui.QColor(200, 215, 255, 60), 1))
+        for i in range(40):
+            x, y = (i * 37) % w, (i * 53) % h
+            p.drawLine(QtCore.QPointF(x, y), QtCore.QPointF(x - 2, y + 12))
+    if not clock:
+        p.end()
+        return rounded(img, w, h)
     # the clock, so it reads like a lock screen
     f = QtGui.QFont("Inter")
     f.setPixelSize(int(h * 0.26))
@@ -1035,16 +1107,7 @@ def lock_thumb(style, w=232, h=130):
     p.setBrush(QtGui.QColor(255, 255, 255, 40))
     p.drawRoundedRect(QtCore.QRectF(w * 0.3, h * (0.8 if style == "reflection" else 0.6), w * 0.4, 12), 6, 6)
     p.end()
-    rounded = QtGui.QPixmap(w, h)
-    rounded.fill(QtCore.Qt.GlobalColor.transparent)
-    q = QtGui.QPainter(rounded)
-    q.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing)
-    clip = QtGui.QPainterPath()
-    clip.addRoundedRect(QtCore.QRectF(0, 0, w, h), 12, 12)
-    q.setClipPath(clip)
-    q.drawPixmap(0, 0, img)
-    q.end()
-    return rounded
+    return rounded(img, w, h)
 
 
 class LockPage(S.Page):
@@ -1053,39 +1116,8 @@ class LockPage(S.Page):
         cur = S.read("lock-style", "reflection") or "reflection"
         if cur not in LOCK_STYLES:
             cur = "reflection"
-        grid = QtWidgets.QGridLayout()
-        grid.setSpacing(12)
-        self.group = QtWidgets.QButtonGroup(self)
-        self.btns = {}
-        for i, st in enumerate(LOCK_STYLES):
-            b = QtWidgets.QPushButton()
-            b.setObjectName("choice")
-            b.setCheckable(True)
-            b.setChecked(st == cur)
-            b.setCursor(QtCore.Qt.CursorShape.PointingHandCursor)
-            b.setSizePolicy(QtWidgets.QSizePolicy.Policy.Expanding, QtWidgets.QSizePolicy.Policy.Preferred)
-            v = QtWidgets.QVBoxLayout(b)
-            v.setContentsMargins(10, 10, 10, 12)
-            v.setSpacing(6)
-            pic = QtWidgets.QLabel()
-            pic.setPixmap(lock_thumb(st))
-            pic.setAlignment(QtCore.Qt.AlignmentFlag.AlignCenter)
-            pic.setAttribute(QtCore.Qt.WidgetAttribute.WA_TransparentForMouseEvents)
-            v.addWidget(pic)
-            name = S.label(tr("lk_st_" + st), "cardTitle")
-            name.setAttribute(QtCore.Qt.WidgetAttribute.WA_TransparentForMouseEvents)
-            v.addWidget(name)
-            sub = S.label(tr("lk_st_" + st + "_sub"), "cardSub")
-            sub.setWordWrap(True)
-            sub.setAttribute(QtCore.Qt.WidgetAttribute.WA_TransparentForMouseEvents)
-            v.addWidget(sub)
-            for w_ in (pic, name, sub):
-                w_.setStyleSheet("background: transparent; border: none;")
-            b.setMinimumHeight(220)
-            b.clicked.connect(lambda _c=False, s=st: self.pick(s))
-            self.group.addButton(b)
-            self.btns[st] = b
-            grid.addWidget(b, i // 3, i % 3)
+        items = [(st, tr("lk_st_" + st), tr("lk_st_" + st + "_sub")) for st in LOCK_STYLES]
+        grid, self.btns = choice_grid(self, items, cur, lock_thumb, self.pick)
         self.lay.addLayout(grid)
         self.add(S.label(tr("lk_more"), "h2"))
         self.folder = S.label(S.read("lock-photos", "") or str(Path.home() / "Pictures"), "cardSub")
@@ -1124,6 +1156,41 @@ NICE = {"binarypath": "Binary path", "blackhole": "Black hole", "bouncyballs": "
         "vhstape": "VHS tape"}
 
 
+def choice_grid(page, items, current, thumb, on_pick, cols=3):
+    """Picture cards to choose one of (lock screen styles, screensavers)."""
+    grid = QtWidgets.QGridLayout()
+    grid.setSpacing(12)
+    group = QtWidgets.QButtonGroup(page)
+    btns = {}
+    for i, (key, title, sub) in enumerate(items):
+        b = QtWidgets.QPushButton()
+        b.setObjectName("choice")
+        b.setCheckable(True)
+        b.setChecked(key == current)
+        b.setCursor(QtCore.Qt.CursorShape.PointingHandCursor)
+        b.setSizePolicy(QtWidgets.QSizePolicy.Policy.Expanding, QtWidgets.QSizePolicy.Policy.Preferred)
+        v = QtWidgets.QVBoxLayout(b)
+        v.setContentsMargins(10, 10, 10, 12)
+        v.setSpacing(6)
+        pic = QtWidgets.QLabel()
+        pic.setPixmap(thumb(key))
+        pic.setAlignment(QtCore.Qt.AlignmentFlag.AlignCenter)
+        name = S.label(title, "cardTitle")
+        note = S.label(sub, "cardSub")
+        note.setWordWrap(True)
+        for w_ in (pic, name, note):
+            w_.setAttribute(QtCore.Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+            w_.setStyleSheet("background: transparent; border: none;")
+            v.addWidget(w_)
+        v.addStretch(1)
+        b.setMinimumHeight(214)
+        b.clicked.connect(lambda _c=False, k=key: on_pick(k))
+        group.addButton(b)
+        btns[key] = b
+        grid.addWidget(b, i // cols, i % cols)
+    return grid, btns
+
+
 class SaverPage(S.Page):
     def __init__(self):
         super().__init__(tr("sx_scrsaver"), tr("sx_scrsaver_sub"))
@@ -1135,27 +1202,59 @@ class SaverPage(S.Page):
                  (300, tr("ss_min").replace("{n}", "5")), (600, tr("ss_min").replace("{n}", "10")),
                  (900, tr("ss_min").replace("{n}", "15"))]
         self.add(S.row_card(tr("ss_after"), tr("ss_after_sub"), combo(after, int(c.get("after", 150)), lambda v: self.set("after", v, idle=True))))
-        self.add(S.label(tr("ss_look"), "h2"))
-        arts = [("udaya", tr("ss_art_udaya")), ("clock", tr("ss_art_clock")), ("words", tr("ss_art_words"))]
-        self.add(S.row_card(tr("ss_art"), tr("ss_art_sub"), combo(arts, c.get("art", "udaya"), self.art)))
+
+        # which screensaver: the letters (like Omarchy), or one of the scenes
+        self.add(S.label(tr("ss_which"), "h2"))
+        kind = c.get("kind", "text") if c.get("kind", "text") in SAVER_KINDS else "text"
+        items = [("text", tr("ss_k_text"), tr("ss_k_text_sub"))] + \
+                [(k, tr("lk_st_" + k), tr("lk_st_" + k + "_sub")) for k in SAVER_KINDS[1:]]
+        grid, self.cards = choice_grid(self, items, kind, saver_thumb, self.pick)
+        self.lay.addLayout(grid)
+
+        self.clock = S.switch(bool(c.get("clock", True)))
+        self.clock.clicked.connect(lambda v: self.set("clock", bool(v)))
+        self.clock_row = S.row_card(tr("ss_clock"), tr("ss_clock_sub"), self.clock)
+        self.add(self.clock_row)
+
+        # the letters' own choices
+        self.text_head = S.label(tr("ss_look"), "h2")
+        self.add(self.text_head)
+        arts = [("udaya", tr("ss_art_udaya")), ("charminar", tr("ss_art_charminar")), ("lotus", tr("ss_art_lotus")),
+                ("himalaya", tr("ss_art_himalaya")), ("clock", tr("ss_art_clock")), ("words", tr("ss_art_words"))]
+        self.art_row = S.row_card(tr("ss_art"), tr("ss_art_sub"), combo(arts, c.get("art", "udaya"), self.art))
+        self.add(self.art_row)
         self.words = QtWidgets.QLineEdit(c.get("words", ""))
         self.words.setPlaceholderText(tr("ss_words_hint"))
         self.words.setMaxLength(60)
         self.words.setMinimumWidth(260)
         self.words.editingFinished.connect(lambda: self.set("words", self.words.text().strip()))
         self.words_row = S.row_card(tr("ss_words"), tr("ss_words_sub"), self.words)
-        self.words_row.setVisible(c.get("art") == "words")
         self.add(self.words_row)
         effects = [("random", tr("ss_random"))] + [(e, NICE.get(e, e.capitalize())) for e in EFFECT_NAMES]
-        self.add(S.row_card(tr("ss_effect"), tr("ss_effect_sub"), combo(effects, c.get("effect", "random"), lambda v: self.set("effect", v))))
+        self.effect_row = S.row_card(tr("ss_effect"), tr("ss_effect_sub"), combo(effects, c.get("effect", "random"), lambda v: self.set("effect", v)))
+        self.add(self.effect_row)
         cols = [("theme", tr("ss_col_theme")), ("effect", tr("ss_col_effect"))]
-        self.add(S.row_card(tr("ss_colours"), tr("ss_colours_sub"), combo(cols, c.get("colours", "theme"), lambda v: self.set("colours", v))))
+        self.colour_row = S.row_card(tr("ss_colours"), tr("ss_colours_sub"), combo(cols, c.get("colours", "theme"), lambda v: self.set("colours", v)))
+        self.add(self.colour_row)
+        self.note = S.label(tr("ss_note"), "note")
+        self.note.setWordWrap(True)
+        self.add(self.note)
+
         self.add(S.row_card(tr("ss_preview"), tr("ss_preview_sub"),
                             S.button(tr("ss_preview_btn"), True, lambda: S.detach("udaya-screensaver", "preview"))))
-        note = S.label(tr("ss_note"), "note")
-        note.setWordWrap(True)
-        self.add(note)
         self.end()
+        self.show_for(kind, c.get("art"))
+
+    def show_for(self, kind, art):
+        text = kind == "text"
+        for w_ in (self.text_head, self.art_row, self.effect_row, self.colour_row, self.note):
+            w_.setVisible(text)
+        self.words_row.setVisible(text and art == "words")
+        self.clock_row.setVisible(not text)
+
+    def pick(self, kind):
+        self.set("kind", kind)
+        self.show_for(kind, saver_conf().get("art"))
 
     def art(self, v):
         self.set("art", v)

@@ -118,7 +118,7 @@ WidgetCard {
         }
         Column {
             visible: !w.large
-            anchors.bottom: parent.bottom; width: 150; spacing: 2
+            anchors.bottom: parent.bottom; width: 138; spacing: 2
             Text { width: parent.width; elide: Text.ElideRight; text: w.now_ ? w.tr(w.now_.t) : ""
                    color: w.ink; font.family: "Inter"; font.pixelSize: 14; font.weight: Font.DemiBold }
             Text { color: w.ink_(0.65); font.family: "Inter"; font.pixelSize: 12

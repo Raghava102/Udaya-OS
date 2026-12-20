@@ -53,6 +53,17 @@ tail -5 "$OUT/udaya-install.log" 2>/dev/null
 grep -q '"done": true' "$OUT/udaya-install.log" 2>/dev/null || { echo "::error title=install::the unattended install did not finish"; exit 1; }
 echo "::notice title=install::installed in about $t s"
 
+# plain install: ask the installed desktop to time every app's start (read back below)
+if [ "$ENC" != true ]; then
+  sudo modprobe nbd max_part=8 && sudo qemu-nbd -c /dev/nbd0 /tmp/disk.qcow2 && sleep 2
+  sudo mkdir -p /mnt/uh && sudo mount -o subvol=@home /dev/nbd0p3 /mnt/uh 2>/dev/null && {
+    o=$(sudo stat -c %u:%g /mnt/uh/test 2>/dev/null || echo 1000:1000)
+    sudo install -d -o "${o%:*}" -g "${o#*:}" /mnt/uh/test/.config /mnt/uh/test/.config/udaya
+    sudo touch /mnt/uh/test/.config/udaya/ci-app-timing && sudo chown "$o" /mnt/uh/test/.config/udaya/ci-app-timing
+    sudo umount /mnt/uh
+  }
+  sudo qemu-nbd -d /dev/nbd0 >/dev/null 2>&1; sleep 1
+fi
 echo "== first start of the installed disk"
 qemu-system-x86_64 $common -drive file=/tmp/disk.qcow2,if=virtio,format=qcow2 \
   -monitor unix:/tmp/mon.sock,server,nowait -serial file:"$OUT/boot-serial.log" &
@@ -64,6 +75,7 @@ if [ "$ENC" = true ]; then
 fi
 sleep 90; shot boot-90s
 sleep 60; shot boot-150s
+[ "$ENC" != true ] && { sleep 240; shot boot-app-timing; }
 echo "system_powerdown" | socat - UNIX-CONNECT:/tmp/mon.sock >/dev/null
 sleep 20; kill $QEMU 2>/dev/null
 ls -la "$OUT"
@@ -90,6 +102,8 @@ if [ "$ENC" != true ]; then
   fi
   sudo mkdir -p /mnt/ud && sudo mount -o ro,subvol=@home /dev/nbd0p3 /mnt/ud 2>/dev/null && {
     sudo cp /mnt/ud/test/.cache/udaya/shell.log "$OUT/shell.log" 2>/dev/null
+    sudo cp /mnt/ud/test/.cache/udaya/app-timing.txt "$OUT/app-timing.txt" 2>/dev/null && sudo chmod a+r "$OUT/app-timing.txt" \
+      && echo "::notice title=app start times::$(grep -A3 'slowest first' "$OUT/app-timing.txt" | tail -3 | tr '\n' ';')"
     sudo chmod a+r "$OUT/shell.log" 2>/dev/null
     # real errors only: Quickshell's ERROR level or a QML that failed to load (not WARN lines)
     if grep -vi "WARN" "$OUT/shell.log" 2>/dev/null | grep -qE "ERROR|failed to load"; then

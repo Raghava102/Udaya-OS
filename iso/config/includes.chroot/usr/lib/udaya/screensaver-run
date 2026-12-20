@@ -109,6 +109,10 @@ def art_text(c, width):
         if all(lines) and max(len(r) for x in lines for r in x.split("\n")) <= width - 4:
             return "\n\n".join(lines)
         return w
+    if art in ("charminar", "lotus", "himalaya"):
+        f = Path(f"/usr/share/udaya/screensaver/{art}.txt")
+        if f.exists():
+            return f.read_text()
     custom = CONF / "screensaver.txt"           # your own art, like Omarchy's branding file
     for f in (custom, Path("/usr/share/udaya/screensaver/udaya.txt")):
         if f.exists() and f.read_text().strip():
@@ -132,6 +136,7 @@ def cursor():
 
 
 def bye(*_):
+    subprocess.run(["hyprctl", "keyword", "cursor:invisible", "false"], capture_output=True)
     subprocess.Popen(["udaya-screensaver", "stop"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     sys.stdout.write("\033[?25h\033[0m\033[2J")
     sys.stdout.flush()
@@ -141,7 +146,7 @@ def bye(*_):
 def main():
     signal.signal(signal.SIGTERM, bye)
     signal.signal(signal.SIGHUP, bye)
-    subprocess.run(["hyprctl", "keyword", "cursor:invisible", "true"], capture_output=True)
+    started = time.time()
     fd = sys.stdin.fileno()
     old = termios.tcgetattr(fd) if os.isatty(fd) else None
     if old:
@@ -152,6 +157,12 @@ def main():
     while sys.stdin in select.select([sys.stdin], [], [], 0)[0]:
         os.read(fd, 64)
     start_pos = cursor()
+    # stopped while this window was still opening (you moved the mouse already): leave
+    # without hiding the pointer
+    mark = Path(os.environ.get("XDG_RUNTIME_DIR", "/tmp")) / "udaya-saver-stop"
+    if mark.exists() and mark.stat().st_mtime >= started - 1:
+        os._exit(0)
+    subprocess.run(["hyprctl", "keyword", "cursor:invisible", "true"], capture_output=True)
     env = dict(os.environ, PYTHONPATH=TTE + ":" + os.environ.get("PYTHONPATH", ""))
     have_tte = Path(TTE, "terminaltexteffects").is_dir()
     last = ""

@@ -1,0 +1,96 @@
+#!/usr/bin/env python3
+"""Finds the picture file for every app's icon and prints a JSON map {icon name: file}.
+The shell uses it when the icon theme lookup finds nothing: apps downloaded from a
+browser often keep their icon in /usr/share/pixmaps, in hicolor at one odd size, or
+in their own folder, and icons installed after you logged in."""
+import configparser
+import json
+import os
+import sys
+from pathlib import Path
+
+HOME = Path.home()
+DATA_DIRS = [Path(p) for p in os.environ.get("XDG_DATA_DIRS", "/usr/local/share:/usr/share").split(":") if p]
+DATA_DIRS = [HOME / ".local/share", Path("/var/lib/flatpak/exports/share"), HOME / ".local/share/flatpak/exports/share"] + DATA_DIRS
+THEMES = ["Papirus-Dark", "Papirus", "hicolor", "Adwaita"]
+EXTS = (".svg", ".png", ".xpm")
+
+
+def size_of(p):
+    for part in p.parts:
+        if part == "scalable":
+            return 10000
+        if "x" in part and part.split("x")[0].isdigit():
+            return int(part.split("x")[0])
+        if part.isdigit():
+            return int(part)
+    return 0
+
+
+def index_icons():
+    """name -> best file (scalable or biggest), searching the themes in order, then pixmaps."""
+    found = {}
+    for theme in THEMES:
+        for d in DATA_DIRS:
+            root = d / "icons" / theme
+            if not root.is_dir():
+                continue
+            for f in root.rglob("*"):
+                if f.suffix not in EXTS or "/apps/" not in str(f) and "/applications/" not in str(f):
+                    continue
+                name = f.stem
+                old = found.get(name)
+                if old is None or (old[0] == theme and size_of(f) > old[1]):
+                    found.setdefault(name, None)
+                    if old is None or old[0] == theme:
+                        found[name] = (theme, size_of(f), str(f))
+    for d in DATA_DIRS + [HOME / ".icons"]:
+        for pm in (d / "pixmaps", d / "icons") if d != HOME / ".icons" else (d,):
+            if pm.is_dir():
+                for f in pm.glob("*"):
+                    if f.suffix in EXTS and f.stem not in found:
+                        found[f.stem] = ("pixmaps", 0, str(f))
+    return {k: v[2] for k, v in found.items() if v}
+
+
+def wanted():
+    names = set()
+    for d in DATA_DIRS:
+        a = d / "applications"
+        if not a.is_dir():
+            continue
+        for f in a.rglob("*.desktop"):
+            c = configparser.ConfigParser(interpolation=None, strict=False)
+            try:
+                c.read(f, encoding="utf-8")
+                icon = c["Desktop Entry"].get("Icon", "").strip()
+            except Exception:
+                continue
+            if icon:
+                names.add(icon)
+    return names
+
+
+def main():
+    idx = index_icons()
+    out = {}
+    for n in wanted():
+        if n.startswith("/"):
+            if Path(n).is_file():
+                out[n] = n
+            else:                                  # a path without its extension
+                for e in EXTS:
+                    if Path(n + e).is_file():
+                        out[n] = n + e
+                        break
+            continue
+        base = n[:-4] if n.endswith(EXTS) else n
+        if base in idx:
+            out[n] = idx[base]
+        elif base.lower() in idx:
+            out[n] = idx[base.lower()]
+    json.dump(out, sys.stdout)
+
+
+if __name__ == "__main__":
+    main()

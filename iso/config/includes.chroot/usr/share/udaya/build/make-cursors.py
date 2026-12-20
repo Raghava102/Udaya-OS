@@ -161,7 +161,12 @@ def help_(qp):
 # name: (draw, hotspot in 24-px units, other names)
 CURSORS = {
     "default": (arrow, (3, 2), ["left_ptr", "arrow", "top_left_arrow", "context-menu", "copy", "alias", "dnd-copy", "dnd-link",
-                                "dnd-move", "dnd-none", "cell", "vertical-text", "color-picker", "pencil", "right_ptr"]),
+                                "dnd-move", "dnd-none", "cell", "vertical-text", "color-picker", "pencil", "right_ptr",
+                                "center_ptr", "draft", "draft_large", "draft_small", "icon", "link", "dotbox", "draped_box",
+                                "target", "sb_left_arrow", "sb_right_arrow", "sb_up_arrow", "sb_down_arrow",
+                                "ul_angle", "ur_angle", "ll_angle", "lr_angle", "top_tee", "bottom_tee", "left_tee",
+                                "right_tee", "based_arrow_up", "based_arrow_down", "zoom-in", "zoom-out", "pointer-move",
+                                "wayland-cursor", "default-cursor"]),
     "pointer": (hand, (9.7, 2), ["hand", "hand1", "hand2", "pointing_hand", "e29285e634086352946a0e7090d73106",
                                   "9d800788f1b08800ae810202380a0822"]),
     "text": (ibeam, (12, 12), ["xterm", "ibeam"]),
@@ -177,8 +182,10 @@ CURSORS = {
                                                               "bottom_right_corner", "bd_double_arrow"]),
     "nesw-resize": (lambda q: double_arrow(q, 45), (12, 12), ["size_bdiag", "ne-resize", "sw-resize", "top_right_corner",
                                                              "bottom_left_corner", "fd_double_arrow"]),
-    "move": (move, (12, 12), ["fleur", "all-scroll", "size_all", "grab", "grabbing", "closedhand", "openhand", "dnd-ask"]),
-    "not-allowed": (no, (12, 12), ["no-drop", "forbidden", "crossed_circle", "circle"]),
+    "move": (move, (12, 12), ["fleur", "all-scroll", "size_all", "grab", "grabbing", "closedhand", "openhand", "dnd-ask",
+                     "all-resize", "4498f0e0c1937ffe01fd06f973665830", "9081237383d90e509aa00f00170e968f"]),
+    "not-allowed": (no, (12, 12), ["no-drop", "no_drop", "forbidden", "crossed_circle", "circle", "X_cursor", "pirate", "kill",
+                                     "03b6e0fcb3499374a867c041f52298f0"]),
     "help": (help_, (3, 2), ["question_arrow", "whats_this", "left_ptr_help", "d9ce0ab605698f320427677b458ad60b"]),
 }
 
@@ -188,8 +195,11 @@ def main(out):
     theme = Path(out) / "Udaya"
     cur = theme / "cursors"
     cur.mkdir(parents=True, exist_ok=True)
-    (theme / "index.theme").write_text("[Icon Theme]\nName=Udaya\nComment=Udaya OS mouse pointers\n")
-    (theme / "cursor.theme").write_text("[Icon Theme]\nInherits=Udaya\n")
+    # any pointer an app asks for that isn't drawn here comes from Breeze or Adwaita,
+    # never from nowhere (a missing name makes the pointer vanish over that app)
+    (theme / "index.theme").write_text("[Icon Theme]\nName=Udaya\nComment=Udaya OS mouse pointers\n"
+                                       "Inherits=Adwaita,hicolor\n")
+    (theme / "cursor.theme").write_text("[Icon Theme]\nName=Udaya\nInherits=Adwaita\n")
     with tempfile.TemporaryDirectory() as tmp:
         for name, (draw, hot, aliases) in CURSORS.items():
             cfg = []

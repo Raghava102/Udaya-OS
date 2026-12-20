@@ -4,11 +4,16 @@
 #   udaya-screensaver           start on every screen (hypridle does this when idle)
 #   udaya-screensaver preview   start now, even if it's switched off in Settings
 #   udaya-screensaver stop      end it
-# Settings > Screensaver writes ~/.config/udaya/screensaver.json.
+# Settings > Screensaver writes ~/.config/udaya/screensaver.json. "kind" is "text" (the
+# letters, in terminals) or a scene the desktop draws: aurora, stars, waves, glow,
+# fireflies, rain, sky, photos.
 CLASS=org.udaya.screensaver
 CONF="${XDG_CONFIG_HOME:-$HOME/.config}/udaya/screensaver.json"
 
+SHELL_IPC="qs -p /usr/share/udaya-shell ipc call saver"
 stop() {
+    $SHELL_IPC hide >/dev/null 2>&1
+    touch "${XDG_RUNTIME_DIR:-/tmp}/udaya-saver-stop"       # a window still starting up sees this and leaves
     pkill -f "app-id=$CLASS" 2>/dev/null
     pkill -f /usr/lib/udaya/screensaver-run 2>/dev/null
     hyprctl keyword cursor:invisible false >/dev/null 2>&1
@@ -24,7 +29,12 @@ case "${1:-}" in
         ;;
 esac
 
+kind=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("kind", "text"))' "$CONF" 2>/dev/null || echo text)
+if [ "$kind" != text ]; then                           # a scene: the desktop shows it on every screen
+    exec $SHELL_IPC show "$kind"
+fi
 pgrep -f "app-id=$CLASS" >/dev/null && exit 0          # already showing
+rm -f "${XDG_RUNTIME_DIR:-/tmp}/udaya-saver-stop"
 command -v foot >/dev/null || exit 0
 
 # one full-screen terminal on each screen, then back to the screen you were on

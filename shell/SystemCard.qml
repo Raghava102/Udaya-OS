@@ -2,6 +2,7 @@
 // Small and medium: rings. Large: bars, and the last two minutes of CPU as a graph.
 // Turn it on in Settings > Widgets.
 import QtQuick
+import Quickshell
 import Quickshell.Io
 
 WidgetCard {
@@ -39,7 +40,9 @@ WidgetCard {
                 const df = (l[3] || "").trim().split(/\s+/)
                 if (df.length > 4) sys.disk = parseInt(df[4]) / 100
                 const b = l.find(x => x.indexOf("bat ") === 0)
-                if (b) { const f = b.split(" "); sys.battery = parseInt(f[1]); sys.charging = f[2] === "Charging" || f[2] === "Full" }
+                const demo = Quickshell.env("UDAYA_DEMO_BATTERY")
+                if (demo) { sys.battery = parseInt(demo); sys.charging = false }
+                else if (b) { const f = b.split(" "); sys.battery = parseInt(f[1]); sys.charging = f[2] === "Charging" || f[2] === "Full" }
             }
         }
     }
@@ -51,26 +54,30 @@ WidgetCard {
 
     // ---- small and medium: a ring for each ----
     Grid {
+        id: rings
         visible: !sys.large
-        readonly property real ring: sys.small ? 52 : 64
-        columns: sys.small ? 2 : 4
-        anchors.horizontalCenter: parent.horizontalCenter
-        y: sys.small ? 0 : (sys.content.height - (ring + 18)) / 2
-        columnSpacing: sys.small ? 14 : (sys.content.width - 4 * ring) / 3 - 0.5
+        readonly property real ring: sys.small ? 52 : 62
+        readonly property real cell: sys.small ? (sys.content.width - 12) / 2 : sys.content.width / Math.max(3, sys.meters.length)
+        columns: sys.small ? 2 : sys.meters.length
+        x: (sys.content.width - columns * cell - (sys.small ? 12 : 0)) / 2
+        y: sys.small ? 0 : (sys.content.height - (ring + 20)) / 2
+        columnSpacing: sys.small ? 12 : 0
         rowSpacing: sys.small ? 6 : 0
         Repeater {
             model: sys.large ? [] : sys.meters
             Column {
                 required property var modelData
+                width: rings.cell
                 spacing: 3
                 Ring {
-                    width: parent.parent.ring; height: width
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    width: rings.ring; height: width
                     value: modelData.v; color: sys.tone(modelData); back: sys.ink_(0.12)
                     thickness: sys.small ? 6 : 7
                     Text { anchors.centerIn: parent; text: Math.round(modelData.v * 100) + "%"
                            color: sys.ink; font.family: "Inter"; font.pixelSize: sys.small ? 12 : 14; font.weight: Font.DemiBold }
                 }
-                Text { anchors.horizontalCenter: parent.horizontalCenter; width: parent.parent.ring + 12; horizontalAlignment: Text.AlignHCenter
+                Text { width: rings.cell; horizontalAlignment: Text.AlignHCenter
                        text: modelData.n.replace(" ⚡", ""); elide: Text.ElideRight
                        color: sys.ink_(0.7); font.family: "Inter"; font.pixelSize: 11 }
             }

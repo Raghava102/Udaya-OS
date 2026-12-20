@@ -33,7 +33,12 @@ case "$days" in
        (find "$T/info" -maxdepth 1 -name '*.trashinfo' -mtime +"$days" 2>/dev/null | while IFS= read -r i; do
             n=$(basename "$i" .trashinfo); rm -rf -- "$T/files/$n" "$i"; done) & ;;
 esac
-(sleep 4; udaya-welcome --autostart) &                      # first-time setup
+# CI's install test: time how long each app takes to open (see /usr/lib/udaya/app-timing)
+if [ -e "${XDG_CONFIG_HOME:-$HOME/.config}/udaya/ci-app-timing" ]; then
+    (sleep 25; /usr/lib/udaya/app-timing > "$CACHE/app-timing.txt" 2>&1) &
+else
+    (sleep 4; udaya-welcome --autostart) &                  # first-time setup
+fi
 
 # The shell: bar, dock, launcher, control center, notifications, lock screen.
 # Its messages go to ~/.cache/udaya/shell.log. If it can't start, open a

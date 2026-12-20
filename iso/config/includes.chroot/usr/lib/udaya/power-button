@@ -1,0 +1,12 @@
+#!/bin/sh
+# The power button (Hyprland's XF86PowerOff). What it does is your choice in
+# Settings > Battery and power: lock (the default), menu, suspend or poweroff.
+# A long hold still turns the computer off (systemd-logind).
+CONF="${XDG_CONFIG_HOME:-$HOME/.config}/udaya/power-button"
+what=$(cat "$CONF" 2>/dev/null | tr -d '[:space:]')
+case "$what" in
+    menu)     qs -p /usr/share/udaya-shell ipc call control toggle ;;
+    suspend)  qs -p /usr/share/udaya-shell ipc call lock lock; sleep 1; systemctl suspend ;;
+    poweroff) systemctl poweroff ;;
+    *)        qs -p /usr/share/udaya-shell ipc call lock lock ;;
+esac

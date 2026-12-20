@@ -65,7 +65,11 @@ say "1/5  Checking the reader and the internet"
 lsusb -d 27c6:5503 >/dev/null 2>&1 || fail "No Goodix 27c6:5503 reader found on this computer."
 ok "Goodix 27c6:5503 found"
 [ -n "$DEB" ] && [ -d "$SRC" ] || fail "The driver files are missing from this Udaya build. Update Udaya and try again."
-curl -fsS --max-time 10 -o /dev/null https://download.lenovo.com/ || fail "No internet. Connect to Wi-Fi and run this again."
+# any answer from a web server means the internet works (Lenovo's front page answers 403,
+# which is not "no internet")
+online() { code=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 10 "$1" 2>/dev/null); [ "${code:-000}" != 000 ]; }
+online https://deb.debian.org/ || online https://github.com/ || online https://download.lenovo.com/ \
+    || fail "No internet. Connect to Wi-Fi and run this again."
 ok "internet works"
 
 say "2/5  Installing the driver (asks for your password)"
@@ -77,7 +81,18 @@ say "3/5  Getting Lenovo's driver files for the pairing key"
 rm -rf "$WORK" && mkdir -p "$WORK" && cp -a "$SRC/." "$WORK/" && cd "$WORK" || fail "Could not prepare $WORK"
 python3 -m venv --system-site-packages .venv || fail "Could not make a Python environment."
 .venv/bin/pip install --no-deps --no-build-isolation -q -e . || fail "Could not set up the pairing tool."
-bash scripts/download-windows-drivers.sh || fail "Download failed (or the files' checksums did not match)."
+# Lenovo's two driver files (the same ones and checksums as scripts/download-windows-drivers.sh).
+# Some Lenovo servers refuse curl's own name, so try again as a browser if needed.
+UA="Mozilla/5.0 (X11; Linux x86_64; rv:128.0) Gecko/20100101 Firefox/128.0"
+get() { curl -fL --retry 3 --max-time 600 -o "$2" "$1" 2>/dev/null || curl -fL --retry 3 --max-time 600 -A "$UA" -o "$2" "$1"; }
+mkdir -p artifacts/windows-driver
+get https://download.lenovo.com/consumer/mobiles/74ti05afkkxbyyb0.exe artifacts/windows-driver/74ti05afkkxbyyb0-win10.exe \
+    && get https://download.lenovo.com/consumer/mobiles/74ti04afkkxbyyb0.exe artifacts/windows-driver/74ti04afkkxbyyb0-win11.exe \
+    || fail "Lenovo's driver files could not be downloaded. Check the internet and try again in a few minutes."
+( cd artifacts/windows-driver && printf '%s\n' \
+    "c94d7c866b0fc0be4d62511b780294900eef972f6e8ec9db761b74cfdf1af4ea  74ti05afkkxbyyb0-win10.exe" \
+    "27b211eee3f973b2e5b70823d6fb7c69394876839ab9e2e9a85f14b8ce1008ee  74ti04afkkxbyyb0-win11.exe" > SHA256SUMS \
+    && sha256sum -c --quiet SHA256SUMS ) || fail "The downloaded driver files did not match their checksums. Nothing was changed."
 bash scripts/extract-windows-drivers.sh || fail "Could not unpack the driver files."
 ok "ready"
 

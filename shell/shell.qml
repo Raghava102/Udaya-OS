@@ -150,13 +150,28 @@ ShellRoot {
             out.push({
                 id: e.id, name: e.name, generic: e.genericName || "", comment: e.comment || "",
                 // icon by name from Papirus (or hicolor); some apps (AppImages, a few Flatpaks) give a file path
-                icon: !e.icon ? "" : e.icon.indexOf("/") === 0 ? "file://" + e.icon : Quickshell.iconPath(e.icon, true),
+                // and when the theme has nothing, the file /usr/lib/udaya/icon-map found for it
+                icon: !e.icon ? "" : root.iconMap[e.icon] ? "file://" + root.iconMap[e.icon]
+                      : e.icon.indexOf("/") === 0 ? "file://" + e.icon : Quickshell.iconPath(e.icon, true),
                 color: colorFor(e.id), cats: e.categories || [],
                 keywords: (e.keywords || []).join(" "),
                 actions: (e.actions || []).map(a => a.name)
             })
         }
         return out
+    }
+    // icon files for apps the icon theme doesn't know (downloaded .deb and AppImage apps keep
+    // theirs in /usr/share/pixmaps, odd hicolor sizes, ...). Looked up again when apps change.
+    property var iconMap: ({})
+    Process {
+        id: iconMapProc
+        command: ["/usr/lib/udaya/icon-map"]
+        stdout: StdioCollector { onStreamFinished: { try { root.iconMap = JSON.parse(text) } catch (e) {} } }
+    }
+    Timer { id: iconMapLater; interval: 1500; onTriggered: iconMapProc.running = true }
+    Connections {
+        target: DesktopEntries.applications
+        function onValuesChanged() { iconMapLater.restart() }
     }
     // which apps you open, and at what part of the day: the launcher puts what
     // you usually need right now first
@@ -389,7 +404,7 @@ ShellRoot {
             }
         }
     }
-    Component.onCompleted: { minTimer.start(); loginLockProbe.running = true }
+    Component.onCompleted: { minTimer.start(); loginLockProbe.running = true; iconMapLater.start() }
     // no disk encryption: the session starts locked (once; not again if the shell restarts)
     Process {
         id: loginLockProbe
@@ -760,6 +775,12 @@ ShellRoot {
         function close(): void { root.demoMenu = "close" }
     }
     IpcHandler {
+        target: "saver"
+        // the screensaver's scenes (udaya-screensaver starts them when the computer is idle)
+        function show(scene: string): void { root.saverScene = scene || "aurora" }
+        function hide(): void { root.saverScene = "" }
+    }
+    IpcHandler {
         target: "lock"
         function lock(): void { root.lockNow() }
         // change the lock picture straight away (previews)
@@ -781,6 +802,35 @@ ShellRoot {
         themes.open()
     }
     // what the lock screen shows (Settings > Lock screen): ~/.config/udaya/lock-style, lock-photos
+    property string saverScene: ""
+    property bool saverClock: true
+    FileView {
+        path: root.conf + "/screensaver.json"; printErrors: false; watchChanges: true
+        onFileChanged: reload()
+        onLoaded: { try { root.saverClock = JSON.parse(text()).clock !== false } catch (e) {} }
+    }
+    Variants {
+        model: Quickshell.screens
+        PanelWindow {
+            required property var modelData
+            screen: modelData
+            visible: root.saverScene !== ""
+            anchors { top: true; bottom: true; left: true; right: true }
+            exclusionMode: ExclusionMode.Ignore
+            WlrLayershell.layer: WlrLayer.Overlay
+            WlrLayershell.namespace: "udaya-saver"
+            WlrLayershell.keyboardFocus: visible ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+            color: "black"
+            Saver {
+                anchors.fill: parent
+                visible: root.saverScene !== ""
+                scene: root.saverScene || "aurora"
+                theme: root.theme; lite: root.lite; showClock: root.saverClock; h24: root.h24
+                wallpaper: root.wallpaper; photos: root.lockPhotos
+                onDone: root.saverScene = ""
+            }
+        }
+    }
     property string lockStyle: "reflection"
     property string lockPhotos: root.home + "/Pictures"
     FileView {
