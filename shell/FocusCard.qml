@@ -14,7 +14,7 @@ WidgetCard {
     property int workMin: 25
     property string phase: "idle"           // idle | work | break
     property bool running: false
-    property int left: workMin * 60
+    property int remain: workMin * 60     // seconds left
     property int total: workMin * 60
     property int todayMin: 0
     property bool madeQuiet: false
@@ -42,32 +42,32 @@ WidgetCard {
         else if (!on && w.madeQuiet) { w.quiet(false); w.madeQuiet = false }
     }
     function start() {
-        if (w.phase === "idle") { w.phase = "work"; w.total = w.workMin * 60; w.left = w.total }
+        if (w.phase === "idle") { w.phase = "work"; w.total = w.workMin * 60; w.remain = w.total }
         w.running = true
         if (w.phase === "work") w.setQuiet(true)
     }
     function pause() { w.running = false; w.setQuiet(false) }
-    function reset() { w.running = false; w.phase = "idle"; w.total = w.workMin * 60; w.left = w.total; w.setQuiet(false) }
+    function reset() { w.running = false; w.phase = "idle"; w.total = w.workMin * 60; w.remain = w.total; w.setQuiet(false) }
     function done() {
         if (w.phase === "work") {
             w.setQuiet(false)
             Quickshell.execDetached(["notify-send", "-a", "Udaya", "-i", "alarm-symbolic", w.tr("fo_break_t"), w.tr("fo_break_b")])
-            w.phase = "break"; w.total = 5 * 60; w.left = w.total
+            w.phase = "break"; w.total = 5 * 60; w.remain = w.total
         } else {
             Quickshell.execDetached(["notify-send", "-a", "Udaya", "-i", "alarm-symbolic", w.tr("fo_back_t"), w.tr("fo_back_b")])
-            w.running = false; w.phase = "idle"; w.total = w.workMin * 60; w.left = w.total
+            w.running = false; w.phase = "idle"; w.total = w.workMin * 60; w.remain = w.total
         }
     }
     property int ticks: 0
     Timer {
         interval: 1000; repeat: true; running: w.running
         onTriggered: {
-            w.left -= 1
+            w.remain -= 1
             if (w.phase === "work" && ++w.ticks % 60 === 0) w.addMinute()
-            if (w.left <= 0) w.done()
+            if (w.remain <= 0) w.done()
         }
     }
-    readonly property real progress: w.total > 0 ? 1 - w.left / w.total : 0
+    readonly property real progress: w.total > 0 ? 1 - w.remain / w.total : 0
     readonly property color ring: w.phase === "break" ? "#5fd39a" : w.accent
 
     Item {
@@ -95,7 +95,7 @@ WidgetCard {
             anchors.centerIn: parent
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
-                text: Math.floor(w.left / 60) + ":" + String(w.left % 60).padStart(2, "0")
+                text: Math.floor(w.remain / 60) + ":" + String(w.remain % 60).padStart(2, "0")
                 color: w.ink; font.family: "Inter"; font.pixelSize: 34; font.weight: Font.Light
             }
             Text {
@@ -136,7 +136,7 @@ WidgetCard {
                     Text { anchors.centerIn: parent; text: modelData + "m"; color: w.ink; font.family: "Inter"; font.pixelSize: 12 }
                     MouseArea {
                         anchors.fill: parent; cursorShape: Qt.PointingHandCursor
-                        onClicked: { w.workMin = modelData; if (w.phase === "idle") { w.total = w.workMin * 60; w.left = w.total } }
+                        onClicked: { w.workMin = modelData; if (w.phase === "idle") { w.total = w.workMin * 60; w.remain = w.total } }
                     }
                 }
             }

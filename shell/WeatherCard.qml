@@ -14,7 +14,7 @@ WidgetCard {
     property real lon: 78.487
     property string place: ""
     property string cacheFile: ""
-    property var data: null
+    property var wx: null                 // Open-Meteo's answer
     property bool offline: false
     property bool h24: false
     title: w.tr("wg_weather")
@@ -43,7 +43,7 @@ WidgetCard {
     FileView {
         id: cache
         path: w.cacheFile; printErrors: false; blockLoading: true
-        onLoaded: { try { if (!w.data) w.data = JSON.parse(text()) } catch (e) {} }
+        onLoaded: { try { if (!w.wx) w.wx = JSON.parse(text()) } catch (e) {} }
     }
     function fetch() {
         const url = "https://api.open-meteo.com/v1/forecast?latitude=" + w.lat.toFixed(3) + "&longitude=" + w.lon.toFixed(3) +
@@ -56,7 +56,7 @@ WidgetCard {
                 try {
                     const d = JSON.parse(x.responseText)
                     d.place = w.place
-                    w.data = d; w.offline = false
+                    w.wx = d; w.offline = false
                     cache.setText(JSON.stringify(d))
                 } catch (e) { w.offline = true }
             } else w.offline = true
@@ -70,8 +70,8 @@ WidgetCard {
     Timer { interval: 30 * 60 * 1000; running: w.visible; repeat: true; triggeredOnStart: true; onTriggered: w.fetch() }
     Timer { interval: 60 * 1000; running: w.visible && w.offline; repeat: true; onTriggered: w.fetch() }   // try again soon when offline
 
-    readonly property var cur: data && data.current ? data.current : null
-    readonly property var daily: data && data.daily ? data.daily : null
+    readonly property var cur: wx && wx.current ? wx.current : null
+    readonly property var daily: wx && wx.daily ? wx.daily : null
 
     Text {
         visible: !w.cur
