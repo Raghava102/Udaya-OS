@@ -353,7 +353,9 @@ ShellRoot {
         if (what === "minimize") { if (!m) winMinimize(); return }
         if (m) { restoreWin(m.address); return }
         t.activate()
+        raiseLater.restart()                  // and in front of the others, like a Mac
     }
+    Timer { id: raiseLater; interval: 60; onTriggered: Hyprland.dispatch("alterzorder top") }
 
     // ---- close / minimise / maximise for the window in front -----------------------
     // Hyprland has no title bars and no "minimised" state: minimised windows wait
@@ -373,6 +375,7 @@ ShellRoot {
         const ws = Hyprland.focusedWorkspace ? Hyprland.focusedWorkspace.id : 1
         Hyprland.dispatch("movetoworkspace " + ws + ",address:" + addr)
         Hyprland.dispatch("focuswindow address:" + addr)
+        Hyprland.dispatch("alterzorder top,address:" + addr)
         minTimer.restart()
     }
     Process {
@@ -577,7 +580,7 @@ ShellRoot {
     }
     function setBluetooth(on) {
         root.bluetooth = on
-        sh(on ? "rfkill unblock bluetooth; sleep 0.5; bluetoothctl power on" : "bluetoothctl power off")
+        sh("/usr/lib/udaya/bluetooth-power " + (on ? "on" : "off"))
         reprobe()
     }
     function setWifi(on) { root.wifi = on; sh("nmcli radio wifi " + (on ? "on" : "off")); reprobe() }

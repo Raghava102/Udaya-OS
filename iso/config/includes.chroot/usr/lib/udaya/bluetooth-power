@@ -1,0 +1,22 @@
+#!/bin/sh
+# Switch Bluetooth on or off (Settings, control centre):  bluetooth-power on|off
+# On: unblock the radio, wait for the adapter to come back (it re-appears after an
+# unblock), then power it, a few tries. Prints "on" or "off" at the end.
+case "$1" in
+    off)
+        bluetoothctl power off >/dev/null 2>&1
+        ;;
+    *)
+        rfkill unblock bluetooth 2>/dev/null
+        i=0
+        while [ $i -lt 20 ]; do
+            if bluetoothctl show 2>/dev/null | grep -q "Controller"; then
+                bluetoothctl power on >/dev/null 2>&1
+                sleep 0.4
+                bluetoothctl show 2>/dev/null | grep -q "Powered: yes" && break
+            fi
+            sleep 0.3; i=$((i + 1))
+        done
+        ;;
+esac
+bluetoothctl show 2>/dev/null | grep -q "Powered: yes" && echo on || echo off

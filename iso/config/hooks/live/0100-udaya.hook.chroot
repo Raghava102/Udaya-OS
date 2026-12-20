@@ -87,6 +87,8 @@ for f in /usr/share/wayland-sessions/hyprland*.desktop; do
 done
 # blueman and nm-applet are started by /usr/lib/udaya/desktop, not autostart
 rm -f /etc/xdg/autostart/blueman.desktop /etc/xdg/autostart/nm-applet.desktop
+# our settings for blueman and others (usr/share/glib-2.0/schemas/90_udaya-*.override)
+glib-compile-schemas /usr/share/glib-2.0/schemas >/dev/null 2>&1 || true
 mkdir -p /etc/xdg/xdg-desktop-portal
 printf '[preferred]\ndefault=hyprland;gtk\n' > /etc/xdg/xdg-desktop-portal/hyprland-portals.conf
 # Check our Hyprland config the way Hyprland itself reads it

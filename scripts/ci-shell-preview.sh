@@ -175,6 +175,12 @@ if python3 -c 'import PyQt6' 2>/dev/null; then
         QT_QPA_PLATFORM=wayland python3 "$INC/usr/bin/udaya-settings" --page $pg >> "$OUT/settings.log" 2>&1 &
         SP=$!; sleep 4; shot "settings-light-$pg"; kill $SP; wait $SP 2>/dev/null
     done
+    # a drop-down list open (light theme, then dark): it must be a solid panel
+    UDAYA_CI_POPUP=1 QT_QPA_PLATFORM=wayland python3 "$INC/usr/bin/udaya-settings" --page power >> "$OUT/settings.log" 2>&1 &
+    SP=$!; sleep 4; shot settings-light-popup; kill $SP; wait $SP 2>/dev/null
+    printf 'udaya\n' > "$HOME/.config/udaya/theme"
+    UDAYA_CI_POPUP=1 QT_QPA_PLATFORM=wayland python3 "$INC/usr/bin/udaya-settings" --page screensaver >> "$OUT/settings.log" 2>&1 &
+    SP=$!; sleep 4; shot settings-popup; kill $SP; wait $SP 2>/dev/null
     printf 'udaya\n' > "$HOME/.config/udaya/theme"; printf 'te:en\n' > "$HOME/.config/udaya/language"
     QT_QPA_PLATFORM=wayland python3 "$INC/usr/bin/udaya-settings" --page appearance >> "$OUT/settings.log" 2>&1 &
     SP=$!; sleep 4; shot settings-te-appearance; kill $SP; wait $SP 2>/dev/null

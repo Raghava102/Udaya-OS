@@ -151,7 +151,25 @@ def scale_fonts(css):
 
 
 def qss(p=None):
-    return scale_fonts(_qss(p))
+    return scale_fonts(_qss(p) + popup_qss(p))
+
+
+def popup_qss(p=None):
+    """Drop-down lists and menus: a solid panel, like a Mac's. (The glass look makes list
+    views see-through, and a combo box's list is a list view: it showed the page through it.)"""
+    p = p or palette()
+    solid = mix(p["bg"], p["text"], 0.09 if p["dark"] else 0.02)
+    return f"""
+QComboBox QAbstractItemView, QComboBox QListView {{ background: {solid}; color: {p['text']};
+    border: 1px solid {p['line']}; border-radius: 12px; padding: 6px; outline: 0;
+    selection-background-color: {mix(solid, p['accent'], 0.35)}; selection-color: {p['text']}; }}
+QComboBox QAbstractItemView::item, QComboBox QListView::item {{ min-height: 30px; padding: 4px 10px;
+    border-radius: 8px; background: transparent; color: {p['text']}; }}
+QComboBox QAbstractItemView::item:hover, QComboBox QListView::item:hover {{ background: {mix(solid, p['text'], 0.1)}; }}
+QComboBox QAbstractItemView::item:selected, QComboBox QListView::item:selected {{ background: {mix(solid, p['accent'], 0.35)}; }}
+QComboBox QFrame {{ background: {solid}; border: none; }}
+QMenu {{ background: {solid}; }}
+"""
 
 
 def _qss(p=None):

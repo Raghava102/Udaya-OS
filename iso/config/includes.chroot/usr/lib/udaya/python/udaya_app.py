@@ -258,7 +258,7 @@ QToolButton#tool:hover {{ background: {well}; }}
 QPushButton#glassBtn {{ background: {well}; border: 1px solid {edge}; border-radius: 16px; padding: 7px 14px; }}
 QPushButton#glassBtn:hover {{ background: {well_hi}; }}
 QPushButton#primary {{ border-radius: 16px; padding: 7px 16px; }}
-""")
+""" + U.popup_qss(p))
 
 
 # ------------------------------------------------------------------ widgets

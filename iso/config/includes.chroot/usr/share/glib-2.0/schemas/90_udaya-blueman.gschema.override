@@ -1,0 +1,9 @@
+# Udaya: Settings and the control centre switch Bluetooth on and off. blueman's own
+# power manager remembered "off" and turned Bluetooth off again whenever the adapter
+# came back after being switched on, so it is not loaded; pairing still goes
+# through blueman.
+[org.blueman.general]
+plugin-list=['!PowerManager']
+
+[org.blueman.plugins.powermanager]
+auto-power-on=true

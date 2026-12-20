@@ -360,8 +360,9 @@ class BluetoothPage(Page):
             self.scanning.kill()
 
     def set_power(self, on):
-        cmd = "rfkill unblock bluetooth; sleep 0.6; bluetoothctl power on" if on else "bluetoothctl power off"
-        self.job(["sh", "-c", cmd], lambda *_: (self.refresh(), on and self.find()))
+        cmd = "/usr/lib/udaya/bluetooth-power " + ("on" if on else "off")
+        # look for devices only if it really came on (else find() would switch it on again, and again)
+        self.job(["sh", "-c", cmd], lambda _c, out: (self.refresh(), on and out.strip().endswith("on") and self.find()))
 
     def find(self):
         if self.scanning:
@@ -1151,6 +1152,12 @@ def main():
     scr = app.primaryScreen().availableGeometry()
     w.resize(min(1100, int(scr.width() * 0.8)), min(760, int(scr.height() - 150)))
     w.show()
+    if os.environ.get("UDAYA_CI_POPUP"):          # CI screenshot: a drop-down list open
+        def pop():
+            boxes = [c for c in w.findChildren(QtWidgets.QComboBox) if c.isVisible()]
+            if boxes:
+                boxes[0].showPopup()
+        QtCore.QTimer.singleShot(1800, pop)
     return app.exec()
 
 

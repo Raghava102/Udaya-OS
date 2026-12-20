@@ -38,7 +38,8 @@ adduser)
     [ ${#pw} -ge 4 ] || die "password too short"
     groups="audio,video,netdev,plugdev,bluetooth,lpadmin,scanner"
     [ "$kind" = admin ] && groups="$groups,sudo"
-    groups=$(for g in ${groups//,/ }; do getent group "$g" >/dev/null && printf '%s,' "$g"; done); groups="${groups%,}"
+    # only groups this system has (a missing last one must not stop everything: set -e)
+    groups=$(for g in ${groups//,/ }; do if getent group "$g" >/dev/null; then printf '%s,' "$g"; fi; done); groups="${groups%,}"
     useradd -m -s /bin/bash -c "${full//[:,]/ }" -G "$groups" "$name"
     printf '%s:%s\n' "$name" "$pw" | chpasswd ;;
 deluser)

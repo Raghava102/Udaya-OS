@@ -21,7 +21,16 @@ B=$'\e[1m' D=$'\e[2m' G=$'\e[32m' R=$'\e[31m' N=$'\e[0m'
 
 say()  { printf '\n%s==> %s%s\n' "$B" "$*" "$N"; }
 ok()   { printf '%s    ok%s %s\n' "$G" "$N" "$*"; }
-fail() { printf '\n%s    %s%s\n' "$R" "$*" "$N"; finish 1; }
+LOG="$HOME/udaya-fingerprint-log.txt"
+fail() {
+    printf '\n%s    %s%s\n' "$R" "$*" "$N"
+    # the tool's own last words say why (e.g. "unsupported firmware/IAP: ...")
+    why=$(grep -aE "goodix-5503-setup:|Error|error:|failed|unsupported|Traceback|E: " "$LOG" 2>/dev/null | grep -v "^==>" | tail -n 3)
+    [ -n "$why" ] && printf '\n%s    What went wrong:%s\n%s\n' "$B" "$N" "$why"
+    printf '\n    Everything this window printed is saved in %s~/udaya-fingerprint-log.txt%s\n' "$B" "$N"
+    printf '    (send that file if you need help).\n'
+    finish 1
+}
 finish() {
     printf '\n%sPress Enter to close this window.%s' "$D" "$N"
     read -r _ || true
@@ -31,6 +40,10 @@ finish() {
 if [ "$(id -u)" = 0 ]; then
     echo "Run this as yourself (not root); it asks for your password when needed."; exit 1
 fi
+
+# keep a copy of everything printed (questions and passwords still come from this window)
+: > "$LOG" 2>/dev/null && exec > >(tee -a "$LOG") 2>&1
+echo "Udaya fingerprint set-up, $(date)"
 
 if [ "${1:-}" = "--undo" ]; then
     say "Putting Udaya's normal fingerprint library back"
@@ -97,6 +110,8 @@ bash scripts/extract-windows-drivers.sh || fail "Could not unpack the driver fil
 ok "ready"
 
 say "4/5  Pairing the sensor"
+echo "${D}Your sensor (nothing is written by this check):${N}"
+sudo .venv/bin/goodix-5503-probe --check-psk-state 2>&1 | grep -aiE "firmware|iap|chip|psk|pairing" | head -n 8
 echo "${D}The tool checks your firmware first. To go ahead it asks you to type:${N} REPLACE WINDOWS PAIRING"
 .venv/bin/goodix-5503-setup || fail "Pairing did not finish. If the reader stopped answering, shut the laptop down fully (not restart) and try again."
 ok "sensor paired"
