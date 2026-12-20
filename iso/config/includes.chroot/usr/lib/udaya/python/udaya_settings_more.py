@@ -103,7 +103,7 @@ def set_pref(key, value):
 SAVER = U.UDAYA / "screensaver.json"
 SAVER_DEFAULTS = {"on": True, "after": 150, "kind": "text", "clock": True, "effect": "random", "art": "udaya", "words": "",
                   "colours": "theme"}
-LOCK_STYLES = ["reflection", "desktop", "sky", "aurora", "stars", "waves", "glow", "fireflies", "rain", "photos"]
+LOCK_STYLES = ["tahoe", "reflection", "desktop", "sky", "aurora", "stars", "waves", "glow", "fireflies", "rain", "photos"]
 SAVER_KINDS = ["text", "aurora", "stars", "waves", "glow", "fireflies", "rain", "sky", "photos"]
 
 
@@ -975,7 +975,7 @@ def saver_thumb(kind, w=232, h=130):
 def lock_thumb(style, w=232, h=130, clock=True):
     """A small picture of each lock screen style: a real screenshot when Udaya ships one,
     else a painted sketch (your wallpaper and your photos are always drawn from the real files)."""
-    if style not in ("desktop", "photos"):
+    if style not in ("desktop", "photos", "tahoe"):
         got = shipped("lock-" + style, w, h) if clock else None
         if got:
             return got
@@ -1015,9 +1015,9 @@ def lock_thumb(style, w=232, h=130, clock=True):
         vgrad((0, "#0b0a24"), (0.36, "#2e2158"), (0.55, "#7a3f7c"), (0.62, "#f08a5d"), (0.63, "#c9705e"), (0.75, "#6e3a6c"), (1, "#0b0a24"))
         stars(26, 0.4)
         glow(w * 0.14, h * 0.62, 34, "#ffd696", 170)
-    elif style in ("desktop", "photos"):
+    elif style in ("desktop", "photos", "tahoe"):
         src = ""
-        if style == "desktop":
+        if style in ("desktop", "tahoe"):
             src = S.read("wallpaper", "")
         else:
             d = Path(S.read("lock-photos", "") or Path.home() / "Pictures")
@@ -1097,6 +1097,24 @@ def lock_thumb(style, w=232, h=130, clock=True):
         p.end()
         return rounded(img, w, h)
     # the clock, so it reads like a lock screen
+    if style == "tahoe":                       # date and a big bold clock on top, you at the bottom
+        f = QtGui.QFont("Inter")
+        f.setPixelSize(int(h * 0.075))
+        f.setWeight(QtGui.QFont.Weight.DemiBold)
+        p.setFont(f)
+        p.setPen(QtGui.QColor(255, 255, 255, 230))
+        p.drawText(QtCore.QRectF(0, h * 0.06, w, h * 0.1), QtCore.Qt.AlignmentFlag.AlignCenter, "Monday, 21 December")
+        f.setPixelSize(int(h * 0.3))
+        f.setWeight(QtGui.QFont.Weight.Bold)
+        p.setFont(f)
+        p.setPen(QtGui.QColor(255, 255, 255, 220))
+        p.drawText(QtCore.QRectF(0, h * 0.12, w, h * 0.34), QtCore.Qt.AlignmentFlag.AlignCenter, "9:41")
+        p.setPen(QtCore.Qt.PenStyle.NoPen)
+        p.setBrush(QtGui.QColor(255, 255, 255, 70))
+        p.drawEllipse(QtCore.QPointF(w / 2, h * 0.7), 9, 9)
+        p.drawRoundedRect(QtCore.QRectF(w * 0.36, h * 0.82, w * 0.28, 10), 5, 5)
+        p.end()
+        return rounded(img, w, h)
     f = QtGui.QFont("Inter")
     f.setPixelSize(int(h * 0.26))
     f.setWeight(QtGui.QFont.Weight.Light)
@@ -1113,9 +1131,9 @@ def lock_thumb(style, w=232, h=130, clock=True):
 class LockPage(S.Page):
     def __init__(self):
         super().__init__(tr("sx_lockscr"), tr("sx_lockscr_sub"))
-        cur = S.read("lock-style", "reflection") or "reflection"
+        cur = S.read("lock-style", "tahoe") or "tahoe"
         if cur not in LOCK_STYLES:
-            cur = "reflection"
+            cur = "tahoe"
         items = [(st, tr("lk_st_" + st), tr("lk_st_" + st + "_sub")) for st in LOCK_STYLES]
         grid, self.btns = choice_grid(self, items, cur, lock_thumb, self.pick)
         self.lay.addLayout(grid)

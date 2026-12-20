@@ -105,19 +105,101 @@ def card():
     return f, lay
 
 
-def switch(on=False):
-    b = QtWidgets.QPushButton()
-    b.setObjectName("switch")
-    b.setCheckable(True)
-    b.setMinimumWidth(92)
-    b.setCursor(Qt.CursorShape.PointingHandCursor)
+class Toggle(QtWidgets.QAbstractButton):
+    """An on/off switch like a Mac's: a capsule in the accent colour with a white knob
+    that slides across. Same use as a checkable button (clicked(bool), isChecked)."""
 
-    def paint(v):
-        b.setText(("●  " if v else "○  ") + tr("on" if v else "off"))
-    b.toggled.connect(paint)
-    b.setChecked(on)
-    paint(on)
-    return b
+    def __init__(self, on=False):
+        super().__init__()
+        self.setObjectName("toggle")
+        self.setCheckable(True)
+        self.setChecked(on)
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.setFixedSize(46, 28)
+        self._pos = 1.0 if on else 0.0
+        self._anim = QtCore.QVariantAnimation(self, duration=160, easingCurve=QtCore.QEasingCurve.Type.OutCubic)
+        self._anim.valueChanged.connect(self._moved)
+        self.toggled.connect(self._slide)
+        self.setAccessibleName(tr("on") if on else tr("off"))
+
+    def _moved(self, v):
+        self._pos = float(v)
+        self.update()
+
+    def _slide(self, on):
+        self.setAccessibleName(tr("on") if on else tr("off"))
+        self._anim.stop()
+        self._anim.setStartValue(self._pos)
+        self._anim.setEndValue(1.0 if on else 0.0)
+        self._anim.start()
+
+    def sizeHint(self):
+        return QtCore.QSize(46, 28)
+
+    def paintEvent(self, _e):
+        pal = U.palette()
+        p = QtGui.QPainter(self)
+        p.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing)
+        off, on = QtGui.QColor(pal["hover"]), QtGui.QColor(pal["accent"])
+        t = self._pos
+        track = QtGui.QColor(round(off.red() + (on.red() - off.red()) * t), round(off.green() + (on.green() - off.green()) * t),
+                             round(off.blue() + (on.blue() - off.blue()) * t))
+        if not self.isEnabled():
+            track.setAlpha(110)
+        r = QtCore.QRectF(1, 1, self.width() - 2, self.height() - 2)
+        p.setPen(QtCore.Qt.PenStyle.NoPen)
+        p.setBrush(track)
+        p.drawRoundedRect(r, r.height() / 2, r.height() / 2)
+        d = r.height() - 4
+        x = r.left() + 2 + (r.width() - 4 - d) * t
+        p.setBrush(QtGui.QColor(0, 0, 0, 40))                    # the knob's soft shadow
+        p.drawEllipse(QtCore.QRectF(x, r.top() + 3, d, d))
+        p.setBrush(QtGui.QColor("#ffffff"))
+        p.drawEllipse(QtCore.QRectF(x, r.top() + 2, d, d))
+        if self.hasFocus():
+            p.setPen(QtGui.QPen(QtGui.QColor(pal["accent"]), 1.5))
+            p.setBrush(QtCore.Qt.BrushStyle.NoBrush)
+            p.drawRoundedRect(r.adjusted(-0.5, -0.5, 0.5, 0.5), r.height() / 2, r.height() / 2)
+        p.end()
+
+
+def switch(on=False):
+    return Toggle(on)
+
+
+# the colour of each page's icon tile, like System Settings on a Mac
+TILE = {"wifi": "#0a84ff", "bluetooth": "#0a84ff", "display2": "#0a84ff", "volume": "#ff375f", "battery": "#30d158",
+        "keyboard": "#8e8e93", "storage": "#8e8e93", "palette": "#bf5af2", "grid": "#5e5ce6", "lockscreen": "#1c1c1e",
+        "saver": "#32ade6", "bell": "#ff453a", "lang": "#0a84ff", "a11y": "#0a84ff", "users": "#8e8e93",
+        "apps": "#636366", "privacy": "#0a84ff", "shield": "#8e8e93", "info": "#8e8e93"}
+_tiles = {}
+
+
+def tile_icon(name, size=26):
+    """A white line icon on a rounded square of colour (the sidebar's icons)."""
+    key = (name, size)
+    if key in _tiles:
+        return _tiles[key]
+    ic = QtGui.QIcon()
+    for scale in (1, 2):
+        px = size * scale
+        pm = QtGui.QPixmap(px, px)
+        pm.fill(Qt.GlobalColor.transparent)
+        qp = QtGui.QPainter(pm)
+        qp.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing)
+        g = QtGui.QLinearGradient(0, 0, 0, px)
+        base = QtGui.QColor(TILE.get(name, "#8e8e93"))
+        g.setColorAt(0, base.lighter(118))
+        g.setColorAt(1, base)
+        qp.setPen(QtCore.Qt.PenStyle.NoPen)
+        qp.setBrush(g)
+        qp.drawRoundedRect(QtCore.QRectF(0, 0, px, px), px * 0.23, px * 0.23)
+        glyph = K.icon(name, "#ffffff", round(px * 0.62)).pixmap(round(px * 0.62), round(px * 0.62))
+        qp.drawPixmap(round(px * 0.19), round(px * 0.19), glyph)
+        qp.end()
+        ic.addPixmap(pm)
+    _tiles[key] = ic
+    return ic
 
 
 def row_card(title, sub, widget):
@@ -1045,6 +1127,64 @@ class Settings(QtWidgets.QWidget):
         self.start = start
         self.build()
 
+    def account(self):
+        """You, at the top of the list (your picture, name, "Udaya account"): opens Users."""
+        import pwd as _pwd
+        me = _pwd.getpwuid(os.getuid())
+        full = me.pw_gecos.split(",")[0] or me.pw_name
+        b = QtWidgets.QPushButton()
+        b.setObjectName("account")
+        b.setCursor(Qt.CursorShape.PointingHandCursor)
+        h = QtWidgets.QHBoxLayout(b)
+        h.setContentsMargins(8, 6, 8, 6)
+        h.setSpacing(10)
+        pic = QtWidgets.QLabel()
+        size = 40
+        pm = QtGui.QPixmap(size * 2, size * 2)
+        pm.fill(Qt.GlobalColor.transparent)
+        qp = QtGui.QPainter(pm)
+        qp.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing)
+        path = QtGui.QPainterPath()
+        path.addEllipse(0, 0, size * 2, size * 2)
+        qp.setClipPath(path)
+        face = QtGui.QPixmap(str(Path.home() / ".face"))
+        if not face.isNull():
+            qp.drawPixmap(0, 0, face.scaled(size * 2, size * 2, Qt.AspectRatioMode.KeepAspectRatioByExpanding,
+                                            Qt.TransformationMode.SmoothTransformation))
+        else:
+            qp.fillRect(0, 0, size * 2, size * 2, QtGui.QColor("#8e8e93"))
+            f = QtGui.QFont("Inter")
+            f.setPixelSize(30)
+            f.setBold(True)
+            qp.setFont(f)
+            qp.setPen(QtGui.QColor("#ffffff"))
+            qp.drawText(QtCore.QRect(0, 0, size * 2, size * 2), Qt.AlignmentFlag.AlignCenter,
+                        "".join(w[0] for w in full.split()[:2]).upper())
+        qp.end()
+        pm.setDevicePixelRatio(2)
+        pic.setPixmap(pm)
+        pic.setFixedSize(size, size)
+        h.addWidget(pic)
+        col = QtWidgets.QVBoxLayout()
+        col.setSpacing(0)
+        n = label(full, "cardTitle")
+        sub = label(tr("sx_account"), "cardSub")
+        for w_ in (pic, n, sub):
+            w_.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+            w_.setStyleSheet("background: transparent;")
+        col.addWidget(n)
+        col.addWidget(sub)
+        h.addLayout(col, 1)
+        b.setMinimumHeight(56)
+        b.clicked.connect(lambda: self.go_id("users"))
+        return b
+
+    def go_id(self, pid):
+        for i, (p_, *_r) in enumerate(PAGE_LIST):
+            if p_ == pid:
+                self.go(i)
+                return
+
     def build(self):
         if self.layout():
             QtWidgets.QWidget().setLayout(self.layout())     # drop the old one
@@ -1064,7 +1204,9 @@ class Settings(QtWidgets.QWidget):
         self.search.setPlaceholderText("🔍  " + tr("st_search"))
         self.search.textChanged.connect(self.filter)
         sl.addWidget(self.search)
-        sl.addSpacing(8)
+        sl.addSpacing(10)
+        sl.addWidget(self.account())
+        sl.addSpacing(6)
         # the list scrolls when the window is short
         scroll = QtWidgets.QScrollArea()
         scroll.setWidgetResizable(True)
@@ -1095,8 +1237,8 @@ class Settings(QtWidgets.QWidget):
                 continue
             pid, key, icon = entry
             b = QtWidgets.QPushButton("  " + (tr(key) if key else ('Wi-Fi' if pid == 'wifi' else 'Bluetooth')))
-            b.setIcon(K.icon(icon, None, 18))
-            b.setIconSize(QtCore.QSize(18, 18))
+            b.setIcon(tile_icon(icon))
+            b.setIconSize(QtCore.QSize(26, 26))
             b.setObjectName("nav")
             b.setCheckable(True)
             b.setCursor(Qt.CursorShape.PointingHandCursor)

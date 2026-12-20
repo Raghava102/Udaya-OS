@@ -108,14 +108,16 @@ def work(page):
             did += 1
     if sip.isdeleted(page):              # the page rebuilt the window (a new language)
         return did
-    for b in page.findChildren(QtWidgets.QPushButton):
+    for b in page.findChildren(QtWidgets.QAbstractButton):
         if sip.isdeleted(b):
             continue
         text = (b.text() or "").lower()
         if not b.isEnabled() or any(w in text for w in SKIP_WORDS):
             continue
         current[1:] = [label_of(b) + f" [{b.text()[:30]}]"]
-        if b.objectName() == "switch" or b.isCheckable():
+        if isinstance(b, QtWidgets.QCheckBox):
+            b.click(); pump(40); b.click(); pump(40)
+        elif b.objectName() in ("switch", "toggle") or b.isCheckable():
             b.click(); pump(60); b.click(); pump(60)
         else:
             b.click(); pump(80)

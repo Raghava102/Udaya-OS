@@ -281,7 +281,16 @@ ShellRoot {
 }
 QML
 hyprctl dispatch movecursor 5000 5000 >/dev/null 2>&1
-for st in reflection desktop sky aurora stars waves glow fireflies rain photos; do
+# a real wallpaper for "tahoe" and "desktop": the first Udaya one, from the wallpapers branch
+WP=/tmp/udaya-wall.webp
+command -v git >/dev/null || apt-get install -y -q git >> "$OUT/apt.log" 2>&1
+git config --global --add safe.directory '*' 2>/dev/null
+if git -C "$ROOT" fetch -q --depth 1 origin wallpapers 2>/dev/null; then
+    f=$(git -C "$ROOT" ls-tree -r --name-only FETCH_HEAD udaya/ | grep -E '\.(webp|jpg|png)$' | head -n1)
+    [ -n "$f" ] && git -C "$ROOT" show "FETCH_HEAD:$f" > $WP
+fi
+[ -s $WP ] && export UDAYA_WALLPAPER=$WP
+for st in tahoe reflection desktop sky aurora stars waves glow fireflies rain photos; do
     UDAYA_LOCK_STYLE=$st UDAYA_DEMO_HOUR=19 qs -p $LP >> "$OUT/lock-styles.log" 2>&1 &
     QL=$!; sleep 5; shot "lock-$st"; kill $QL; wait $QL 2>/dev/null
 done
@@ -303,6 +312,21 @@ sleep 3; shot widgets-large
 printf '{"clock":"l","calendar":"s","system":"s","weather":"m","festival":"s","focus":"s","notes":"m","music":"m","photos":"l","network":"m"}' > "$HOME/.config/udaya/widget-sizes.json"
 sleep 3; shot widgets-mixed
 ipc menu widget; sleep 1.2; shot menu-widget-sizes; ipc menu close; sleep 0.5
+# notifications: a normal one, an urgent one, Do Not Disturb, a muted app
+notify-send -a Firefox -i firefox-esr "Download finished" "udaya-os.iso (2.4 GB) is in Downloads" >> "$OUT/notify.log" 2>&1
+sleep 0.6
+notify-send -a Telegram "Ravi" "Are you coming to the lab today?" >> "$OUT/notify.log" 2>&1
+sleep 1.5; shot notify-two
+notify-send -u critical -a Battery "Battery low" "10% left. Plug in soon." >> "$OUT/notify.log" 2>&1
+sleep 1.5; shot notify-critical
+echo 1 > "$HOME/.config/udaya/silent"; sleep 1
+notify-send -a Firefox "This should not show" "Do Not Disturb is on" >> "$OUT/notify.log" 2>&1
+sleep 1.5; shot notify-silent; echo 0 > "$HOME/.config/udaya/silent"; sleep 1
+printf 'Telegram\n' > "$HOME/.config/udaya/notify-muted"; sleep 1
+notify-send -a Telegram "Muted app" "This should not show" >> "$OUT/notify.log" 2>&1
+sleep 1.5; shot notify-muted; rm -f "$HOME/.config/udaya/notify-muted"
+echo "apps seen: $(tr '\n' ',' < "$HOME/.config/udaya/notify-apps" 2>/dev/null)" >> "$OUT/notify.log"
+sleep 7; shot notify-gone
 # the screensaver's scenes (drawn by the shell)
 for sc in aurora stars waves glow fireflies rain sky photos; do
     ipc saver play $sc; sleep 4; shot "saver-$sc"; ipc saver stop; sleep 0.8

@@ -180,7 +180,9 @@ QWidget {{ background: {p['bg']}; color: {p['text']}; font-family: "Inter", "Not
 #stepLabel {{ color: {p['note']}; font-size: 15px; padding: 8px 14px; border-radius: 10px; background: transparent; }}
 #stepLabel[current="true"] {{ color: {p['onAccent']}; background: {p['accent']}; font-weight: 600; }}
 #stepLabel[doneStep="true"] {{ color: {p['text']}; }}
-QPushButton#nav {{ text-align: left; padding: 10px 14px; border-radius: 10px; background: transparent; border: none; color: {p['sub']}; font-size: 15px; }}
+QPushButton#nav {{ text-align: left; padding: 5px 10px; border-radius: 9px; background: transparent; border: none; color: {p['text']}; font-size: 14px; }}
+QPushButton#account {{ text-align: left; background: {p['card']}; border: 1px solid {p['line']}; border-radius: 12px; padding: 0; }}
+QPushButton#account:hover {{ background: {p['hover']}; }}
 QPushButton#nav:hover {{ background: {p['hover']}; color: {p['text']}; }}
 QPushButton#nav:checked {{ background: {p['accent']}; color: {p['onAccent']}; font-weight: 600; }}
 #title {{ font-size: 30px; font-weight: 700; background: transparent; }}

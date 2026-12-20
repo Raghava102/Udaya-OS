@@ -77,6 +77,7 @@ Item {
     }
 
     LockBackdrop {
+        id: scene
         anchors.fill: parent
         visible: !root.reflection
         style: root.bgStyle; theme: root.theme; lite: root.lite
@@ -88,10 +89,10 @@ Item {
         anchors.fill: parent
         visible: !root.reflection
         gradient: Gradient {
-            GradientStop { position: 0.0; color: Qt.rgba(0, 0, 0, 0.0) }
-            GradientStop { position: 0.35; color: Qt.rgba(0, 0, 0, 0.18) }
-            GradientStop { position: 0.7; color: Qt.rgba(0, 0, 0, 0.3) }
-            GradientStop { position: 1.0; color: Qt.rgba(0, 0, 0, 0.1) }
+            GradientStop { position: 0.0; color: Qt.rgba(0, 0, 0, 0.22) }
+            GradientStop { position: 0.4; color: Qt.rgba(0, 0, 0, 0.04) }
+            GradientStop { position: 0.7; color: Qt.rgba(0, 0, 0, 0.06) }
+            GradientStop { position: 1.0; color: Qt.rgba(0, 0, 0, 0.32) }
         }
     }
 
@@ -206,23 +207,50 @@ Item {
         visible: false
     }
 
-    // ---- date, and the time on the horizon with its reflection -----------------------------
+    // ---- date and time ---------------------------------------------------------------------
+    // Reflection: the time sits on the horizon, mirrored in the water.
+    // Every other picture (the default, "tahoe"): like a Mac on macOS Tahoe: the date and a
+    // large bold clock at the top, you and the password at the bottom.
+    readonly property bool tahoe: !reflection
+    property real introY: 0
     Text {
+        id: dateT
         anchors.horizontalCenter: parent.horizontalCenter
-        y: root.horizon - clock.height - 34
+        y: root.tahoe ? root.height * 0.075 + root.introY : root.horizon - clock.height - 34
         text: root.loc.toString(root.now, "dddd, d MMMM")
-        color: "#fff5eb"
-        font.family: "Inter"; font.pixelSize: 22; font.weight: Font.Medium
+        color: root.tahoe ? Qt.rgba(1, 1, 1, 0.92) : "#fff5eb"
+        font.family: "Inter"; font.pixelSize: root.tahoe ? Math.max(20, root.height * 0.026) : 22
+        font.weight: root.tahoe ? Font.DemiBold : Font.Medium
+        style: root.tahoe ? Text.Raised : Text.Normal; styleColor: Qt.rgba(0, 0, 0, 0.18)
     }
-    Text {
-        id: clock
+    Item {
+        id: clockBox
         anchors.horizontalCenter: parent.horizontalCenter
-        y: root.horizon - height + font.pixelSize * 0.18
-        text: Qt.formatTime(root.now, root.h24 ? "HH:mm" : "h:mm")
-        color: "#fff8f0"
-        font.family: "Inter"; font.pixelSize: Math.min(root.height * 0.22, 240); font.weight: Font.Light
-        font.letterSpacing: -4
-        style: root.reflection ? Text.Normal : Text.Raised; styleColor: Qt.rgba(0, 0, 0, 0.25)
+        width: clock.width; height: clock.height
+        y: root.tahoe ? dateT.y + dateT.height - clock.font.pixelSize * 0.1
+                      : root.horizon - height + clock.font.pixelSize * 0.18
+        // Tahoe: big bold numbers of frosted glass: a soft shadow under, a bright edge on top
+        Text {
+            visible: root.tahoe
+            x: 0; y: 3
+            text: clock.text; font: clock.font
+            color: Qt.rgba(0, 0, 0, 0.16)
+        }
+        Text {
+            id: clock
+            text: Qt.formatTime(root.now, root.h24 ? "HH:mm" : "h:mm")
+            color: root.tahoe ? Qt.rgba(1, 1, 1, 0.86) : "#fff8f0"
+            font.family: "Inter"
+            font.pixelSize: root.tahoe ? Math.min(root.height * 0.25, 290) : Math.min(root.height * 0.22, 240)
+            font.weight: root.tahoe ? Font.Bold : Font.Light
+            font.letterSpacing: root.tahoe ? -font.pixelSize * 0.03 : -4
+        }
+        Item {      // the glass edge: the top of the numbers a little brighter
+            visible: root.tahoe
+            width: clock.width; height: clock.height * 0.42
+            clip: true
+            Text { text: clock.text; font: clock.font; color: Qt.rgba(1, 1, 1, 0.16) }
+        }
     }
     Item {
         visible: root.reflection
@@ -247,65 +275,93 @@ Item {
         }
     }
 
-    // ---- password -------------------------------------------------------------------------
+    // ---- you and the password -----------------------------------------------------------------
+    property string face: ""          // file:// of ~/.face, if there is a picture
     Column {
         id: form
         anchors.horizontalCenter: parent.horizontalCenter
-        y: root.horizon + (root.reflection ? clock.height * 0.75 + 30 : 44)
-        spacing: 12
+        y: root.tahoe ? root.height - implicitHeight - root.height * 0.075 - root.introY
+                      : root.horizon + clock.height * 0.75 + 26
+        spacing: root.tahoe ? 10 : 8
         transform: Translate { id: shakeX; x: 0 }
 
-        Row {
+        // the round picture (or initials on glass)
+        Item {
+            visible: root.tahoe
             anchors.horizontalCenter: parent.horizontalCenter
-            spacing: 10
+            width: 76; height: 76
             Rectangle {
-                width: 46; height: 46; radius: 23
-                color: "#ff8a4c"
+                anchors.fill: parent; radius: width / 2
+                color: Qt.rgba(1, 1, 1, 0.18); border.color: Qt.rgba(1, 1, 1, 0.35)
                 Text {
                     anchors.centerIn: parent
+                    visible: !facePic.ready
                     text: root.userName.split(/\s+/).map(w => w.charAt(0)).join("").slice(0, 2).toUpperCase()
-                    color: "#1a1430"; font.family: "Inter"; font.pixelSize: 16; font.weight: Font.Bold
+                    color: "white"; font.family: "Inter"; font.pixelSize: 26; font.weight: Font.DemiBold
+                }
+            }
+            RoundImage { id: facePic; anchors.fill: parent; anchors.margins: 1; radius: width / 2; source: root.face }
+        }
+        Text {
+            visible: root.tahoe
+            anchors.horizontalCenter: parent.horizontalCenter
+            text: root.userName
+            color: "white"; font.family: "Inter"; font.pixelSize: 17; font.weight: Font.DemiBold
+            style: Text.Raised; styleColor: Qt.rgba(0, 0, 0, 0.2)
+            bottomPadding: 2
+        }
+        // the password: a frosted pill; the arrow shows once you type
+        Rectangle {
+            anchors.horizontalCenter: parent.horizontalCenter
+            width: root.tahoe ? 250 : 320; height: 38; radius: 19
+            color: Qt.rgba(1, 1, 1, password.activeFocus ? 0.22 : 0.16)
+            border.color: Qt.rgba(1, 1, 1, password.activeFocus ? 0.45 : 0.28)
+            Behavior on color { ColorAnimation { duration: 150 } }
+            TextInput {
+                id: password
+                x: 16; width: parent.width - 52
+                anchors.verticalCenter: parent.verticalCenter
+                echoMode: TextInput.Password
+                passwordCharacter: "●"
+                color: "white"; font.family: "Inter"; font.pixelSize: 14; font.letterSpacing: 1
+                focus: true
+                enabled: !root.auth || !root.auth.busy
+                clip: true
+                Keys.onReturnPressed: root.tryUnlock()
+                Keys.onEnterPressed: root.tryUnlock()
+                Keys.onEscapePressed: { text = ""; root.message = "" }
+                Text {
+                    visible: !password.text
+                    text: root.tr("lk_enterpw")
+                    color: Qt.rgba(1, 1, 1, 0.6); font.family: "Inter"; font.pixelSize: 14
                 }
             }
             Rectangle {
-                width: 340; height: 46; radius: 23
-                color: Qt.rgba(1, 0.97, 0.93, 0.12)
-                border.color: password.activeFocus ? "#ffb347" : Qt.rgba(1, 0.86, 0.75, 0.3)
-                TextInput {
-                    id: password
-                    x: 18; width: parent.width - 66
-                    anchors.verticalCenter: parent.verticalCenter
-                    echoMode: TextInput.Password
-                    passwordCharacter: "•"
-                    color: "#fff5eb"; font.family: "Inter"; font.pixelSize: 16
-                    focus: true
-                    enabled: !root.auth || !root.auth.busy
-                    clip: true
-                    Keys.onReturnPressed: root.tryUnlock()
-                    Keys.onEnterPressed: root.tryUnlock()
-                    Keys.onEscapePressed: { text = ""; root.message = "" }
-                    Text {
-                        visible: !password.text
-                        text: (root.userName ? root.userName.split(" ")[0] + ", " : "") + root.tr("lk_type")
-                        color: Qt.rgba(1, 0.94, 0.89, 0.55); font: password.font
-                    }
-                }
-                Rectangle {
-                    anchors.right: parent.right; anchors.rightMargin: 6; anchors.verticalCenter: parent.verticalCenter
-                    width: 34; height: 34; radius: 17
-                    color: "#ff8a4c"
-                    Text { anchors.centerIn: parent; text: "↑"; color: "#1a1430"; font.pixelSize: 18; font.weight: Font.Bold }
-                    MouseArea { anchors.fill: parent; onClicked: root.tryUnlock() }
-                }
+                anchors.right: parent.right; anchors.rightMargin: 5; anchors.verticalCenter: parent.verticalCenter
+                width: 28; height: 28; radius: 14
+                opacity: password.text || (root.auth && root.auth.busy) ? 1 : 0
+                Behavior on opacity { NumberAnimation { duration: 150 } }
+                color: Qt.rgba(1, 1, 1, goM.containsMouse ? 0.38 : 0.26)
+                Text { anchors.centerIn: parent; text: root.auth && root.auth.busy ? "…" : "→"; color: "white"; font.pixelSize: 15; font.weight: Font.Bold }
+                MouseArea { id: goM; anchors.fill: parent; hoverEnabled: true; onClicked: root.tryUnlock() }
             }
         }
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
-            text: root.message || (root.auth && root.auth.busy ? root.tr("lk_checking") : root.tr("lk_motto"))
-            color: root.message ? "#ffb3a7" : Qt.rgba(1, 0.94, 0.89, 0.6)
-            font.family: "Inter"; font.pixelSize: 13
+            text: root.message || (root.auth && root.auth.busy ? root.tr("lk_checking") : root.tahoe ? root.tr("lk_hint") : root.tr("lk_motto"))
+            color: root.message ? "#ffd0c8" : Qt.rgba(1, 1, 1, 0.65)
+            font.family: "Inter"; font.pixelSize: 12
+            style: Text.Raised; styleColor: Qt.rgba(0, 0, 0, 0.2)
         }
     }
+
+    // arriving: the clock comes down into place and the rest fades in, like a Mac waking
+    ParallelAnimation {
+        id: introFx
+        NumberAnimation { target: root; property: "introY"; from: -28; to: 0; duration: 520; easing.type: Easing.OutCubic }
+        NumberAnimation { targets: [dateT, clockBox, form]; property: "opacity"; from: 0; to: 1; duration: 420; easing.type: Easing.OutCubic }
+    }
+    Component.onCompleted: if (tahoe && !lite) introFx.start()
 
     // sleep, bottom right
     Rectangle {
@@ -343,12 +399,18 @@ Item {
     SequentialAnimation {
         id: unlockFx
         ParallelAnimation {
-            NumberAnimation { target: sunBox; property: "y"; to: root.horizon * 0.35; duration: 550; easing.type: Easing.OutCubic }
-            NumberAnimation { target: form; property: "opacity"; to: 0; duration: 250 }
+            // reflection: the sun rises into a warm flash
+            NumberAnimation { target: sunBox; property: "y"; to: root.horizon * 0.35; duration: root.tahoe ? 0 : 550; easing.type: Easing.OutCubic }
+            NumberAnimation { target: form; property: "opacity"; to: 0; duration: 220 }
             SequentialAnimation {
-                PauseAnimation { duration: 250 }
-                NumberAnimation { target: dawn; property: "opacity"; to: 0.85; duration: 300 }
+                PauseAnimation { duration: root.tahoe ? 0 : 250 }
+                NumberAnimation { target: dawn; property: "opacity"; to: root.tahoe ? 0 : 0.85; duration: root.tahoe ? 0 : 300 }
             }
+            // Tahoe: the clock lifts away and everything opens out to the desktop
+            NumberAnimation { target: root; property: "introY"; to: root.tahoe ? -40 : 0; duration: 380; easing.type: Easing.InCubic }
+            NumberAnimation { targets: root.tahoe ? [dateT, clockBox] : []; property: "opacity"; to: 0; duration: 340 }
+            NumberAnimation { target: scene; property: "scale"; to: root.tahoe ? 1.08 : 1; duration: 420; easing.type: Easing.InCubic }
+            NumberAnimation { target: scene; property: "opacity"; to: root.tahoe ? 0 : 1; duration: 420; easing.type: Easing.InCubic }
         }
         ScriptAction { script: root.done() }
     }

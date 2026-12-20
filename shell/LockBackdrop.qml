@@ -1,4 +1,5 @@
 // What the lock screen shows behind the clock (Settings > Lock screen):
+//   tahoe       your wallpaper, sharp, slowly breathing closer (the default, like a Mac)
 //   reflection  the sunrise over water (drawn by LockScreen.qml itself)
 //   desktop     your wallpaper, softly blurred, slowly drifting closer
 //   sky         the living sky of your theme, following the real time of day
@@ -27,6 +28,21 @@ Item {
     readonly property color bg: theme ? theme.bg : "#1c1730"
     clip: true
 
+    // ---- tahoe: the wallpaper as it is, very slowly coming closer -------------------------
+    Image {
+        anchors.fill: parent
+        visible: bd.style === "tahoe" && bd.wallpaper !== ""
+        source: bd.style === "tahoe" && bd.wallpaper ? "file://" + bd.wallpaper : ""
+        fillMode: Image.PreserveAspectCrop; asynchronous: true; smooth: true; mipmap: true
+        sourceSize: Qt.size(bd.width > 0 ? bd.width * 1.1 : 1920, bd.height > 0 ? bd.height * 1.1 : 1080)
+        transformOrigin: Item.Center
+        SequentialAnimation on scale {
+            running: bd.moving && bd.style === "tahoe"; loops: Animation.Infinite
+            NumberAnimation { from: 1.0; to: 1.045; duration: 45000; easing.type: Easing.InOutSine }
+            NumberAnimation { from: 1.045; to: 1.0; duration: 45000; easing.type: Easing.InOutSine }
+        }
+    }
+
     // ---- desktop: the wallpaper, blurred and drifting --------------------------------
     // (a tiny copy stretched to the screen is a soft blur that costs nothing)
     Item {
@@ -49,7 +65,7 @@ Item {
     // with no picture, "desktop" is the living sky (that's what the desktop shows then)
     Loader {
         anchors.fill: parent
-        active: bd.style === "sky" || (bd.style === "desktop" && bd.wallpaper === "")
+        active: bd.style === "sky" || ((bd.style === "desktop" || bd.style === "tahoe") && bd.wallpaper === "")
         sourceComponent: Sky { lite: !bd.moving; theme: bd.theme }
     }
 

@@ -834,13 +834,13 @@ ShellRoot {
             }
         }
     }
-    property string lockStyle: "reflection"
+    property string lockStyle: "tahoe"
     property string lockPhotos: root.home + "/Pictures"
     FileView {
         path: root.conf + "/lock-style"; printErrors: false; watchChanges: true
         onFileChanged: reload()
-        onLoaded: root.lockStyle = text().trim() || "reflection"
-        onLoadFailed: root.lockStyle = "reflection"
+        onLoaded: root.lockStyle = text().trim() || "tahoe"
+        onLoadFailed: root.lockStyle = "tahoe"
     }
     FileView {
         path: root.conf + "/lock-photos"; printErrors: false; watchChanges: true
@@ -1185,7 +1185,7 @@ ShellRoot {
         exclusionMode: ExclusionMode.Ignore
         anchors { top: true; bottom: true; left: true; right: true }
         color: "transparent"
-        Launcher {
+        AppsLauncher {
             h24: root.h24
             id: launcher
             tr: root.tr
@@ -1352,6 +1352,7 @@ ShellRoot {
                 lite: root.lite
                 wallpaper: root.wallpaper
                 photos: root.lockPhotos
+                face: "file://" + root.home + "/.face"
                 auth: lockAuth
                 onUnlocked: {
                     sessionLock.locked = false
