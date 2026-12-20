@@ -25,6 +25,14 @@ fi
 # USB drives mount by themselves (not while installing: it would grab the new partitions)
 command -v udiskie >/dev/null && udiskie --no-tray >/dev/null 2>&1 &
 command -v udaya-firstrun >/dev/null && udaya-firstrun &    # theme, wallpaper, lite mode
+# Settings > Privacy > Empty the trash: items older than that many days go for good
+days=$(cat "${XDG_CONFIG_HOME:-$HOME/.config}/udaya/trash-days" 2>/dev/null)
+case "$days" in
+    ''|0|*[!0-9]*) ;;
+    *) T="${XDG_DATA_HOME:-$HOME/.local/share}/Trash"
+       (find "$T/info" -maxdepth 1 -name '*.trashinfo' -mtime +"$days" 2>/dev/null | while IFS= read -r i; do
+            n=$(basename "$i" .trashinfo); rm -rf -- "$T/files/$n" "$i"; done) & ;;
+esac
 (sleep 4; udaya-welcome --autostart) &                      # first-time setup
 
 # The shell: bar, dock, launcher, control center, notifications, lock screen.

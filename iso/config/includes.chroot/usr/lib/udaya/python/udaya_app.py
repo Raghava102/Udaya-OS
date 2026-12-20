@@ -153,7 +153,7 @@ def theme_icon(names, fallback="doc"):
 def app_qss(p=None):
     p = p or U.palette()
     sel = U.mix(p["bg"], p["accent"], 0.22)
-    return U.qss(p) + f"""
+    return U.qss(p) + U.scale_fonts(f"""
 #appSide {{ background: {p['side']}; border: none; }}
 #appName {{ font-size: 16px; font-weight: 700; background: transparent; }}
 #sideHead {{ color: {p['note']}; font-size: 12px; font-weight: 600; background: transparent; padding: 14px 14px 4px 14px; }}
@@ -193,7 +193,7 @@ QTabWidget::pane {{ border: none; }}
 QDialog {{ background: {p['bg']}; }}
 #empty {{ color: {p['note']}; font-size: 15px; background: transparent; }}
 #bigEmpty {{ font-size: 20px; font-weight: 600; background: transparent; }}
-"""
+""")
 
 
 def rgba(hex_color, a):
@@ -212,7 +212,7 @@ def glass_qss(p=None):
     well_hi = "rgba(255, 255, 255, 0.14)" if dark else "rgba(255, 255, 255, 0.85)"
     edge = "rgba(255, 255, 255, 0.12)" if dark else "rgba(0, 0, 0, 0.07)"
     sel = rgba(p["accent"], 0.28 if dark else 0.22)
-    return f"""
+    return U.scale_fonts(f"""
 #glassRoot {{ background: {rgba(p['bg'], 0.74 if dark else 0.80)}; }}
 #glassMain, #header, #statusBar, QStackedWidget, QScrollArea, #clear, QLabel {{ background: transparent; }}
 #header {{ border: none; }}
@@ -248,7 +248,7 @@ QToolButton#tool:hover {{ background: {well}; }}
 QPushButton#glassBtn {{ background: {well}; border: 1px solid {edge}; border-radius: 16px; padding: 7px 14px; }}
 QPushButton#glassBtn:hover {{ background: {well_hi}; }}
 QPushButton#primary {{ border-radius: 16px; padding: 7px 16px; }}
-"""
+""")
 
 
 # ------------------------------------------------------------------ widgets

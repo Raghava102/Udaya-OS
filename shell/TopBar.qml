@@ -10,6 +10,7 @@ Item {
     property var tray: []                // [{ icon, title }]
     property bool netOn: true
     property int battery: -1
+    property bool batteryPercent: true     // Settings > Battery and power
     property bool charging: false
     property bool muted: false
     property real volume: 0.5
@@ -215,7 +216,7 @@ Item {
                 visible: bar.battery >= 0
                 spacing: 4; anchors.verticalCenter: parent.verticalCenter
                 LineIcon { width: 15; height: 15; d: bar.charging ? Ic.I.bolt : Ic.I.battery; color: bar.battery < 20 && !bar.charging ? "#ff6b61" : bar.fg; anchors.verticalCenter: parent.verticalCenter }
-                Text { text: bar.battery + "%"; color: bar.battery < 20 && !bar.charging ? "#ff6b61" : bar.fg; font.family: "JetBrains Mono"; font.pixelSize: 12; anchors.verticalCenter: parent.verticalCenter }
+                Text { visible: bar.batteryPercent; text: bar.battery + "%"; color: bar.battery < 20 && !bar.charging ? "#ff6b61" : bar.fg; font.family: "JetBrains Mono"; font.pixelSize: 12; anchors.verticalCenter: parent.verticalCenter }
             }
             MouseArea { width: 1; height: 1 }
         }

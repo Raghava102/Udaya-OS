@@ -1,0 +1,862 @@
+"""Udaya Settings, the newer pages: Battery and power, Keyboard mouse and touchpad,
+Notifications, Users and password, Default apps, Privacy, Storage, Accessibility.
+
+Imported by udaya-settings (after its helpers exist) and uses them from there:
+Page, row_card, switch, button, label, card, run, detach, save, read, tr, SHELL.
+Choices for Hyprland (input, pointer, zoom) are kept in ~/.config/udaya/prefs.json and
+written to ~/.config/udaya/hypr-prefs.conf (sourced by Udaya's Hyprland config), and
+applied at once with `hyprctl keyword`. Idle times go to ~/.config/hypr/hypridle.conf.
+Root-only changes go through pkexec /usr/lib/udaya/system-prefs.
+"""
+import grp
+import json
+import os
+import pwd
+import re
+import subprocess
+from pathlib import Path
+
+import __main__ as S
+import udaya_ui as U
+from PyQt6 import QtCore, QtGui, QtWidgets
+
+Qt = QtCore.Qt
+tr = S.tr
+HOME = Path.home()
+HELPER = "/usr/lib/udaya/system-prefs"
+PREFS = U.UDAYA / "prefs.json"
+HYPR_PREFS = U.UDAYA / "hypr-prefs.conf"
+IDLE = U.CONFIG / "hypr" / "hypridle.conf"
+
+DEFAULTS = {"kb_layout": "us", "kb_variant": "", "repeat_delay": 400, "repeat_rate": 30, "numlock": False, "sensitivity": 0.0,
+            "mouse_natural": False, "left_handed": False, "tp_tap": True, "tp_natural": True, "tp_dwt": True,
+            "tp_scroll": 1.0, "swipe": True, "cursor_size": 24, "zoom": 1.0,
+            "screen_off": 330, "lock": True, "sleep": 0}
+
+
+def prefs():
+    p = dict(DEFAULTS)
+    try:
+        p.update(json.loads(PREFS.read_text()))
+    except (OSError, ValueError):
+        pass
+    return p
+
+
+def hypr_conf(p):
+    b = lambda v: "true" if v else "false"      # noqa: E731
+    lines = ["# Written by Udaya Settings (keyboard, mouse, touchpad, accessibility). Changes here are",
+             "# replaced when you change those settings; put your own lines in ~/.config/hypr/hyprland.conf.",
+             "input {",
+             f"    kb_layout = {p['kb_layout']}",
+             f"    kb_variant = {p.get('kb_variant', '')}",
+             f"    repeat_delay = {int(p['repeat_delay'])}",
+             f"    repeat_rate = {int(p['repeat_rate'])}",
+             f"    numlock_by_default = {b(p['numlock'])}",
+             f"    sensitivity = {float(p['sensitivity']):.2f}",
+             f"    natural_scroll = {b(p['mouse_natural'])}",
+             f"    left_handed = {b(p['left_handed'])}",
+             "    touchpad {",
+             f"        tap-to-click = {b(p['tp_tap'])}",
+             f"        natural_scroll = {b(p['tp_natural'])}",
+             f"        disable_while_typing = {b(p['tp_dwt'])}",
+             f"        scroll_factor = {float(p['tp_scroll']):.2f}",
+             "    }",
+             "}",
+             f"cursor {{\n    zoom_factor = {float(p['zoom']):.2f}\n}}",
+             f"env = XCURSOR_SIZE,{int(p['cursor_size'])}",
+             f"exec-once = hyprctl setcursor Udaya {int(p['cursor_size'])}"]
+    if p["swipe"]:
+        lines.append("gesture = 3, horizontal, workspace")
+    return "\n".join(lines) + "\n"
+
+
+# what each choice is called by `hyprctl keyword`, to apply it at once
+LIVE = {"kb_layout": "input:kb_layout", "kb_variant": "input:kb_variant", "repeat_delay": "input:repeat_delay", "repeat_rate": "input:repeat_rate",
+        "numlock": "input:numlock_by_default", "sensitivity": "input:sensitivity",
+        "mouse_natural": "input:natural_scroll", "left_handed": "input:left_handed",
+        "tp_tap": "input:touchpad:tap-to-click", "tp_natural": "input:touchpad:natural_scroll",
+        "tp_dwt": "input:touchpad:disable_while_typing", "tp_scroll": "input:touchpad:scroll_factor",
+        "zoom": "cursor:zoom_factor"}
+
+
+def set_pref(key, value):
+    p = prefs()
+    old = p.get(key)
+    p[key] = value
+    U.UDAYA.mkdir(parents=True, exist_ok=True)
+    PREFS.write_text(json.dumps(p, indent=1))
+    HYPR_PREFS.write_text(hypr_conf(p))
+    if key in LIVE:
+        v = ("true" if value else "false") if isinstance(value, bool) else str(value)
+        S.run("hyprctl", "keyword", LIVE[key], v)
+    elif key == "cursor_size":
+        S.run("hyprctl", "setcursor", "Udaya", str(int(value)))
+        S.run("gsettings", "set", "org.gnome.desktop.interface", "cursor-size", str(int(value)))
+    elif key == "swipe" and old != value:
+        S.run("hyprctl", "reload")
+    elif key in ("screen_off", "lock", "sleep"):
+        write_idle(p)
+
+
+def write_idle(p):
+    """~/.config/hypr/hypridle.conf from the Battery and power choices, then restart hypridle."""
+    off, lock, sleep = int(p["screen_off"]), bool(p["lock"]), int(p["sleep"])
+    out = ["# Written by Udaya Settings > Battery and power",
+           "general {",
+           "    lock_cmd = qs -p /usr/share/udaya-shell ipc call lock lock",
+           "    before_sleep_cmd = loginctl lock-session",
+           "    after_sleep_cmd = hyprctl dispatch dpms on",
+           "}"]
+    if off > 0:
+        if lock:
+            out += ["listener {", f"    timeout = {max(60, off - 30)}", "    on-timeout = loginctl lock-session", "}"]
+        out += ["listener {", f"    timeout = {off}", "    on-timeout = hyprctl dispatch dpms off",
+                "    on-resume = hyprctl dispatch dpms on", "}"]
+    if sleep > 0:
+        out += ["listener {", f"    timeout = {sleep}", "    on-timeout = systemctl suspend", "}"]
+    IDLE.parent.mkdir(parents=True, exist_ok=True)
+    IDLE.write_text("\n".join(out) + "\n")
+    subprocess.run(["pkill", "-x", "hypridle"], capture_output=True)
+    if not re.search(r"boot=live", Path("/proc/cmdline").read_text()):
+        QtCore.QProcess.startDetached("hypridle", [])
+
+
+def combo(items, current, cb):
+    """items: [(value, text)]"""
+    c = QtWidgets.QComboBox()
+    c.setMinimumWidth(200)
+    for v, t in items:
+        c.addItem(t, v)
+        if v == current:
+            c.setCurrentIndex(c.count() - 1)
+    c.activated.connect(lambda i: cb(c.itemData(i)))
+    return c
+
+
+def slider(lo, hi, value, cb, scale=1.0):
+    s = QtWidgets.QSlider(Qt.Orientation.Horizontal)
+    s.setRange(int(lo * scale), int(hi * scale))
+    s.setValue(int(value * scale))
+    s.setMinimumWidth(240)
+    s.sliderReleased.connect(lambda: cb(s.value() / scale))
+    s.valueChanged.connect(lambda v: None if s.isSliderDown() else cb(v / scale))
+    return s
+
+
+def pref_switch(key):
+    b = S.switch(bool(prefs()[key]))
+    b.clicked.connect(lambda on: set_pref(key, bool(on)))
+    return b
+
+
+def human(n):
+    n = float(n)
+    for unit in ("B", "KB", "MB", "GB", "TB"):
+        if n < 1024 or unit == "TB":
+            return f"{n:.0f} {unit}" if unit in ("B", "KB") else f"{n:.1f} {unit}"
+        n /= 1024
+    return ""
+
+
+def flag(name, default="0"):
+    return S.read(name, default)
+
+
+def ask_root(parent, args, stdin=None, done=None):
+    """pkexec system-prefs ... (asks for the password); done(ok, output)."""
+    p = QtCore.QProcess(parent)
+    p.setProcessChannelMode(QtCore.QProcess.ProcessChannelMode.MergedChannels)
+
+    def fin(code, _s):
+        out = bytes(p.readAll()).decode(errors="replace").strip()
+        p.deleteLater()
+        if done:
+            done(code == 0, out)
+    p.finished.connect(fin)
+    p.start("pkexec", [HELPER] + list(args))
+    if stdin is not None:
+        p.waitForStarted(3000)
+        p.write((stdin + "\n").encode())
+        p.closeWriteChannel()
+    return p
+
+
+def info(parent, ok, text_ok, out):
+    if ok:
+        QtWidgets.QMessageBox.information(parent, tr("d_settings"), text_ok)
+    elif "dismissed" not in out.lower() and "not authorized" not in out.lower():
+        QtWidgets.QMessageBox.warning(parent, tr("d_settings"), tr("sx_failed") + ("\n\n" + out[-400:] if out else ""))
+
+
+# ======================================================================= Battery and power
+def battery_info():
+    bats = sorted(Path("/sys/class/power_supply").glob("BAT*"))
+    if not bats:
+        return None
+    b = bats[0]
+    rd = lambda n: (b / n).read_text().strip() if (b / n).exists() else ""      # noqa: E731
+    pct = int(rd("capacity") or 0)
+    status = rd("status")
+    full, design = rd("energy_full") or rd("charge_full"), rd("energy_full_design") or rd("charge_full_design")
+    health = round(100 * int(full) / int(design)) if full and design and int(design) > 0 else None
+    left = ""
+    dev = next((d for d in S.run("upower", "-e").split() if "battery_" in d), "")
+    up = S.run("upower", "-i", dev) if dev else ""
+    m = re.search(r"time to (empty|full):\s+([\d.,]+)\s+(\w+)", up)
+    if m:
+        left = f"{m.group(2)} {m.group(3)}"
+    return {"pct": pct, "status": status, "health": health, "left": left, "full_word": m.group(1) if m else ""}
+
+
+class PowerPage(S.Page):
+    def __init__(self):
+        super().__init__(tr("sx_power"), tr("sx_power_sub"))
+        p = prefs()
+        self.bat = S.label("", "cardTitle")
+        self.bat_sub = S.label("", "cardSub")
+        f, lay = S.card()
+        col = QtWidgets.QVBoxLayout()
+        col.addWidget(self.bat)
+        col.addWidget(self.bat_sub)
+        lay.addLayout(col, 1)
+        self.bat_card = self.add(f)
+        modes = [("power-saver", tr("sx_saver")), ("balanced", tr("sx_balanced")), ("performance", tr("sx_perf"))]
+        cur = S.run("powerprofilesctl", "get").strip() or "balanced"
+        self.add(S.row_card(tr("sx_mode"), tr("sx_mode_sub"),
+                            combo(modes, cur, lambda v: S.run("powerprofilesctl", "set", v))))
+        pc = S.switch(flag("battery-percent", "1") != "0")
+        pc.clicked.connect(lambda on: S.save("battery-percent", "1" if on else "0"))
+        self.add(S.row_card(tr("sx_pct"), tr("sx_pct_sub"), pc))
+
+        self.add(S.label(tr("sx_idle"), "h2"))
+        mins = lambda m: tr("sx_min").replace("{n}", str(m))       # noqa: E731
+        offs = [(120, mins(2)), (300, mins(5)), (600, mins(10)), (900, mins(15)), (1800, mins(30)), (0, tr("sx_never"))]
+        self.add(S.row_card(tr("sx_screenoff"), tr("sx_screenoff_sub"),
+                            combo(offs, int(p["screen_off"]) if int(p["screen_off"]) in (120, 300, 600, 900, 1800, 0) else 300,
+                                  lambda v: set_pref("screen_off", v))))
+        self.add(S.row_card(tr("sx_lock"), tr("sx_lock_sub"), pref_switch("lock")))
+        sleeps = [(900, mins(15)), (1800, mins(30)), (3600, tr("sx_hour")), (7200, tr("sx_hours").replace("{n}", "2")),
+                  (0, tr("sx_never"))]
+        self.add(S.row_card(tr("sx_sleep"), tr("sx_sleep_sub"), combo(sleeps, int(p["sleep"]), lambda v: set_pref("sleep", v))))
+
+        self.add(S.label(tr("sx_buttons"), "h2"))
+        lid = self.logind("HandleLidSwitch", "udaya-lid.conf", "suspend")
+        self.add(S.row_card(tr("sx_lid"), tr("sx_lid_sub"), combo(
+            [("suspend", tr("sx_do_sleep")), ("lock", tr("sx_do_lock")), ("ignore", tr("sx_do_nothing"))], lid,
+            lambda v: ask_root(self, ["lid", v]))))
+        pk = self.logind("HandlePowerKey", "udaya-powerkey.conf", "poweroff")
+        self.add(S.row_card(tr("sx_pkey"), tr("sx_pkey_sub"), combo(
+            [("poweroff", tr("sx_do_off")), ("suspend", tr("sx_do_sleep")), ("ignore", tr("sx_do_nothing"))], pk,
+            lambda v: ask_root(self, ["powerkey", v]))))
+        self.end()
+        self.timer = QtCore.QTimer(self, interval=20000, timeout=self.shown)
+
+    @staticmethod
+    def logind(key, file, default):
+        for f in (Path("/etc/systemd/logind.conf.d") / file, Path("/etc/systemd/logind.conf")):
+            try:
+                m = re.search(rf"^{key}=(\w+)", f.read_text(), re.M)
+                if m:
+                    return m.group(1)
+            except OSError:
+                pass
+        return default
+
+    def shown(self):
+        b = battery_info()
+        self.bat_card.setVisible(b is not None)
+        if b:
+            st = {"Charging": tr("sx_charging"), "Discharging": tr("sx_onbat"), "Full": tr("sx_full")}.get(b["status"], b["status"])
+            self.bat.setText(f"{tr('wg_battery')}: {b['pct']}%  ·  {st}")
+            parts = []
+            if b["left"]:
+                parts.append((tr("sx_left") if b["full_word"] == "empty" else tr("sx_tofull")).replace("{t}", b["left"]))
+            if b["health"]:
+                parts.append(tr("sx_health").replace("{n}", str(min(100, b["health"]))))
+            self.bat_sub.setText("  ·  ".join(parts))
+        self.timer.start()
+
+    def hidden(self):
+        self.timer.stop()
+
+
+# ======================================================================= Keyboard, mouse, touchpad
+LAYOUTS = [("us", "English (US)"), ("gb", "English (UK)"), ("us(intl)", "English (US, international)"),
+           ("in(eng)", "English (India, with ₹)"), ("fr", "Français"), ("de", "Deutsch"), ("es", "Español"),
+           ("ara", "العربية"), ("ru", "Русский"), ("jp", "日本語")]
+
+
+class InputPage(S.Page):
+    def __init__(self):
+        super().__init__(tr("sx_input"), tr("sx_input_sub"))
+        p = prefs()
+        self.add(S.label(tr("kb_title"), "h2"))
+
+        def layout(v):
+            lay, var = (v.split("(")[0], v.split("(")[1].rstrip(")")) if "(" in v else (v, "")
+            set_pref("kb_variant", var)
+            set_pref("kb_layout", lay)
+        cur = p["kb_layout"] + (f"({p['kb_variant']})" if p.get("kb_variant") else "")
+        self.add(S.row_card(tr("sx_layout"), tr("kb_sub"), combo(LAYOUTS, cur, layout)))
+        self.add(S.row_card(tr("sx_delay"), tr("sx_delay_sub"),
+                            slider(200, 800, p["repeat_delay"], lambda v: set_pref("repeat_delay", int(v)))))
+        self.add(S.row_card(tr("sx_rate"), tr("sx_rate_sub"),
+                            slider(10, 60, p["repeat_rate"], lambda v: set_pref("repeat_rate", int(v)))))
+        self.add(S.row_card(tr("sx_numlock"), tr("sx_numlock_sub"), pref_switch("numlock")))
+        self.add(S.label(tr("sx_mouse"), "h2"))
+        self.add(S.row_card(tr("sx_speed"), tr("sx_speed_sub"),
+                            slider(-1, 1, p["sensitivity"], lambda v: set_pref("sensitivity", round(v, 2)), 100)))
+        self.add(S.row_card(tr("sx_mnatural"), tr("sx_mnatural_sub"), pref_switch("mouse_natural")))
+        self.add(S.row_card(tr("sx_lefthand"), tr("sx_lefthand_sub"), pref_switch("left_handed")))
+        self.add(S.label(tr("sx_touchpad"), "h2"))
+        self.add(S.row_card(tr("sx_tap"), tr("sx_tap_sub"), pref_switch("tp_tap")))
+        self.add(S.row_card(tr("sx_tnatural"), tr("sx_tnatural_sub"), pref_switch("tp_natural")))
+        self.add(S.row_card(tr("sx_dwt"), tr("sx_dwt_sub"), pref_switch("tp_dwt")))
+        self.add(S.row_card(tr("sx_scroll"), tr("sx_scroll_sub"),
+                            slider(0.3, 2.0, p["tp_scroll"], lambda v: set_pref("tp_scroll", round(v, 2)), 100)))
+        self.add(S.row_card(tr("sx_swipe"), tr("sx_swipe_sub"), pref_switch("swipe")))
+        row = QtWidgets.QHBoxLayout()
+        row.addWidget(S.button(tr("k_title"), cb=lambda: S.detach(*S.SHELL, "keys", "toggle")))
+        row.addStretch(1)
+        self.lay.addLayout(row)
+        self.end()
+
+
+# ======================================================================= Notifications
+class NotifyPage(S.Page):
+    def __init__(self):
+        super().__init__(tr("sx_notify"), tr("sx_notify_sub"))
+        self.dnd = S.switch(flag("silent") == "1")
+        self.dnd.clicked.connect(lambda on: S.save("silent", "1" if on else "0"))
+        self.add(S.row_card(tr("sx_dnd"), tr("sx_dnd_sub"), self.dnd))
+        times = [(4000, tr("sx_sec").replace("{n}", "4")), (6000, tr("sx_sec").replace("{n}", "6")),
+                 (10000, tr("sx_sec").replace("{n}", "10")), (0, tr("sx_untilclosed"))]
+        cur = int(flag("notify-time", "6000") or 6000)
+        self.add(S.row_card(tr("sx_ntime"), tr("sx_ntime_sub"), combo(times, cur, lambda v: S.save("notify-time", str(v)))))
+        self.add(S.label(tr("sx_apps"), "h2"))
+        self.add(S.label(tr("sx_apps_sub"), "note"))
+        self.box = QtWidgets.QVBoxLayout()
+        self.box.setSpacing(10)
+        self.lay.addLayout(self.box)
+        self.empty = self.add(S.label(tr("sx_noapps"), "note"))
+        self.end()
+
+    def shown(self):
+        self.dnd.setChecked(flag("silent") == "1")
+        while self.box.count():
+            w = self.box.takeAt(0).widget()
+            if w:
+                w.deleteLater()
+        apps = [a for a in S.read("notify-apps").splitlines() if a.strip()]
+        muted = set(S.read("notify-muted").splitlines())
+        self.empty.setVisible(not apps)
+        for a in sorted(set(apps), key=str.lower):
+            b = S.switch(a not in muted)
+            b.clicked.connect(lambda on, a=a: self.mute(a, not on))
+            self.box.addWidget(S.row_card(a, "", b))
+
+    def mute(self, app, off):
+        m = set(x for x in S.read("notify-muted").splitlines() if x)
+        (m.add if off else m.discard)(app)
+        S.save("notify-muted", "\n".join(sorted(m)))
+
+
+# ======================================================================= Users and password
+def people():
+    out = []
+    sudo = set(grp.getgrnam("sudo").gr_mem) if "sudo" in {g.gr_name for g in grp.getgrall()} else set()
+    for u in pwd.getpwall():
+        if 1000 <= u.pw_uid < 60000 and not u.pw_shell.endswith(("nologin", "/false")):
+            out.append({"name": u.pw_name, "full": u.pw_gecos.split(",")[0] or u.pw_name, "admin": u.pw_name in sudo,
+                        "home": u.pw_dir})
+    return out
+
+
+def round_pic(path, size, letter, color):
+    pm = QtGui.QPixmap(size, size)
+    pm.fill(Qt.GlobalColor.transparent)
+    p = QtGui.QPainter(pm)
+    p.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing)
+    clip = QtGui.QPainterPath()
+    clip.addEllipse(0, 0, size, size)
+    p.setClipPath(clip)
+    img = QtGui.QImage(str(path)) if path and Path(path).exists() else QtGui.QImage()
+    if not img.isNull():
+        img = img.scaled(size, size, Qt.AspectRatioMode.KeepAspectRatioByExpanding, Qt.TransformationMode.SmoothTransformation)
+        p.drawImage((size - img.width()) // 2, (size - img.height()) // 2, img)
+    else:
+        g = QtGui.QLinearGradient(0, 0, size, size)
+        g.setColorAt(0, QtGui.QColor("#ffd16b"))
+        g.setColorAt(1, QtGui.QColor(color))
+        p.fillRect(0, 0, size, size, g)
+        f = p.font()
+        f.setPixelSize(int(size * 0.42))
+        f.setBold(True)
+        p.setFont(f)
+        p.setPen(QtGui.QColor("#1a1430"))
+        p.drawText(QtCore.QRect(0, 0, size, size), Qt.AlignmentFlag.AlignCenter, letter.upper())
+    p.end()
+    return pm
+
+
+class PasswordDialog(QtWidgets.QDialog):
+    def __init__(self, parent, title, with_name=False):
+        super().__init__(parent)
+        self.setWindowTitle(title)
+        self.setMinimumWidth(420)
+        v = QtWidgets.QVBoxLayout(self)
+        v.setContentsMargins(24, 20, 24, 20)
+        v.addWidget(S.label(title, "h2"))
+        form = QtWidgets.QFormLayout()
+        self.full = QtWidgets.QLineEdit()
+        self.user = QtWidgets.QLineEdit()
+        self.admin = QtWidgets.QCheckBox(tr("sx_admin_can"))
+        if with_name:
+            form.addRow(tr("sx_fullname"), self.full)
+            form.addRow(tr("sx_username"), self.user)
+            self.full.textChanged.connect(lambda t: self.user.setText(re.sub(r"[^a-z0-9]", "", t.lower().split(" ")[0])[:16]))
+        self.pw1 = QtWidgets.QLineEdit()
+        self.pw2 = QtWidgets.QLineEdit()
+        for e in (self.pw1, self.pw2):
+            e.setEchoMode(QtWidgets.QLineEdit.EchoMode.Password)
+        form.addRow(tr("sx_newpw"), self.pw1)
+        form.addRow(tr("sx_newpw2"), self.pw2)
+        v.addLayout(form)
+        if with_name:
+            v.addWidget(self.admin)
+        self.err = S.label("", "note")
+        v.addWidget(self.err)
+        row = QtWidgets.QHBoxLayout()
+        row.addStretch(1)
+        row.addWidget(S.button(tr("cancel"), cb=self.reject))
+        row.addWidget(S.button(tr("sx_save"), True, self.check))
+        v.addLayout(row)
+        self.with_name = with_name
+
+    def check(self):
+        if self.with_name and not re.fullmatch(r"[a-z_][a-z0-9_-]{0,31}", self.user.text()):
+            self.err.setText(tr("sx_baduser"))
+        elif len(self.pw1.text()) < 4:
+            self.err.setText(tr("sx_shortpw"))
+        elif self.pw1.text() != self.pw2.text():
+            self.err.setText(tr("sx_pwmatch"))
+        else:
+            self.accept()
+
+
+class UsersPage(S.Page):
+    def __init__(self):
+        super().__init__(tr("sx_users"), tr("sx_users_sub"))
+        self.me = pwd.getpwuid(os.getuid())
+        f, lay = S.card()
+        self.pic = QtWidgets.QLabel()
+        lay.addWidget(self.pic)
+        col = QtWidgets.QVBoxLayout()
+        self.full = QtWidgets.QLineEdit(self.me.pw_gecos.split(",")[0] or self.me.pw_name)
+        self.full.setMaximumWidth(320)
+        self.full.editingFinished.connect(self.rename)
+        col.addWidget(self.full)
+        col.addWidget(S.label(f"{self.me.pw_name}  ·  " + (tr("sx_admin") if any(p['name'] == self.me.pw_name and p['admin'] for p in people()) else tr("sx_standard")), "cardSub"))
+        btns = QtWidgets.QHBoxLayout()
+        btns.addWidget(S.button(tr("sx_photo"), cb=self.photo))
+        btns.addWidget(S.button(tr("sx_chpw"), True, self.password))
+        btns.addStretch(1)
+        col.addLayout(btns)
+        lay.addLayout(col, 1)
+        self.add(f)
+        self.add(S.label(tr("sx_others"), "h2"))
+        self.box = QtWidgets.QVBoxLayout()
+        self.box.setSpacing(10)
+        self.lay.addLayout(self.box)
+        row = QtWidgets.QHBoxLayout()
+        row.addWidget(S.button(tr("sx_adduser"), cb=self.add_user))
+        row.addStretch(1)
+        self.lay.addLayout(row)
+        self.add(S.label(tr("sx_users_note"), "note"))
+        self.end()
+
+    def shown(self):
+        self.pic.setPixmap(round_pic(HOME / ".face", 84, self.me.pw_name[0], U.palette()["accent"]))
+        while self.box.count():
+            w = self.box.takeAt(0).widget()
+            if w:
+                w.deleteLater()
+        others = [p for p in people() if p["name"] != self.me.pw_name]
+        if not others:
+            self.box.addWidget(S.label(tr("sx_noothers"), "note"))
+        for p in others:
+            rm = S.button(tr("sx_remove"), cb=lambda _c=False, p=p: self.remove(p))
+            self.box.addWidget(S.row_card(p["full"], f"{p['name']}  ·  {tr('sx_admin') if p['admin'] else tr('sx_standard')}", rm))
+
+    def rename(self):
+        name = self.full.text().strip()
+        if name and name != (self.me.pw_gecos.split(",")[0] or self.me.pw_name):
+            ask_root(self, ["realname", self.me.pw_name, name])
+
+    def photo(self):
+        f, _ = QtWidgets.QFileDialog.getOpenFileName(self, tr("sx_photo"), str(HOME / "Pictures"),
+                                                     "Images (*.png *.jpg *.jpeg *.webp)")
+        if not f:
+            return
+        img = QtGui.QImage(f)
+        if img.isNull():
+            return
+        side = min(img.width(), img.height())
+        img = img.copy((img.width() - side) // 2, (img.height() - side) // 2, side, side).scaled(
+            256, 256, Qt.AspectRatioMode.IgnoreAspectRatio, Qt.TransformationMode.SmoothTransformation)
+        img.save(str(HOME / ".face"), "PNG")
+        self.shown()
+        ask_root(self, ["avatar", self.me.pw_name, str(HOME / ".face")])     # for the login screen
+
+    def password(self):
+        d = PasswordDialog(self, tr("sx_chpw"))
+        if d.exec():
+            ask_root(self, ["setpw", self.me.pw_name], d.pw1.text(),
+                     lambda ok, out: info(self, ok, tr("sx_pwdone"), out))
+
+    def add_user(self):
+        d = PasswordDialog(self, tr("sx_adduser"), with_name=True)
+        if d.exec():
+            ask_root(self, ["adduser", d.user.text(), d.full.text() or d.user.text(),
+                            "admin" if d.admin.isChecked() else "standard"], d.pw1.text(),
+                     lambda ok, out: (info(self, ok, tr("sx_userdone"), out), self.shown()))
+
+    def remove(self, p):
+        q = QtWidgets.QMessageBox.question(self, tr("sx_remove"), tr("sx_remove_q").replace("{name}", p["full"]))
+        if q == QtWidgets.QMessageBox.StandardButton.Yes:
+            ask_root(self, ["deluser", p["name"]], done=lambda ok, out: (info(self, ok, tr("sx_removed"), out), self.shown()))
+
+
+# ======================================================================= Default apps
+KINDS = [("sx_web", ["x-scheme-handler/https", "x-scheme-handler/http", "text/html"]),
+         ("sx_mail", ["x-scheme-handler/mailto"]),
+         ("sx_files", ["inode/directory"]),
+         ("sx_music", ["audio/mpeg", "audio/flac", "audio/ogg", "audio/x-wav", "audio/mp4", "audio/aac"]),
+         ("sx_video", ["video/mp4", "video/x-matroska", "video/webm", "video/x-msvideo", "video/quicktime"]),
+         ("sx_photos", ["image/jpeg", "image/png", "image/webp", "image/gif", "image/bmp"]),
+         ("sx_pdf", ["application/pdf"]),
+         ("sx_textf", ["text/plain", "text/markdown"]),
+         ("sx_zip", ["application/zip", "application/x-7z-compressed", "application/x-tar", "application/gzip",
+                     "application/x-rar"])]
+
+
+def gio_mime(mime):
+    out = S.run("gio", "mime", mime)
+    m = re.search(r"Default application for .*?:\s*(\S+\.desktop)", out)
+    default = m.group(1) if m else ""
+    reg_part = out.split("Registered applications:", 1)[1] if "Registered applications:" in out else ""
+    reg = re.findall(r"^\s+(\S+\.desktop)\s*$", reg_part.split("Recommended applications:")[0], re.M)
+    return default, reg
+
+
+def app_name(desktop):
+    for d in [HOME / ".local/share/applications",
+              HOME / ".local/share/flatpak/exports/share/applications", Path("/var/lib/flatpak/exports/share/applications"),
+              Path("/usr/local/share/applications"), Path("/usr/share/applications")]:
+        f = d / desktop
+        if f.exists():
+            try:
+                m = re.search(r"^Name=(.+)$", f.read_text(errors="replace"), re.M)
+                if m:
+                    return m.group(1)
+            except OSError:
+                pass
+    return desktop.removesuffix(".desktop")
+
+
+class AppsPage(S.Page):
+    def __init__(self):
+        super().__init__(tr("sx_defaults"), tr("sx_defaults_sub"))
+        self.rows = []
+        for key, mimes in KINDS:
+            c = QtWidgets.QComboBox()
+            c.setMinimumWidth(240)
+            c.activated.connect(lambda i, c=c, mimes=mimes: self.pick(c, mimes))
+            self.rows.append((c, mimes))
+            self.add(S.row_card(tr(key), "", c))
+        self.end()
+        self.filled = False
+
+    def shown(self):
+        if self.filled:
+            return
+        self.filled = True
+        for c, mimes in self.rows:
+            default, apps = gio_mime(mimes[0])
+            for m in mimes[1:]:
+                apps += [a for a in gio_mime(m)[1] if a not in apps]
+            if default and default not in apps:
+                apps.insert(0, default)
+            c.clear()
+            if not apps:
+                c.addItem(tr("sx_noapp"), "")
+                c.setEnabled(False)
+            for a in apps:
+                if a == "org.udaya.install-package.desktop":
+                    continue
+                c.addItem(app_name(a), a)
+                if a == default:
+                    c.setCurrentIndex(c.count() - 1)
+
+    def pick(self, c, mimes):
+        app = c.currentData()
+        if app:
+            for m in mimes:
+                S.run("gio", "mime", m, app)
+
+
+# ======================================================================= Privacy
+def camera_users():
+    names = set()
+    for p in Path("/proc").iterdir():
+        if not p.name.isdigit():
+            continue
+        try:
+            for fd in (p / "fd").iterdir():
+                if os.readlink(fd).startswith("/dev/video"):
+                    names.add((p / "comm").read_text().strip())
+                    break
+        except OSError:
+            continue
+    return sorted(names)
+
+
+def mic_users():
+    try:
+        nodes = json.loads(S.run("pw-dump", timeout=5) or "[]")
+    except ValueError:
+        return []
+    out = set()
+    for n in nodes:
+        props = ((n.get("info") or {}).get("props") or {})
+        if props.get("media.class") == "Stream/Input/Audio":
+            out.add(props.get("application.name") or props.get("node.name") or "?")
+    return sorted(out)
+
+
+class PrivacyPage(S.Page):
+    def __init__(self):
+        super().__init__(tr("sx_privacy"), tr("sx_privacy_sub"))
+        self.cam = S.label("", "cardSub")
+        self.mic = S.label("", "cardSub")
+        for t, w in ((tr("sx_camera"), self.cam), (tr("sx_mic"), self.mic)):
+            f, lay = S.card()
+            col = QtWidgets.QVBoxLayout()
+            col.addWidget(S.label(t, "cardTitle"))
+            col.addWidget(w)
+            lay.addLayout(col, 1)
+            self.add(f)
+        self.add(S.label(tr("sx_history"), "h2"))
+        rec = S.switch(flag("recent", "1") != "0")
+        rec.clicked.connect(self.set_recent)
+        self.add(S.row_card(tr("sx_recent"), tr("sx_recent_sub"), rec))
+        self.add(S.row_card(tr("sx_clearrecent"), tr("sx_clearrecent_sub"), S.button(tr("sx_clear"), cb=self.clear_recent)))
+        days = [(0, tr("sx_never")), (7, tr("sx_days").replace("{n}", "7")), (30, tr("sx_days").replace("{n}", "30")),
+                (90, tr("sx_days").replace("{n}", "90"))]
+        self.add(S.row_card(tr("sx_trashauto"), tr("sx_trashauto_sub"),
+                            combo(days, int(flag("trash-days", "0") or 0), lambda v: S.save("trash-days", str(v)))))
+        self.add(S.label(tr("sx_location"), "h2"))
+        self.add(S.row_card(tr("sx_loc"), tr("sx_loc_sub"),
+                            S.button(tr("st_city"), cb=lambda: S.detach("udaya-settings", "--page", "language"))))
+        self.end()
+        self.timer = QtCore.QTimer(self, interval=3000, timeout=self.refresh)
+
+    def refresh(self):
+        c, m = camera_users(), mic_users()
+        self.cam.setText(tr("sx_inuse").replace("{apps}", ", ".join(c)) if c else tr("sx_notinuse"))
+        self.mic.setText(tr("sx_inuse").replace("{apps}", ", ".join(m)) if m else tr("sx_notinuse"))
+
+    def shown(self):
+        self.refresh()
+        self.timer.start()
+
+    def hidden(self):
+        self.timer.stop()
+
+    def set_recent(self, on):
+        S.save("recent", "1" if on else "0")
+        S.run("gsettings", "set", "org.gnome.desktop.privacy", "remember-recent-files", "true" if on else "false")
+        for g in ("gtk-3.0", "gtk-4.0"):
+            f = U.CONFIG / g / "settings.ini"
+            try:
+                t = f.read_text() if f.exists() else "[Settings]\n"
+                t = re.sub(r"^gtk-recent-files-enabled=.*\n?", "", t, flags=re.M)
+                t = t.replace("[Settings]\n", f"[Settings]\ngtk-recent-files-enabled={'true' if on else 'false'}\n", 1)
+                f.parent.mkdir(parents=True, exist_ok=True)
+                f.write_text(t)
+            except OSError:
+                pass
+        if not on:
+            self.clear_recent(quiet=True)
+
+    def clear_recent(self, quiet=False):
+        f = HOME / ".local/share/recently-used.xbel"
+        try:
+            f.write_text('<?xml version="1.0" encoding="UTF-8"?>\n<xbel version="1.0"\n      xmlns:bookmark='
+                         '"http://www.freedesktop.org/standards/desktop-bookmarks"\n      xmlns:mime='
+                         '"http://www.freedesktop.org/standards/shared-mime-info"\n></xbel>\n')
+        except OSError:
+            pass
+        if not quiet:
+            QtWidgets.QMessageBox.information(self, tr("sx_privacy"), tr("sx_cleared"))
+
+
+# ======================================================================= Storage
+SPACE = [("Documents", "sx_docs", "#4c8dff"), ("Downloads", "sx_downloads", "#36c98a"), ("Pictures", "sx_pics", "#ff9f45"),
+         ("Videos", "sx_vids", "#b36bff"), ("Music", "sx_musicf", "#ff6b88"), ("Desktop", "sx_desktop", "#2ec5c5")]
+
+
+class Bar(QtWidgets.QWidget):
+    """One wide bar split into coloured parts: [(fraction, colour)]."""
+    def __init__(self):
+        super().__init__()
+        self.parts = []
+        self.setMinimumHeight(22)
+
+    def paintEvent(self, _e):
+        p = QtGui.QPainter(self)
+        p.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing)
+        r = QtCore.QRectF(self.rect()).adjusted(0, 2, 0, -2)
+        path = QtGui.QPainterPath()
+        path.addRoundedRect(r, 9, 9)
+        p.setClipPath(path)
+        p.fillRect(r, QtGui.QColor(U.mix(U.palette()["bg"], U.palette()["text"], 0.14)))
+        x = r.x()
+        for frac, col in self.parts:
+            w = r.width() * frac
+            p.fillRect(QtCore.QRectF(x, r.y(), w, r.height()), QtGui.QColor(col))
+            x += w
+        p.end()
+
+
+class StoragePage(S.Page):
+    def __init__(self):
+        super().__init__(tr("sx_storage"), tr("sx_storage_sub"))
+        self.total = S.label("", "h2")
+        self.add(self.total)
+        self.bar = self.add(Bar())
+        self.legend = QtWidgets.QGridLayout()
+        self.legend.setHorizontalSpacing(24)
+        self.lay.addLayout(self.legend)
+        self.add(S.label(tr("sx_cleanup"), "h2"))
+        self.trash_btn = S.button(tr("sx_empty"), cb=self.empty_trash)
+        self.trash_card = self.add(S.row_card(tr("sx_trash"), "", self.trash_btn))
+        self.cache_btn = S.button(tr("sx_clear"), cb=self.clear_cache)
+        self.cache_card = self.add(S.row_card(tr("sx_cache"), "", self.cache_btn))
+        self.add(S.row_card(tr("sx_unused"), tr("sx_unused_sub"), S.button(tr("sx_clean"), cb=self.clean)))
+        self.add(S.label(tr("sx_big"), "h2"))
+        self.big = QtWidgets.QVBoxLayout()
+        self.big.setSpacing(8)
+        self.lay.addLayout(self.big)
+        self.end()
+        self.busy = False
+
+    def card_sub(self, card, text):
+        subs = card.findChildren(QtWidgets.QLabel, "cardSub")
+        if subs:
+            subs[0].setText(text)
+        else:
+            card.layout().itemAt(0).layout().addWidget(S.label(text, "cardSub"))
+
+    def shown(self):
+        if self.busy:
+            return
+        self.busy = True
+        st = os.statvfs("/")
+        total, free = st.f_blocks * st.f_frsize, st.f_bavail * st.f_frsize
+        self.total.setText(tr("sx_used").replace("{u}", human(total - free)).replace("{t}", human(total))
+                           .replace("{f}", human(free)))
+        dirs = " ".join(f'"{HOME / d}"' for d, *_ in SPACE)
+        cmd = (f'du -sb {dirs} "{HOME}" "{HOME}/.local/share/Trash" "{HOME}/.cache" "{HOME}/.local/share/flatpak" 2>/dev/null;'
+               f' echo ===; find "{HOME}" -xdev -type f -size +150M -not -path "*/.local/share/flatpak/*" '
+               f'-not -path "*/.cache/*" -printf "%s\\t%p\\n" 2>/dev/null | sort -rn | head -n 8')
+        self.job(["sh", "-c", cmd], lambda _c, out: self.got(out, total, free))
+
+    def got(self, out, total, free):
+        self.busy = False
+        du, _, big = out.partition("===")
+        size = {}
+        for line in du.strip().splitlines():
+            n, _, p = line.partition("\t")
+            if n.isdigit():
+                size[p] = int(n)
+        home = size.get(str(HOME), 0)
+        parts, shown = [], 0
+        while self.legend.count():
+            w = self.legend.takeAt(0).widget()
+            if w:
+                w.deleteLater()
+        rows = [(tr(k), size.get(str(HOME / d), 0), c) for d, k, c in SPACE]
+        apps = size.get(str(HOME / ".local/share/flatpak"), 0)
+        rows.append((tr("sx_appsdata"), apps, "#8f9bb8"))
+        other = max(0, home - sum(r[1] for r in rows))
+        rows.append((tr("sx_otherhome"), other, "#6b7590"))
+        rows.append((tr("sx_system"), max(0, total - free - home), "#8a7cf0"))
+        for i, (name, n, col) in enumerate(rows):
+            parts.append((n / total if total else 0, col))
+            shown += n
+            dot = QtWidgets.QLabel(f'<span style="color:{col}">●</span>  {name}  <b>{human(n)}</b>')
+            self.legend.addWidget(dot, i // 3, i % 3)
+        self.bar.parts = parts
+        self.bar.update()
+        t, c = size.get(str(HOME / ".local/share/Trash"), 0), size.get(str(HOME / ".cache"), 0)
+        self.card_sub(self.trash_card, human(t))
+        self.trash_btn.setEnabled(t > 4096)
+        self.card_sub(self.cache_card, human(c) + "  ·  " + tr("sx_cache_sub"))
+        while self.big.count():
+            w = self.big.takeAt(0).widget()
+            if w:
+                w.deleteLater()
+        lines = [l for l in big.strip().splitlines() if "\t" in l]
+        if not lines:
+            self.big.addWidget(S.label(tr("sx_nobig"), "note"))
+        for l in lines:
+            n, _, p = l.partition("\t")
+            b = S.button(tr("sx_show"), cb=lambda _c=False, p=p: S.detach("udaya-files", "--select", p))
+            self.big.addWidget(S.row_card(Path(p).name, f"{human(int(n))}  ·  {str(Path(p).parent).replace(str(HOME), '~', 1)}", b))
+
+    def empty_trash(self):
+        if QtWidgets.QMessageBox.question(self, tr("sx_trash"), tr("sx_empty_q")) != QtWidgets.QMessageBox.StandardButton.Yes:
+            return
+        self.job(["sh", "-c", f'rm -rf "{HOME}/.local/share/Trash/files/"* "{HOME}/.local/share/Trash/files/".[!.]* '
+                              f'"{HOME}/.local/share/Trash/info/"* 2>/dev/null; true'], lambda *_: self.shown())
+
+    def clear_cache(self):
+        # keeps Udaya's own small files and the font cache; everything else here is rebuilt when needed
+        self.job(["sh", "-c", f'cd "{HOME}/.cache" && find . -mindepth 1 -maxdepth 1 ! -name udaya ! -name fontconfig '
+                              f'-exec rm -rf {{}} + 2>/dev/null; true'], lambda *_: self.shown())
+
+    def clean(self):
+        self.job(["sh", "-c", "flatpak uninstall --user --unused -y --noninteractive 2>/dev/null; true"])
+        ask_root(self, ["clean"], done=lambda ok, out: (info(self, ok, tr("sx_cleandone"), out), self.shown()))
+
+
+# ======================================================================= Accessibility
+class A11yPage(S.Page):
+    def __init__(self):
+        super().__init__(tr("sx_a11y"), tr("sx_a11y_sub"))
+        p = prefs()
+        sizes = [("1.0", tr("sx_normal")), ("1.15", tr("sx_large")), ("1.3", tr("sx_larger"))]
+        self.add(S.row_card(tr("sx_text"), tr("sx_text_sub"), combo(sizes, flag("textscale", "1.0"), self.text)))
+        con = S.switch(flag("contrast") == "1")
+        con.clicked.connect(lambda on: (S.save("contrast", "1" if on else "0"), self.restyle()))
+        self.add(S.row_card(tr("sx_contrast"), tr("sx_contrast_sub"), con))
+        lite = S.switch(flag("lite") == "1")
+        lite.clicked.connect(lambda on: S.save("lite", "1" if on else "0"))
+        self.add(S.row_card(tr("sx_motion"), tr("sx_motion_sub"), lite))
+        self.add(S.label(tr("sx_seeing"), "h2"))
+        cur = [(24, tr("sx_normal")), (32, tr("sx_large")), (48, tr("sx_larger"))]
+        self.add(S.row_card(tr("sx_pointer"), tr("sx_pointer_sub"),
+                            combo(cur, int(p["cursor_size"]), lambda v: set_pref("cursor_size", v))))
+        self.zoom = slider(1.0, 3.0, p["zoom"], lambda v: set_pref("zoom", round(v, 2)), 100)
+        self.add(S.row_card(tr("sx_zoom"), tr("sx_zoom_sub"), self.zoom))
+        self.end()
+
+    def text(self, v):
+        S.save("textscale", v)
+        S.run("gsettings", "set", "org.gnome.desktop.interface", "text-scaling-factor", v)
+        self.restyle()
+
+    def restyle(self):
+        QtWidgets.QApplication.instance().setStyleSheet(U.qss())

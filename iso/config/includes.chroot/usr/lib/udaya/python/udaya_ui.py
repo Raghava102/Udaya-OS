@@ -1,6 +1,7 @@
 """Shared bits of Udaya's own apps (Settings, Welcome): words in the user's
 language and a style sheet made from the current theme, light or dark."""
 import json
+import re
 import os
 from pathlib import Path
 
@@ -111,10 +112,49 @@ def palette(theme=None):
         "onAccent": "#16121f" if luminance(acc) > 0.6 else "#ffffff",
         "accentHover": mix(acc, "#ffffff" if dark else "#000000", 0.15),
         "surface": surface,
+    } if not high_contrast() else {
+        # Settings > Accessibility > Stronger contrast: plain black and white, clear lines
+        "dark": dark, "bg": "#000000" if dark else "#ffffff", "text": "#ffffff" if dark else "#000000", "accent": acc,
+        "side": "#000000" if dark else "#ffffff", "card": "#121212" if dark else "#f4f4f4", "cardOn": mix(bg, acc, 0.3),
+        "line": "#bdbdbd" if dark else "#3a3a3a", "button": "#1e1e1e" if dark else "#e8e8e8",
+        "hover": "#333333" if dark else "#d6d6d6", "sub": "#f0f0f0" if dark else "#111111",
+        "note": "#dcdcdc" if dark else "#222222", "faint": "#a0a0a0" if dark else "#555555",
+        "onAccent": "#16121f" if luminance(acc) > 0.6 else "#ffffff",
+        "accentHover": mix(acc, "#ffffff" if dark else "#000000", 0.15), "surface": "#121212" if dark else "#f4f4f4",
     }
 
 
+def _flag(name, default=""):
+    try:
+        return (UDAYA / name).read_text().strip()
+    except OSError:
+        return default
+
+
+def high_contrast():
+    return _flag("contrast") == "1"
+
+
+def text_scale():
+    """Settings > Accessibility > Text size (1.0, 1.15 or 1.3)."""
+    try:
+        return min(1.6, max(0.8, float(_flag("textscale", "1.0") or 1.0)))
+    except ValueError:
+        return 1.0
+
+
+def scale_fonts(css):
+    k = text_scale()
+    if k == 1.0:
+        return css
+    return re.sub(r"font-size:\s*(\d+)px", lambda m: f"font-size: {round(int(m.group(1)) * k)}px", css)
+
+
 def qss(p=None):
+    return scale_fonts(_qss(p))
+
+
+def _qss(p=None):
     p = p or palette()
     return f"""
 QWidget {{ background: {p['bg']}; color: {p['text']}; font-family: "Inter", "Noto Sans Telugu", "Noto Sans Devanagari", "Noto Sans Tamil", "Noto Sans Kannada", "Noto Sans Malayalam", "Noto Sans Bengali", sans-serif; font-size: 15px; }}

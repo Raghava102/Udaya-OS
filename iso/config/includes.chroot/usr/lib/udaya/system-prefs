@@ -1,0 +1,70 @@
+#!/bin/bash
+# Udaya Settings: the few changes that need root. Run with pkexec (it asks for
+# your password). Each action checks its input before it changes anything.
+#   lid      suspend|lock|ignore         what closing the lid does (on battery and plugged in)
+#   powerkey poweroff|suspend|ignore     what the power button does
+#   adduser  NAME "Full Name" admin|standard   (password on stdin)
+#   deluser  NAME                         remove a user and their home folder
+#   setpw    NAME                         new password on stdin
+#   realname NAME "Full Name"
+#   avatar   NAME FILE                    picture for the login screen (AccountsService)
+#   clean                                 apt cache + packages nothing needs any more
+set -euo pipefail
+die() { echo "system-prefs: $*" >&2; exit 2; }
+valid_user() { [[ "$1" =~ ^[a-z_][a-z0-9_-]{0,31}$ ]] || die "bad user name"; }
+human_user() { id -u "$1" >/dev/null 2>&1 && [ "$(id -u "$1")" -ge 1000 ] && [ "$(id -u "$1")" -lt 60000 ] || die "not a person's account: $1"; }
+caller() { echo "${PKEXEC_UID:+$(id -nu "$PKEXEC_UID")}"; }
+
+act="${1:-}"; shift || true
+case "$act" in
+lid|powerkey)
+    v="${1:-}"
+    case "$v" in suspend|lock|ignore|poweroff) ;; *) die "bad value";; esac
+    mkdir -p /etc/systemd/logind.conf.d
+    f=/etc/systemd/logind.conf.d/udaya-$act.conf
+    if [ "$act" = lid ]; then
+        [ "$v" = poweroff ] && die "bad value"
+        printf '[Login]\nHandleLidSwitch=%s\nHandleLidSwitchExternalPower=%s\nHandleLidSwitchDocked=ignore\n' "$v" "$v" > "$f"
+    else
+        [ "$v" = lock ] && die "bad value"
+        printf '[Login]\nHandlePowerKey=%s\n' "$v" > "$f"
+    fi
+    systemctl kill -s HUP systemd-logind ;;
+adduser)
+    name="${1:-}"; full="${2:-}"; kind="${3:-standard}"
+    valid_user "$name"
+    id "$name" >/dev/null 2>&1 && die "that user name is taken"
+    IFS= read -r pw || true
+    [ ${#pw} -ge 4 ] || die "password too short"
+    groups="audio,video,netdev,plugdev,bluetooth,lpadmin,scanner"
+    [ "$kind" = admin ] && groups="$groups,sudo"
+    groups=$(for g in ${groups//,/ }; do getent group "$g" >/dev/null && printf '%s,' "$g"; done); groups="${groups%,}"
+    useradd -m -s /bin/bash -c "${full//[:,]/ }" -G "$groups" "$name"
+    printf '%s:%s\n' "$name" "$pw" | chpasswd ;;
+deluser)
+    name="${1:-}"; valid_user "$name"; human_user "$name"
+    [ "$name" = "$(caller)" ] && die "you can't remove yourself"
+    pkill -KILL -u "$name" 2>/dev/null || true
+    userdel -r "$name" 2>/dev/null || userdel "$name" ;;
+setpw)
+    name="${1:-}"; valid_user "$name"; human_user "$name"
+    IFS= read -r pw || true
+    [ ${#pw} -ge 4 ] || die "password too short"
+    printf '%s:%s\n' "$name" "$pw" | chpasswd ;;
+realname)
+    name="${1:-}"; valid_user "$name"; human_user "$name"
+    usermod -c "${2//[:,]/ }" "$name" ;;
+avatar)
+    name="${1:-}"; file="${2:-}"; valid_user "$name"; human_user "$name"
+    [ -f "$file" ] || die "no such picture"
+    mkdir -p /var/lib/AccountsService/icons /var/lib/AccountsService/users
+    install -m 644 "$file" "/var/lib/AccountsService/icons/$name"
+    u=/var/lib/AccountsService/users/$name
+    if [ -f "$u" ] && grep -q '^Icon=' "$u"; then sed -i "s#^Icon=.*#Icon=/var/lib/AccountsService/icons/$name#" "$u"
+    else { [ -f "$u" ] || echo "[User]"; echo "Icon=/var/lib/AccountsService/icons/$name"; } >> "$u"; fi ;;
+clean)
+    apt-get clean
+    DEBIAN_FRONTEND=noninteractive apt-get autoremove -y --purge ;;
+*)
+    die "unknown action: $act" ;;
+esac

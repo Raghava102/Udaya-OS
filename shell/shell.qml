@@ -113,7 +113,7 @@ ShellRoot {
         onLoaded: {
             const f = text().trim().split(/\s+/)
             const lat = parseFloat(f[0]), lon = parseFloat(f[1])
-            root.cityCoords = isNaN(lat) || isNaN(lon) ? null : { lat: lat, lon: lon }
+            root.cityCoords = isNaN(lat) || isNaN(lon) ? null : { lat: lat, lon: lon, name: f.slice(2).join(" ") }
         }
     }
     // desktop widgets: ~/.config/udaya/widgets, e.g. "clock calendar system"
@@ -465,7 +465,29 @@ ShellRoot {
     property bool warm: false
     property bool silent: false
     property string mode: "everyday"
-    FileView { path: root.conf + "/silent"; printErrors: false; onLoaded: root.silent = text().trim() === "1" }
+    FileView { path: root.conf + "/silent"; watchChanges: true; printErrors: false; onLoaded: root.silent = text().trim() === "1"; onFileChanged: reload() }
+    // Settings > Notifications: apps you turned off, and how long a notification stays
+    property var mutedApps: []
+    property int noteTime: 6000
+    FileView { path: root.conf + "/notify-muted"; watchChanges: true; printErrors: false; onFileChanged: reload()
+               onLoaded: root.mutedApps = text().split("\n").map(x => x.trim()).filter(x => x); onLoadFailed: root.mutedApps = [] }
+    FileView { path: root.conf + "/notify-time"; watchChanges: true; printErrors: false; onFileChanged: reload()
+               onLoaded: root.noteTime = parseInt(text()) >= 0 ? parseInt(text()) : 6000 }
+    // apps that have sent notifications, for that list in Settings
+    FileView { id: notifyApps; path: root.conf + "/notify-apps"; printErrors: false; blockLoading: true }
+    function rememberApp(app) {
+        if (!app) return
+        const known = (notifyApps.text() || "").split("\n").filter(x => x)
+        if (known.indexOf(app) >= 0) return
+        notifyApps.setText(known.concat([app]).join("\n") + "\n")
+    }
+    // Settings > Battery and power > battery percentage; Settings > Privacy > recent files
+    property bool batteryPercent: true
+    FileView { path: root.conf + "/battery-percent"; watchChanges: true; printErrors: false; onFileChanged: reload()
+               onLoaded: root.batteryPercent = text().trim() !== "0" }
+    property bool keepRecent: true
+    FileView { path: root.conf + "/recent"; watchChanges: true; printErrors: false; onFileChanged: reload()
+               onLoaded: root.keepRecent = text().trim() !== "0"; onLoadFailed: root.keepRecent = true }
     FileView { path: root.conf + "/mode"; printErrors: false; onLoaded: root.mode = text().trim() || "everyday" }
     // warm light comes back after a restart or a new login
     FileView { path: root.conf + "/warm"; printErrors: false; onLoaded: { if (text().trim() === "1") root.setWarm(true) } }
@@ -611,10 +633,12 @@ ShellRoot {
             n.tracked = true
             root.notes[n.id] = n
             const critical = n.urgency === NotificationUrgency.Critical
+            root.rememberApp(n.appName)
             if (root.silent && !critical) return
+            if (!critical && root.mutedApps.indexOf(n.appName) >= 0) return
             const icon = n.image || (n.appIcon ? (n.appIcon.indexOf("/") === 0 ? "file://" + n.appIcon : Quickshell.iconPath(n.appIcon, true)) : "")
             root.toastItems = root.toastItems.concat([{ key: n.id, app: n.appName, summary: n.summary, body: n.body, iconUrl: icon, urgent: critical }]).slice(-4)
-            if (!critical) dropLater(n.id, n.expireTimeout > 0 ? n.expireTimeout * 1000 : 6000)
+            if (!critical && root.noteTime > 0) dropLater(n.id, n.expireTimeout > 0 ? n.expireTimeout * 1000 : root.noteTime)
             n.closed.connect(() => root.dropToast(n.id))
         }
     }
@@ -768,6 +792,8 @@ ShellRoot {
                 screen: perScreen.modelData
                 WlrLayershell.layer: WlrLayer.Background
                 WlrLayershell.namespace: "udaya-wallpaper"
+                // the notes / to-do widget takes typing when you click it
+                WlrLayershell.keyboardFocus: root.widgets.indexOf("notes") >= 0 ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
                 exclusionMode: ExclusionMode.Ignore
                 anchors { top: true; bottom: true; left: true; right: true }
                 color: "black"
@@ -826,12 +852,75 @@ ShellRoot {
                         }
                     }
                     WidgetFrame {
-                        wid: "system"; host: root; desk: desk; menu: deskCm
+                        id: wSys; wid: "system"; host: root; desk: desk; menu: deskCm
                         startX: wCal.nextX; startY: wCal.nextY
                         SystemCard {
                             tr: root.tr
                             theme: root.theme
                             lite: root.lite
+                        }
+                    }
+                    // the newer widgets (Settings > Desktop widgets). Each one is made only while it's on.
+                    WidgetFrame {
+                        id: wWeather; wid: "weather"; host: root; desk: desk; menu: deskCm
+                        startX: wSys.nextX; startY: wSys.nextY
+                        Loader {
+                            active: parent.parent.shown
+                            sourceComponent: WeatherCard {
+                                tr: root.tr; loc: root.loc; theme: root.theme; lite: root.lite; h24: root.h24
+                                lat: root.coords ? root.coords.lat : 17.385
+                                lon: root.coords ? root.coords.lon : 78.487
+                                place: root.cityCoords && root.cityCoords.name ? root.cityCoords.name : ""
+                                cacheFile: root.home + "/.cache/udaya/weather.json"
+                            }
+                        }
+                    }
+                    WidgetFrame {
+                        id: wFest; wid: "festival"; host: root; desk: desk; menu: deskCm
+                        startX: wWeather.nextX; startY: wWeather.nextY
+                        Loader {
+                            active: parent.parent.shown
+                            sourceComponent: FestivalCard { tr: root.tr; loc: root.loc; theme: root.theme; now: root.now; mine: root.conf + "/countdowns.json" }
+                        }
+                    }
+                    WidgetFrame {
+                        id: wFocus; wid: "focus"; host: root; desk: desk; menu: deskCm
+                        startX: wFest.nextX; startY: wFest.nextY
+                        Loader {
+                            active: parent.parent.shown
+                            sourceComponent: FocusCard { tr: root.tr; theme: root.theme; logFile: root.conf + "/focus-today"; quiet: (on) => root.setSilent(on) }
+                        }
+                    }
+                    WidgetFrame {
+                        id: wNotes; wid: "notes"; host: root; desk: desk; menu: deskCm
+                        startX: wFocus.nextX; startY: wFocus.nextY
+                        Loader {
+                            active: parent.parent.shown
+                            sourceComponent: NotesCard { tr: root.tr; theme: root.theme; dir: root.conf }
+                        }
+                    }
+                    WidgetFrame {
+                        id: wMusic; wid: "music"; host: root; desk: desk; menu: deskCm
+                        startX: wNotes.nextX; startY: wNotes.nextY
+                        Loader {
+                            active: parent.parent.shown
+                            sourceComponent: MusicCard { tr: root.tr; theme: root.theme; player: root.player }
+                        }
+                    }
+                    WidgetFrame {
+                        id: wPhotos; wid: "photos"; host: root; desk: desk; menu: deskCm
+                        startX: wMusic.nextX; startY: wMusic.nextY
+                        Loader {
+                            active: parent.parent.shown
+                            sourceComponent: PhotoCard { tr: root.tr; theme: root.theme; folder: root.home + "/Pictures" }
+                        }
+                    }
+                    WidgetFrame {
+                        wid: "network"; host: root; desk: desk; menu: deskCm
+                        startX: wPhotos.nextX; startY: wPhotos.nextY
+                        Loader {
+                            active: parent.parent.shown
+                            sourceComponent: NetCard { tr: root.tr; theme: root.theme; todayFile: root.conf + "/net-today" }
                         }
                     }
                 }
@@ -874,6 +963,7 @@ ShellRoot {
                     tray: root.tray
                     netOn: root.wifi && !root.flight && root.network !== ""
                     battery: root.battery
+                    batteryPercent: root.batteryPercent
                     charging: root.charging
                     muted: root.muted
                     volume: root.volume
@@ -969,7 +1059,7 @@ ShellRoot {
             onTogglePin: (id) => root.togglePin(id)
             favourites: root.favourites
             usage: root.usage
-            recent: root.recent
+            recent: root.keepRecent ? root.recent : []
             userName: root.userName
             theme: root.overlayTheme
             lite: root.lite
@@ -997,6 +1087,7 @@ ShellRoot {
         color: "transparent"
         ControlCenter {
             id: cc
+            face: "file://" + root.home + "/.face"
             tr: root.tr
             loc: root.loc
             anchors.fill: parent

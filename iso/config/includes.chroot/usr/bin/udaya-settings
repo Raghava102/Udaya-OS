@@ -1,11 +1,14 @@
 #!/usr/bin/python3
 """Udaya Settings: one place for everything you change on Udaya OS.
 
-Wi-Fi, Bluetooth (find, pair, connect, send files), display, sound, themes and
-wallpaper, desktop widgets, language, city and clock, safety and updates, and
-about this computer. It follows the theme (light or dark) and the language.
+Wi-Fi, Bluetooth (find, pair, connect, send files), display, sound, battery and
+power, keyboard mouse and touchpad, storage, themes and wallpaper, desktop widgets,
+notifications, language, city and clock, accessibility, users and password, default
+apps, privacy, safety and updates, and about this computer. It follows the theme
+(light or dark) and the language. The newer pages live in udaya_settings_more.py.
 
-    udaya-settings [--page wifi|bluetooth|display|sound|appearance|widgets|language|safety|about]
+    udaya-settings [--page wifi|bluetooth|display|sound|power|input|storage|appearance|widgets|
+                           notifications|language|a11y|users|apps|privacy|safety|about]
 """
 import os
 import json
@@ -734,7 +737,10 @@ class AppearancePage(Page):
 # ---------------------------------------------------------------- Widgets
 class WidgetsPage(Page):
     ALL = [("clock", "wg_clock", "wg_clock_sub"), ("calendar", "wg_calendar", "wg_calendar_sub"),
-           ("system", "wg_system", "wg_system_sub")]
+           ("system", "wg_system", "wg_system_sub"), ("weather", "wg_weather", "wg_weather_sub"),
+           ("festival", "wg_festival", "wg_festival_sub"), ("focus", "wg_focus", "wg_focus_sub"),
+           ("notes", "wg_notes_todo", "wg_notes_sub"), ("music", "wg_music", "wg_music_sub"),
+           ("photos", "wg_photos", "wg_photos_sub"), ("network", "wg_net", "wg_net_sub")]
 
     def __init__(self):
         super().__init__(tr("st_widgets"), tr("st_widgets_sub"))
@@ -745,6 +751,23 @@ class WidgetsPage(Page):
             b.clicked.connect(lambda _c: self.store())
             self.sw[wid] = b
             self.add(row_card(tr(t), tr(s), b))
+        # your own dates for the countdown widget (exams, birthdays, trips)
+        self.add(label(tr("cd_title"), "h2"))
+        self.add(label(tr("cd_sub"), "note"))
+        row = QtWidgets.QHBoxLayout()
+        self.cd_name = QtWidgets.QLineEdit()
+        self.cd_name.setPlaceholderText(tr("cd_name"))
+        self.cd_date = QtWidgets.QDateEdit(QtCore.QDate.currentDate().addDays(7))
+        self.cd_date.setCalendarPopup(True)
+        self.cd_date.setDisplayFormat("d MMM yyyy")
+        row.addWidget(self.cd_name, 1)
+        row.addWidget(self.cd_date)
+        row.addWidget(button(tr("cd_add"), True, self.add_date))
+        self.lay.addLayout(row)
+        self.cd_box = QtWidgets.QVBoxLayout()
+        self.cd_box.setSpacing(8)
+        self.lay.addLayout(self.cd_box)
+        self.fill_dates()
         self.add(label(tr("st_dock"), "h2"))
         self.dock = switch(read("dock", "1") != "0")
         self.dock.clicked.connect(lambda on: save("dock", "1" if on else "0"))
@@ -753,6 +776,35 @@ class WidgetsPage(Page):
 
     def store(self):
         save("widgets", " ".join(w for w, *_ in self.ALL if self.sw[w].isChecked()))
+
+    def dates(self):
+        try:
+            return json.loads(read("countdowns.json", "[]") or "[]")
+        except ValueError:
+            return []
+
+    def fill_dates(self):
+        while self.cd_box.count():
+            w = self.cd_box.takeAt(0).widget()
+            if w:
+                w.deleteLater()
+        for i, d in enumerate(sorted(self.dates(), key=lambda x: x["date"])):
+            when = QtCore.QDate.fromString(d["date"], "yyyy-MM-dd").toString("d MMMM yyyy")
+            self.cd_box.addWidget(row_card(d["name"], when, button(tr("sx_remove"), cb=lambda _c=False, d=d: self.drop_date(d))))
+
+    def add_date(self):
+        name = self.cd_name.text().strip()
+        if not name:
+            self.cd_name.setFocus()
+            return
+        ds = self.dates() + [{"date": self.cd_date.date().toString("yyyy-MM-dd"), "name": name}]
+        save("countdowns.json", json.dumps(ds, ensure_ascii=False))
+        self.cd_name.clear()
+        self.fill_dates()
+
+    def drop_date(self, d):
+        save("countdowns.json", json.dumps([x for x in self.dates() if x != d], ensure_ascii=False))
+        self.fill_dates()
 
 
 # ---------------------------------------------------------------- Language & region
@@ -925,9 +977,17 @@ class AboutPage(Page):
 
 
 # ---------------------------------------------------------------- the window
-PAGES = [("wifi", None, "📶"), ("bluetooth", None, "ᛒ"), ("display", "st_display", "☀"), ("sound", "cc_sound", "🔊"),
-         ("appearance", "st_appearance", "🎨"), ("widgets", "st_widgets", "▦"), ("language", "st_language", "अ"),
+import udaya_settings_more as M  # noqa: E402  (uses the helpers above)
+
+# (page id, name key, sign); a string alone starts a group in the sidebar
+PAGES = ["sx_g_connect", ("wifi", None, "📶"), ("bluetooth", None, "ᛒ"),
+         "sx_g_device", ("display", "st_display", "☀"), ("sound", "cc_sound", "🔊"), ("power", "sx_power", "🔋"),
+         ("input", "sx_input_short", "⌨"), ("storage", "sx_storage", "◔"),
+         "sx_g_you", ("appearance", "st_appearance", "🎨"), ("widgets", "st_widgets", "▦"),
+         ("notifications", "sx_notify", "🔔"), ("language", "st_language", "अ"), ("a11y", "sx_a11y", "♿"),
+         "sx_g_system", ("users", "sx_users", "👤"), ("apps", "sx_defaults", "◎"), ("privacy", "sx_privacy", "🔒"),
          ("safety", "st_safety", "🛡"), ("about", "st_about", "ⓘ")]
+PAGE_LIST = [x for x in PAGES if not isinstance(x, str)]
 
 
 class Settings(QtWidgets.QWidget):
@@ -957,28 +1017,53 @@ class Settings(QtWidgets.QWidget):
         self.search.textChanged.connect(self.filter)
         sl.addWidget(self.search)
         sl.addSpacing(8)
+        # the list scrolls when the window is short
+        scroll = QtWidgets.QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setFrameShape(QtWidgets.QFrame.Shape.NoFrame)
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        scroll.setStyleSheet("QScrollArea, QScrollArea > QWidget > QWidget { background: transparent; }")
+        navw = QtWidgets.QWidget()
+        nl = QtWidgets.QVBoxLayout(navw)
+        nl.setContentsMargins(0, 0, 0, 0)
+        nl.setSpacing(2)
         self.stack = QtWidgets.QStackedWidget()
         self.navs = QtWidgets.QButtonGroup(self)
         self.pages = []
+        self.groups = []
         makers = {"wifi": WifiPage, "bluetooth": BluetoothPage, "display": DisplayPage, "sound": SoundPage,
-                  "appearance": AppearancePage, "widgets": WidgetsPage, "language": lambda: LanguagePage(self.restyle),
+                  "power": M.PowerPage, "input": M.InputPage, "storage": M.StoragePage,
+                  "appearance": AppearancePage, "widgets": WidgetsPage, "notifications": M.NotifyPage,
+                  "language": lambda: LanguagePage(self.restyle), "a11y": M.A11yPage,
+                  "users": M.UsersPage, "apps": M.AppsPage, "privacy": M.PrivacyPage,
                   "safety": SafetyPage, "about": AboutPage}
-        for i, (pid, key, icon) in enumerate(PAGES):
+        i = 0
+        for entry in PAGES:
+            if isinstance(entry, str):
+                g = label(tr(entry).upper(), "note")
+                g.setStyleSheet("font-size: 11px; font-weight: 700; letter-spacing: 1px; padding: 12px 14px 4px 14px;")
+                self.groups.append(g)
+                nl.addWidget(g)
+                continue
+            pid, key, icon = entry
             b = QtWidgets.QPushButton(f"{icon}    {tr(key) if key else ('Wi-Fi' if pid == 'wifi' else 'Bluetooth')}")
             b.setObjectName("nav")
             b.setCheckable(True)
             b.setCursor(Qt.CursorShape.PointingHandCursor)
             b.pid = pid
             self.navs.addButton(b, i)
-            sl.addWidget(b)
+            nl.addWidget(b)
             page = makers[pid]()
             self.pages.append(page)
             self.stack.addWidget(page)
-        sl.addStretch(1)
+            i += 1
+        nl.addStretch(1)
+        scroll.setWidget(navw)
+        sl.addWidget(scroll, 1)
         self.navs.idClicked.connect(self.go)
         lay.addWidget(side)
         lay.addWidget(self.stack, 1)
-        ids = [p for p, *_ in PAGES]
+        ids = [p for p, *_ in PAGE_LIST]
         self.go(ids.index(self.start) if self.start in ids else 0)
 
     def go(self, i):
@@ -987,13 +1072,15 @@ class Settings(QtWidgets.QWidget):
             cur.hidden()
         self.navs.button(i).setChecked(True)
         self.stack.setCurrentIndex(i)
-        self.start = PAGES[i][0]
+        self.start = PAGE_LIST[i][0]
         self.pages[i].shown()
 
     def filter(self, text):
         text = text.lower().strip()
         for b in self.navs.buttons():
             b.setVisible(not text or text in b.text().lower())
+        for g in self.groups:
+            g.setVisible(not text)
 
     def restyle(self, rebuild=False):
         QtWidgets.QApplication.instance().setStyleSheet(U.qss())

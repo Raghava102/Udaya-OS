@@ -139,6 +139,19 @@ ipc control toggle; sleep 1.5; shot te-control-center; ipc control toggle; sleep
 ipc keys toggle; sleep 1.2; shot te-keys; ipc keys toggle
 kill $QS; wait $QS 2>/dev/null; rm -f "$HOME/.config/udaya/language"
 
+# ---- 5b2. The newer desktop widgets (weather needs the internet; the rest work offline) --
+printf '[{"t":"Finish the DBMS record","done":false},{"t":"Pay the Wi-Fi bill","done":true},{"t":"Call Amma","done":false}]' > "$HOME/.config/udaya/todo.json"
+printf '[{"date":"2027-01-20","name":"Semester exams"}]' > "$HOME/.config/udaya/countdowns.json"
+printf '17.385 78.487 Hyderabad\n' > "$HOME/.config/udaya/location"
+printf 'weather festival focus notes network music photos\n' > "$HOME/.config/udaya/widgets"
+qs -p "$SHELL_DIR" >> "$OUT/shell.log" 2>&1 &
+QS=$!; sleep 12; shot desktop-new-widgets
+kill $QS; wait $QS 2>/dev/null
+printf 'catppuccin-latte\n' > "$HOME/.config/udaya/theme"
+qs -p "$SHELL_DIR" >> "$OUT/shell.log" 2>&1 &
+QS=$!; sleep 10; shot light-desktop-new-widgets
+kill $QS; wait $QS 2>/dev/null; rm -f "$HOME/.config/udaya/location"
+
 # ---- 5c. A light theme everywhere, all widgets, theme picker, "All" apps, Settings ------
 printf 'catppuccin-latte\n' > "$HOME/.config/udaya/theme"
 printf 'clock calendar system\n' > "$HOME/.config/udaya/widgets"
@@ -156,7 +169,7 @@ ipc menu desktop; sleep 1.2; shot menu-desktop; ipc menu close; sleep 0.5
 ipc menu widget; sleep 1.2; shot menu-widget; ipc menu close; sleep 0.5
 ipc menu pin foot; ipc menu pin org.udaya.welcome; sleep 1.5; shot dock-pinned
 if python3 -c 'import PyQt6' 2>/dev/null; then
-    for pg in bluetooth appearance widgets display safety; do
+    for pg in bluetooth appearance widgets display safety power input notifications users apps privacy storage a11y; do
         QT_QPA_PLATFORM=wayland python3 "$INC/usr/bin/udaya-settings" --page $pg >> "$OUT/settings.log" 2>&1 &
         SP=$!; sleep 4; shot "settings-light-$pg"; kill $SP; wait $SP 2>/dev/null
     done

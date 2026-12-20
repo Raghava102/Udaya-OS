@@ -521,6 +521,16 @@ S.update({
 NAMES = {"en": ("English", "Hello"), "te": ("తెలుగు", "నమస్కారం"), "hi": ("हिन्दी", "नमस्ते"), "ta": ("தமிழ்", "வணக்கம்"),
          "kn": ("ಕನ್ನಡ", "ನಮಸ್ಕಾರ"), "ml": ("മലയാളം", "നമസ്കാരം"), "mr": ("मराठी", "नमस्कार"), "bn": ("বাংলা", "নমস্কার")}
 
+# the newer Settings pages and desktop widgets live in their own files
+import sys  # noqa: E402
+sys.path.insert(0, str(Path(__file__).parent))
+import more_settings  # noqa: E402
+import more_widgets  # noqa: E402
+for extra in (more_settings.S, more_widgets.S):
+    dup = [k for k in extra if k in S]
+    assert not dup, f"strings named twice: {dup}"
+    S.update(extra)
+
 bad = [k for k, v in S.items() if len(v) != len(LANGS)]
 assert not bad, f"rows without 8 languages: {bad}"
 out = {"langs": [{"id": c, "native": NAMES[c][0], "hello": NAMES[c][1]} for c in LANGS],
