@@ -697,6 +697,7 @@ ShellRoot {
         if (launcherWin.visible) launcher.close()
         ncWin.visible = true
         notifCenter.open()
+        root.toastItems = []
     }
     function dropLater(key, ms) {
         const t = Qt.createQmlObject("import QtQuick; Timer { running: true }", root)
@@ -1438,7 +1439,7 @@ ShellRoot {
 
     // ---- notifications, top right -------------------------------------------------------
     PanelWindow {
-        visible: root.toastItems.length > 0
+        visible: root.toastItems.length > 0 && !ncWin.visible
         screen: Quickshell.screens[0]
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.namespace: "udaya-notifications"

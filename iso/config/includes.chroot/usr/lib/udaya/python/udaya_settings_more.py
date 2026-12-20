@@ -146,7 +146,7 @@ def write_idle(p):
 def combo(items, current, cb):
     """items: [(value, text)]"""
     c = QtWidgets.QComboBox()
-    c.setMinimumWidth(200)
+    c.setMinimumWidth(150)
     for v, t in items:
         c.addItem(t, v)
         if v == current:
