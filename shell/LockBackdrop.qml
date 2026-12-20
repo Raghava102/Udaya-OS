@@ -247,22 +247,26 @@ Item {
     Item {
         anchors.fill: parent
         visible: bd.style === "glow"
-        Rectangle { anchors.fill: parent; color: Qt.darker(bd.bg, 1.25) }
+        Rectangle { anchors.fill: parent; color: "#0c0a14" }
         Item {
             id: lamps
             anchors.fill: parent
+            // five lamps in colours that go with your theme: its accent, and the accent
+            // turned around the colour wheel each way, plus a deep violet and a teal
+            readonly property real hue: Math.max(0, bd.accent.hslHue)
+            function spin(d, sat, light) { return Qt.hsla(((hue + d) % 1 + 1) % 1, sat, light, 1) }
             Repeater {
                 model: [
-                    { c: bd.accent, x: 0.05, y: 0.05, s: 0.9, d: 23000 },
-                    { c: bd.theme && bd.theme.dock ? bd.theme.dock.launcherTile || "#6b8cff" : "#6b8cff", x: 0.5, y: -0.1, s: 0.85, d: 29000 },
-                    { c: bd.theme ? bd.theme.sun || "#ffb347" : "#ffb347", x: 0.35, y: 0.45, s: 0.8, d: 26000 },
-                    { c: Qt.lighter(bd.accent, 1.4), x: 0.7, y: 0.5, s: 0.65, d: 31000 },
-                    { c: "#c58ad6", x: -0.05, y: 0.55, s: 0.7, d: 27000 }]
+                    { c: lamps.spin(0, 0.85, 0.58), x: 0.02, y: 0.05, s: 0.95, d: 23000 },
+                    { c: lamps.spin(0.11, 0.8, 0.6), x: 0.45, y: -0.12, s: 0.9, d: 29000 },
+                    { c: lamps.spin(-0.12, 0.75, 0.55), x: 0.55, y: 0.42, s: 0.85, d: 26000 },
+                    { c: Qt.hsla(0.74, 0.6, 0.45, 1), x: -0.1, y: 0.5, s: 0.85, d: 31000 },
+                    { c: Qt.hsla(0.5, 0.65, 0.42, 1), x: 0.8, y: 0.1, s: 0.7, d: 27000 }]
                 SoftBlob {
                     required property var modelData
                     width: bd.height * modelData.s; height: width
                     x: bd.width * modelData.x; y: bd.height * modelData.y
-                    color: modelData.c; opacity: 0.7
+                    color: modelData.c; opacity: 0.85
                     SequentialAnimation on x {
                         running: bd.moving && bd.style === "glow"; loops: Animation.Infinite
                         NumberAnimation { to: bd.width * (modelData.x + 0.14); duration: modelData.d; easing.type: Easing.InOutSine }

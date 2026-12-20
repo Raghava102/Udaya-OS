@@ -274,6 +274,7 @@ ShellRoot {
     }
 }
 QML
+hyprctl dispatch movecursor 5000 5000 >/dev/null 2>&1
 for st in reflection desktop sky aurora stars waves glow fireflies rain photos; do
     UDAYA_LOCK_STYLE=$st UDAYA_DEMO_HOUR=19 qs -p $LP >> "$OUT/lock-styles.log" 2>&1 &
     QL=$!; sleep 5; shot "lock-$st"; kill $QL; wait $QL 2>/dev/null
@@ -286,6 +287,7 @@ printf 'clock calendar system weather festival focus notes music photos network\
 printf '17.385 78.487 Hyderabad\n' > "$HOME/.config/udaya/location"
 printf '{"clock":"s","calendar":"s","system":"s","weather":"s","festival":"s","focus":"s","notes":"s","music":"s","photos":"s","network":"s"}' > "$HOME/.config/udaya/widget-sizes.json"
 install -D -m 755 "$INC/usr/lib/udaya/icon-map" /usr/lib/udaya/icon-map
+hyprctl dispatch movecursor 5000 5000 >/dev/null 2>&1
 UDAYA_DEMO_BATTERY=64 qs -p "$SHELL_DIR" >> "$OUT/shell.log" 2>&1 &
 QS=$!; sleep 12; shot widgets-small
 printf '{"clock":"m","calendar":"m","system":"m","weather":"m","festival":"m","focus":"m","notes":"m","music":"m","photos":"m","network":"m"}' > "$HOME/.config/udaya/widget-sizes.json"
