@@ -68,7 +68,7 @@ Item {
                 GradientStop { position: 1.0; color: "#0b2a34" }
             }
         }
-        Stars { anchors.fill: parent; count: 140; top: 0.7; twinkle: bd.moving && bd.style === "aurora" }
+        Stars { anchors.fill: parent; count: 140; upTo: 0.7; twinkle: bd.moving && bd.style === "aurora" }
         Item {
             id: curtains
             anchors.fill: parent; visible: false
@@ -184,7 +184,7 @@ Item {
                 GradientStop { position: 1.0; color: "#0a1430" }
             }
         }
-        Stars { anchors.fill: parent; count: 90; top: 0.5; twinkle: bd.moving && bd.style === "waves" }
+        Stars { anchors.fill: parent; count: 90; upTo: 0.5; twinkle: bd.moving && bd.style === "waves" }
         Rectangle {          // the moon and its glow
             x: bd.width * 0.72; y: bd.height * 0.16
             width: bd.height * 0.11; height: width; radius: width / 2
@@ -312,7 +312,7 @@ Item {
     component Stars: Item {
         id: st
         property int count: 100
-        property real top: 0.6              // stars only above this share of the height
+        property real upTo: 0.6             // stars only above this share of the height
         property bool twinkle: false
         Repeater {
             model: st.count
@@ -320,7 +320,7 @@ Item {
                 required property int index
                 readonly property real r1: Math.abs(Math.sin(index * 12.9898) * 43758.5453) % 1
                 readonly property real r2: Math.abs(Math.sin(index * 78.233) * 12543.123) % 1
-                x: r1 * st.width; y: r2 * st.height * st.top
+                x: r1 * st.width; y: r2 * st.height * st.upTo
                 width: 1.2 + (index % 3) * 0.6; height: width; radius: width / 2
                 color: "white"
                 opacity: 0.25 + 0.55 * ((index * 7) % 10) / 10
