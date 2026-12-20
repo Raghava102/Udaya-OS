@@ -242,20 +242,21 @@ kill $QS; wait $QS 2>/dev/null
 rm -f "$HOME/.config/udaya/theme" "$HOME/.config/udaya/widgets" "$HOME/.config/udaya/language"
 
 # ---- 5d. The lock screen pictures (Settings > Lock screen), in a plain window ----------
-LP=/tmp/udaya-lockprev; mkdir -p $LP
+LP=/tmp/udaya-lockprev; rm -rf $LP; mkdir -p $LP
+# Quickshell only loads files inside the config folder: copy the shell's pieces next to it
+cp -r "$SHELL_DIR"/*.qml "$SHELL_DIR"/*.js "$SHELL_DIR"/themes "$SHELL_DIR"/strings.json $LP/; rm -f $LP/shell.qml
 cat > $LP/shell.qml <<'QML'
 import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
-import "../udaya-shell"
 ShellRoot {
     id: sr
     property var theme: null
     property var words: ({})
-    FileView { path: "/tmp/udaya-shell/themes/" + (Quickshell.env("UDAYA_THEME") || "udaya") + ".json"; blockLoading: true
+    FileView { path: Quickshell.shellDir + "/themes/" + (Quickshell.env("UDAYA_THEME") || "udaya") + ".json"; blockLoading: true
                onLoaded: sr.theme = JSON.parse(text()) }
-    FileView { path: "/tmp/udaya-shell/strings.json"; blockLoading: true
+    FileView { path: Quickshell.shellDir + "/strings.json"; blockLoading: true
                onLoaded: { const d = JSON.parse(text()); const o = {}; for (const k in d.strings) o[k] = d.strings[k].en; sr.words = o } }
     PanelWindow {
         anchors { top: true; bottom: true; left: true; right: true }
@@ -273,7 +274,6 @@ ShellRoot {
     }
 }
 QML
-cp "$ROOT/i18n/strings.json" $LP/ 2>/dev/null || true
 for st in reflection desktop sky aurora stars waves glow photos; do
     UDAYA_LOCK_STYLE=$st UDAYA_DEMO_HOUR=19 qs -p $LP >> "$OUT/lock-styles.log" 2>&1 &
     QL=$!; sleep 5; shot "lock-$st"; kill $QL; wait $QL 2>/dev/null

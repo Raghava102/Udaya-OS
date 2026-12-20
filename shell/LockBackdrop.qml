@@ -71,7 +71,7 @@ Item {
         Stars { anchors.fill: parent; count: 140; upTo: 0.7; twinkle: bd.moving && bd.style === "aurora" }
         Item {
             id: curtains
-            anchors.fill: parent; visible: false
+            anchors.fill: parent; visible: false; layer.enabled: true
             Repeater {
                 model: [
                     { c: "#3dffa8", x: 0.05, w: 0.55, r: -14, d: 17000, o: 0.75 },
@@ -236,7 +236,7 @@ Item {
         Rectangle { anchors.fill: parent; color: Qt.darker(bd.bg, 1.25) }
         Item {
             id: lamps
-            anchors.fill: parent; visible: false
+            anchors.fill: parent; visible: false; layer.enabled: true
             Repeater {
                 model: [
                     { c: bd.accent, x: 0.15, y: 0.2, s: 0.55, d: 23000 },

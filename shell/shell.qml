@@ -879,8 +879,12 @@ ShellRoot {
                                 half = null
                                 continue
                             }
-                            let c = 0
-                            for (let i = 1; i < cols; i++) if (h[i] < h[c] - 1) c = i
+                            // the shortest column it still fits in above the dock; if none, the shortest
+                            const hh = Sz.h(f.size), room = height - 110
+                            let c = -1
+                            for (let i = 0; i < cols; i++)
+                                if (h[i] + hh <= room && (c < 0 || h[i] < h[c] - 1)) c = i
+                            if (c < 0) { c = 0; for (let i = 1; i < cols; i++) if (h[i] < h[c] - 1) c = i }
                             out[f.wid] = { x: x0 + c * colW, y: h[c] }
                             if (f.size === "s") half = { x: x0 + c * colW, y: h[c] }
                             h[c] += Sz.h(f.size) + Sz.GAP

@@ -40,7 +40,7 @@ WidgetCard {
         Rectangle { anchors.fill: parent; radius: 16; color: w.ink_(0.07) }
         Item {
             id: pair
-            anchors.fill: parent; visible: false
+            anchors.fill: parent; visible: false; layer.enabled: true
             Image { id: a; anchors.fill: parent; fillMode: Image.PreserveAspectCrop; asynchronous: true; sourceSize: Qt.size(680, 440)
                     opacity: w.flip ? 0 : 1; Behavior on opacity { NumberAnimation { duration: 900 } } }
             Image { id: b; anchors.fill: parent; fillMode: Image.PreserveAspectCrop; asynchronous: true; sourceSize: Qt.size(680, 440)
