@@ -15,7 +15,7 @@ echo "deb http://deb.debian.org/debian trixie-backports main" > /etc/apt/sources
 apt-get update -q > "$OUT/apt.log" 2>&1
 apt-get install -y -q -t trixie-backports quickshell hyprland >> "$OUT/apt.log" 2>&1 || { tail -30 "$OUT/apt.log"; exit 1; }
 apt-get install -y -q python3 python3-pyqt6 sway grim foot fonts-inter fonts-noto-core papirus-icon-theme fonts-jetbrains-mono \
-    qt6-svg-plugins libgl1-mesa-dri libegl-mesa0 mesa-utils libnotify-bin dbus-x11 fonts-noto-ui-core \
+    qt6-svg-plugins libgl1-mesa-dri libegl-mesa0 mesa-utils libnotify-bin dbus-x11 qt6-image-formats-plugins fonts-noto-ui-core \
     breeze-cursor-theme poppler-utils libarchive-tools python3-psutil zip xdg-user-dirs wlrctl \
     qml6-module-qtquick-effects qml6-module-qt-labs-folderlistmodel >> "$OUT/apt.log" 2>&1
 dpkg-query -W -f '${Package} ${Version}\n' quickshell hyprland sway > "$OUT/versions.log"
@@ -327,6 +327,7 @@ notify-send -a Telegram "Muted app" "This should not show" >> "$OUT/notify.log" 
 sleep 1.5; shot notify-muted; rm -f "$HOME/.config/udaya/notify-muted"
 echo "apps seen: $(tr '\n' ',' < "$HOME/.config/udaya/notify-apps" 2>/dev/null)" >> "$OUT/notify.log"
 sleep 7; shot notify-gone
+ipc notes toggle; sleep 1.2; shot notify-centre; ipc notes toggle; sleep 0.6
 # the screensaver's scenes (drawn by the shell)
 for sc in aurora stars waves glow fireflies rain sky photos; do
     ipc saver play $sc; sleep 4; shot "saver-$sc"; ipc saver stop; sleep 0.8

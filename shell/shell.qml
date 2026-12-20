@@ -671,15 +671,33 @@ ShellRoot {
             root.notes[n.id] = n
             const critical = n.urgency === NotificationUrgency.Critical
             root.rememberApp(n.appName)
+            const icon = n.image || (n.appIcon ? (n.appIcon.indexOf("/") === 0 ? "file://" + n.appIcon : Quickshell.iconPath(n.appIcon, true))
+                                                 : root.appIconFor(n.appName))
+            const item = { key: n.id, app: n.appName, summary: n.summary, body: n.body, iconUrl: icon, urgent: critical, time: new Date() }
+            // the Notification Centre keeps it (muted apps' too, like a Mac's), newest first
+            if (root.mutedApps.indexOf(n.appName) < 0 || critical)
+                root.history = [item].concat(root.history.filter(h => h.key !== n.id)).slice(0, 60)
             if (root.silent && !critical) return
             if (!critical && root.mutedApps.indexOf(n.appName) >= 0) return
-            const icon = n.image || (n.appIcon ? (n.appIcon.indexOf("/") === 0 ? "file://" + n.appIcon : Quickshell.iconPath(n.appIcon, true)) : "")
-            root.toastItems = root.toastItems.concat([{ key: n.id, app: n.appName, summary: n.summary, body: n.body, iconUrl: icon, urgent: critical }]).slice(-4)
+            root.toastItems = root.toastItems.concat([item]).slice(-4)
             if (!critical && root.noteTime > 0) dropLater(n.id, n.expireTimeout > 0 ? n.expireTimeout * 1000 : root.noteTime)
             n.closed.connect(() => root.dropToast(n.id))
         }
     }
     function dropToast(key) { toastItems = toastItems.filter(t => t.key !== key) }
+    property var history: []
+    // an app's icon from its name (notifications that don't send one)
+    function appIconFor(name) {
+        if (!name) return ""
+        const a = root.apps.find(x => x.name === name || x.id.toLowerCase().indexOf(name.toLowerCase()) >= 0)
+        return a ? a.icon : ""
+    }
+    function toggleNotes() {
+        if (ncWin.visible) { notifCenter.close(); return }
+        if (launcherWin.visible) launcher.close()
+        ncWin.visible = true
+        notifCenter.open()
+    }
     function dropLater(key, ms) {
         const t = Qt.createQmlObject("import QtQuick; Timer { running: true }", root)
         t.interval = Math.min(Math.max(ms, 3000), 15000)
@@ -776,6 +794,11 @@ ShellRoot {
         function widget(): void { root.demoMenu = ""; root.demoMenu = "widget" }
         function pin(id: string): void { root.togglePin(id) }
         function close(): void { root.demoMenu = "close" }
+    }
+    IpcHandler {
+        target: "notes"
+        // the Notification Centre (also: click the clock)
+        function toggle(): void { root.toggleNotes() }
     }
     IpcHandler {
         target: "saver"
@@ -1109,6 +1132,7 @@ ShellRoot {
                     onWorkspace: (id) => root.goWorkspace(id)
                     onLauncher: root.toggleLauncher()
                     onControl: root.toggleControl()
+                    onNotes: root.toggleNotes()
                     onTrayClicked: (i, b, x, y) => root.trayClick(i, b, x, y, barWin)
                 }
             }
@@ -1208,6 +1232,29 @@ ShellRoot {
             onIntent: (w) => root.intent(w)
             onPower: (w) => root.action(w === "off" ? "off" : w)
             onClosed: launcherWin.visible = false
+        }
+    }
+
+    // ---- the Notification Centre (click the clock) ----------------------------------------
+    PanelWindow {
+        id: ncWin
+        visible: false
+        screen: Quickshell.screens[0]
+        WlrLayershell.layer: WlrLayer.Overlay
+        WlrLayershell.namespace: "udaya-notes"
+        WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
+        exclusionMode: ExclusionMode.Ignore
+        anchors { top: true; bottom: true; left: true; right: true }
+        color: "transparent"
+        NotifCenter {
+            id: notifCenter
+            anchors.fill: parent
+            notes: root.history
+            theme: root.theme; lite: root.lite; silent: root.silent; tr: root.tr
+            onActivated: (k) => root.activateNote(k)
+            onRemoved: (k) => { root.history = root.history.filter(h => h.key !== k); root.dismissNote(k) }
+            onCleared: { for (const h of root.history) root.dismissNote(h.key); root.history = [] }
+            onClosed: ncWin.visible = false
         }
     }
 
@@ -1407,6 +1454,7 @@ ShellRoot {
             id: toastsView
             anchors.fill: parent
             items: root.toastItems
+            tr: root.tr
             theme: root.theme
             lite: root.lite
             onActivated: (k) => root.activateNote(k)

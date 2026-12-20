@@ -243,7 +243,7 @@ Item {
             font.family: "Inter"
             font.pixelSize: root.tahoe ? Math.min(root.height * 0.25, 290) : Math.min(root.height * 0.22, 240)
             font.weight: root.tahoe ? Font.Bold : Font.Light
-            font.letterSpacing: root.tahoe ? -font.pixelSize * 0.03 : -4
+            font.letterSpacing: root.tahoe ? -Math.min(root.height * 0.25, 290) * 0.03 : -4
         }
         Item {      // the glass edge: the top of the numbers a little brighter
             visible: root.tahoe

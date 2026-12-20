@@ -31,6 +31,7 @@ Item {
     signal restore(string address)
     signal launcher()
     signal control()
+    signal notes()                    // the clock opens the Notification Centre
     signal trayClicked(int index, int button, real x, real y)
 
     readonly property color bg: theme ? theme.bg : "#16121f"
@@ -136,7 +137,7 @@ Item {
         anchors.centerIn: parent
         text: bar.loc.toString(bar.now, "dddd") + " " + Qt.formatTime(bar.now, bar.h24 ? "HH:mm" : "h:mm AP")
         color: bar.fg; font.family: "JetBrains Mono"; font.pixelSize: 13; font.weight: Font.DemiBold
-        MouseArea { anchors.fill: parent; onClicked: bar.control() }
+        MouseArea { anchors.fill: parent; onClicked: bar.notes() }
     }
 
     // right: tray + status

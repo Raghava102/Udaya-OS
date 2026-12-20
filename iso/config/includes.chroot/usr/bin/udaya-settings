@@ -211,6 +211,11 @@ def row_card(title, sub, widget):
         col.addWidget(label(sub, "cardSub"))
     lay.addLayout(col, 1)
     if widget is not None:
+        # like macOS: the control stays compact so the label keeps its line
+        if isinstance(widget, QtWidgets.QComboBox):
+            widget.setMaximumWidth(200)
+            widget.setSizeAdjustPolicy(QtWidgets.QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+            widget.setMinimumContentsLength(10)
         lay.addWidget(widget, 0, Qt.AlignmentFlag.AlignVCenter)
     return f
 
