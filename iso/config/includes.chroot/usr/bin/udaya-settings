@@ -141,6 +141,10 @@ class Toggle(QtWidgets.QAbstractButton):
         p = QtGui.QPainter(self)
         p.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing)
         off, on = QtGui.QColor(pal["hover"]), QtGui.QColor(pal["accent"])
+        # setChecked() with signals blocked (pages that re-read the real state) moves no
+        # animation: the knob must still show the real state
+        if self._anim.state() != QtCore.QAbstractAnimation.State.Running:
+            self._pos = 1.0 if self.isChecked() else 0.0
         t = self._pos
         track = QtGui.QColor(round(off.red() + (on.red() - off.red()) * t), round(off.green() + (on.green() - off.green()) * t),
                              round(off.blue() + (on.blue() - off.blue()) * t))
@@ -451,6 +455,7 @@ class BluetoothPage(Page):
     def set_power(self, on):
         cmd = "/usr/lib/udaya/bluetooth-power " + ("on" if on else "off")
         # look for devices only if it really came on (else find() would switch it on again, and again)
+        self.state.setText(tr("st_bt_turning") if on else "")
         self.job(["sh", "-c", cmd], lambda _c, out: (self.refresh(), on and out.strip().endswith("on") and self.find()))
 
     def find(self):
@@ -477,8 +482,10 @@ class BluetoothPage(Page):
         self.power.setChecked(on)
         self.power.blockSignals(False)
         self.find_btn.setEnabled(on and not self.scanning)
-        if not show.strip():
-            self.state.setText(tr("st_bt_none"))
+        if "Controller" not in show:
+            # no adapter: say why (switched off by a key, no driver, or the service)
+            why = run("/usr/lib/udaya/bluetooth-power", "why").strip()
+            self.state.setText(tr({"hard": "st_bt_hard", "service": "st_bt_service"}.get(why, "st_bt_none")))
         elif not on:
             self.state.setText(tr("st_bt_off"))
         self.job(["sh", "-c", BT_LIST], self.fill)

@@ -125,10 +125,7 @@ def write_idle(p):
            "    before_sleep_cmd = loginctl lock-session",
            "    after_sleep_cmd = hyprctl dispatch dpms on",
            "}"]
-    saver = saver_conf()
-    if saver.get("on", True) and int(saver.get("after", 150)) > 0:
-        out += ["# the screensaver (Settings > Screensaver)", "listener {", f"    timeout = {int(saver.get('after', 150))}",
-                "    on-timeout = udaya-screensaver", "    on-resume = udaya-screensaver stop", "}"]
+    # (the screensaver isn't here: the desktop shell starts it itself, from screensaver.json)
     if off > 0:
         if lock:
             out += ["listener {", f"    timeout = {max(60, off - 30)}", "    on-timeout = loginctl lock-session", "}"]
@@ -138,9 +135,13 @@ def write_idle(p):
         out += ["listener {", f"    timeout = {sleep}", "    on-timeout = systemctl suspend", "}"]
     IDLE.parent.mkdir(parents=True, exist_ok=True)
     IDLE.write_text("\n".join(out) + "\n")
+    if re.search(r"boot=live", Path("/proc/cmdline").read_text()):
+        return
+    # idle-keeper starts hypridle again by itself, with the new times
+    keeper = subprocess.run(["pgrep", "-f", "/usr/lib/udaya/idle-keeper"], capture_output=True).returncode == 0
     subprocess.run(["pkill", "-x", "hypridle"], capture_output=True)
-    if not re.search(r"boot=live", Path("/proc/cmdline").read_text()):
-        QtCore.QProcess.startDetached("hypridle", [])
+    if not keeper:
+        QtCore.QProcess.startDetached("/usr/lib/udaya/idle-keeper", [])
 
 
 def combo(items, current, cb):

@@ -79,6 +79,8 @@ firmware-linux-nonfree
 firmware-misc-nonfree
 firmware-iwlwifi
 firmware-realtek
+firmware-mediatek
+firmware-brcm80211
 firmware-atheros
 firmware-sof-signed
 intel-microcode

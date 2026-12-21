@@ -456,7 +456,7 @@ class Welcome(QtWidgets.QWidget):
             b = self.bind(QtWidgets.QPushButton(), key)
             b.setObjectName("choice")
             b.setCheckable(True)
-            b.setChecked(n == 0)
+            b.setChecked(n == (0 if theme_is_dark() else 1))
             b.setMinimumHeight(220)
             b.setStyleSheet(
                 f"QPushButton#choice {{ background: qlineargradient(x1:0,y1:0,x2:0,y2:1, stop:0 {bg}, stop:0.8 {bg}, stop:0.81 {panel}, stop:1 {panel});"
@@ -470,7 +470,10 @@ class Welcome(QtWidgets.QWidget):
 
     @staticmethod
     def set_look(n):
-        run_quiet("udaya-theme", "set", ("udaya", "flexoki-light")[n])
+        tid = ("udaya", "flexoki-light")[n]
+        run_quiet("udaya-theme", "set", tid)
+        # this window changes with the rest of the desktop, right away
+        restyle(tid)
 
     # ----- page 3: apps
     def build_apps(self):
@@ -778,7 +781,7 @@ class WifiDialog(QtWidgets.QDialog):
         t.setObjectName("title")
         lay.addWidget(t)
         self.list = QtWidgets.QListWidget()
-        self.list.setStyleSheet("QListWidget { background: #241d3a; border-radius: 12px; padding: 6px; font-size: 16px; }"
+        self.list.setStyleSheet("QListWidget { border-radius: 12px; padding: 6px; font-size: 16px; }"
                                 "QListWidget::item { padding: 10px; border-radius: 8px; }"
                                 "QListWidget::item:selected { background: #ff8a4c; color: #2a1640; }")
         lay.addWidget(self.list, 1)
@@ -854,14 +857,33 @@ class WifiDialog(QtWidgets.QDialog):
             self.msg.setText(self.tr_("wifi_fail"))
 
 
-def themed_qss():
+def themed_qss(tid=None):
     """The current theme's colours (light or dark); the built-in dark look if that fails."""
     try:
         sys.path.insert(0, "/usr/lib/udaya/python")
         import udaya_ui
-        return udaya_ui.qss()
+        return udaya_ui.qss(udaya_ui.palette(udaya_ui.load_theme(tid))) if tid else udaya_ui.qss()
     except Exception:  # noqa: BLE001
         return QSS
+
+
+def theme_is_dark():
+    try:
+        sys.path.insert(0, "/usr/lib/udaya/python")
+        import udaya_ui
+        return bool(udaya_ui.load_theme().get("dark", True))
+    except Exception:  # noqa: BLE001
+        return True
+
+
+def restyle(tid=None):
+    app = QtWidgets.QApplication.instance()
+    if app:
+        app.setStyleSheet(themed_qss(tid))
+        for w in app.allWidgets():
+            w.style().unpolish(w)
+            w.style().polish(w)
+            w.update()
 
 
 def main():

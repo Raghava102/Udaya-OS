@@ -719,7 +719,8 @@ ShellRoot {
         target: "launcher"
         function toggle(): void { root.toggleLauncher() }
         function open(): void { if (!launcherWin.visible) root.toggleLauncher() }
-        function all(): void { if (!launcherWin.visible) root.toggleLauncher(); launcher.cat = "All"; launcher.sel = 0 }
+        function all(): void { if (!launcherWin.visible) root.toggleLauncher(); launcher.cat = ""; launcher.sel = 0 }
+        function category(id: string): void { if (!launcherWin.visible) root.toggleLauncher(); launcher.cat = id }
         function find(text: string): void { if (!launcherWin.visible) root.toggleLauncher(); launcher.setQuery(text) }
     }
     IpcHandler {
@@ -834,7 +835,31 @@ ShellRoot {
     FileView {
         path: root.conf + "/screensaver.json"; printErrors: false; watchChanges: true
         onFileChanged: reload()
-        onLoaded: { try { root.saverClock = JSON.parse(text()).clock !== false } catch (e) {} }
+        onLoaded: {
+            try {
+                const c = JSON.parse(text())
+                root.saverClock = c.clock !== false
+                root.saverOn = c.on !== false
+                root.saverAfter = Math.max(30, parseInt(c.after === undefined ? 150 : c.after) || 0)
+                if (parseInt(c.after) === 0) root.saverOn = false
+            } catch (e) {}
+        }
+    }
+    // The screensaver starts here when nothing is touched for a while (Settings >
+    // Screensaver: "Start after"). The shell watches idle time itself, so it works even
+    // when the idle helper isn't running. A video or call that asks the screen to stay on
+    // (an idle inhibitor) holds it off.
+    property bool saverOn: true
+    property int saverAfter: 150
+    IdleMonitor {
+        id: saverIdle
+        enabled: root.saverOn
+        timeout: root.saverAfter
+        respectInhibitors: true
+        onIsIdleChanged: {
+            if (isIdle) root.sh("udaya-screensaver")
+            else root.sh("udaya-screensaver stop")
+        }
     }
     Variants {
         model: Quickshell.screens

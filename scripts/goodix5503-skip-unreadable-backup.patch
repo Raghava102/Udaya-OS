@@ -1,0 +1,47 @@
+diff --git a/src/goodix5503/probe.py b/src/goodix5503/probe.py
+index 081ff1d..8a7a514 100644
+--- a/src/goodix5503/probe.py
++++ b/src/goodix5503/probe.py
+@@ -18,6 +18,7 @@ import math
+ import os
+ import stat
+ import struct
++import sys
+ import tempfile
+ import time
+ from dataclasses import asdict, dataclass
+@@ -377,13 +378,28 @@ class ReadOnlyUsbSession:
+         _disable_core_dumps()
+         records: list[tuple[int, Path, bytearray]] = []
+         try:
+-            records.append(
+-                (
+-                    OFFICIAL_PROTECTED_PSK_SELECTOR,
+-                    PROTECTED_RECORD_BACKUP,
+-                    self.__read_record(OFFICIAL_PROTECTED_PSK_SELECTOR),
++            # Udaya: some 5503 sensors (seen on MILAN_RTSEC_IAP_10027) refuse to hand
++            # out the protected record (status 0x01). It is only kept to restore the
++            # old Windows pairing; pairing itself needs just the verification record,
++            # so go on without it.
++            try:
++                protected = self.__read_record(OFFICIAL_PROTECTED_PSK_SELECTOR)
++            except ProtocolError as error:
++                if "rejected" not in str(error):
++                    raise
++                print(
++                    "note: this sensor does not allow reading its old Windows "
++                    "pairing record; continuing without that backup",
++                    file=sys.stderr,
++                )
++            else:
++                records.append(
++                    (
++                        OFFICIAL_PROTECTED_PSK_SELECTOR,
++                        PROTECTED_RECORD_BACKUP,
++                        protected,
++                    )
+                 )
+-            )
+             records.append(
+                 (
+                     OFFICIAL_R_PSK_HASH_SELECTOR,

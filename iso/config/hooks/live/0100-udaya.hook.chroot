@@ -50,6 +50,7 @@ sed -i "s/^user = \"_greetd\"/user = \"$GREETER\"/" /etc/greetd/config.toml
 for g in video input render; do adduser "$GREETER" "$g" >/dev/null 2>&1 || true; done
 install -d -o "$GREETER" /var/cache/udaya-greeter
 systemctl enable greetd.service >/dev/null 2>&1 || diag "login" "could not enable greetd"
+systemctl enable bluetooth.service >/dev/null 2>&1 || true
 # Fingerprints: only the lock screen asks for one (/etc/pam.d/udaya-fingerprint),
 # never in front of a password box (sudo, the login screen, the password prompt).
 pam-auth-update --package --remove fprintd >/dev/null 2>&1 || true

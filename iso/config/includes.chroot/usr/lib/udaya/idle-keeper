@@ -1,0 +1,9 @@
+#!/bin/sh
+# Keeps hypridle (lock, screen off, sleep when idle) running: if it stops (it crashed,
+# or Settings restarted it with new times), it starts again after a moment.
+LOG="${XDG_CACHE_HOME:-$HOME/.cache}/udaya/hypridle.log"
+mkdir -p "$(dirname "$LOG")"
+while :; do
+    hypridle >>"$LOG" 2>&1
+    sleep 2
+done

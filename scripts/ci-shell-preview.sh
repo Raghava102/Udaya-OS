@@ -161,6 +161,7 @@ UDAYA_DEMO_HOUR=21 qs -p "$SHELL_DIR" >> "$OUT/shell.log" 2>&1 &
 QS=$!; sleep 7; shot light-desktop-widgets
 ipc control toggle; sleep 1.5; shot light-control-center; ipc control toggle; sleep 1
 ipc launcher all; sleep 3; shot launcher-all-apps; ipc launcher toggle; sleep 1.5
+ipc launcher category util; sleep 2; shot launcher-category; ipc launcher toggle; sleep 1.5
 ipc launcher find movie; sleep 2; shot launcher-light-movie; ipc launcher toggle; sleep 1
 ipc themes toggle; sleep 2; shot theme-picker; ipc themes toggle; sleep 1
 # screens picker (Super+P): extend / duplicate / second only / main only
@@ -332,6 +333,17 @@ ipc notes toggle; sleep 1.2; shot notify-centre; ipc notes toggle; sleep 0.6
 for sc in aurora stars waves glow fireflies rain sky photos; do
     ipc saver play $sc; sleep 4; shot "saver-$sc"; ipc saver stop; sleep 0.8
 done
+# the screensaver starts by itself when nothing is touched ("Start after", 30 s here)
+if [ "$COMP" = hyprland ]; then
+    install -D -m 755 "$INC/usr/bin/udaya-screensaver" /usr/bin/udaya-screensaver
+    [ -e /usr/share/udaya-shell ] || ln -s "$SHELL_DIR" /usr/share/udaya-shell
+    printf '{"on": true, "after": 30, "kind": "aurora", "clock": true}' > "$HOME/.config/udaya/screensaver.json"
+    sleep 36; shot saver-idle
+    hyprctl layers 2>&1 | grep -c udaya-saver > "$OUT/saver-idle.log"
+    ipc saver stop; sleep 0.8
+    rm -f "$HOME/.config/udaya/screensaver.json"
+    [ -L /usr/share/udaya-shell ] && rm /usr/share/udaya-shell
+fi
 kill $QS; wait $QS 2>/dev/null
 rm -f "$HOME/.config/udaya/widgets" "$HOME/.config/udaya/location" "$HOME/.config/udaya/widget-sizes.json"
 

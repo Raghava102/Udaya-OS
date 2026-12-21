@@ -10,6 +10,7 @@
 #   build-goodix5503.sh <includes.chroot dir>
 set -euo pipefail
 INC=$(realpath -m "$1")
+HERE=$(cd "$(dirname "$0")" && pwd)
 REPO=https://github.com/RubarMo/goodix-5503-10062-linux.git
 PIN=7cbb3b5            # tested commit (2026-12-06)
 
@@ -32,4 +33,7 @@ cp "$deb" "$INC/usr/share/udaya/drivers/"
 # its sources (pairing tool, scripts) without git history or build files
 git archive --format=tar HEAD | tar -x -C "$INC/usr/share/udaya/goodix5503"
 echo "$PIN" > "$INC/usr/share/udaya/goodix5503/UDAYA_PINNED_COMMIT"
+# Udaya's fix: some sensors refuse to hand out the old Windows pairing record (status
+# 0x01); pairing doesn't need it, so the backup step goes on without it
+patch -p1 -d "$INC/usr/share/udaya/goodix5503" < "$HERE/goodix5503-skip-unreadable-backup.patch"
 echo "::notice title=goodix5503::built $(basename "$deb")"
