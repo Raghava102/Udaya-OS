@@ -196,7 +196,7 @@ MORE = {
     "neelam": (["telescope", "lighthouse", "signal", "night", "blue"], ["GL", "FO", "IS", "NO"]),
     "chai": (["tea", "chai", "kitchen", "bakery", "coffee"], ["TR", "LK", "BT", "MA"]),
     "nebula": (["quantum", "observatory", "probe", "telescope", "star", "space"], ["IS", "NO", "GL"]),
-    "glacier": (["ski", "snow", "cable-car", "ice", "glacier"], ["IS", "NO", "CH", "CA", "AQ"]),
+    "glacier": (["ski", "snow", "cable-car", "ice", "glacier", "cold", "freon", "hovercraft"], ["IS", "NO", "CH", "CA", "AQ", "RU"]),
 }
 PER_THEME = 7
 # beautiful places, for a theme whose own ideas have all been taken

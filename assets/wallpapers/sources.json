@@ -34,16 +34,16 @@
     "master_sha256": "637dea1d8e51d21c892949938713ccfc73a46a14bca998ccc425f65d58128333"
    },
    {
-    "id": "omarchy-country-PK-Pakistan-2K",
-    "name": "Pakistan",
-    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-PK-Pakistan-2K.webp",
-    "master_sha256": "1e96e3e5c6dd219a0c692696ff7b039ec8be16c9bf35495dd395bb1ff7cf7612"
+    "id": "omarchy-country-IR-Iran-2K",
+    "name": "Iran",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-IR-Iran-2K.webp",
+    "master_sha256": "1a9eb4289669985f09bcde396a32741c72fd69fb12c5ad53a60589ff54e1ac80"
    },
    {
-    "id": "omarchy-country-AI-Anguilla-2K",
-    "name": "Anguilla",
-    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-AI-Anguilla-2K.webp",
-    "master_sha256": "78b3966508517c3e02b8e1a8fffd8bdcd2f7f1a5f67b5eab5e80d6a75fcc58ee"
+    "id": "omarchy-country-AD-Andorra-2K",
+    "name": "Andorra",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-AD-Andorra-2K.webp",
+    "master_sha256": "6867029773839ce4dd63e20a963afc16a0fe67017306d58d2f25ddc285b1cba3"
    }
   ],
   "tokyo-night": [
@@ -96,12 +96,12 @@
     "themed_sha256": "87207255a0a8e00fd1d922557f57a41461563c8a34f527fe04780b49c88a7c48"
    },
    {
-    "id": "omarchy-country-AL-Albania-2K",
-    "name": "Albania",
-    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-AL-Albania-2K.webp",
-    "master_sha256": "ba5405f30dbc49d7a3459a2bfc668d635e8a7422b8d2cdf94b781a1f29a15d9a",
-    "themed": "https://content.emkcloud.com/wallpapers/1.3.1/images/tokyo-night/countries/omarchy-country-AL-Albania-2K.webp",
-    "themed_sha256": "163ba63a35d01da94fb0cbb92a800b13a322eeb4df70895129e6f9a66f753cc8"
+    "id": "omarchy-country-AF-Afghanistan-2K",
+    "name": "Afghanistan",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-AF-Afghanistan-2K.webp",
+    "master_sha256": "abe96dc7eff6f0615a4a8726b83a2029f1101c55917d2366e2bcffc4ca3d3d12",
+    "themed": "https://content.emkcloud.com/wallpapers/1.3.1/images/tokyo-night/countries/omarchy-country-AF-Afghanistan-2K.webp",
+    "themed_sha256": "dccac242ebfb4e18e4b5f6898cc0e6f484503c52578c63d4b3c8708535462ec8"
    }
   ],
   "catppuccin": [
@@ -154,12 +154,12 @@
     "themed_sha256": "287f941000f93143f4b7974936a133d6d34d6b7e31e80092477c6586951c9e97"
    },
    {
-    "id": "omarchy-country-AM-Armenia-2K",
-    "name": "Armenia",
-    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-AM-Armenia-2K.webp",
-    "master_sha256": "f6571a4d1a44ff9449929a4d441dc17e802aa1e22b65653187117186bcecaef7",
-    "themed": "https://content.emkcloud.com/wallpapers/1.3.1/images/catppuccin/countries/omarchy-country-AM-Armenia-2K.webp",
-    "themed_sha256": "f55025ee9ad99736be6dc30aca05666083a754654d10d114260acdbce7a56a09"
+    "id": "omarchy-country-AG-Antigua-and-Barbuda-2K",
+    "name": "Antigua and Barbuda",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-AG-Antigua-and-Barbuda-2K.webp",
+    "master_sha256": "09f1bea1945b4a85749214cc26e6a99ee81dc7839a0a625b17e215ef64b10999",
+    "themed": "https://content.emkcloud.com/wallpapers/1.3.1/images/catppuccin/countries/omarchy-country-AG-Antigua-and-Barbuda-2K.webp",
+    "themed_sha256": "54d5f75b07104f78062f65122520d5067b1a05ce362d31f9ce7216a3372a0b4b"
    }
   ],
   "catppuccin-latte": [
@@ -194,16 +194,16 @@
     "master_sha256": "bcb9d8d47619b46c6630728a6f62e09f3fb87c7f1133256d18201bab64f0d571"
    },
    {
-    "id": "omarchy-country-LB-Lebanon-2K",
-    "name": "Lebanon",
-    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-LB-Lebanon-2K.webp",
-    "master_sha256": "b5dd48cb0ab2254e3e0103320e9dcfb9cb4c2ba3e031bcbf0c26ec5d594cbd59"
+    "id": "omarchy-country-PK-Pakistan-2K",
+    "name": "Pakistan",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-PK-Pakistan-2K.webp",
+    "master_sha256": "1e96e3e5c6dd219a0c692696ff7b039ec8be16c9bf35495dd395bb1ff7cf7612"
    },
    {
-    "id": "omarchy-country-AO-Angola-2K",
-    "name": "Angola",
-    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-AO-Angola-2K.webp",
-    "master_sha256": "03ede05f20db7eecfded2dadf3fd597a828f17a291f77a67817cb39b21e5eefc"
+    "id": "omarchy-country-AI-Anguilla-2K",
+    "name": "Anguilla",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-AI-Anguilla-2K.webp",
+    "master_sha256": "78b3966508517c3e02b8e1a8fffd8bdcd2f7f1a5f67b5eab5e80d6a75fcc58ee"
    }
   ],
   "ethereal": [
@@ -238,16 +238,16 @@
     "master_sha256": "78851cf9f9fb082de3ecd4f6492afa654959e2cf6842212bbf6980fa8af6c96e"
    },
    {
-    "id": "omarchy-country-AZ-Azerbaijan-2K",
-    "name": "Azerbaijan",
-    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-AZ-Azerbaijan-2K.webp",
-    "master_sha256": "c0b5e102544f30f01df9ab004f226b679d228b4b8e60ec7aabdbb20ad0f9563b"
+    "id": "omarchy-country-LB-Lebanon-2K",
+    "name": "Lebanon",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-LB-Lebanon-2K.webp",
+    "master_sha256": "b5dd48cb0ab2254e3e0103320e9dcfb9cb4c2ba3e031bcbf0c26ec5d594cbd59"
    },
    {
-    "id": "omarchy-country-AR-Argentina-2K",
-    "name": "Argentina",
-    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-AR-Argentina-2K.webp",
-    "master_sha256": "60acd5e5acb3a96c64387d12228c736376b960fcf8a5df5fbe8fcbd6b56c0cc8"
+    "id": "omarchy-country-AL-Albania-2K",
+    "name": "Albania",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-AL-Albania-2K.webp",
+    "master_sha256": "ba5405f30dbc49d7a3459a2bfc668d635e8a7422b8d2cdf94b781a1f29a15d9a"
    }
   ],
   "everforest": [
@@ -478,10 +478,10 @@
     "master_sha256": "a595826b905f74874f471c3e05b7bdbb02db83e1f2be056fe8b06d6391672048"
    },
    {
-    "id": "omarchy-country-UA-Ukraine-2K",
-    "name": "Ukraine",
-    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-UA-Ukraine-2K.webp",
-    "master_sha256": "f255cb1196dece311d4094dcc886254711089ef90ab6a175f8607c5002ce612b"
+    "id": "omarchy-country-AZ-Azerbaijan-2K",
+    "name": "Azerbaijan",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-AZ-Azerbaijan-2K.webp",
+    "master_sha256": "c0b5e102544f30f01df9ab004f226b679d228b4b8e60ec7aabdbb20ad0f9563b"
    }
   ],
   "kanagawa": [
@@ -522,10 +522,10 @@
     "master_sha256": "dcf27988c1f6b59fb269b1c1427ab85c07c93137117b2093b86ea156ff98ba54"
    },
    {
-    "id": "omarchy-country-PL-Poland-2K",
-    "name": "Poland",
-    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-PL-Poland-2K.webp",
-    "master_sha256": "d311d56082bbaf6ea4684b85759b14c63b20c40b5470fc8e4c8d5a7c6ce86a02"
+    "id": "omarchy-country-UA-Ukraine-2K",
+    "name": "Ukraine",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-UA-Ukraine-2K.webp",
+    "master_sha256": "f255cb1196dece311d4094dcc886254711089ef90ab6a175f8607c5002ce612b"
    }
   ],
   "last-horizon": [
@@ -566,10 +566,10 @@
     "master_sha256": "aded2597113d9964f467482a4d384891d5dab6888f17ab365c1f1c1faca0c6d4"
    },
    {
-    "id": "omarchy-country-CZ-Czech-2K",
-    "name": "Czech",
-    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-CZ-Czech-2K.webp",
-    "master_sha256": "cdb809c01c02b54470436e4b535523c1207c1d5d4bf3487cac4b4355a2b44993"
+    "id": "omarchy-country-PL-Poland-2K",
+    "name": "Poland",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-PL-Poland-2K.webp",
+    "master_sha256": "d311d56082bbaf6ea4684b85759b14c63b20c40b5470fc8e4c8d5a7c6ce86a02"
    }
   ],
   "lumon": [
@@ -654,10 +654,10 @@
     "master_sha256": "7772f3149544dd3096984be05943852471d90ffee2d8c8b690cce0872f505827"
    },
    {
-    "id": "omarchy-country-RS-Serbia-2K",
-    "name": "Serbia",
-    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-RS-Serbia-2K.webp",
-    "master_sha256": "946b8b352e486d570bff23ac5b81a16a1903bdda0e28c88a6c60928c7bb15de8"
+    "id": "omarchy-country-CZ-Czech-2K",
+    "name": "Czech",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-CZ-Czech-2K.webp",
+    "master_sha256": "cdb809c01c02b54470436e4b535523c1207c1d5d4bf3487cac4b4355a2b44993"
    }
   ],
   "matte-black": [
@@ -812,12 +812,12 @@
     "themed_sha256": "75259428125ed76a9578ae4a1b8b02016eb9b8a736eb799935ccec1a26828262"
    },
    {
-    "id": "omarchy-country-LT-Lithuania-2K",
-    "name": "Lithuania",
-    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-LT-Lithuania-2K.webp",
-    "master_sha256": "715ce8ecdcbf47af3c66f66735d451a0bdcf3b9b1a7ab651a645bd42cbe3141a",
-    "themed": "https://content.emkcloud.com/wallpapers/1.3.1/images/nord/countries/omarchy-country-LT-Lithuania-2K.webp",
-    "themed_sha256": "ff630135d432f1b86c6ee64cf20f98ce297dec8a16d3bd38816db555524e090a"
+    "id": "omarchy-country-RS-Serbia-2K",
+    "name": "Serbia",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-RS-Serbia-2K.webp",
+    "master_sha256": "946b8b352e486d570bff23ac5b81a16a1903bdda0e28c88a6c60928c7bb15de8",
+    "themed": "https://content.emkcloud.com/wallpapers/1.3.1/images/nord/countries/omarchy-country-RS-Serbia-2K.webp",
+    "themed_sha256": "bc07f5b65d604e219a924f380f8bd814018be1b2e7c132d3644302df9a690551"
    }
   ],
   "osaka-jade": [
@@ -870,12 +870,12 @@
     "themed_sha256": "c52380867b1aa48c226505647588711cfaa529bd897e9bb9d13bc482a0e9a27a"
    },
    {
-    "id": "omarchy-country-EE-Estonia-2K",
-    "name": "Estonia",
-    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-EE-Estonia-2K.webp",
-    "master_sha256": "0e7c1cd5a69349326f7d2f79e0cc6c83f06965a17d4973ea396ef929f9cdba08",
-    "themed": "https://content.emkcloud.com/wallpapers/1.3.1/images/osaka-jade/countries/omarchy-country-EE-Estonia-2K.webp",
-    "themed_sha256": "172ee31058949aff17e5a6d4e6c9c1f37f8a200e33e63b8d3ee4c468c9be9059"
+    "id": "omarchy-country-LT-Lithuania-2K",
+    "name": "Lithuania",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-LT-Lithuania-2K.webp",
+    "master_sha256": "715ce8ecdcbf47af3c66f66735d451a0bdcf3b9b1a7ab651a645bd42cbe3141a",
+    "themed": "https://content.emkcloud.com/wallpapers/1.3.1/images/osaka-jade/countries/omarchy-country-LT-Lithuania-2K.webp",
+    "themed_sha256": "c1084d3bab38f46f225c0ab1d599843f3fdbb66e265c34aa7e3c3b8692602367"
    }
   ],
   "retro-82": [
@@ -1004,10 +1004,10 @@
     "master_sha256": "3da07c2488e5845c6bd11576cfabe32114d4fd44816bd22b1ff7d042f1b9bc9c"
    },
    {
-    "id": "omarchy-country-LV-Latvia-2K",
-    "name": "Latvia",
-    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-LV-Latvia-2K.webp",
-    "master_sha256": "32242cb93238dbf5f26af4b87a18a0697f74b3cb9364077efdcdebb5daac2ab1"
+    "id": "omarchy-country-EE-Estonia-2K",
+    "name": "Estonia",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-EE-Estonia-2K.webp",
+    "master_sha256": "0e7c1cd5a69349326f7d2f79e0cc6c83f06965a17d4973ea396ef929f9cdba08"
    }
   ],
   "solitude": [
@@ -1106,10 +1106,10 @@
     "master_sha256": "4c3a072e4bfb64220b04fd036bdacd7ff945f2ea1c1c40c1c56762b5ec91afc2"
    },
    {
-    "id": "omarchy-country-DE-Germany-2K",
-    "name": "Germany",
-    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-DE-Germany-2K.webp",
-    "master_sha256": "25566fd3785644c4577c8eb15c51382a6996dac0e0bbbfd31d77a661fefadfa0"
+    "id": "omarchy-country-LV-Latvia-2K",
+    "name": "Latvia",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-LV-Latvia-2K.webp",
+    "master_sha256": "32242cb93238dbf5f26af4b87a18a0697f74b3cb9364077efdcdebb5daac2ab1"
    }
   ],
   "vantablack": [
@@ -1188,16 +1188,16 @@
     "master_sha256": "ca7df0e0c7e761628cadb4fae89b9d679fde7ee1102823fc809e40ade04c6e89"
    },
    {
+    "id": "omarchy-shelter-029-the-fishmonger-ice-2K",
+    "name": "the fishmonger ice",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/shelters/omarchy-shelter-029-the-fishmonger-ice-2K.webp",
+    "master_sha256": "7350635a35bfd996ba2d79f9088a6c7721f76448770bcbc7db382472e04b45b5"
+   },
+   {
     "id": "omarchy-shelter-051-ice-cream-truck-winter-2K",
     "name": "ice cream truck winter",
     "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/shelters/omarchy-shelter-051-ice-cream-truck-winter-2K.webp",
     "master_sha256": "3abd2a560b3a07901dda65ce447eb7fd538e00876aba3f4a383c55dfa1b5e150"
-   },
-   {
-    "id": "omarchy-country-LU-Luxembourg-2K",
-    "name": "Luxembourg",
-    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-LU-Luxembourg-2K.webp",
-    "master_sha256": "a9403bfb89f71add406eac5bbc43c70782302ba14a0ff0d97e74c34590ee06e6"
    }
   ],
   "deccan": [
@@ -1238,10 +1238,10 @@
     "master_sha256": "5eda2af7eccf90d82a2c9fedeb520c73e6148455eee3511c42e7d9fcad0c2f8d"
    },
    {
-    "id": "omarchy-country-SR-Suriname-2K",
-    "name": "Suriname",
-    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-SR-Suriname-2K.webp",
-    "master_sha256": "d381a361450d8664610e56a338becea84c033f11bf3e69f36f2e497fe718756d"
+    "id": "omarchy-country-DE-Germany-2K",
+    "name": "Germany",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-DE-Germany-2K.webp",
+    "master_sha256": "25566fd3785644c4577c8eb15c51382a6996dac0e0bbbfd31d77a661fefadfa0"
    }
   ],
   "backwaters": [
@@ -1282,10 +1282,10 @@
     "master_sha256": "21c9fd09f827b337d5667294bd6c734cf046635ad1448865e4eafdb929bfa590"
    },
    {
-    "id": "omarchy-country-GY-Guyana-2K",
-    "name": "Guyana",
-    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-GY-Guyana-2K.webp",
-    "master_sha256": "7a4a915f757009e10a66e300b02e890949675ceaef36ec2d98eda3bf17c1fbba"
+    "id": "omarchy-country-LU-Luxembourg-2K",
+    "name": "Luxembourg",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-LU-Luxembourg-2K.webp",
+    "master_sha256": "a9403bfb89f71add406eac5bbc43c70782302ba14a0ff0d97e74c34590ee06e6"
    }
   ],
   "himalaya": [
@@ -1414,10 +1414,10 @@
     "master_sha256": "95a0a9f0dee36c6dbc2665d86817988582a7db3fcace0163eadb44bda9b8ab38"
    },
    {
-    "id": "omarchy-country-UY-Uruguay-2K",
-    "name": "Uruguay",
-    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-UY-Uruguay-2K.webp",
-    "master_sha256": "a0b612d40bf09843c8deea8cbf4fa83e0c74277c298a10e08ca710e5a9ade6dc"
+    "id": "omarchy-country-SR-Suriname-2K",
+    "name": "Suriname",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-SR-Suriname-2K.webp",
+    "master_sha256": "d381a361450d8664610e56a338becea84c033f11bf3e69f36f2e497fe718756d"
    }
   ],
   "metro": [
@@ -1502,10 +1502,10 @@
     "master_sha256": "bc84f4f2e00ee107a220f0e0d6ff91876c0cd9085f970146d2740863914967ac"
    },
    {
-    "id": "omarchy-country-PY-Paraguay-2K",
-    "name": "Paraguay",
-    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-PY-Paraguay-2K.webp",
-    "master_sha256": "fe71a3a7d115ee8fae750f839040bf7b186168665361181df57bb03719201de2"
+    "id": "omarchy-country-GY-Guyana-2K",
+    "name": "Guyana",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-GY-Guyana-2K.webp",
+    "master_sha256": "7a4a915f757009e10a66e300b02e890949675ceaef36ec2d98eda3bf17c1fbba"
    }
   ],
   "dunes": [
@@ -1942,10 +1942,10 @@
     "master_sha256": "505491f399c0dbfc0ab32ae23ac12cb5e05adaf775a1e3f7b827ba789b80e35e"
    },
    {
-    "id": "omarchy-country-RW-Rwanda-2K",
-    "name": "Rwanda",
-    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-RW-Rwanda-2K.webp",
-    "master_sha256": "c3ebd80842624ed48f5b1753fbb3d75d85600296c38727ba0ba768b8bdeff25a"
+    "id": "omarchy-country-UY-Uruguay-2K",
+    "name": "Uruguay",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-UY-Uruguay-2K.webp",
+    "master_sha256": "a0b612d40bf09843c8deea8cbf4fa83e0c74277c298a10e08ca710e5a9ade6dc"
    }
   ],
   "marigold": [
@@ -1986,10 +1986,10 @@
     "master_sha256": "545c5ab60866610a8d7fc41c326be12253de7bdc44913d932d7f7e675fddc23b"
    },
    {
-    "id": "omarchy-country-UG-Uganda-2K",
-    "name": "Uganda",
-    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-UG-Uganda-2K.webp",
-    "master_sha256": "a34fab5e4dae3e370e8c8ce02c426dd1d10e80c4d44dc1074ad5b2efc1ff23bf"
+    "id": "omarchy-country-PY-Paraguay-2K",
+    "name": "Paraguay",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-PY-Paraguay-2K.webp",
+    "master_sha256": "fe71a3a7d115ee8fae750f839040bf7b186168665361181df57bb03719201de2"
    }
   ],
   "monsoon": [
@@ -2030,10 +2030,10 @@
     "master_sha256": "df0dfa98a22bb917447de811426928b852db40a536db2d51f482a1a3b9395f0e"
    },
    {
-    "id": "omarchy-country-ZM-Zambia-2K",
-    "name": "Zambia",
-    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-ZM-Zambia-2K.webp",
-    "master_sha256": "71ea69126ddd3e8c782a91bbd6ab9b609aca3fb2a602ef838e6bfc7e173b0516"
+    "id": "omarchy-country-RW-Rwanda-2K",
+    "name": "Rwanda",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-RW-Rwanda-2K.webp",
+    "master_sha256": "c3ebd80842624ed48f5b1753fbb3d75d85600296c38727ba0ba768b8bdeff25a"
    }
   ],
   "lotus": [
@@ -2074,10 +2074,10 @@
     "master_sha256": "5612350c990edac756745593e5557fb7c9719fb9d4293ca447aeede145d4571b"
    },
    {
-    "id": "omarchy-country-ZW-Zimbabwe-2K",
-    "name": "Zimbabwe",
-    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-ZW-Zimbabwe-2K.webp",
-    "master_sha256": "56d03c5f9c7933819d8802cbc8abc770e82f0f713c0f8bcc494114ba5721853e"
+    "id": "omarchy-country-UG-Uganda-2K",
+    "name": "Uganda",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-UG-Uganda-2K.webp",
+    "master_sha256": "a34fab5e4dae3e370e8c8ce02c426dd1d10e80c4d44dc1074ad5b2efc1ff23bf"
    }
   ],
   "sandalwood": [
@@ -2118,10 +2118,10 @@
     "master_sha256": "b28e176120f91780bb663b4574db3d8989acdd766a6e0346e7e75f69a9282a88"
    },
    {
-    "id": "omarchy-country-MW-Malawi-2K",
-    "name": "Malawi",
-    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-MW-Malawi-2K.webp",
-    "master_sha256": "af3a092aafe8aac7e8ee2148694fd441c62911c3ef08f1c7690f99fce02bdab2"
+    "id": "omarchy-country-ZM-Zambia-2K",
+    "name": "Zambia",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-ZM-Zambia-2K.webp",
+    "master_sha256": "71ea69126ddd3e8c782a91bbd6ab9b609aca3fb2a602ef838e6bfc7e173b0516"
    }
   ],
   "neelam": [
@@ -2162,10 +2162,10 @@
     "master_sha256": "6b538da92901c4e334d75371b194eb6215bce9d714d7daab728f0ce01f44a430"
    },
    {
-    "id": "omarchy-country-AD-Andorra-2K",
-    "name": "Andorra",
-    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-AD-Andorra-2K.webp",
-    "master_sha256": "6867029773839ce4dd63e20a963afc16a0fe67017306d58d2f25ddc285b1cba3"
+    "id": "omarchy-country-ZW-Zimbabwe-2K",
+    "name": "Zimbabwe",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-ZW-Zimbabwe-2K.webp",
+    "master_sha256": "56d03c5f9c7933819d8802cbc8abc770e82f0f713c0f8bcc494114ba5721853e"
    }
   ],
   "chai": [
@@ -2250,10 +2250,10 @@
     "master_sha256": "8e31e04028aeb2f9102719af6d94aa6fbb8b39d3b64f7894503bdff6cc03f878"
    },
    {
-    "id": "omarchy-country-AF-Afghanistan-2K",
-    "name": "Afghanistan",
-    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-AF-Afghanistan-2K.webp",
-    "master_sha256": "abe96dc7eff6f0615a4a8726b83a2029f1101c55917d2366e2bcffc4ca3d3d12"
+    "id": "omarchy-country-MW-Malawi-2K",
+    "name": "Malawi",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-MW-Malawi-2K.webp",
+    "master_sha256": "af3a092aafe8aac7e8ee2148694fd441c62911c3ef08f1c7690f99fce02bdab2"
    }
   ],
   "glacier": [
@@ -2282,22 +2282,22 @@
     "master_sha256": "c211e70ad469bcdf29264998b2f58df476da12a5996cc44d775e6b89802347e0"
    },
    {
-    "id": "omarchy-shelter-029-the-fishmonger-ice-2K",
-    "name": "the fishmonger ice",
-    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/shelters/omarchy-shelter-029-the-fishmonger-ice-2K.webp",
-    "master_sha256": "7350635a35bfd996ba2d79f9088a6c7721f76448770bcbc7db382472e04b45b5"
+    "id": "omarchy-country-RU-Russia-2K",
+    "name": "Russia",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-RU-Russia-2K.webp",
+    "master_sha256": "de1967581885e05603c6f5f97531c8dd65bb360c8923e615c804e3ff562acb1b"
    },
    {
-    "id": "omarchy-country-IR-Iran-2K",
-    "name": "Iran",
-    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-IR-Iran-2K.webp",
-    "master_sha256": "1a9eb4289669985f09bcde396a32741c72fd69fb12c5ad53a60589ff54e1ac80"
+    "id": "omarchy-machine-053-supercomputer-freon-cabinets-2K",
+    "name": "supercomputer freon cabinets",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/machines/omarchy-machine-053-supercomputer-freon-cabinets-2K.webp",
+    "master_sha256": "e2032813df8b31286120b2f417b5b51737c11174945936e15c79408f52e41512"
    },
    {
-    "id": "omarchy-country-AG-Antigua-and-Barbuda-2K",
-    "name": "Antigua and Barbuda",
-    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/countries/omarchy-country-AG-Antigua-and-Barbuda-2K.webp",
-    "master_sha256": "09f1bea1945b4a85749214cc26e6a99ee81dc7839a0a625b17e215ef64b10999"
+    "id": "omarchy-machine-087-tape-archive-cold-storage-2K",
+    "name": "tape archive cold storage",
+    "master": "https://content.emkcloud.com/wallpapers/1.3.1/masters/colors/machines/omarchy-machine-087-tape-archive-cold-storage-2K.webp",
+    "master_sha256": "d3bae79b31c25ac8e1517bbddaf7c6357d5273731aad494e72591efd059e7388"
    }
   ]
  }
