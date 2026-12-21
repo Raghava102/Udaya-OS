@@ -2,6 +2,16 @@
 # Runs as root through pkexec, without a password for the person at the computer
 # (org.udaya.bluetooth-fix): load the Bluetooth driver, unblock the radio and restart
 # the Bluetooth service. It does nothing else, so it is safe to allow.
+# the person who asked may use Bluetooth (bluetooth group: from the next sign-in)
+if [ -n "${PKEXEC_UID:-}" ]; then
+    who=$(getent passwd "$PKEXEC_UID" | cut -d: -f1)
+    [ -n "$who" ] && getent group bluetooth >/dev/null && usermod -aG bluetooth "$who" 2>/dev/null || true
+fi
+# the chip must not sleep on the USB bus (it may not wake up again)
+echo n > /sys/module/btusb/parameters/enable_autosuspend 2>/dev/null || true
+for d in /sys/bus/usb/drivers/btusb/*/; do
+    [ -e "$d/../power/control" ] && echo on > "$d/../power/control" 2>/dev/null || true
+done
 modprobe btusb 2>/dev/null || true
 rfkill unblock bluetooth 2>/dev/null || true
 systemctl enable bluetooth.service >/dev/null 2>&1 || true

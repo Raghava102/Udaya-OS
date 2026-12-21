@@ -884,10 +884,13 @@ ShellRoot {
         id: saverIdle
         enabled: root.saverOn
         timeout: root.saverAfter
-        respectInhibitors: true
+        // an app asking the screen to stay on must not keep it away for ever (some do
+        // all the time); a full-screen window (a film, a game) holds it off instead
+        respectInhibitors: false
         onIsIdleChanged: {
             console.info("screensaver: idle " + isIdle + " after " + timeout + " s, " + root.saverKind)
             if (sessionLock.locked) return
+            if (isIdle && Hyprland.focusedWorkspace && Hyprland.focusedWorkspace.hasFullscreen) return
             if (isIdle) {
                 // a scene is drawn right here; the letters run in terminals (the script)
                 if (root.saverKind !== "text") root.saverScene = root.saverKind

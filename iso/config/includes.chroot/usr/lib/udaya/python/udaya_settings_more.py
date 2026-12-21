@@ -125,7 +125,12 @@ def write_idle(p):
            "    before_sleep_cmd = loginctl lock-session",
            "    after_sleep_cmd = hyprctl dispatch dpms on",
            "}"]
-    # (the screensaver isn't here: the desktop shell starts it itself, from screensaver.json)
+    # the screensaver: the desktop shell starts it too (screensaver.json); this is the
+    # second way, so it comes even if one of them misses the idle time
+    saver = saver_conf()
+    if saver.get("on", True) and int(saver.get("after", 150)) > 0:
+        out += ["# the screensaver (Settings > Screensaver)", "listener {", f"    timeout = {int(saver.get('after', 150))}",
+                "    on-timeout = udaya-screensaver", "    on-resume = udaya-screensaver stop", "}"]
     if off > 0:
         if lock:
             out += ["listener {", f"    timeout = {max(60, off - 30)}", "    on-timeout = loginctl lock-session", "}"]
