@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """Pick wallpapers for every Udaya theme from emkcloud/omarchy-wallpapers (MIT).
 
-Writes assets/wallpapers/sources.json: for each theme, 12 wallpapers in
-order (the first 6 ship in the ISO, the rest come with `udaya-wallpapers more`).
+Writes assets/wallpapers/sources.json: for each theme, 7 wallpapers, all in
+the ISO, and NO picture is used by two themes: every theme has its own.
+Each theme's own list (PICKS) comes first; where another theme already took a
+picture, more come from MORE (words in the picture's name, and countries).
 Where emkcloud already publishes a themed set (Tokyo Night, Nord, Gruvbox,
 Catppuccin, Matte Black, Osaka Jade, Solitude) we use their image as is,
 same as Omarchy users get. Everything else is graded from the full-colour
@@ -142,6 +144,67 @@ PICKS = {
 }
 
 
+# More pictures for each theme, when its own picks are taken by another theme:
+# words that may appear in a picture's name, and countries (ISO codes)
+MORE = {
+    "udaya": (["sunrise", "dawn", "temple", "observatory", "terrace"], ["IN", "NP", "BT", "LK", "PE", "ID"]),
+    "tokyo-night": (["neon", "ramen", "izakaya", "capsule", "arcade", "night", "alley"], ["JP", "KR", "TW", "HK", "SG"]),
+    "catppuccin": (["cosy", "cozy", "fern", "garden", "greenhouse", "window", "cat"], ["NZ", "CH", "AT", "SI"]),
+    "catppuccin-latte": (["bakery", "flower", "orchard", "glasshouse", "cafe", "tea"], ["NL", "BE", "DK", "PT"]),
+    "ethereal": (["fog", "mist", "lamp", "dream", "cloud", "moon"], ["FO", "GL", "IS", "SJ"]),
+    "everforest": (["forest", "moss", "bamboo", "apiary", "allotment", "seedling", "lookout", "cabin"], ["CR", "GA", "FI", "CA", "EE", "LV"]),
+    "flexoki-light": (["bookbinder", "map", "typewriter", "clockmaker", "paper", "studio", "e-ink"], ["ES", "IT", "PT", "GR"]),
+    "gruvbox": (["vinyl", "guitar", "roastery", "workshop", "clock", "bakery", "garage"], ["TR", "ES", "FR", "HU"]),
+    "hackerman": (["hacker", "terminal", "modem", "bulletin", "demoscene", "unix", "teletype"], []),
+    "jade-horse": (["bonsai", "jade", "silk", "yurt", "steppe"], ["MN", "CN", "KG", "KZ", "TJ"]),
+    "kanagawa": (["onsen", "wave", "kite", "sampan", "lantern", "shrine"], ["JP", "KR", "TW"]),
+    "last-horizon": (["mars", "space", "rocket", "satellite", "orbit", "lunar", "launch"], ["AQ"]),
+    "lumon": (["office", "cubicle", "mainframe", "fax", "elevator", "corridor", "email"], []),
+    "lupine": (["flower", "orchard", "terrarium", "greenhouse", "garden", "meadow"], ["NL", "FR", "KR", "CH"]),
+    "matte-black": (["whisky", "piano", "cinema", "dark", "vinyl-bar", "noir"], ["VA", "MT", "CY", "HR", "JO", "EG"]),
+    "miasma": (["mushroom", "chapel", "shipwreck", "ruin", "sluice", "tunnel", "crypt", "swamp"], ["RO", "IE", "SK", "GE", "AM"]),
+    "nord": (["ski", "snow", "lighthouse", "cable-car", "fjord", "sauna"], ["NO", "SE", "FI", "DK", "IS", "FO"]),
+    "osaka-jade": (["koi", "bamboo", "floating", "market", "garden"], ["MY", "VN", "LA", "CN"]),
+    "retro-82": (["arcade", "console", "cartridge", "joystick", "home-computer", "cassette", "8-bit"], []),
+    "ristretto": (["coffee", "espresso", "kitchen", "bakery", "whisky", "bar"], ["ET", "CO", "YE", "BR", "IT"]),
+    "rose-pine": (["rose", "flower", "canal", "orchard", "painter", "window"], ["FR", "IT", "PT", "GR"]),
+    "solitude": (["alone", "last", "empty", "end-of", "lonely", "bus-shelter", "phone-box"], ["MN", "AQ", "GL"]),
+    "starship": (["shuttle", "mission", "probe", "cubesat", "guidance", "apollo", "rover", "telescope"], []),
+    "vantablack": (["black", "datacenter", "quantum", "dark", "cube", "night"], ["AQ", "IS"]),
+    "white": (["snow", "white", "glasshouse", "skylight", "translucent", "ice"], ["GL", "AQ", "FI", "CH"]),
+    "deccan": (["rickshaw", "tuk-tuk", "fort", "stone", "radio-parts", "spice"], ["UZ", "OM", "JO", "TR", "AE"]),
+    "backwaters": (["houseboat", "stilt", "floating", "canal", "boat", "river"], ["LK", "MV", "KH", "MY", "SC"]),
+    "himalaya": (["mountain", "lookout", "peak", "hut", "monastery", "mesh-radio"], ["NP", "BT", "TJ", "BO", "CL", "PE"]),
+    "coast": (["pier", "fishing", "oyster", "beach", "boat", "harbour", "harbor"], ["MV", "SC", "MU", "TH", "PH", "FJ", "CV"]),
+    "diya": (["lamp", "lantern", "candle", "festival", "bell"], ["KH", "MM", "LA", "BD"]),
+    "metro": (["city", "subway", "rooftop", "bus", "skyline", "kiosk", "train"], ["HK", "AE", "QA", "MC", "US"]),
+    "gulabi": (["pink", "dovecote", "kite", "map-room", "palace"], ["MA", "JO", "OM", "TN", "SA"]),
+    "dunes": (["desert", "dune", "oasis", "caravan"], ["NE", "SA", "NA", "DZ", "MR", "LY", "ML", "OM"]),
+    "developer": (["linux", "keyboard", "server", "risc", "cluster", "dev", "open-source", "tiling"], []),
+    "cyber": (["cyber", "cable", "network", "colocation", "datacenter", "router", "fiber"], []),
+    "student": (["study", "school", "library", "dorm", "classroom", "bookmobile", "reader"], []),
+    "designer": (["painter", "studio", "cad", "graphics", "publishing", "photo", "printer", "camera", "plotter"], []),
+    "gamer": (["gaming", "lan-party", "handheld", "vr", "overclock", "console", "arcade"], []),
+    "medical": (["clinic", "pharmacy", "prosthetic", "seed-bank", "herbalist", "lab", "hospital"], ["NZ", "CH"]),
+    "commerce": (["stock", "exchange", "shop", "copy-shop", "airline", "pawn", "bank", "cheque"], ["SG", "GB", "US", "LU"]),
+    "music": (["vinyl", "record", "midi", "guitar", "piano", "instrument", "radio", "mp3", "sound"], []),
+    "peacock": (["koi", "terrarium", "bamboo", "fern", "garden"], ["ID", "TH", "LK", "MY"]),
+    "marigold": (["flower", "market", "tuk-tuk", "rickshaw", "festival"], ["MX", "BD", "NP", "LK"]),
+    "monsoon": (["rain", "flood", "laundry", "wet", "umbrella", "stilt"], ["BD", "MM", "VN", "IE"]),
+    "lotus": (["lotus", "pond", "koi", "temple", "greenhouse"], ["TH", "KH", "LA", "VN"]),
+    "sandalwood": (["sewing", "carpenter", "wood", "bookbinder", "tea"], ["MA", "EG", "JO", "BT"]),
+    "neelam": (["telescope", "lighthouse", "signal", "night", "blue"], ["GL", "FO", "IS", "NO"]),
+    "chai": (["tea", "chai", "kitchen", "bakery", "coffee"], ["TR", "LK", "BT", "MA"]),
+    "nebula": (["quantum", "observatory", "probe", "telescope", "star", "space"], ["IS", "NO", "GL"]),
+    "glacier": (["ski", "snow", "cable-car", "ice", "glacier"], ["IS", "NO", "CH", "CA", "AQ"]),
+}
+PER_THEME = 7
+# beautiful places, for a theme whose own ideas have all been taken
+SCENIC_MORE = ["c:" + c for c in ("AT", "SI", "ME", "GE", "EC", "KE", "TZ", "MG", "ZA", "BW", "AU", "PG", "WS", "TO", "PF",
+                                    "NC", "CU", "JM", "DO", "GT", "PA", "BZ", "IR", "PK", "LB", "AZ", "UA", "PL", "CZ", "HU",
+                                    "RS", "LT", "EE", "LV", "DE", "LU", "SR", "GY", "UY", "PY", "RW", "UG", "ZM", "ZW", "MW")]
+
+
 # Indian mood themes: India's own master goes 4th, so each opens with its own look
 for _t in ("deccan", "backwaters", "himalaya", "coast", "metro", "gulabi", "dunes",
            "peacock", "marigold", "monsoon", "lotus", "sandalwood", "neelam", "chai"):
@@ -150,24 +213,47 @@ for _t in ("deccan", "backwaters", "himalaya", "coast", "metro", "gulabi", "dune
 
 def main():
     masters = json.load(open(EMK / "datasets/masters/catalog.json"))["masters"]
-    by_key = {}
+    by_key, slug_of = {}, {}
     for m in masters:
         if m["collection"] == "countries":
             by_key["c:" + m["code"]] = m
         else:
             slug = m["id"].split("-", 3)[3].replace("-2K", "")
-            by_key[("m:" if m["collection"] == "machines" else "s:") + slug] = m
+            k = ("m:" if m["collection"] == "machines" else "s:") + slug
+            by_key[k] = m
+            slug_of[k] = slug
     themed = {}
     for t in THEMED:
         for w in json.load(open(EMK / f"datasets/{t}/catalog.json"))["wallpapers"]:
             themed[(t, w["id"])] = w
-    out, missing = {}, []
-    for theme, keys in PICKS.items():
+
+    def wanted(theme):
+        """The theme's own picks first, then pictures whose names fit it, then its countries."""
+        words, countries = MORE.get(theme, ([], []))
+        out = list(PICKS[theme])
+        out += ["c:" + c for c in countries]
+        # whole words of the picture's name ("ice" mustn't find "office")
+        out += [k for k, sl in slug_of.items() if any(("-" + w + "-") in ("-" + sl + "-") for w in words)]
+        return [k for i, k in enumerate(out) if k in by_key and k not in out[:i]]
+
+    # in rounds, each theme takes its next favourite that no theme has taken yet;
+    # the starting theme turns each round so nobody always chooses first
+    want = {t: wanted(t) for t in PICKS}
+    order = list(PICKS)
+    taken, picks = set(), {t: [] for t in PICKS}
+    for r in range(PER_THEME):
+        for t in order[r % len(order):] + order[:r % len(order)]:
+            k = next((k for k in want[t] if k not in taken), None)
+            if k is None:      # nothing left that fits: a scenic country not used yet
+                k = next((k for k in SCENIC_MORE if k in by_key and k not in taken), None) \
+                    or next(k for k in by_key if k not in taken)
+            taken.add(k)
+            picks[t].append(k)
+    out = {}
+    for theme, keys in picks.items():
         items = []
         for k in keys:
-            m = by_key.get(k)
-            if not m:
-                missing.append((theme, k)); continue
+            m = by_key[k]
             name = m.get("name") or m["id"].split("-", 3)[3].replace("-2K", "").replace("-", " ")
             item = {"id": m["id"], "name": name, "master": m["url"], "master_sha256": m["sha256"]}
             tw = themed.get((theme, m["id"]))
@@ -175,11 +261,15 @@ def main():
                 item.update({"themed": tw["url"], "themed_sha256": tw["sha256"]})
             items.append(item)
         out[theme] = items
+    ids = [i["id"] for v in out.values() for i in v]
+    assert len(ids) == len(set(ids)), "a picture is used twice"
     dst = ROOT / "assets/wallpapers/sources.json"
     dst.parent.mkdir(parents=True, exist_ok=True)
     dst.write_text(json.dumps({"source": "https://github.com/emkcloud/omarchy-wallpapers (MIT, (c) 2026 Massimo Della Rovere)",
-                               "in_iso": 6, "themes": out}, indent=1))
-    print(len(out), "themes,", sum(map(len, out.values())), "wallpapers; missing:", missing)
+                               "in_iso": PER_THEME, "themes": out}, indent=1))
+    print(len(out), "themes,", len(ids), "wallpapers, all different")
+    for t, v in out.items():
+        print(f"  {t:17} " + ", ".join(i["name"] for i in v))
 
 
 if __name__ == "__main__":

@@ -1,5 +1,5 @@
 #!/bin/sh
-# udaya-wallpapers: get more wallpapers for your themes (12 per theme; 6 ship in the ISO).
+# udaya-wallpapers: get your themes' wallpapers again (7 per theme, all in the ISO; each theme's are its own).
 #   udaya-wallpapers more [theme]   download the rest for one theme (default: the current one)
 #   udaya-wallpapers all            download the rest for every theme
 # Wallpapers: emkcloud/omarchy-wallpapers (MIT), themed for Udaya.

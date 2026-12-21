@@ -32,8 +32,8 @@ cp "$ROOT/VERSION" "$ISO/config/includes.chroot/usr/share/udaya/VERSION"
 mkdir -p "$ISO/config/includes.chroot/usr/share/udaya"
 [ -f "$ROOT/i18n/strings.json" ] && cp "$ROOT/i18n/strings.json" "$ISO/config/includes.chroot/usr/share/udaya/i18n.json"
 
-# Theme wallpapers: the first 6 of every theme from the `wallpapers` branch
-# (built by .github/workflows/wallpapers.yml; the rest: udaya-wallpapers more)
+# Theme wallpapers: all 7 of every theme from the `wallpapers` branch (built by
+# .github/workflows/wallpapers.yml); no picture is in two themes
 WP="$ISO/config/includes.chroot/usr/share/udaya/wallpapers"
 rm -rf "$WP"; mkdir -p "$WP"
 WPSRC="$ROOT/wallpapers-src"
@@ -41,7 +41,7 @@ if [ -f "$WPSRC/index.json" ]; then
     for d in "$WPSRC"/*/; do
         t=$(basename "$d"); [ "$t" = previews ] && continue
         mkdir -p "$WP/$t"
-        find "$d" -maxdepth 1 -name '*.webp' | sort | head -n 6 | xargs -r cp -t "$WP/$t/"
+        find "$d" -maxdepth 1 -name '*.webp' | sort | head -n 7 | xargs -r cp -t "$WP/$t/"
     done
     cp "$WPSRC/CREDITS.md" "$WP/" 2>/dev/null || true
     echo "::notice::wallpapers: $(find "$WP" -name '*.webp' | wc -l) files, $(du -sh "$WP" | cut -f1)"
