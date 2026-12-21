@@ -20,7 +20,9 @@ case "$act" in
 bluetooth-start)
     # the Bluetooth service, when it isn't running (Settings → Bluetooth)
     modprobe btusb 2>/dev/null || true
-    systemctl enable --now bluetooth.service ;;
+    rfkill unblock bluetooth 2>/dev/null || true
+    systemctl enable bluetooth.service 2>/dev/null || true
+    systemctl restart bluetooth.service ;;
 lid|powerkey)
     v="${1:-}"
     case "$v" in suspend|lock|ignore|poweroff) ;; *) die "bad value";; esac
