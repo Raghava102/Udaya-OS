@@ -105,13 +105,16 @@ Item {
     }
 
     // ---- sizes: the panel almost fills the screen; 5 to 8 big icons a row ---------------
-    readonly property real panelW: Math.min(1500, width - Math.max(40, width * 0.035) * 2)
-    readonly property real gridW: panelW - 72
-    readonly property int cols: Math.max(4, Math.min(8, Math.floor(gridW / 190)))
+    // sized like the Mac's: about 7 apps a row on a laptop, icons a little under an inch
+    readonly property real k: Math.max(0.75, Math.min(1.25, Math.min(width / 1440, height / 900)))
+    readonly property real panelW: Math.min(1320 * k, width - Math.max(30, width * 0.05) * 2)
+    readonly property real gridW: panelW - 64 * k
+    readonly property int cols: Math.max(5, Math.min(9, Math.floor(gridW / (150 * k))))
     readonly property real cellW: gridW / cols
-    readonly property real iconSize: Math.max(76, Math.min(112, cellW * 0.6))
-    readonly property real cellH: iconSize + 64
-    onItemsChanged: { sel = 0; grid.positionViewAtBeginning() }
+    readonly property real iconSize: Math.round(Math.max(52, Math.min(96, Math.min(cellW * 0.52, 86 * k))))
+    readonly property real cellH: Math.round(iconSize + 44 * k)
+    // back to the top, the row of most-used apps included (it's the grid's header)
+    onItemsChanged: { sel = 0; Qt.callLater(() => grid.contentY = grid.originY) }
     function move(d) {
         if (!items.length) return
         keyNav = true
@@ -122,7 +125,7 @@ Item {
     // ---- open and close ------------------------------------------------------------------
     function open() {
         query = ""; search_.text = ""; cat = ""; sel = 0; keyNav = false; menu.app = null
-        grid.positionViewAtBeginning()
+        Qt.callLater(() => grid.contentY = grid.originY)
         phase = "open"
         search_.forceActiveFocus()
         if (lite) { backdrop.opacity = 1; panel.opacity = 1; panel.scale = 1; searchPill.opacity = 1; searchPill.yOff = 0; return }
@@ -177,17 +180,17 @@ Item {
         opacity: 0
         anchors.horizontalCenter: parent.horizontalCenter
         y: Math.max(18, Math.round(lx.height * 0.022)) + yOff
-        width: Math.min(lx.panelW * 0.6, 1020); height: 62; radius: 31
+        width: Math.min(lx.panelW * 0.62, 900 * lx.k); height: Math.round(50 * lx.k); radius: height / 2
         color: lx.light ? Qt.rgba(0.97, 0.97, 0.98, 0.9) : Qt.rgba(0.06, 0.06, 0.07, 0.9)
         border.color: lx.ink_(search_.activeFocus ? 0.2 : 0.12)
         // the glass edge on top
         Rectangle { x: 30; y: 1; width: parent.width - 60; height: 1; color: lx.ink_(lx.light ? 0.0 : 0.16) }
-        LineIcon { x: 24; anchors.verticalCenter: parent.verticalCenter; width: 26; height: 26; d: Ic.I.search; color: lx.ink_(0.6); stroke: 2 }
+        LineIcon { x: 20; anchors.verticalCenter: parent.verticalCenter; width: Math.round(21 * lx.k); height: width; d: Ic.I.search; color: lx.ink_(0.6); stroke: 2 }
         TextInput {
             id: search_
-            x: 66; width: parent.width - 66 - 70
+            x: Math.round(52 * lx.k); width: parent.width - x - 64
             anchors.verticalCenter: parent.verticalCenter
-            color: lx.ink; font.family: "Inter"; font.pixelSize: 26
+            color: lx.ink; font.family: "Inter"; font.pixelSize: Math.round(21 * lx.k)
             selectionColor: lx.accent; selectedTextColor: "white"
             clip: true
             onTextChanged: { lx.query = text; lx.keyNav = false }
@@ -237,10 +240,10 @@ Item {
         id: panel
         opacity: 0
         anchors.horizontalCenter: parent.horizontalCenter
-        y: searchPill.y - searchPill.yOff + searchPill.height + 22
+        y: searchPill.y - searchPill.yOff + searchPill.height + Math.round(18 * lx.k)
         width: lx.panelW
         height: lx.height - y - Math.max(18, lx.height * 0.02)
-        radius: 44
+        radius: Math.round(34 * lx.k)
         color: lx.light ? Qt.rgba(0.95, 0.95, 0.96, 0.82) : Qt.rgba(0.15, 0.15, 0.16, 0.84)
         border.color: lx.ink_(lx.light ? 0.08 : 0.12)
         Rectangle { x: 44; y: 1; width: parent.width - 88; height: 1; color: Qt.rgba(1, 1, 1, lx.light ? 0.8 : 0.14) }
@@ -250,26 +253,26 @@ Item {
         Flickable {
             id: pillsBox
             visible: !lx.searching
-            x: 36; y: 30
-            width: parent.width - 72; height: 46
+            x: Math.round(32 * lx.k); y: Math.round(24 * lx.k)
+            width: parent.width - 2 * x; height: Math.round(36 * lx.k)
             contentWidth: pills.implicitWidth
             flickableDirection: Flickable.HorizontalFlick
             interactive: contentWidth > width
             clip: true
             Row {
                 id: pills
-                spacing: 12
+                spacing: Math.round(9 * lx.k)
                 Repeater {
                     model: lx.shownCats
                     Rectangle {
                         required property var modelData
                         readonly property bool on: lx.cat === modelData.id
-                        height: 46; radius: 23; width: pillT.implicitWidth + 40
+                        height: pillsBox.height; radius: height / 2; width: pillT.implicitWidth + Math.round(32 * lx.k)
                         color: on ? lx.ink_(lx.light ? 0.85 : 0.88) : lx.ink_(pM.containsMouse ? 0.14 : 0.08)
                         Behavior on color { ColorAnimation { duration: 140 } }
                         Text { id: pillT; anchors.centerIn: parent; text: lx.tr(modelData.key)
                                color: parent.on ? (lx.light ? "white" : "#1d1d1f") : lx.ink_(0.82)
-                               font.family: "Inter"; font.pixelSize: 19; font.weight: Font.Medium }
+                               font.family: "Inter"; font.pixelSize: Math.round(15 * lx.k); font.weight: Font.Medium }
                         MouseArea { id: pM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                                     onClicked: lx.cat = parent.on ? "" : parent.modelData.id }
                     }
@@ -290,8 +293,8 @@ Item {
         // the grid: the apps you use most, a thin line, then everything A to Z
         GridView {
             id: grid
-            x: 36
-            y: lx.searching ? (ansBox.visible ? ansBox.y + ansBox.height + 14 : 26) : pillsBox.y + pillsBox.height + 22
+            x: Math.round(32 * lx.k)
+            y: lx.searching ? (ansBox.visible ? ansBox.y + ansBox.height + 14 : 22) : pillsBox.y + pillsBox.height + Math.round(16 * lx.k)
             width: lx.gridW
             height: panel.height - y - 10
             cellWidth: lx.cellW
@@ -301,7 +304,7 @@ Item {
             model: lx.items
             header: Item {
                 width: grid.width
-                height: lx.suggested.length ? lx.cellH + 26 : 0
+                height: lx.suggested.length ? lx.cellH + 18 : 0
                 visible: lx.suggested.length > 0
                 Row {
                     Repeater {
@@ -309,7 +312,7 @@ Item {
                         AppCell { required property var modelData; app: modelData; chosen: false }
                     }
                 }
-                Rectangle { x: 0; y: lx.cellH + 8; width: parent.width; height: 1; color: lx.ink_(0.14) }
+                Rectangle { x: 0; y: lx.cellH + 6; width: parent.width; height: 1; color: lx.ink_(0.14) }
             }
             delegate: AppCell {
                 required property var modelData
@@ -362,7 +365,7 @@ Item {
         }
         Item {
             id: icon
-            y: 10; anchors.horizontalCenter: parent.horizontalCenter
+            y: 6; anchors.horizontalCenter: parent.horizontalCenter
             width: lx.iconSize; height: lx.iconSize
             scale: cM.pressed ? 0.9 : 1
             opacity: cM.pressed ? 0.75 : 1
@@ -390,11 +393,11 @@ Item {
             }
         }
         Text {
-            anchors.top: icon.bottom; anchors.topMargin: 12
+            anchors.top: icon.bottom; anchors.topMargin: Math.round(8 * lx.k)
             anchors.horizontalCenter: parent.horizontalCenter
             width: parent.width - 10; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight
             text: cell.app.name || ""
-            color: lx.ink; font.family: "Inter"; font.pixelSize: 17; font.weight: Font.Medium
+            color: lx.ink; font.family: "Inter"; font.pixelSize: Math.round(13 * lx.k); font.weight: Font.Medium
         }
         MouseArea {
             id: cM

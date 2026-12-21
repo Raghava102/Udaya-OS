@@ -337,12 +337,18 @@ done
 if [ "$COMP" = hyprland ]; then
     install -D -m 755 "$INC/usr/bin/udaya-screensaver" /usr/bin/udaya-screensaver
     [ -e /usr/share/udaya-shell ] || ln -s "$SHELL_DIR" /usr/share/udaya-shell
+    # does the compositor report idle at all? hypridle, same protocol, 10 s
+    apt-get install -y -q -t trixie-backports hypridle >> "$OUT/apt.log" 2>&1 || apt-get install -y -q hypridle >> "$OUT/apt.log" 2>&1
+    printf 'listener {\n    timeout = 10\n    on-timeout = touch /tmp/hypridle-fired\n}\n' > /tmp/hi.conf
+    (hypridle -c /tmp/hi.conf > "$OUT/hypridle.log" 2>&1 &)
     printf '{"on": true, "after": 30, "kind": "aurora", "clock": true}' > "$HOME/.config/udaya/screensaver.json"
     ipc saver reload; sleep 2
     qs -p "$SHELL_DIR" ipc call saver state >> "$OUT/saver-idle.log" 2>&1
     sleep 34; shot saver-idle
     qs -p "$SHELL_DIR" ipc call saver state >> "$OUT/saver-idle.log" 2>&1
     echo "saver layers: $(hyprctl layers 2>&1 | grep -c udaya-saver)" >> "$OUT/saver-idle.log"
+    echo "hypridle fired: $([ -e /tmp/hypridle-fired ] && echo yes || echo no)" >> "$OUT/saver-idle.log"
+    pkill -x hypridle
     ipc saver stop; sleep 0.8
     rm -f "$HOME/.config/udaya/screensaver.json"
     [ -L /usr/share/udaya-shell ] && rm /usr/share/udaya-shell
