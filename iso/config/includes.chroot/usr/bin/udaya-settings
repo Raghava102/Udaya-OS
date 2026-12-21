@@ -473,6 +473,31 @@ class BluetoothPage(Page):
         self.lay.addLayout(btns)
         self.add(label(tr("st_bt_tip"), "note"))
         self.add(button(tr("st_receive"), cb=self.receive))
+        # Bluetooth can't come on: why, in plain words, and what the system sees
+        self.diag = QtWidgets.QFrame()
+        self.diag.setObjectName("card")
+        dl = QtWidgets.QVBoxLayout(self.diag)
+        dl.setContentsMargins(18, 14, 18, 14)
+        self.diag_title = label(tr("st_bt_broken"), "cardTitle")
+        self.diag_text = label("", "cardSub")
+        self.diag_text.setWordWrap(True)
+        dl.addWidget(self.diag_title)
+        dl.addWidget(self.diag_text)
+        drow = QtWidgets.QHBoxLayout()
+        self.diag_more = button(tr("st_bt_details"), cb=lambda: self.diag_box.setVisible(not self.diag_box.isVisible()))
+        drow.addWidget(self.diag_more)
+        drow.addWidget(button(tr("st_bt_copy"), cb=lambda: QtWidgets.QApplication.clipboard().setText(self.diag_box.toPlainText())))
+        drow.addStretch(1)
+        drow.addWidget(button(tr("st_bt_retry"), True, lambda: (self.power.setChecked(True), self.set_power(True))))
+        dl.addLayout(drow)
+        self.diag_box = QtWidgets.QPlainTextEdit()
+        self.diag_box.setReadOnly(True)
+        self.diag_box.setMinimumHeight(220)
+        self.diag_box.setStyleSheet("font-family: 'JetBrains Mono', monospace; font-size: 11px;")
+        self.diag_box.hide()
+        dl.addWidget(self.diag_box)
+        self.diag.hide()
+        self.lay.insertWidget(3, self.diag)
         self.end()
         self.devices = []
         self.scanning = None
@@ -491,7 +516,16 @@ class BluetoothPage(Page):
         cmd = "/usr/lib/udaya/bluetooth-power " + ("on" if on else "off")
         # look for devices only if it really came on (else find() would switch it on again, and again)
         self.state.setText(tr("st_bt_turning") if on else "")
-        self.job(["sh", "-c", cmd], lambda _c, out: (self.refresh(), on and out.strip().endswith("on") and self.find()))
+
+        def done(_c, out):
+            came_on = out.strip().endswith("on")
+            self.state.setText("")
+            self.refresh()
+            if on and came_on:
+                self.find()
+            elif on:
+                self.diagnose(run("/usr/lib/udaya/bluetooth-power", "why").strip())
+        self.job(["sh", "-c", cmd], done)
 
     def find(self):
         if self.scanning:
@@ -510,9 +544,53 @@ class BluetoothPage(Page):
             self.refresh()
         self.scanning = self.job(["bluetoothctl", "--timeout", "25", "scan", "on"], done)
 
+    @staticmethod
+    def has_chip():
+        try:
+            return any(n.startswith("hci") for n in os.listdir("/sys/class/bluetooth"))
+        except OSError:
+            return False
+
+    def diagnose(self, why):
+        """Bluetooth won't come on: say why, from what bluetooth-fix saw."""
+        rep = ""
+        try:
+            rep = Path("/run/udaya/bt-report.txt").read_text(errors="replace")
+        except OSError:
+            pass
+        kern = rep.split("== kernel", 1)[1].split("== usb", 1)[0] if "== kernel" in rep else ""
+        fw = re.search(r"(?:firmware|file)[^\n]*?([\w./-]+\.(?:bin|hcd|tlv|sfi|ddc))[^\n]*(?:fail|not found|error|-2)", kern, re.I)
+        if why == "hard":
+            msg = tr("st_bt_hard")
+        elif fw:
+            msg = tr("st_bt_nofw").replace("{}", fw.group(1))
+        elif why == "nochip" and re.search(r"bluetooth: hci\d", kern, re.I):
+            msg = tr("st_bt_chipfail")
+        elif why == "nochip":
+            msg = tr("st_bt_nochip")
+        elif why == "service":
+            msg = tr("st_bt_service")
+        else:
+            msg = tr("st_bt_wontstart")
+        self.diag_text.setText(msg)
+        self.diag_box.setPlainText(rep or tr("st_bt_noreport"))
+        self.diag.show()
+
     def refresh(self):
-        show = run("bluetoothctl", "show")
+        # no chip, or no service: bluetoothctl would wait for ever, so don't ask it
+        if not self.has_chip() or subprocess.run(["systemctl", "is-active", "-q", "bluetooth"]).returncode != 0:
+            self.power.blockSignals(True)
+            self.power.setChecked(False)
+            self.power.blockSignals(False)
+            self.find_btn.setEnabled(False)
+            if not self.state.text() == tr("st_bt_turning"):
+                why = run("/usr/lib/udaya/bluetooth-power", "why").strip()
+                self.state.setText(tr({"hard": "st_bt_hard", "service": "st_bt_service"}.get(why, "st_bt_none")))
+            return
+        show = run("timeout", "4", "bluetoothctl", "show")
         on = "Powered: yes" in show
+        if on:
+            self.diag.hide()
         self.power.blockSignals(True)
         self.power.setChecked(on)
         self.power.blockSignals(False)

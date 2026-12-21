@@ -555,7 +555,7 @@ ShellRoot {
             // one line per answer, even when a tool is missing
             "echo \"$(nmcli -t -f WIFI g 2>/dev/null | head -n1)\"; " +
             "echo \"$(nmcli -t -f NAME,TYPE c show --active 2>/dev/null | grep -v ':loopback' | head -n1 | cut -d: -f1)\"; " +
-            "(bluetoothctl show 2>/dev/null | grep -q 'Powered: yes') && echo bt-on || echo bt-off; " +
+            "(timeout 3 bluetoothctl show 2>/dev/null | grep -q 'Powered: yes') && echo bt-on || echo bt-off; " +
             "echo \"$(brightnessctl -m 2>/dev/null | head -n1 | cut -d, -f4)\"; " +
             "nmcli -t -f WWAN,WIFI radio 2>/dev/null | grep -qx 'disabled:disabled' && echo air-on || echo air-off"]
         stdout: StdioCollector {

@@ -1,52 +1,56 @@
 #!/bin/sh
 # Switch Bluetooth on or off (Settings, control centre):  bluetooth-power on|off|why
-# On: unblock the radio, make sure the Bluetooth service runs, wait for the adapter to
-# come back (it re-appears after an unblock), then power it, a few tries.
-# Prints "on" or "off" at the end. "why" prints why there is no adapter:
+# Prints "on" or "off" at the end. "why" says why there's no Bluetooth:
 #   hard     switched off by a key/switch on the laptop (airplane mode in the firmware)
-#   service  the Bluetooth service isn't running
-#   none     no adapter (no Bluetooth, or its driver/firmware didn't load)
+#   nochip   the system sees no Bluetooth chip (none, off in the BIOS, or no driver)
+#   service  there is a chip, but the Bluetooth service isn't running
+#   none     anything else
+# bluetoothctl waits for ever when the Bluetooth service isn't running: always time-limited.
 LOG="${XDG_STATE_HOME:-$HOME/.local/state}/udaya/bluetooth.log"
 mkdir -p "$(dirname "$LOG")" 2>/dev/null
+bt() { timeout 4 bluetoothctl "$@" 2>&1; }
+chip() { ls /sys/class/bluetooth/ 2>/dev/null | grep -q '^hci'; }
+powered() { chip && bt show | grep -q "Powered: yes"; }
 why() {
     if rfkill -rn -o TYPE,HARD list 2>/dev/null | grep -q "^bluetooth  *blocked"; then echo hard
+    elif ! chip; then echo nochip
     elif ! systemctl is-active -q bluetooth 2>/dev/null; then echo service
     else echo none; fi
 }
 case "$1" in
     why) why; exit 0 ;;
     off)
-        bluetoothctl power off >/dev/null 2>&1
+        chip && bt power off >/dev/null
         ;;
     *)
-        {
-            echo "--- $(date) on"
-            rfkill unblock bluetooth 2>&1
-            systemctl is-active -q bluetooth || pkexec /usr/lib/udaya/bluetooth-fix 2>&1
-        } >>"$LOG" 2>&1
-        i=0
-        while [ $i -lt 25 ]; do
-            if bluetoothctl show 2>/dev/null | grep -q "Controller"; then
-                bluetoothctl power on >>"$LOG" 2>&1
-                sleep 0.5
-                bluetoothctl show 2>/dev/null | grep -q "Powered: yes" && break
-                # still blocked by software after the unblock: try once more
-                rfkill unblock bluetooth 2>/dev/null
-            fi
-            sleep 0.4; i=$((i + 1))
-        done
-        # still off: the radio may need the administrator (blocked for everyone, or a
-        # stuck service). Unblock and restart it as root once (asks for the password).
-        if ! bluetoothctl show 2>/dev/null | grep -q "Powered: yes" && [ "$(why)" != hard ]; then
+        echo "--- $(date) on" >>"$LOG"
+        rfkill unblock bluetooth >>"$LOG" 2>&1
+        # no chip yet, or no service: load the driver, unblock, start the service (as
+        # administrator, no password: org.udaya.bluetooth-fix), then wait for the chip
+        if ! chip || ! systemctl is-active -q bluetooth; then
             pkexec /usr/lib/udaya/bluetooth-fix >>"$LOG" 2>&1
+            i=0; while [ $i -lt 16 ] && ! chip; do sleep 0.5; i=$((i + 1)); done
+        fi
+        if chip; then
             i=0
             while [ $i -lt 20 ]; do
-                bluetoothctl show 2>/dev/null | grep -q "Controller" && bluetoothctl power on >>"$LOG" 2>&1
-                bluetoothctl show 2>/dev/null | grep -q "Powered: yes" && break
-                sleep 0.5; i=$((i + 1))
+                bt power on >>"$LOG"
+                sleep 0.5
+                powered && break
+                rfkill unblock bluetooth 2>/dev/null
+                i=$((i + 1))
             done
+            if ! powered && [ "$(why)" != hard ]; then
+                pkexec /usr/lib/udaya/bluetooth-fix >>"$LOG" 2>&1
+                i=0
+                while [ $i -lt 16 ]; do
+                    chip && bt power on >>"$LOG"
+                    powered && break
+                    sleep 0.5; i=$((i + 1))
+                done
+            fi
         fi
-        { rfkill list 2>&1; bluetoothctl show 2>&1 | head -12; } >>"$LOG" 2>&1
+        { echo "why: $(why)"; rfkill list 2>&1; chip && bt show | head -12; } >>"$LOG" 2>&1
         ;;
 esac
-bluetoothctl show 2>/dev/null | grep -q "Powered: yes" && echo on || echo off
+powered && echo on || echo off
