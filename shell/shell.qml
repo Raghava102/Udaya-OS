@@ -889,13 +889,35 @@ ShellRoot {
         respectInhibitors: false
         onIsIdleChanged: {
             console.info("screensaver: idle " + isIdle + " after " + timeout + " s, " + root.saverKind)
-            if (sessionLock.locked) return
-            if (isIdle && Hyprland.focusedWorkspace && Hyprland.focusedWorkspace.hasFullscreen) return
-            if (isIdle) {
-                // a scene is drawn right here; the letters run in terminals (the script)
-                if (root.saverKind !== "text") root.saverScene = root.saverKind
-                else root.sh("udaya-screensaver")
-            } else if (root.saverKind === "text") root.sh("udaya-screensaver stop")
+            if (isIdle) root.startSaver()
+            else { root.saverFired = false; if (root.saverKind === "text") root.sh("udaya-screensaver stop") }
+        }
+    }
+    property bool saverFired: false
+    function startSaver() {
+        if (saverFired || !saverOn || sessionLock.locked) return
+        if (Hyprland.focusedWorkspace && Hyprland.focusedWorkspace.hasFullscreen) return
+        saverFired = true
+        // a scene is drawn right here; the letters run in terminals (the script)
+        if (saverKind !== "text") saverScene = saverKind
+        else sh("udaya-screensaver")
+    }
+    // The other way to notice idle: a small system service notes when a key or the mouse
+    // was last used (/run/udaya/last-input). Checked every 5 s.
+    Timer {
+        interval: 5000; running: root.saverOn; repeat: true
+        onTriggered: { lastInput.running = false; lastInput.running = true }
+    }
+    Process {
+        id: lastInput
+        command: ["sh", "-c", "[ -e /run/udaya/last-input ] && echo $(( $(date +%s) - $(stat -c %Y /run/udaya/last-input) ))"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const idle = parseInt(text.trim())
+                if (isNaN(idle)) return
+                if (idle >= root.saverAfter) root.startSaver()
+                else if (idle < 5) root.saverFired = false
+            }
         }
     }
     Variants {

@@ -1,0 +1,13 @@
+[Unit]
+Description=Udaya: when the keyboard or mouse was last used (for the screensaver)
+
+[Service]
+ExecStart=/usr/lib/udaya/input-activity
+Restart=always
+RestartSec=3
+Nice=10
+ProtectHome=yes
+PrivateNetwork=yes
+
+[Install]
+WantedBy=multi-user.target

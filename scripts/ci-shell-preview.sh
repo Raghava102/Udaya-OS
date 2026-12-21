@@ -344,11 +344,13 @@ if [ "$COMP" = hyprland ]; then
     printf '{"on": true, "after": 30, "kind": "aurora", "clock": true}' > "$HOME/.config/udaya/screensaver.json"
     ipc saver reload; sleep 2
     qs -p "$SHELL_DIR" ipc call saver state >> "$OUT/saver-idle.log" 2>&1
+    # no keyboard or mouse here: say the last key was 100 s ago (what input-activity notes)
+    mkdir -p /run/udaya && touch -d '-100 seconds' /run/udaya/last-input
     sleep 34; shot saver-idle
     qs -p "$SHELL_DIR" ipc call saver state >> "$OUT/saver-idle.log" 2>&1
     echo "saver layers: $(hyprctl layers 2>&1 | grep -c udaya-saver)" >> "$OUT/saver-idle.log"
     echo "hypridle fired: $([ -e /tmp/hypridle-fired ] && echo yes || echo no)" >> "$OUT/saver-idle.log"
-    pkill -x hypridle
+    pkill -x hypridle; rm -f /run/udaya/last-input
     ipc saver stop; sleep 0.8
     rm -f "$HOME/.config/udaya/screensaver.json"
     [ -L /usr/share/udaya-shell ] && rm /usr/share/udaya-shell
