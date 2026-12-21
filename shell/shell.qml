@@ -656,7 +656,7 @@ ShellRoot {
         if (P.bt === false && bluetooth) setBluetooth(false)
         if (P.bright !== undefined && brightness >= 0) setBrightness(P.bright)
         if (P.vol !== undefined) setVolume(P.vol)
-        sh("command -v powerprofilesctl >/dev/null && powerprofilesctl set " + P.profile)
+        sh("pkexec /usr/lib/udaya/power-mode " + ({ "power-saver": "saver" }[P.profile] || P.profile))
         mode = m; saveFlag("mode", m)
     }
     function action(what) {
@@ -943,8 +943,31 @@ ShellRoot {
     // The other way to notice idle: a small system service notes when a key or the mouse
     // was last used (/run/udaya/last-input). Checked every 5 s.
     Timer {
-        interval: 5000; running: root.saverOn; repeat: true
+        interval: 5000; running: true; repeat: true
         onTriggered: { lastInput.running = false; lastInput.running = true }
+    }
+    // Settings > Battery and power: turn the screen off (and lock) after this long, from the
+    // same note of the last key or mouse use, so it happens every time (hypridle does it
+    // too; a film or game in full screen holds it off)
+    property int screenOff: 330
+    property bool lockOnOff: true
+    property bool dpmsFired: false
+    property bool lockFired: false
+    FileView {
+        path: root.conf + "/prefs.json"; printErrors: false; watchChanges: true; onFileChanged: reload()
+        onLoaded: { try { const p = JSON.parse(text()); root.screenOff = p.screen_off === undefined ? 330 : parseInt(p.screen_off) || 0; root.lockOnOff = p.lock !== false } catch (e) {} }
+    }
+    function idleTick(idle) {
+        const busy = Hyprland.focusedWorkspace && Hyprland.focusedWorkspace.hasFullscreen
+        if (idle < 5) {
+            if (dpmsFired) Hyprland.dispatch("dpms on")
+            dpmsFired = false; lockFired = false
+            return
+        }
+        if (screenOff <= 0 || busy) return
+        const lockAt = Math.max(Math.min(screenOff, 30), screenOff - 30)
+        if (lockOnOff && idle >= lockAt && !lockFired && !sessionLock.locked) { lockFired = true; root.lockNow() }
+        if (idle >= screenOff && !dpmsFired) { dpmsFired = true; Hyprland.dispatch("dpms off") }
     }
     Process {
         id: lastInput
@@ -953,8 +976,9 @@ ShellRoot {
             onStreamFinished: {
                 const idle = parseInt(text.trim())
                 if (isNaN(idle)) return
-                if (idle >= root.saverAfter) root.startSaver()
+                if (root.saverOn && idle >= root.saverAfter) root.startSaver()
                 else if (idle < 5) root.saverFired = false
+                root.idleTick(idle)
             }
         }
     }

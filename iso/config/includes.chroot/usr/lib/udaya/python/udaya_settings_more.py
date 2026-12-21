@@ -133,7 +133,7 @@ def write_idle(p):
                 "    on-timeout = udaya-screensaver", "    on-resume = udaya-screensaver stop", "}"]
     if off > 0:
         if lock:
-            out += ["listener {", f"    timeout = {max(60, off - 30)}", "    on-timeout = loginctl lock-session", "}"]
+            out += ["listener {", f"    timeout = {max(min(off, 30), off - 30)}", "    on-timeout = loginctl lock-session", "}"]
         out += ["listener {", f"    timeout = {off}", "    on-timeout = hyprctl dispatch dpms off",
                 "    on-resume = hyprctl dispatch dpms on", "}"]
     if sleep > 0:
@@ -248,19 +248,23 @@ class PowerPage(S.Page):
         col.addWidget(self.bat_sub)
         lay.addLayout(col, 1)
         self.bat_card = self.add(f)
-        modes = [("power-saver", tr("sx_saver")), ("balanced", tr("sx_balanced")), ("performance", tr("sx_perf"))]
-        cur = S.run("powerprofilesctl", "get").strip() or "balanced"
-        self.add(S.row_card(tr("sx_mode"), tr("sx_mode_sub"),
-                            combo(modes, cur, lambda v: S.run("powerprofilesctl", "set", v))))
+        # really changes the processor (/usr/lib/udaya/power-mode), and says what it did
+        modes = [("saver", tr("sx_saver")), ("balanced", tr("sx_balanced")), ("performance", tr("sx_perf"))]
+        st = self.power_status()
+        self.mode_box = combo(modes, st.get("mode", "balanced"), self.set_mode)
+        self.add(S.row_card(tr("sx_mode"), tr("sx_mode_sub"), self.mode_box))
+        self.mode_now = self.add(S.label("", "note"))
+        self.show_mode(st)
         pc = S.switch(flag("battery-percent", "1") != "0")
         pc.clicked.connect(lambda on: S.save("battery-percent", "1" if on else "0"))
         self.add(S.row_card(tr("sx_pct"), tr("sx_pct_sub"), pc))
 
         self.add(S.label(tr("sx_idle"), "h2"))
         mins = lambda m: tr("sx_min").replace("{n}", str(m))       # noqa: E731
-        offs = [(120, mins(2)), (300, mins(5)), (600, mins(10)), (900, mins(15)), (1800, mins(30)), (0, tr("sx_never"))]
+        offs = [(30, tr("sx_sec").replace("{n}", "30")), (60, tr("sx_1min")), (120, mins(2)), (300, mins(5)), (600, mins(10)),
+                (900, mins(15)), (1800, mins(30)), (0, tr("sx_never"))]
         self.add(S.row_card(tr("sx_screenoff"), tr("sx_screenoff_sub"),
-                            combo(offs, int(p["screen_off"]) if int(p["screen_off"]) in (120, 300, 600, 900, 1800, 0) else 300,
+                            combo(offs, int(p["screen_off"]) if int(p["screen_off"]) in [o[0] for o in offs] else 300,
                                   lambda v: set_pref("screen_off", v))))
         self.add(S.row_card(tr("sx_lock"), tr("sx_lock_sub"), pref_switch("lock")))
         sleeps = [(900, mins(15)), (1800, mins(30)), (3600, tr("sx_hour")), (7200, tr("sx_hours").replace("{n}", "2")),
@@ -280,6 +284,28 @@ class PowerPage(S.Page):
             lambda v: S.save("power-button", v))))
         self.end()
         self.timer = QtCore.QTimer(self, interval=20000, timeout=self.shown)
+
+    @staticmethod
+    def power_status(out=None):
+        out = out if out is not None else S.run("/usr/lib/udaya/power-mode", "status")
+        return dict(l.split("=", 1) for l in out.splitlines() if "=" in l)
+
+    def show_mode(self, st):
+        speed, turbo = st.get("speed", "100"), st.get("turbo", "on")
+        self.mode_now.setText(tr("sx_mode_now").replace("{speed}", speed).replace("{turbo}", tr("cc_on") if turbo == "on" else tr("cc_off")))
+
+    def set_mode(self, v):
+        self.mode_now.setText(tr("st_bt_turning").replace("…", "") + "…")
+        p = QtCore.QProcess(self)
+
+        def done(*_):
+            st = self.power_status(bytes(p.readAllStandardOutput()).decode(errors="replace"))
+            if st.get("mode") != v:
+                self.mode_now.setText(tr("sx_mode_fail"))
+            else:
+                self.show_mode(st)
+        p.finished.connect(done)
+        p.start("pkexec", ["/usr/lib/udaya/power-mode", v])
 
     @staticmethod
     def logind(key, file, default):

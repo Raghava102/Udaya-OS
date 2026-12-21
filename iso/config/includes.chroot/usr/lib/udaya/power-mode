@@ -1,0 +1,66 @@
+#!/bin/sh
+# Power mode (Settings > Battery and power, Control Center modes), for real:
+#   power-mode saver|balanced|performance   (as administrator; no password for the person
+#                                            at the computer: org.udaya.power-mode)
+#   power-mode status                       what the processor is set to now (anyone)
+# It tells power-profiles-daemon, and sets the processor itself too, because on many
+# laptops the daemon has no driver and changes nothing ("placeholder"):
+#   saver        slowest top speed (60%), no turbo boost, "power" energy preference
+#   balanced     full speed, turbo on, "balance_performance"
+#   performance  full speed, turbo on, "performance" (and the performance governor)
+# The choice is kept in /etc/udaya/power-mode and set again at start-up.
+set -u
+CPU=/sys/devices/system/cpu
+PST=$CPU/intel_pstate
+w() { [ -w "$1" ] && printf '%s' "$2" > "$1" 2>/dev/null; }
+
+status() {
+    m=$(cat /etc/udaya/power-mode 2>/dev/null || echo balanced)
+    gov=$(cat $CPU/cpu0/cpufreq/scaling_governor 2>/dev/null || echo "?")
+    epp=$(cat $CPU/cpu0/cpufreq/energy_performance_preference 2>/dev/null || echo "")
+    max=$(cat $CPU/cpu0/cpufreq/scaling_max_freq 2>/dev/null || echo 0)
+    top=$(cat $CPU/cpu0/cpufreq/cpuinfo_max_freq 2>/dev/null || echo 0)
+    turbo=on
+    [ "$(cat $PST/no_turbo 2>/dev/null)" = 1 ] && turbo=off
+    [ "$(cat $CPU/cpufreq/boost 2>/dev/null)" = 0 ] && turbo=off
+    pct=$(cat $PST/max_perf_pct 2>/dev/null || { [ "$top" -gt 0 ] && echo $((max * 100 / top)) || echo 100; })
+    ppd=$(powerprofilesctl get 2>/dev/null || echo none)
+    printf 'mode=%s\nspeed=%s\nturbo=%s\ngovernor=%s\nepp=%s\nmaxmhz=%s\nppd=%s\n' "$m" "$pct" "$turbo" "$gov" "$epp" "$((max / 1000))" "$ppd"
+}
+
+apply() {
+    mode=$1
+    case "$mode" in
+        saver) ppd=power-saver; epp=power; pct=60; turbo=0; gov=powersave ;;
+        balanced) ppd=balanced; epp=balance_performance; pct=100; turbo=1; gov=powersave ;;
+        performance) ppd=performance; epp=performance; pct=100; turbo=1; gov=performance ;;
+        *) echo "unknown mode: $mode" >&2; exit 2 ;;
+    esac
+    powerprofilesctl set "$ppd" 2>/dev/null || true
+    if [ -d "$PST" ]; then
+        # intel_pstate: governor is powersave or performance; EPP does the fine tuning
+        for c in $CPU/cpu[0-9]*/cpufreq; do
+            w "$c/scaling_governor" "$gov"
+            w "$c/energy_performance_preference" "$epp"
+        done
+        w "$PST/max_perf_pct" "$pct"
+        w "$PST/no_turbo" "$((1 - turbo))"
+    else
+        # acpi-cpufreq / amd-pstate: governor, top speed, boost
+        case "$mode" in saver) g=powersave ;; balanced) g=schedutil ;; *) g=performance ;; esac
+        for c in $CPU/cpu[0-9]*/cpufreq; do
+            grep -qw "$g" "$c/scaling_available_governors" 2>/dev/null || g=$(cut -d' ' -f1 "$c/scaling_available_governors" 2>/dev/null)
+            w "$c/scaling_governor" "$g"
+            w "$c/energy_performance_preference" "$epp"
+            top=$(cat "$c/cpuinfo_max_freq" 2>/dev/null) && w "$c/scaling_max_freq" "$((top * pct / 100))"
+        done
+        w "$CPU/cpufreq/boost" "$turbo"
+    fi
+    mkdir -p /etc/udaya && printf '%s\n' "$mode" > /etc/udaya/power-mode
+}
+
+case "${1:-status}" in
+    status) status ;;
+    boot) apply "$(cat /etc/udaya/power-mode 2>/dev/null || echo balanced)"; status ;;
+    *) apply "$1"; status ;;
+esac

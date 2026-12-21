@@ -1,0 +1,10 @@
+[Unit]
+Description=Udaya: set the power mode chosen in Settings
+After=power-profiles-daemon.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/udaya/power-mode boot
+
+[Install]
+WantedBy=multi-user.target
