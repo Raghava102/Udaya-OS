@@ -208,6 +208,7 @@ def tile_icon(name, size=26):
 
 def row_card(title, sub, widget):
     f, lay = card()
+    f.setProperty("row", True)      # rows next to each other join into one box (group_rows)
     col = QtWidgets.QVBoxLayout()
     col.setSpacing(2)
     t = label(title, "cardTitle")
@@ -234,6 +235,40 @@ def button(text, primary=False, cb=None):
     if cb:
         b.clicked.connect(cb)
     return b
+
+
+def group_rows(lay):
+    """Like macOS System Settings: rows that follow each other share one rounded box,
+    with a thin line between them, instead of a card each."""
+    i = 0
+    while i < lay.count():
+        run = []
+        j = i
+        while j < lay.count():
+            w = lay.itemAt(j).widget()
+            if w is None or not w.property("row") or w.parent() is None:
+                break
+            run.append(w)
+            j += 1
+        if len(run) < 2:
+            i += 1
+            continue
+        box = QtWidgets.QFrame()
+        box.setObjectName("group")
+        v = QtWidgets.QVBoxLayout(box)
+        v.setContentsMargins(0, 0, 0, 0)
+        v.setSpacing(0)
+        for k, w in enumerate(run):
+            lay.removeWidget(w)
+            w.setObjectName("groupRow")
+            w.setProperty("first", k == 0)
+            v.addWidget(w)
+        lay.insertWidget(i, box)
+        i += 1
+    for w in lay.parentWidget().findChildren(QtWidgets.QFrame) if lay.parentWidget() else []:
+        if w.objectName() in ("group", "groupRow"):
+            w.style().unpolish(w)
+            w.style().polish(w)
 
 
 class Page(QtWidgets.QScrollArea):
@@ -1279,7 +1314,11 @@ class Settings(QtWidgets.QWidget):
         self.navs.button(i).setChecked(True)
         self.stack.setCurrentIndex(i)
         self.start = PAGE_LIST[i][0]
-        self.pages[i].shown()
+        pg = self.pages[i]
+        if not getattr(pg, "_grouped", False) and hasattr(pg, "lay"):
+            pg._grouped = True
+            group_rows(pg.lay)
+        pg.shown()
 
     def filter(self, text):
         text = text.lower().strip()
@@ -1308,6 +1347,8 @@ def main():
     scr = app.primaryScreen().availableGeometry()
     w.resize(min(1100, int(scr.width() * 0.8)), min(760, int(scr.height() - 150)))
     w.show()
+    if os.environ.get("UDAYA_SHOT"):              # a picture of the window, then quit (checks)
+        QtCore.QTimer.singleShot(1500, lambda: (w.grab().save(os.environ["UDAYA_SHOT"]), app.quit()))
     if os.environ.get("UDAYA_CI_POPUP"):          # CI screenshot: a drop-down list open
         def pop():
             boxes = [c for c in w.findChildren(QtWidgets.QComboBox) if c.isVisible()]

@@ -198,10 +198,14 @@ QPushButton#switch {{ padding: 7px 16px; border-radius: 16px; background: {p['ho
 QPushButton#switch:checked {{ background: {p['accent']}; color: {p['onAccent']}; }}
 QPushButton#choice {{ text-align: left; padding: 16px 18px; border-radius: 14px; background: {p['card']}; }}
 QPushButton#choice:checked {{ border: 2px solid {p['accent']}; background: {p['cardOn']}; }}
-QFrame#card {{ background: {p['card']}; border: 1px solid {p['line']}; border-radius: 14px; }}
+QFrame#card {{ background: {p['card']}; border: 1px solid {p['line']}; border-radius: 12px; }}
 QFrame#card[checked="true"] {{ border: 2px solid {p['accent']}; background: {p['cardOn']}; }}
 QFrame#card QLabel, QFrame#card QCheckBox {{ background: transparent; }}
-QLabel#cardTitle {{ font-size: 16px; font-weight: 600; }}
+QFrame#group {{ background: {p['card']}; border: 1px solid {p['line']}; border-radius: 12px; }}
+QFrame#groupRow {{ background: transparent; border: none; border-radius: 0; }}
+QFrame#groupRow[first="false"] {{ border-top: 1px solid {p['line']}; }}
+QFrame#group QLabel, QFrame#group QCheckBox {{ background: transparent; }}
+QLabel#cardTitle {{ font-size: 15px; font-weight: 500; }}
 QLabel#cardSub {{ color: {p['note']}; font-size: 13px; }}
 QLabel#pill {{ background: {mix(p['bg'], '#5fd39a', 0.2)}; color: {'#5fd39a' if p['dark'] else '#1d7a4c'}; border-radius: 9px; padding: 3px 12px; font-size: 13px; font-weight: 600; }}
 QCheckBox {{ background: transparent; color: {p['sub']}; spacing: 10px; }}
