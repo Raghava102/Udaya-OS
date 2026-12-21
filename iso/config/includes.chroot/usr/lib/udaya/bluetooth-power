@@ -39,10 +39,10 @@ case "$1" in
         fi
         if chip; then
             i=0
-            while [ $i -lt 20 ]; do
+            while [ $i -lt 40 ]; do
                 bt power on >>"$LOG"
-                sleep 0.5
                 powered && break
+                sleep 0.25
                 rfkill unblock bluetooth 2>/dev/null
                 i=$((i + 1))
             done

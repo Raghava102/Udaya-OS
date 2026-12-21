@@ -513,11 +513,20 @@ class BluetoothPage(Page):
             self.scanning.kill()
 
     def set_power(self, on):
+        # the switch moves at once and stays while Bluetooth is being switched
+        if getattr(self, "busy", False):
+            self.power.blockSignals(True)
+            self.power.setChecked(not on)
+            self.power.blockSignals(False)
+            return
+        self.busy = True
+        self.power.setChecked(on)
         cmd = "/usr/lib/udaya/bluetooth-power " + ("on" if on else "off")
         # look for devices only if it really came on (else find() would switch it on again, and again)
         self.state.setText(tr("st_bt_turning") if on else "")
 
         def done(_c, out):
+            self.busy = False
             came_on = out.strip().endswith("on")
             self.state.setText("")
             self.refresh()
@@ -577,6 +586,8 @@ class BluetoothPage(Page):
         self.diag.show()
 
     def refresh(self):
+        if getattr(self, "busy", False):      # being switched: keep what the person chose
+            return
         # no chip, or no service: bluetoothctl would wait for ever, so don't ask it
         if not self.has_chip() or subprocess.run(["systemctl", "is-active", "-q", "bluetooth"]).returncode != 0:
             self.power.blockSignals(True)

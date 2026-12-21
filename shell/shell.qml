@@ -563,7 +563,7 @@ ShellRoot {
                 const l = text.split("\n")
                 root.wifi = (l[0] || "").trim() === "enabled"
                 root.network = (l[1] || "").trim()
-                root.bluetooth = (l[2] || "").trim() === "bt-on"
+                if (!root.btBusy) root.bluetooth = (l[2] || "").trim() === "bt-on"
                 const b = parseInt((l[3] || "").replace("%", ""))
                 root.brightness = isNaN(b) ? -1 : b / 100
                 root.flight = (l[4] || "").trim() === "air-on"
@@ -598,10 +598,19 @@ ShellRoot {
         sh(on ? "hyprctl --batch 'keyword animations:enabled 0; keyword decoration:blur:enabled 0; keyword decoration:shadow:enabled 0' >/dev/null"
               : "hyprctl reload >/dev/null")
     }
+    // The switch shows the new state straight away and keeps it while Bluetooth is being
+    // switched (it can take a second or two); then the real state is read back.
+    property bool btBusy: false
     function setBluetooth(on) {
+        if (btBusy) return
         root.bluetooth = on
-        sh("/usr/lib/udaya/bluetooth-power " + (on ? "on" : "off"))
-        reprobe()
+        btBusy = true
+        btSwitch.command = ["/usr/lib/udaya/bluetooth-power", on ? "on" : "off"]
+        btSwitch.running = true
+    }
+    Process {
+        id: btSwitch
+        onExited: { root.btBusy = false; probe.running = true }
     }
     function setWifi(on) { root.wifi = on; sh("nmcli radio wifi " + (on ? "on" : "off")); reprobe() }
     function setFlight(on) {
