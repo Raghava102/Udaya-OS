@@ -246,8 +246,10 @@ Item {
         Column {
             anchors.left: orb.right; anchors.leftMargin: 9; anchors.right: parent.right; anchors.rightMargin: 10
             anchors.verticalCenter: parent.verticalCenter
-            Text { width: parent.width; elide: Text.ElideRight; text: pill.name; color: cc.ink; font.family: "Inter"; font.pixelSize: pill.small ? 12 : 13; font.weight: Font.DemiBold }
-            Text { width: parent.width; elide: Text.ElideRight; text: pill.sub; color: cc.ink_(0.62); font.family: "Inter"; font.pixelSize: 12 }
+            // a long name (Stage Manager) takes two lines instead of its "On/Off" line
+            Text { width: parent.width; text: pill.name; color: cc.ink; font.family: "Inter"; font.pixelSize: 13; font.weight: Font.DemiBold
+                   wrapMode: pill.small ? Text.WordWrap : Text.NoWrap; maximumLineCount: pill.small ? 2 : 1; elide: Text.ElideRight; lineHeight: 0.95 }
+            Text { visible: !pill.small; width: parent.width; elide: Text.ElideRight; text: pill.sub; color: cc.ink_(0.62); font.family: "Inter"; font.pixelSize: 12 }
         }
     }
 

@@ -43,7 +43,7 @@ Item {
     Rectangle {
         id: menu
         width: 300
-        x: Math.max(8, Math.min(bm.width - width - 8, bm.atX - width / 2))
+        x: bm.atX < 0 ? bm.width - width - 10 : Math.max(8, Math.min(bm.width - width - 8, bm.atX - width / 2))
         y: 36
         height: col.implicitHeight + 16
         radius: 16

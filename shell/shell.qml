@@ -1062,7 +1062,7 @@ ShellRoot {
         if (launcherWin.visible) launcher.close()
         if (ccWin.visible) cc.close()
         barMenu.kind = kind
-        barMenu.atX = x >= 0 ? x : (menuWin.width - 160)
+        barMenu.atX = x
         menuWin.visible = true
         barMenu.open()
         refreshMenu(kind)
