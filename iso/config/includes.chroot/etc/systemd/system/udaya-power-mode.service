@@ -1,10 +1,13 @@
 [Unit]
 Description=Udaya: set the power mode chosen in Settings
-After=power-profiles-daemon.service
+# after start-up (power-profiles-daemon sets its own first); no ordering on it, which
+# made a cycle with multi-user.target
+After=multi-user.target
 
 [Service]
 Type=oneshot
+ExecStartPre=/bin/sleep 3
 ExecStart=/usr/lib/udaya/power-mode boot
 
 [Install]
-WantedBy=multi-user.target
+WantedBy=graphical.target
