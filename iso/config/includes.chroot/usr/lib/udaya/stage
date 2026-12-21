@@ -1,0 +1,181 @@
+#!/usr/bin/env python3
+"""Stage Manager for Hyprland, like a Mac's. The window you use stays in the middle of the
+screen; the others wait in a hidden workspace (special:stage) and the desktop shell shows
+them as a strip on the left.
+
+  stage tidy            keep only the window in front on this workspace, the rest to the strip
+  stage bring <class>   bring that app's windows (all, or the newest: stage-group) to the middle
+  stage refill          the middle is empty (a window closed): bring the newest from the strip
+  stage off             everything back on the workspace
+  stage list            the strip, newest first, as JSON: [{key, name, addresses}]
+"""
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+CONF = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "udaya"
+ORDER = Path(os.environ.get("XDG_RUNTIME_DIR", "/tmp")) / "udaya-stage-order.json"
+SPECIAL = "special:stage"
+STRIP = 230            # room kept for the strip on the left
+
+
+def hy(*args):
+    try:
+        return json.loads(subprocess.run(["hyprctl", "-j", *args], capture_output=True, text=True, timeout=4).stdout or "null")
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return None
+
+
+def batch(cmds):
+    if cmds:
+        subprocess.run(["hyprctl", "--batch", " ; ".join("dispatch " + c for c in cmds)], capture_output=True, timeout=6)
+
+
+def order():
+    try:
+        return json.loads(ORDER.read_text())
+    except (OSError, ValueError):
+        return []
+
+
+def save_order(o):
+    try:
+        ORDER.write_text(json.dumps(o[:64]))
+    except OSError:
+        pass
+
+
+def flag(name, default):
+    try:
+        return (CONF / name).read_text().strip()
+    except OSError:
+        return default
+
+
+def state():
+    clients = [c for c in (hy("clients") or []) if c.get("mapped", True) and c.get("address")]
+    active = hy("activewindow") or {}
+    ws = hy("activeworkspace") or {}
+    mon = next((m for m in (hy("monitors") or []) if m.get("focused")), None)
+    return clients, active, ws, mon
+
+
+def on_stage(c, ws):
+    return c["workspace"]["id"] == ws.get("id")
+
+
+def to_strip(c):
+    o = [a for a in order() if a != c["address"]]
+    save_order([c["address"]] + o)
+    return f"movetoworkspacesilent {SPECIAL},address:{c['address']}"
+
+
+def center(addr, c, mon):
+    """In the middle of the screen, clear of the strip; not bigger than the room there."""
+    if not mon:
+        return [f"centerwindow"]
+    sc = mon.get("scale", 1) or 1
+    mw, mh = mon["width"] / sc, mon["height"] / sc
+    top = mon.get("reserved", [0, 0, 0, 0])[1] or 34
+    bottom = mon.get("reserved", [0, 0, 0, 0])[3] or 80
+    room_w, room_h = mw - 2 * STRIP, mh - top - bottom - 24
+    w, h = c.get("size", [room_w, room_h])
+    w, h = min(w, room_w), min(h, room_h)
+    x = mon["x"] + (mw - w) / 2
+    y = mon["y"] + top + 12 + (room_h - h) / 2
+    cmds = []
+    if c.get("fullscreen"):
+        return cmds
+    if (w, h) != tuple(c.get("size", (0, 0))):
+        cmds.append(f"resizewindowpixel exact {int(w)} {int(h)},address:{addr}")
+    cmds.append(f"movewindowpixel exact {int(x)} {int(y)},address:{addr}")
+    return cmds
+
+
+def tidy():
+    clients, active, ws, mon = state()
+    here = [c for c in clients if on_stage(c, ws) and not c.get("pinned")]
+    if not here:
+        return refill()
+    keep = active.get("address") if any(c["address"] == active.get("address") for c in here) else here[0]["address"]
+    cmds = [to_strip(c) for c in here if c["address"] != keep]
+    kc = next(c for c in here if c["address"] == keep)
+    cmds += center(keep, kc, mon)
+    batch(cmds)
+
+
+def groups(clients):
+    """The strip: windows waiting in special:stage, by app, newest first."""
+    waiting = {c["address"]: c for c in clients if c["workspace"]["name"] == SPECIAL}
+    o = [a for a in order() if a in waiting] + [a for a in waiting if a not in order()]
+    out, seen = [], {}
+    for a in o:
+        c = waiting[a]
+        key = c.get("class") or c.get("initialClass") or a
+        if key in seen:
+            seen[key]["addresses"].append(a)
+            continue
+        g = {"key": key, "name": c.get("title") if not c.get("class") else pretty(c), "addresses": [a]}
+        seen[key] = g
+        out.append(g)
+    return out
+
+
+def pretty(c):
+    cls = c.get("class", "")
+    name = cls.split(".")[-1] if "." in cls else cls
+    return name[:1].upper() + name[1:] if name else c.get("title", "")
+
+
+def bring(key):
+    clients, active, ws, mon = state()
+    g = next((g for g in groups(clients) if g["key"] == key), None)
+    if not g:
+        return
+    addrs = g["addresses"] if flag("stage-group", "all") == "all" else g["addresses"][:1]
+    cmds = [to_strip(c) for c in clients if on_stage(c, ws) and (c.get("class") or c["address"]) != key]
+    by = {c["address"]: c for c in clients}
+    for i, a in enumerate(reversed(addrs)):
+        cmds.append(f"movetoworkspacesilent {ws.get('id', 1)},address:{a}")
+        cmds += center(a, by[a], mon)
+    cmds.append(f"focuswindow address:{addrs[0]}")
+    save_order([a for a in order() if a not in addrs])
+    batch(cmds)
+
+
+def refill():
+    clients, active, ws, mon = state()
+    if any(on_stage(c, ws) for c in clients):
+        return
+    g = groups(clients)
+    if g:
+        bring(g[0]["key"])
+
+
+def off():
+    clients, active, ws, mon = state()
+    cmds = [f"movetoworkspacesilent {ws.get('id', 1)},address:{c['address']}" for c in clients if c["workspace"]["name"] == SPECIAL]
+    if active.get("address"):
+        cmds.append(f"focuswindow address:{active['address']}")
+    batch(cmds)
+    save_order([])
+
+
+def main():
+    cmd = sys.argv[1] if len(sys.argv) > 1 else "list"
+    if cmd == "tidy":
+        tidy()
+    elif cmd == "bring" and len(sys.argv) > 2:
+        bring(sys.argv[2])
+    elif cmd == "refill":
+        refill()
+    elif cmd == "off":
+        off()
+    clients = hy("clients") or []
+    print(json.dumps(groups(clients)[:6]))
+
+
+if __name__ == "__main__":
+    main()

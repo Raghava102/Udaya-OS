@@ -173,7 +173,7 @@ def switch(on=False):
 
 # the colour of each page's icon tile, like System Settings on a Mac
 TILE = {"wifi": "#0a84ff", "bluetooth": "#0a84ff", "display2": "#0a84ff", "volume": "#ff375f", "battery": "#30d158",
-        "keyboard": "#8e8e93", "storage": "#8e8e93", "palette": "#bf5af2", "grid": "#5e5ce6", "lockscreen": "#1c1c1e",
+        "keyboard": "#8e8e93", "storage": "#8e8e93", "dock": "#1c1c1e", "palette": "#bf5af2", "grid": "#5e5ce6", "lockscreen": "#1c1c1e",
         "saver": "#32ade6", "bell": "#ff453a", "lang": "#0a84ff", "a11y": "#0a84ff", "users": "#8e8e93",
         "apps": "#636366", "privacy": "#0a84ff", "shield": "#8e8e93", "info": "#8e8e93"}
 _tiles = {}
@@ -1250,6 +1250,7 @@ import udaya_settings_more as M  # noqa: E402  (uses the helpers above)
 PAGES = ["sx_g_connect", ("wifi", None, "wifi"), ("bluetooth", None, "bluetooth"),
          "sx_g_device", ("display", "st_display", "display2"), ("sound", "cc_sound", "volume"), ("power", "sx_power", "battery"),
          ("input", "sx_input_short", "keyboard"), ("storage", "sx_storage", "storage"),
+         ("dock", "sx_dock", "dock"),
          "sx_g_you", ("appearance", "st_appearance", "palette"), ("widgets", "st_widgets", "grid"),
          ("lock", "sx_lockscr", "lockscreen"), ("screensaver", "sx_scrsaver", "saver"),
          ("notifications", "sx_notify", "bell"), ("language", "st_language", "lang"), ("a11y", "sx_a11y", "a11y"),
@@ -1361,7 +1362,7 @@ class Settings(QtWidgets.QWidget):
         self.groups = []
         makers = {"wifi": WifiPage, "bluetooth": BluetoothPage, "display": DisplayPage, "sound": SoundPage,
                   "power": M.PowerPage, "input": M.InputPage, "storage": M.StoragePage,
-                  "appearance": AppearancePage, "widgets": WidgetsPage, "lock": M.LockPage, "screensaver": M.SaverPage, "notifications": M.NotifyPage,
+                  "appearance": AppearancePage, "widgets": WidgetsPage, "lock": M.LockPage, "screensaver": M.SaverPage, "notifications": M.NotifyPage, "dock": M.DockPage,
                   "language": lambda: LanguagePage(self.restyle), "a11y": M.A11yPage,
                   "users": M.UsersPage, "apps": M.AppsPage, "privacy": M.PrivacyPage,
                   "safety": SafetyPage, "about": AboutPage}

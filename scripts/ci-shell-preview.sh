@@ -122,6 +122,19 @@ ipc launcher find "fire"; sleep 1.5; shot launcher-search
 ipc launcher toggle; sleep 1.5
 ipc control toggle; sleep 1.5; shot control-center
 ipc control toggle; sleep 1
+ipc barmenu open wifi; sleep 2; shot menu-wifi; ipc barmenu close; sleep 0.6
+ipc barmenu open sound; sleep 1.2; shot menu-sound; ipc barmenu close; sleep 0.6
+if [ "$COMP" = hyprland ]; then
+    # Stage Manager: three windows; one in the middle, two in the strip on the left
+    install -D -m 755 "$INC/usr/lib/udaya/stage" /usr/lib/udaya/stage
+    hyprctl dispatch workspace 3 >> "$OUT/hyprland.log" 2>&1; sleep 0.5
+    for t in Mail Music Notes; do hyprctl dispatch exec "foot -T $t" >> "$OUT/hyprland.log" 2>&1; sleep 1.2; done
+    ipc stage on; sleep 3; shot stage-manager
+    /usr/lib/udaya/stage list > "$OUT/stage.log" 2>&1
+    hyprctl clients >> "$OUT/stage.log" 2>&1
+    ipc stage off; sleep 2; shot stage-off
+    hyprctl dispatch workspace 2 >> "$OUT/hyprland.log" 2>&1; sleep 0.5
+fi
 ipc keys toggle; sleep 1.2; shot keys
 ipc keys toggle; sleep 1
 mkdir -p "$HOME/.cache/udaya"

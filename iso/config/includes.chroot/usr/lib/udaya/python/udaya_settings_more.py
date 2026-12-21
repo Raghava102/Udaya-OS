@@ -353,6 +353,33 @@ class InputPage(S.Page):
 
 
 # ======================================================================= Notifications
+class DockPage(S.Page):
+    """Desktop and Dock: Stage Manager, like a Mac's (the desktop follows these files live)."""
+    def __init__(self):
+        super().__init__(tr("sx_dock"), tr("sx_dock_sub"))
+        self.add(S.label(tr("sx_windows"), "h2"))
+        self.sm = S.switch(flag("stage-manager") == "1")
+        self.sm.clicked.connect(self.set_sm)
+        self.add(S.row_card(tr("cc_stage"), tr("sx_stage_sub"), self.sm))
+        rec = S.switch(flag("stage-recent", "1") != "0")
+        rec.clicked.connect(lambda on: S.save("stage-recent", "1" if on else "0"))
+        self.r1 = self.add(S.row_card(tr("sx_stage_recent"), tr("sx_stage_recent_sub"), rec))
+        self.r2 = self.add(S.row_card(tr("sx_stage_group"), tr("sx_stage_group_sub"),
+                                      combo([("all", tr("sx_stage_all")), ("one", tr("sx_stage_one"))], flag("stage-group", "all"),
+                                            lambda v: S.save("stage-group", v))))
+        self.add(S.label(tr("sx_stage_tip"), "note"))
+        self.end()
+        self.opts()
+
+    def set_sm(self, on):
+        S.save("stage-manager", "1" if on else "0")
+        self.opts()
+
+    def opts(self):
+        for w in (self.r1, self.r2):
+            w.setEnabled(self.sm.isChecked())
+
+
 class NotifyPage(S.Page):
     def __init__(self):
         super().__init__(tr("sx_notify"), tr("sx_notify_sub"))

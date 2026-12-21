@@ -352,6 +352,8 @@ ShellRoot {
         const m = minimizedOf(t)
         if (what === "minimize") { if (!m) winMinimize(); return }
         if (m) { restoreWin(m.address); return }
+        const sg = stageGroupOf(t)
+        if (sg) { stageRun(["bring", sg.key]); return }
         t.activate()
         raiseLater.restart()                  // and in front of the others, like a Mac
     }
@@ -414,6 +416,12 @@ ShellRoot {
         target: Hyprland
         function onRawEvent(ev) {
             if (["movewindow", "movewindowv2", "closewindow", "openwindow", "activespecial"].indexOf(ev.name) >= 0) minTimer.restart()
+            // Stage Manager: a new window takes the middle; a closed one is replaced from the strip
+            if (root.stage) {
+                if (ev.name === "openwindow" || ev.name === "workspace" || ev.name === "workspacev2") stageTidyLater.restart()
+                else if (ev.name === "closewindow") stageRefillLater.restart()
+                else if (ev.name === "activespecial" && ev.data.indexOf("special:stage") === 0) Hyprland.dispatch("togglespecialworkspace stage")
+            }
             if (ev.name === "fullscreen") {
                 Hyprland.refreshWorkspaces()
                 if (ev.data === "1") { maxProbe.running = false; maxProbe.running = true }
@@ -627,6 +635,7 @@ ShellRoot {
         case "warm": setWarm(!warm); break
         case "flight": setFlight(!flight); break
         case "lite": setLite(!userLite); break
+        case "stage": setStage(!stage); return
         }
         mode = "custom"; saveFlag("mode", "custom")
     }
@@ -661,6 +670,13 @@ ShellRoot {
         case "screens": root.openScreens(); break
         case "screenshot": shotDelay.restart(); break       // after the panel has gone
         case "logout": Hyprland.dispatch("exit"); break
+        case "record": Quickshell.execDetached(["/usr/lib/udaya/screen-record"]); if (ccWin.visible) cc.close(); break
+        case "calculator": Quickshell.execDetached(["sh", "-c", "gnome-calculator || galculator || kcalc"]); if (ccWin.visible) cc.close(); break
+        case "dark": Quickshell.execDetached(["udaya-theme", "set", root.theme && root.theme.dark === false ? "udaya" : "flexoki-light"]); break
+        case "settings-cc": Quickshell.execDetached(["udaya-settings", "--page", "dock"]); if (ccWin.visible) cc.close(); break
+        case "menu:wifi": case "menu:bluetooth": case "menu:sound":
+            if (ccWin.visible) cc.close()
+            root.openMenu(what.slice(5), -1); break
         case "restart": sh("systemctl reboot"); break
         case "off": sh("systemctl poweroff"); break
         }
@@ -751,6 +767,19 @@ ShellRoot {
         function all(): void { if (!launcherWin.visible) root.toggleLauncher(); launcher.cat = ""; launcher.sel = 0 }
         function category(id: string): void { if (!launcherWin.visible) root.toggleLauncher(); launcher.cat = id }
         function find(text: string): void { if (!launcherWin.visible) root.toggleLauncher(); launcher.setQuery(text) }
+    }
+    IpcHandler {
+        target: "barmenu"
+        // the top bar's small menus: wifi | bluetooth | sound
+        function open(kind: string): void { root.openMenu(kind, -1) }
+        function close(): void { barMenu.close() }
+    }
+    IpcHandler {
+        target: "stage"
+        // Stage Manager on or off (also: Control Center, Settings > Desktop and Dock)
+        function on(): void { root.setStage(true) }
+        function off(): void { root.setStage(false) }
+        function toggle(): void { root.setStage(!root.stage) }
     }
     IpcHandler {
         target: "control"
@@ -976,6 +1005,122 @@ ShellRoot {
         launcherWin.visible = true
         launcher.open()
     }
+    // ---- Stage Manager on or off (Control Center, Settings > Desktop and Dock) -----------
+    property bool stage: false
+    FileView { path: root.conf + "/stage-manager"; printErrors: false; watchChanges: true; onFileChanged: reload()
+               onLoaded: root.stage = text().trim() === "1"; onLoadFailed: root.stage = false }
+    function setStage(on) { root.stage = on; saveFlag("stage-manager", on ? 1 : 0) }
+    onStageChanged: stageRun(stage ? ["tidy"] : ["off"])
+    property bool stageRecent: true
+    FileView { path: root.conf + "/stage-recent"; printErrors: false; watchChanges: true; onFileChanged: reload()
+               onLoaded: root.stageRecent = text().trim() !== "0"; onLoadFailed: root.stageRecent = true }
+    property var stageRaw: []                // [{ key, name, addresses }] newest first
+    function normAddr(a) { return String(a || "").replace(/^0x/, "") }
+    function toplevelOf(addr) {
+        const hs = Hyprland.toplevels ? Hyprland.toplevels.values : []
+        const h = hs.find(t => normAddr(t.address) === normAddr(addr))
+        return h ? h.wayland : null
+    }
+    readonly property var stageGroups: stageRaw.slice(0, 4).map(g => ({
+        key: g.key, name: g.name, icon: root.appIconFor(g.key) || root.appIconFor(g.name),
+        wins: g.addresses.map(a => ({ address: a, toplevel: root.toplevelOf(a) }))
+    }))
+    property var stageQueue: []
+    function stageRun(args) {
+        if (stageProc.running) { stageQueue = stageQueue.concat([args]); return }
+        stageProc.command = ["/usr/lib/udaya/stage"].concat(args)
+        stageProc.running = true
+    }
+    Process {
+        id: stageProc
+        stdout: StdioCollector { onStreamFinished: { try { root.stageRaw = JSON.parse(text) } catch (e) {} } }
+        onExited: {
+            if (root.stageQueue.length) { const n = root.stageQueue[0]; root.stageQueue = root.stageQueue.slice(1); root.stageRun(n) }
+        }
+    }
+    Timer { id: stageTidyLater; interval: 350; onTriggered: root.stageRun(["tidy"]) }
+    Timer { id: stageRefillLater; interval: 300; onTriggered: root.stageRun(["refill"]) }
+    // a window in the strip, picked from the dock: bring it, don't open the hidden workspace
+    function stageGroupOf(t) {
+        if (!stage || !t) return null
+        for (const g of stageGroups) if (g.wins.some(w => w.toplevel === t)) return g
+        return null
+    }
+
+    // ---- the top bar's small menus: Wi-Fi, Bluetooth, Sound (like a Mac's) -------------
+    property var wifiNets: []
+    property var btDevs: []
+    property bool menuBusy: false
+    readonly property var sinks: {
+        const out = []
+        const ns = Pipewire.nodes ? Pipewire.nodes.values : []
+        for (const n of ns) if (n && n.isSink && n.audio && !n.isStream)
+            out.push({ id: n.id, name: n.description || n.nickname || n.name, active: Pipewire.defaultAudioSink === n, node: n })
+        return out
+    }
+    function openMenu(kind, x) {
+        if (launcherWin.visible) launcher.close()
+        if (ccWin.visible) cc.close()
+        barMenu.kind = kind
+        barMenu.atX = x >= 0 ? x : (menuWin.width - 160)
+        menuWin.visible = true
+        barMenu.open()
+        refreshMenu(kind)
+    }
+    function refreshMenu(kind) {
+        if (kind === "wifi") { root.menuBusy = true; wifiList.running = false; wifiList.running = true }
+        else if (kind === "bluetooth") { root.menuBusy = true; btList.running = false; btList.running = true }
+    }
+    Process {
+        id: wifiList
+        command: ["sh", "-c", "known=$(nmcli -t -f NAME,TYPE c show 2>/dev/null | grep ':802-11-wireless$' | cut -d: -f1); " +
+                  "nmcli -t -f IN-USE,SIGNAL,SECURITY,SSID dev wifi list --rescan auto 2>/dev/null | while IFS=: read -r use sig sec ssid; do " +
+                  "[ -n \"$ssid\" ] || continue; k=0; printf '%s\\n' \"$known\" | grep -qxF \"$ssid\" && k=1; printf '%s\\t%s\\t%s\\t%s\\t%s\\n' \"$use\" \"$sig\" \"$sec\" \"$k\" \"$ssid\"; done"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const seen = {}, out = []
+                for (const l of text.split("\n")) {
+                    const f = l.split("\t"); if (f.length < 5 || !f[4] || seen[f[4]]) continue
+                    seen[f[4]] = true
+                    out.push({ ssid: f[4].replace(/\\:/g, ":"), signal: parseInt(f[1]) || 0, secure: f[2] !== "" && f[2] !== "--", known: f[3] === "1", active: f[0] === "*" })
+                }
+                out.sort((a, b) => (b.active - a.active) || (b.known - a.known) || (b.signal - a.signal))
+                root.wifiNets = out.slice(0, 8)
+                root.menuBusy = false
+            }
+        }
+    }
+    Process {
+        id: btList
+        command: ["sh", "-c", "timeout 4 bluetoothctl devices Paired 2>/dev/null | while read -r _ mac name; do " +
+                  "c=$(timeout 3 bluetoothctl info \"$mac\" 2>/dev/null | grep -c 'Connected: yes'); printf '%s\\t%s\\t%s\\n' \"$mac\" \"$c\" \"$name\"; done"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const out = []
+                for (const l of text.split("\n")) {
+                    const f = l.split("\t"); if (f.length < 3 || !f[0]) continue
+                    out.push({ mac: f[0], connected: f[1] === "1", name: f[2] })
+                }
+                root.btDevs = out
+                root.menuBusy = false
+            }
+        }
+    }
+    function pickNet(ssid, secure, known) {
+        // a known or open network joins at once; a new locked one asks for its password in Settings
+        if (secure && !known) { Quickshell.execDetached(["udaya-settings", "--page", "wifi"]); barMenu.close(); return }
+        Quickshell.execDetached(["sh", "-c", "nmcli -w 15 dev wifi connect \"$1\" || nmcli -w 15 connection up id \"$1\"", "sh", ssid])
+        barMenu.close(); reprobe()
+    }
+    function pickDev(mac, connected) {
+        Quickshell.execDetached(["sh", "-c", "timeout 15 bluetoothctl " + (connected ? "disconnect" : "connect") + " \"$1\"", "sh", mac])
+        Qt.callLater(() => { btLater.restart() })
+    }
+    Timer { id: btLater; interval: 2500; onTriggered: root.refreshMenu("bluetooth") }
+    function pickOut(id) {
+        for (const s_ of root.sinks) if (s_.id === id) Pipewire.preferredDefaultAudioSink = s_.node
+    }
+
     function toggleControl() {
         if (ccWin.visible) { cc.close(); return }
         if (launcherWin.visible) launcher.close()
@@ -1000,6 +1145,39 @@ ShellRoot {
             onFsChanged: { peekTop = false; peekDock = false }
             Timer { id: peekTopOff; interval: 700; onTriggered: perScreen.peekTop = false }
             Timer { id: peekDockOff; interval: 700; onTriggered: perScreen.peekDock = false }
+            // ---- Stage Manager's strip (left), on the first screen ----
+            property bool stagePeek: false
+            PanelWindow {
+                visible: root.stage && root.stageGroups.length > 0 && !perScreen.fs && perScreen.modelData === Quickshell.screens[0]
+                         && (root.stageRecent || perScreen.stagePeek)
+                screen: perScreen.modelData
+                WlrLayershell.layer: WlrLayer.Top
+                WlrLayershell.namespace: "udaya-stage"
+                exclusionMode: ExclusionMode.Ignore
+                anchors { top: true; bottom: true; left: true }
+                implicitWidth: 220
+                color: "transparent"
+                HoverHandler { onHoveredChanged: if (!hovered) perScreen.stagePeek = false }
+                StageStrip {
+                    anchors.fill: parent
+                    groups: root.stageGroups
+                    lite: root.lite
+                    capture: !root.lite
+                    onPick: (k) => root.stageRun(["bring", k])
+                }
+            }
+            // "Show recent apps" off: the strip comes when the pointer touches the left edge
+            PanelWindow {
+                visible: root.stage && !root.stageRecent && !perScreen.stagePeek && root.stageGroups.length > 0 && perScreen.modelData === Quickshell.screens[0]
+                screen: perScreen.modelData
+                WlrLayershell.layer: WlrLayer.Overlay
+                WlrLayershell.namespace: "udaya-edge"
+                exclusionMode: ExclusionMode.Ignore
+                anchors { top: true; bottom: true; left: true }
+                implicitWidth: 2
+                color: "transparent"
+                MouseArea { anchors.fill: parent; hoverEnabled: true; onEntered: perScreen.stagePeek = true }
+            }
             // thin edges: touching the top shows the bar, the bottom shows the dock
             PanelWindow {
                 visible: perScreen.fs && !perScreen.peekTop
@@ -1261,6 +1439,8 @@ ShellRoot {
                     onWorkspace: (id) => root.goWorkspace(id)
                     onLauncher: root.toggleLauncher()
                     onControl: root.toggleControl()
+                    onMenu: (k, x) => menuWin.visible && barMenu.kind === k ? barMenu.close() : root.openMenu(k, x)
+                    btOn: root.bluetooth
                     onNotes: root.toggleNotes()
                     onTrayClicked: (i, b, x, y) => root.trayClick(i, b, x, y, barWin)
                 }
@@ -1390,6 +1570,35 @@ ShellRoot {
         }
     }
 
+    // ---- the top bar's small menus ------------------------------------------------------
+    PanelWindow {
+        id: menuWin
+        visible: false
+        screen: Quickshell.screens[0]
+        WlrLayershell.layer: WlrLayer.Overlay
+        WlrLayershell.namespace: "udaya-menu"
+        WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
+        exclusionMode: ExclusionMode.Ignore
+        anchors { top: true; bottom: true; left: true; right: true }
+        color: "transparent"
+        BarMenu {
+            id: barMenu
+            anchors.fill: parent
+            theme: root.overlayTheme; lite: root.lite; tr: root.tr
+            wifi: root.wifi && !root.flight; bluetooth: root.bluetooth
+            nets: root.wifiNets; devs: root.btDevs; outs: root.sinks
+            volume: root.volume; muted: root.muted; busy: root.menuBusy
+            onFlip: (k) => { if (k === "wifi") root.setWifi(!root.wifi); else root.setBluetooth(!root.bluetooth); refreshLater.restart() }
+            onPickNet: (ssid, secure, known) => root.pickNet(ssid, secure, known)
+            onPickDev: (mac, c) => root.pickDev(mac, c)
+            onPickOut: (id) => root.pickOut(id)
+            onSetVolume: (v) => root.setVolume(v)
+            onSettings: (k) => root.action(k === "wifi" ? "network" : k)
+            onClosed: menuWin.visible = false
+            Timer { id: refreshLater; interval: 2500; onTriggered: root.refreshMenu(barMenu.kind) }
+        }
+    }
+
     // ---- the Control Center -------------------------------------------------------------
     PanelWindow {
         id: ccWin
@@ -1401,8 +1610,9 @@ ShellRoot {
         exclusionMode: ExclusionMode.Ignore
         anchors { top: true; bottom: true; left: true; right: true }
         color: "transparent"
-        ControlCenter {
+        MacControl {
             id: cc
+            stage: root.stage
             face: "file://" + root.home + "/.face"
             tr: root.tr
             loc: root.loc

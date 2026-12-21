@@ -31,6 +31,8 @@ Item {
     signal restore(string address)
     signal launcher()
     signal control()
+    signal menu(string kind, real x)    // a status icon was clicked: its small menu (wifi | bluetooth | sound)
+    property bool btOn: false
     signal notes()                    // the clock opens the Notification Centre
     signal trayClicked(int index, int button, real x, real y)
 
@@ -204,28 +206,44 @@ Item {
         }
         Rectangle { visible: bar.tray.length > 0; width: 1; height: 14; color: Qt.rgba(1, 1, 1, 0.15); anchors.verticalCenter: parent.verticalCenter }
         Row {
-            spacing: 12
+            spacing: 4
             anchors.verticalCenter: parent.verticalCenter
-            LineIcon { visible: bar.silent; width: 15; height: 15; d: Ic.I.bellOff; color: bar.fg; anchors.verticalCenter: parent.verticalCenter }
-            LineIcon { width: 15; height: 15; d: bar.netOn ? Ic.I.wifi : Ic.I.wifiOff; color: bar.fg; anchors.verticalCenter: parent.verticalCenter }
-            Row {
-                spacing: 4; anchors.verticalCenter: parent.verticalCenter
-                LineIcon { width: 15; height: 15; d: bar.muted ? Ic.I.mute : Ic.I.volume; color: bar.fg; anchors.verticalCenter: parent.verticalCenter }
-                Text { text: Math.round(bar.volume * 100) + "%"; color: bar.fg; font.family: "JetBrains Mono"; font.pixelSize: 12; anchors.verticalCenter: parent.verticalCenter }
+            LineIcon { visible: bar.silent; width: 15; height: 15; d: Ic.I.moon; color: bar.fg; anchors.verticalCenter: parent.verticalCenter }
+            // like a Mac: each status icon opens its own small menu
+            Repeater {
+                model: [
+                    { kind: "wifi", d: bar.netOn ? Ic.I.wifi : Ic.I.wifiOff, show: true },
+                    { kind: "bluetooth", d: Ic.I.bluetooth, show: bar.btOn },
+                    { kind: "sound", d: bar.muted ? Ic.I.mute : Ic.I.volume, show: true }
+                ]
+                Rectangle {
+                    required property var modelData
+                    visible: modelData.show
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 28; height: 22; radius: 6
+                    color: smM.containsMouse ? Qt.rgba(bar.fg.r, bar.fg.g, bar.fg.b, 0.14) : "transparent"
+                    LineIcon { anchors.centerIn: parent; width: 15; height: 15; d: modelData.d; color: bar.fg }
+                    MouseArea { id: smM; anchors.fill: parent; hoverEnabled: true
+                                onClicked: { const p = mapToItem(bar, width / 2, 0); bar.menu(modelData.kind, p.x) } }
+                }
             }
             Row {
                 visible: bar.battery >= 0
+                leftPadding: 4; rightPadding: 4
                 spacing: 4; anchors.verticalCenter: parent.verticalCenter
-                LineIcon { width: 15; height: 15; d: bar.charging ? Ic.I.bolt : Ic.I.battery; color: bar.battery < 20 && !bar.charging ? "#ff6b61" : bar.fg; anchors.verticalCenter: parent.verticalCenter }
-                Text { visible: bar.batteryPercent; text: bar.battery + "%"; color: bar.battery < 20 && !bar.charging ? "#ff6b61" : bar.fg; font.family: "JetBrains Mono"; font.pixelSize: 12; anchors.verticalCenter: parent.verticalCenter }
+                Text { visible: bar.batteryPercent; text: bar.battery + "%"; color: bar.battery < 20 && !bar.charging ? "#ff6b61" : bar.fg; font.family: "Inter"; font.pixelSize: 12; anchors.verticalCenter: parent.verticalCenter }
+                LineIcon { width: 16; height: 16; d: bar.charging ? Ic.I.bolt : Ic.I.battery; color: bar.battery < 20 && !bar.charging ? "#ff6b61" : bar.fg; anchors.verticalCenter: parent.verticalCenter }
             }
-            MouseArea { width: 1; height: 1 }
+            // the Control Center: the switches icon, like a Mac's
+            Rectangle {
+                anchors.verticalCenter: parent.verticalCenter
+                width: 30; height: 22; radius: 6
+                color: ccM.containsMouse ? Qt.rgba(bar.fg.r, bar.fg.g, bar.fg.b, 0.14) : "transparent"
+                LineIcon { anchors.centerIn: parent; width: 16; height: 16; color: bar.fg
+                           d: "M6 4h12a3 3 0 0 1 0 6H6a3 3 0 0 1 0-6zM8 7h.01M6 14h12a3 3 0 0 1 0 6H6a3 3 0 0 1 0-6zM16 17h.01" }
+                MouseArea { id: ccM; anchors.fill: parent; hoverEnabled: true; onClicked: bar.control() }
+            }
         }
     }
-    // whole right side opens the Control Center (tray icons take their own clicks)
-    MouseArea {
-        z: -1
-        anchors.right: parent.right; width: 220; height: parent.height
-        onClicked: bar.control()
-    }
+
 }

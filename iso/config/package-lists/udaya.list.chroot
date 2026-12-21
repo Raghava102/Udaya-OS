@@ -45,6 +45,8 @@ network-manager-gnome
 blueman
 udiskie
 grim
+wf-recorder
+gnome-calculator
 slurp
 wl-clipboard
 playerctl
