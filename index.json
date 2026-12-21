@@ -1,0 +1,455 @@
+{
+ "in_iso": 7,
+ "themes": {
+  "udaya": [
+   "01-india.webp",
+   "02-peru.webp",
+   "03-the-beekeeper-terrace.webp",
+   "04-the-last-terrace.webp",
+   "05-tanzania.webp",
+   "06-iran.webp",
+   "07-andorra.webp"
+  ],
+  "tokyo-night": [
+   "01-japan.webp",
+   "02-hong-kong.webp",
+   "03-the-ramen-alley.webp",
+   "04-shack-above-the-neon.webp",
+   "05-capsule-hotel-pod.webp",
+   "06-monorail-capsule.webp",
+   "07-afghanistan.webp"
+  ],
+  "catppuccin": [
+   "01-the-window-seat.webp",
+   "02-new-zealand.webp",
+   "03-tiling-desktop-minimal-setup.webp",
+   "04-slovenia.webp",
+   "05-dumpling-window.webp",
+   "06-the-barber-and-the-cat.webp",
+   "07-antigua-and-barbuda.webp"
+  ],
+  "catppuccin-latte": [
+   "01-the-fern-house.webp",
+   "02-canal-side-flower-barge.webp",
+   "03-portugal.webp",
+   "04-belgium.webp",
+   "05-internet-cafe.webp",
+   "06-pakistan.webp",
+   "07-anguilla.webp"
+  ],
+  "ethereal": [
+   "01-library-in-the-fog.webp",
+   "02-the-observatory-shed.webp",
+   "03-the-last-tree-and-the-lamp.webp",
+   "04-svalbard-and-jan-mayen.webp",
+   "05-montenegro.webp",
+   "06-lebanon.webp",
+   "07-albania.webp"
+  ],
+  "everforest": [
+   "01-bamboo-grove-hut.webp",
+   "02-costa-rica.webp",
+   "03-fire-lookout-tower.webp",
+   "04-canada.webp",
+   "05-the-apiary-in-the-park.webp",
+   "06-gabon.webp",
+   "07-nursery-of-seedlings.webp"
+  ],
+  "flexoki-light": [
+   "01-the-bookbinder.webp",
+   "02-the-map-shop.webp",
+   "03-attic-of-maps.webp",
+   "04-e-ink-distraction-free-typewriter.webp",
+   "05-the-clockmakers-window.webp",
+   "06-the-typewriter-hospital.webp",
+   "07-multimedia-computer-video-studio.webp"
+  ],
+  "gruvbox": [
+   "01-italy.webp",
+   "02-greece.webp",
+   "03-spain.webp",
+   "04-the-guitar-luthier.webp",
+   "05-workshop-of-clocks.webp",
+   "06-hungary.webp",
+   "07-retro-computer-restoration-workshop.webp"
+  ],
+  "hackerman": [
+   "01-hacker-modem-bedroom.webp",
+   "02-hacker-loft-of-monitors.webp",
+   "03-cyberdeck-ammo-case.webp",
+   "04-demoscene-party-hall.webp",
+   "05-text-terminal-university.webp",
+   "06-cyber-cafe-hour-nineteen.webp",
+   "07-bulletin-board-system-1978.webp"
+  ],
+  "jade-horse": [
+   "01-mongolia.webp",
+   "02-kyrgyzstan.webp",
+   "03-kazakhstan.webp",
+   "04-laos.webp",
+   "05-georgia.webp",
+   "06-madagascar.webp",
+   "07-azerbaijan.webp"
+  ],
+  "kanagawa": [
+   "01-moss-garden-teahouse.webp",
+   "02-rooftop-onsen.webp",
+   "03-the-bonsai-workshop.webp",
+   "04-the-kite-workshop.webp",
+   "05-sampan-kitchen.webp",
+   "06-south-africa.webp",
+   "07-ukraine.webp"
+  ],
+  "last-horizon": [
+   "01-mars-rover-panorama.webp",
+   "02-mars-helicopter.webp",
+   "03-iss-laptops-cupola.webp",
+   "04-cubesat-cleanroom.webp",
+   "05-satellite-dish-mountain-cabin.webp",
+   "06-the-satellite-dish-den.webp",
+   "07-poland.webp"
+  ],
+  "lumon": [
+   "01-office-cubicle-1995.webp",
+   "02-the-empty-office-home.webp",
+   "03-mainframe-computer-room.webp",
+   "04-business-pc-green-monitor.webp",
+   "05-control-room-of-nothing.webp",
+   "06-modern-mainframe-glass-doors.webp",
+   "07-the-elevator-machine-room.webp"
+  ],
+  "lupine": [
+   "01-flower-stall-rain.webp",
+   "02-netherlands.webp",
+   "03-the-terrarium-wall.webp",
+   "04-wifi-microcontroller-greenhouse-sensor.webp",
+   "05-pontoon-greenhouse.webp",
+   "06-the-barge-garden.webp",
+   "07-czech.webp"
+  ],
+  "matte-black": [
+   "01-vatican.webp",
+   "02-jordan.webp",
+   "03-whisky-bar-one-seat.webp",
+   "04-malta.webp",
+   "05-cyprus.webp",
+   "06-vinyl-bar-two-glasses.webp",
+   "07-croatia.webp"
+  ],
+  "miasma": [
+   "01-the-mushroom-cellar.webp",
+   "02-deconsecrated-chapel.webp",
+   "03-romania.webp",
+   "04-the-shipwreck-room.webp",
+   "05-ireland.webp",
+   "06-the-ruined-arch.webp",
+   "07-slovakia.webp"
+  ],
+  "nord": [
+   "01-norway.webp",
+   "02-finland.webp",
+   "03-sweden.webp",
+   "04-denmark.webp",
+   "05-rooftop-sauna.webp",
+   "06-the-cable-car-room.webp",
+   "07-serbia.webp"
+  ],
+  "osaka-jade": [
+   "01-china.webp",
+   "02-south-korea.webp",
+   "03-taiwan.webp",
+   "04-malaysia.webp",
+   "05-fire-escape-garden.webp",
+   "06-botswana.webp",
+   "07-lithuania.webp"
+  ],
+  "retro-82": [
+   "01-space-shooter-arcade.webp",
+   "02-racing-arcade-cockpit.webp",
+   "03-pong-cabinet-bar.webp",
+   "04-laserdisc-arcade-cabinet.webp",
+   "05-arcade-fighting-cabinets.webp",
+   "06-handheld-game-brick-1989.webp",
+   "07-breadbox-home-computer-joystick.webp"
+  ],
+  "ristretto": [
+   "01-coffee-roastery-night.webp",
+   "02-cargo-bike-coffee.webp",
+   "03-bakery-back-room.webp",
+   "04-the-kitchen-at-four.webp",
+   "05-ethiopia.webp",
+   "06-colombia.webp",
+   "07-yemen.webp"
+  ],
+  "rose-pine": [
+   "01-france.webp",
+   "02-rooftop-orchard.webp",
+   "03-computer-store-window.webp",
+   "04-mahjong-parlour-window.webp",
+   "05-the-canal-lock-house.webp",
+   "06-the-pawn-shop-window.webp",
+   "07-estonia.webp"
+  ],
+  "solitude": [
+   "01-bus-shelter-alone.webp",
+   "02-the-last-phone-box.webp",
+   "03-the-terminal-at-the-end.webp",
+   "04-tram-at-the-end-of-the-line.webp",
+   "05-the-one-room-with-a-view.webp",
+   "06-the-last-westfalia.webp",
+   "07-empty-pool-camp.webp"
+  ],
+  "starship": [
+   "01-shuttle-cockpit-displays.webp",
+   "02-mission-control-consoles.webp",
+   "03-mars-pathfinder-rover.webp",
+   "04-satellite-ground-station-console.webp",
+   "05-guidance-computer-keypad.webp",
+   "06-australia.webp",
+   "07-latvia.webp"
+  ],
+  "vantablack": [
+   "01-the-piano-in-the-dark.webp",
+   "02-black-cube-workstation.webp",
+   "03-the-cinema-marquee-dark.webp",
+   "04-hyperscale-datacenter-aisle.webp",
+   "05-liquid-cooled-ai-datacenter.webp",
+   "06-undersea-datacenter-capsule.webp",
+   "07-warehouse-scale-datacenter.webp"
+  ],
+  "white": [
+   "01-greenland.webp",
+   "02-antarctica.webp",
+   "03-switzerland.webp",
+   "04-translucent-all-in-one.webp",
+   "05-white-plastic-laptop-dorm.webp",
+   "06-the-fishmonger-ice.webp",
+   "07-ice-cream-truck-winter.webp"
+  ],
+  "deccan": [
+   "01-uzbekistan.webp",
+   "02-oman.webp",
+   "03-rooftop-ramen.webp",
+   "04-the-rickshaw-kitchen.webp",
+   "05-the-radio-parts-stall.webp",
+   "06-papua-new-guinea.webp",
+   "07-germany.webp"
+  ],
+  "backwaters": [
+   "01-houseboat-of-lanterns.webp",
+   "02-sri-lanka.webp",
+   "03-stilt-house-over-water.webp",
+   "04-floating-market-stall.webp",
+   "05-boat-on-a-trailer.webp",
+   "06-samoa.webp",
+   "07-luxembourg.webp"
+  ],
+  "himalaya": [
+   "01-nepal.webp",
+   "02-bhutan.webp",
+   "03-tajikistan.webp",
+   "04-bolivia.webp",
+   "05-mesh-radio-node-mountain.webp",
+   "06-chile.webp",
+   "07-fanless-arm-laptop-mountain-hut.webp"
+  ],
+  "coast": [
+   "01-maldives.webp",
+   "02-the-pier-shack.webp",
+   "03-seychelles.webp",
+   "04-mauritius.webp",
+   "05-fishing-boat-galley.webp",
+   "06-philippines.webp",
+   "07-the-oyster-shed.webp"
+  ],
+  "diya": [
+   "01-the-lamp-shop.webp",
+   "02-candle-and-circuit.webp",
+   "03-pigeon-loft-lantern.webp",
+   "04-the-bell-tower.webp",
+   "05-water-tower-lantern.webp",
+   "06-tonga.webp",
+   "07-suriname.webp"
+  ],
+  "metro": [
+   "01-the-lighthouse-and-the-city.webp",
+   "02-the-rooftop-bar.webp",
+   "03-bathtub-with-a-skyline.webp",
+   "04-united-arab-emirates.webp",
+   "05-the-midnight-bus.webp",
+   "06-qatar.webp",
+   "07-rooftop-cinema.webp"
+  ],
+  "gulabi": [
+   "01-morocco.webp",
+   "02-the-map-room.webp",
+   "03-egypt.webp",
+   "04-tunisia.webp",
+   "05-dovecote-tower.webp",
+   "06-french-polynesia.webp",
+   "07-guyana.webp"
+  ],
+  "dunes": [
+   "01-niger.webp",
+   "02-saudi-arabia.webp",
+   "03-namibia.webp",
+   "04-algeria.webp",
+   "05-mauritania.webp",
+   "06-libya.webp",
+   "07-mali.webp"
+  ],
+  "developer": [
+   "01-tiling-window-manager-desk.webp",
+   "02-home-lab-server-rack.webp",
+   "03-linux-desktop-3d-cube.webp",
+   "04-mechanical-keyboard-custom.webp",
+   "05-split-ergonomic-keyboard.webp",
+   "06-risc-v-dev-board.webp",
+   "07-single-board-cluster.webp"
+  ],
+  "cyber": [
+   "01-hacker-convention-laptop.webp",
+   "02-colocation-cage-cabling.webp",
+   "03-linux-phone-kill-switches.webp",
+   "04-curtain-of-cables.webp",
+   "05-network-node-cabinet.webp",
+   "06-the-cable-junction-hut.webp",
+   "07-the-radio-pirate.webp"
+  ],
+  "student": [
+   "01-study-with-two-chairs.webp",
+   "02-the-glasshouse-library.webp",
+   "03-school-computer-classroom.webp",
+   "04-dormer-window-desk.webp",
+   "05-early-web-browser-dorm.webp",
+   "06-the-bookmobile.webp",
+   "07-green-childrens-laptop.webp"
+  ],
+  "designer": [
+   "01-painters-studio-north-light.webp",
+   "02-skylight-studio.webp",
+   "03-graphics-workstation-vfx-studio.webp",
+   "04-cad-workstation-car-design.webp",
+   "05-desktop-publishing-laser-printer.webp",
+   "06-photo-lab-red-light.webp",
+   "07-desktop-3d-printer-maker.webp"
+  ],
+  "gamer": [
+   "01-lcd-gaming-pc-neon.webp",
+   "02-lan-party-basement.webp",
+   "03-handheld-gaming-pc.webp",
+   "04-vr-arcade-pod.webp",
+   "05-arcade-of-forgotten-tokens.webp",
+   "06-water-cooled-overclock-pc.webp",
+   "07-retro-handheld-emulator.webp"
+  ],
+  "medical": [
+   "01-the-clinic-after-hours.webp",
+   "02-pharmacy-green-light.webp",
+   "03-prosthetics-workshop.webp",
+   "04-seed-bank-room.webp",
+   "05-the-herbalist-and-the-printer.webp",
+   "06-first-web-server-physics-lab.webp",
+   "07-unix-workstation-lab.webp"
+  ],
+  "commerce": [
+   "01-stock-exchange-terminals.webp",
+   "02-singapore.webp",
+   "03-dotcom-startup-servers.webp",
+   "04-late-night-copy-shop.webp",
+   "05-uk.webp",
+   "06-airline-reservation-terminal.webp",
+   "07-usa.webp"
+  ],
+  "music": [
+   "01-the-vinyl-basement.webp",
+   "02-the-recording-booth.webp",
+   "03-midi-computer-music-studio.webp",
+   "04-the-instrument-rental.webp",
+   "05-record-press-workshop.webp",
+   "06-click-wheel-music-player-subway.webp",
+   "07-sound-card-pc-bedroom.webp"
+  ],
+  "peacock": [
+   "01-rooftop-koi-pond.webp",
+   "02-indonesia.webp",
+   "03-thailand.webp",
+   "04-solar-panel-garden.webp",
+   "05-the-taxi-garden.webp",
+   "06-new-caledonia.webp",
+   "07-uruguay.webp"
+  ],
+  "marigold": [
+   "01-tuk-tuk-tea-stand.webp",
+   "02-bangladesh.webp",
+   "03-mexico.webp",
+   "04-austria.webp",
+   "05-ecuador.webp",
+   "06-cuba.webp",
+   "07-paraguay.webp"
+  ],
+  "monsoon": [
+   "01-laundry-terrace.webp",
+   "02-flooded-street-boat.webp",
+   "03-izakaya-of-wet-lanterns.webp",
+   "04-myanmar.webp",
+   "05-laundry-room-blue.webp",
+   "06-jamaica.webp",
+   "07-rwanda.webp"
+  ],
+  "lotus": [
+   "01-vietnam.webp",
+   "02-greenhouse-bedroom.webp",
+   "03-cambodia.webp",
+   "04-the-armoured-greenhouse.webp",
+   "05-the-rooftop-greenhouse.webp",
+   "06-dominican-republic.webp",
+   "07-uganda.webp"
+  ],
+  "sandalwood": [
+   "01-the-tea-corner.webp",
+   "02-bakery-before-dawn.webp",
+   "03-the-sewing-room.webp",
+   "04-sewing-machine-row.webp",
+   "05-kenya.webp",
+   "06-guatemala.webp",
+   "07-zambia.webp"
+  ],
+  "neelam": [
+   "01-the-telescope-window.webp",
+   "02-lighthouse-lamp-room.webp",
+   "03-faroe-islands.webp",
+   "04-signal-tower-cabin.webp",
+   "05-signal-box-on-the-line.webp",
+   "06-panama.webp",
+   "07-zimbabwe.webp"
+  ],
+  "chai": [
+   "01-the-tea-and-modem.webp",
+   "02-tea-house-and-server-rack.webp",
+   "03-turkey.webp",
+   "04-pda-stylus-coffee-shop.webp",
+   "05-netbook-coffee-shop.webp",
+   "06-lockdown-kitchen-home-office.webp",
+   "07-wedge-home-computer-kitchen.webp"
+  ],
+  "nebula": [
+   "01-observatory-dome-inside.webp",
+   "02-quantum-computer-chandelier.webp",
+   "03-space-probe-computer-cleanroom.webp",
+   "04-transistor-minicomputer-space-game.webp",
+   "05-quantum-chip-sample-holder.webp",
+   "06-belize.webp",
+   "07-malawi.webp"
+  ],
+  "glacier": [
+   "01-iceland.webp",
+   "02-snowplough-shelter.webp",
+   "03-the-ski-lift-shed.webp",
+   "04-the-cable-car-station.webp",
+   "05-russia.webp",
+   "06-supercomputer-freon-cabinets.webp",
+   "07-tape-archive-cold-storage.webp"
+  ]
+ }
+}
