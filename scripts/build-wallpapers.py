@@ -86,12 +86,11 @@ def main():
     with ThreadPoolExecutor(4) as ex:
         list(ex.map(lambda j: build_one(*j, out), jobs))
     index = {}
-    for th in src["themes"]:
-        if only and th not in only:
-            continue
+    for th in src["themes"]:       # every theme in the index, rebuilt or kept
         files = sorted((out / th).glob("*.webp"))
         index[th] = [f.name for f in files]
-        sheet(th, files, out)
+        if not only or th in only:
+            sheet(th, files, out)
     (out / "index.json").write_text(json.dumps({"in_iso": src["in_iso"], "themes": index}, indent=1))
     print("done:", sum(map(len, index.values())), "wallpapers")
 
