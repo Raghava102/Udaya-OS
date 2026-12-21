@@ -370,7 +370,23 @@ ShellRoot {
     readonly property bool hasWin: activeWin !== null && activeWin !== undefined && !minimizedOf(activeWin)
     function winClose() { Hyprland.dispatch("killactive") }
     function winMinimize() { Hyprland.dispatch("movetoworkspacesilent special:minimized"); minTimer.restart() }
-    function winMaximize() { Hyprland.dispatch("fullscreen 1") }
+    // the green button, like a Mac's: the window takes the whole screen; the top bar and
+    // the dock hide, and slide back when the pointer touches the top or bottom edge
+    function winMaximize() { Hyprland.dispatch("fullscreen 0") }
+    // an app's own green/maximise button asks to be maximised: make that full screen too
+    Process {
+        id: maxProbe
+        command: ["hyprctl", "activewindow", "-j"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    const w = JSON.parse(text)
+                    // 1 = maximised (fills the space between bar and dock); 2 = full screen
+                    if (w.fullscreen === 1) Hyprland.dispatch("fullscreenstate 2 2")
+                } catch (e) {}
+            }
+        }
+    }
     function restoreWin(addr) {
         const ws = Hyprland.focusedWorkspace ? Hyprland.focusedWorkspace.id : 1
         Hyprland.dispatch("movetoworkspace " + ws + ",address:" + addr)
@@ -398,6 +414,10 @@ ShellRoot {
         target: Hyprland
         function onRawEvent(ev) {
             if (["movewindow", "movewindowv2", "closewindow", "openwindow", "activespecial"].indexOf(ev.name) >= 0) minTimer.restart()
+            if (ev.name === "fullscreen") {
+                Hyprland.refreshWorkspaces()
+                if (ev.data === "1") { maxProbe.running = false; maxProbe.running = true }
+            }
             // windows bigger than the screen (small laptops, a new monitor) are made to fit
             if (["openwindow", "monitoradded", "monitoraddedv2", "monitorremoved", "changefloatingmode", "configreloaded", "fullscreen"].indexOf(ev.name) >= 0) fitTimer.restart()
             // a screen plugged in or out: use it the way the user chose (Settings > Display, Super+P)
@@ -938,6 +958,37 @@ ShellRoot {
         Scope {
             id: perScreen
             required property var modelData
+            readonly property var hmon: Hyprland.monitorFor(modelData)
+            // a full-screen window here: the bar and dock are hidden under it
+            readonly property bool fs: hmon && hmon.activeWorkspace ? hmon.activeWorkspace.hasFullscreen : false
+            property bool peekTop: false
+            property bool peekDock: false
+            onFsChanged: { peekTop = false; peekDock = false }
+            Timer { id: peekTopOff; interval: 700; onTriggered: perScreen.peekTop = false }
+            Timer { id: peekDockOff; interval: 700; onTriggered: perScreen.peekDock = false }
+            // thin edges: touching the top shows the bar, the bottom shows the dock
+            PanelWindow {
+                visible: perScreen.fs && !perScreen.peekTop
+                screen: perScreen.modelData
+                WlrLayershell.layer: WlrLayer.Overlay
+                WlrLayershell.namespace: "udaya-edge"
+                exclusionMode: ExclusionMode.Ignore
+                anchors { top: true; left: true; right: true }
+                implicitHeight: 2
+                color: "transparent"
+                MouseArea { anchors.fill: parent; hoverEnabled: true; onEntered: { perScreen.peekTop = true; peekTopOff.stop() } }
+            }
+            PanelWindow {
+                visible: perScreen.fs && !perScreen.peekDock && root.showDock
+                screen: perScreen.modelData
+                WlrLayershell.layer: WlrLayer.Overlay
+                WlrLayershell.namespace: "udaya-edge"
+                exclusionMode: ExclusionMode.Ignore
+                anchors { bottom: true; left: true; right: true }
+                implicitHeight: 2
+                color: "transparent"
+                MouseArea { anchors.fill: parent; hoverEnabled: true; onEntered: { perScreen.peekDock = true; peekDockOff.stop() } }
+            }
 
             PanelWindow {
                 screen: perScreen.modelData
@@ -1141,11 +1192,15 @@ ShellRoot {
             PanelWindow {
                 id: barWin
                 screen: perScreen.modelData
-                WlrLayershell.layer: WlrLayer.Top
+                // over a full-screen window only while peeking (pointer at the top edge)
+                WlrLayershell.layer: perScreen.fs && perScreen.peekTop ? WlrLayer.Overlay : WlrLayer.Top
                 WlrLayershell.namespace: "udaya-bar"
                 anchors { top: true; left: true; right: true }
                 implicitHeight: bar.implicitHeight
                 color: "transparent"
+                HoverHandler {
+                    onHoveredChanged: if (perScreen.fs) { if (hovered) peekTopOff.stop(); else peekTopOff.restart() }
+                }
                 TopBar {
                     h24: root.h24
                     id: bar
@@ -1195,13 +1250,16 @@ ShellRoot {
                 id: dockWin
                 visible: root.showDock
                 screen: perScreen.modelData
-                WlrLayershell.layer: WlrLayer.Top
+                WlrLayershell.layer: perScreen.fs && perScreen.peekDock ? WlrLayer.Overlay : WlrLayer.Top
                 WlrLayershell.namespace: "udaya-dock"
                 anchors { bottom: true }
                 exclusiveZone: 84
                 implicitWidth: dock.implicitWidth
                 implicitHeight: dock.implicitHeight
                 color: "transparent"
+                HoverHandler {
+                    onHoveredChanged: if (perScreen.fs) { if (hovered) peekDockOff.stop(); else peekDockOff.restart() }
+                }
                 Dock {
                     h24: root.h24
                     id: dock
