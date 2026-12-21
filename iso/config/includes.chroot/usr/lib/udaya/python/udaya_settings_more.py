@@ -1284,5 +1284,7 @@ class SaverPage(S.Page):
         c[key] = value
         SAVER.parent.mkdir(parents=True, exist_ok=True)
         SAVER.write_text(json.dumps(c, indent=1, ensure_ascii=False) + "\n")
+        # the desktop starts the screensaver: tell it now
+        QtCore.QProcess.startDetached("qs", ["-p", "/usr/share/udaya-shell", "ipc", "call", "saver", "reload"])
         if idle:
             write_idle(prefs())

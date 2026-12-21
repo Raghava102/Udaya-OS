@@ -807,6 +807,8 @@ ShellRoot {
         // the screensaver's scenes (udaya-screensaver starts them when the computer is idle)
         function play(scene: string): void { root.saverScene = scene || "aurora" }
         function stop(): void { root.saverScene = "" }
+        // Settings > Screensaver changed: read screensaver.json again
+        function reload(): void { saverFile.reload() }
     }
     IpcHandler {
         target: "lock"
@@ -833,6 +835,7 @@ ShellRoot {
     property string saverScene: ""
     property bool saverClock: true
     FileView {
+        id: saverFile
         path: root.conf + "/screensaver.json"; printErrors: false; watchChanges: true
         onFileChanged: reload()
         onLoaded: {
@@ -853,6 +856,8 @@ ShellRoot {
     property bool saverOn: true
     property int saverAfter: 150
     property string saverKind: "text"
+    // a file made after the shell started isn't watched yet: read it again now and then
+    Timer { interval: 20000; running: true; repeat: true; onTriggered: saverFile.reload() }
     IdleMonitor {
         id: saverIdle
         enabled: root.saverOn
