@@ -103,8 +103,9 @@ def set_pref(key, value):
 SAVER = U.UDAYA / "screensaver.json"
 SAVER_DEFAULTS = {"on": True, "after": 150, "kind": "text", "clock": True, "effect": "random", "art": "udaya", "words": "",
                   "colours": "theme"}
-LOCK_STYLES = ["tahoe", "reflection", "desktop", "sky", "aurora", "stars", "waves", "glow", "fireflies", "rain", "photos"]
-SAVER_KINDS = ["text", "aurora", "stars", "waves", "glow", "fireflies", "rain", "sky", "photos"]
+# what VR kept (Dec 2026): the Mac-like ones; the scene backgrounds were taken out
+LOCK_STYLES = ["tahoe", "reflection", "desktop", "waves", "photos"]
+SAVER_KINDS = ["text"]
 
 
 def saver_conf():

@@ -903,7 +903,7 @@ ShellRoot {
                 const c = JSON.parse(text())
                 root.saverClock = c.clock !== false
                 root.saverOn = c.on !== false
-                root.saverKind = c.kind || "text"
+                root.saverKind = "text"        // the only screensaver now (the scenes were taken out)
                 root.saverAfter = Math.max(30, parseInt(c.after === undefined ? 150 : c.after) || 0)
                 if (parseInt(c.after) === 0) root.saverOn = false
             } catch (e) {}
@@ -1009,7 +1009,8 @@ ShellRoot {
     FileView {
         path: root.conf + "/lock-style"; printErrors: false; watchChanges: true
         onFileChanged: reload()
-        onLoaded: root.lockStyle = text().trim() || "tahoe"
+        // a style that was taken out (sky, aurora, stars, glow, fireflies, rain) becomes Tahoe
+        onLoaded: root.lockStyle = ["tahoe", "reflection", "desktop", "waves", "photos"].indexOf(text().trim()) >= 0 ? text().trim() : "tahoe"
         onLoadFailed: root.lockStyle = "tahoe"
     }
     FileView {
@@ -1117,13 +1118,14 @@ ShellRoot {
     Process {
         id: btList
         command: ["sh", "-c", "timeout 4 bluetoothctl devices Paired 2>/dev/null | while read -r _ mac name; do " +
-                  "c=$(timeout 3 bluetoothctl info \"$mac\" 2>/dev/null | grep -c 'Connected: yes'); printf '%s\\t%s\\t%s\\n' \"$mac\" \"$c\" \"$name\"; done"]
+                  "i=$(timeout 3 bluetoothctl info \"$mac\" 2>/dev/null); c=$(echo \"$i\" | grep -c 'Connected: yes'); " +
+                  "b=$(echo \"$i\" | sed -n 's/.*Battery Percentage:.*(\\([0-9]*\\)).*/\\1/p'); printf '%s\\t%s\\t%s\\t%s\\n' \"$mac\" \"$c\" \"$b\" \"$name\"; done"]
         stdout: StdioCollector {
             onStreamFinished: {
                 const out = []
                 for (const l of text.split("\n")) {
-                    const f = l.split("\t"); if (f.length < 3 || !f[0]) continue
-                    out.push({ mac: f[0], connected: f[1] === "1", name: f[2] })
+                    const f = l.split("\t"); if (f.length < 4 || !f[0]) continue
+                    out.push({ mac: f[0], connected: f[1] === "1", battery: f[2] ? parseInt(f[2]) : -1, name: f[3] })
                 }
                 root.btDevs = out
                 root.menuBusy = false
@@ -1266,7 +1268,7 @@ ShellRoot {
                 Item {
                     id: desk
                     anchors.fill: parent
-                    readonly property var frames: [wClock, wCal, wSys, wWeather, wFest, wFocus, wNotes, wMusic, wPhotos, wNet]
+                    readonly property var frames: [wClock, wCal, wSys, wWeather, wFest, wFocus, wNotes, wMusic, wPhotos, wNet, wBatt]
                     // where each widget goes when you haven't moved it: in order, into the shortest
                     // column. Columns are as wide as a medium widget; two small ones share a row.
                     // where each widget goes when you haven't moved it: in order, into the shortest
@@ -1408,6 +1410,14 @@ ShellRoot {
                         Loader {
                             active: parent.parent.shown
                             sourceComponent: NetCard { size: wNet.size; tr: root.tr; theme: root.theme; todayFile: root.conf + "/net-today" }
+                        }
+                    }
+                    WidgetFrame {
+                        id: wBatt; wid: "batteries"; host: root; desk: desk; menu: deskCm
+                        startX: wNet.nextX; startY: wNet.nextY
+                        Loader {
+                            active: parent.parent.shown
+                            sourceComponent: BatteryCard { size: wBatt.size; tr: root.tr; theme: root.theme; battery: root.battery; charging: root.charging }
                         }
                     }
                 }

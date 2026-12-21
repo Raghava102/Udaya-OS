@@ -441,8 +441,10 @@ class WifiPage(Page):
 BT_ICON = {"audio-headset": "🎧", "audio-headphones": "🎧", "audio-card": "🔊", "input-keyboard": "⌨", "input-mouse": "🖱",
            "input-gaming": "🎮", "phone": "📱", "computer": "💻", "input-tablet": "✎"}
 BT_LIST = ("bluetoothctl devices | while read -r _ mac name; do i=$(bluetoothctl info \"$mac\"); "
-           "printf '%s|%s|%s|%s|%s\\n' \"$mac\" \"$name\" \"$(echo \"$i\" | grep -c 'Paired: yes')\" "
-           "\"$(echo \"$i\" | grep -c 'Connected: yes')\" \"$(echo \"$i\" | sed -n 's/^[[:space:]]*Icon: //p')\"; done")
+           "printf '%s|%s|%s|%s|%s|%s\\n' \"$mac\" \"$name\" \"$(echo \"$i\" | grep -c 'Paired: yes')\" "
+           "\"$(echo \"$i\" | grep -c 'Connected: yes')\" \"$(echo \"$i\" | sed -n 's/^[[:space:]]*Icon: //p')\" "
+           # the battery, when the device says (earbuds, mice, keyboards): "Battery Percentage: 0x55 (85)"
+           "\"$(echo \"$i\" | sed -n 's/.*Battery Percentage:.*(\\([0-9]*\\)).*/\\1/p')\"; done")
 
 
 class BluetoothPage(Page):
@@ -622,14 +624,17 @@ class BluetoothPage(Page):
             if len(f) < 5 or not re.match(r"^[0-9A-F:]{17}$", f[0]):
                 continue
             mac, name, paired, conn, icon = f[0], f[1], f[2] == "1", f[3] == "1", f[4].strip()
+            batt = f[5].strip() if len(f) > 5 else ""
             if name.replace("-", ":") == mac:          # unnamed devices: not useful to pick
                 continue
-            devs.append((mac, name, paired, conn, icon))
+            devs.append((mac, name, paired, conn, icon, batt))
         devs.sort(key=lambda d: (not d[3], not d[2], d[1].lower()))
         self.devices = devs
         self.list.clear()
-        for mac, name, paired, conn, icon in devs:
+        for mac, name, paired, conn, icon, batt in devs:
             st = tr("st_connected") if conn else tr("st_paired") if paired else tr("st_available")
+            if conn and batt:                         # next to a connected device: its battery
+                st += f"  ·  🔋 {batt}%"
             it = QtWidgets.QListWidgetItem(f"{BT_ICON.get(icon, '•')}   {name}      —  {st}")
             it.setData(Qt.ItemDataRole.UserRole, (mac, name, paired, conn))
             self.list.addItem(it)
@@ -969,7 +974,8 @@ class WidgetsPage(Page):
            ("system", "wg_system", "wg_system_sub"), ("weather", "wg_weather", "wg_weather_sub"),
            ("festival", "wg_festival", "wg_festival_sub"), ("focus", "wg_focus", "wg_focus_sub"),
            ("notes", "wg_notes_todo", "wg_notes_sub"), ("music", "wg_music", "wg_music_sub"),
-           ("photos", "wg_photos", "wg_photos_sub"), ("network", "wg_net", "wg_net_sub")]
+           ("photos", "wg_photos", "wg_photos_sub"), ("network", "wg_net", "wg_net_sub"),
+           ("batteries", "wg_batt", "wg_batt_sub")]
 
     def __init__(self):
         super().__init__(tr("st_widgets"), tr("st_widgets_sub"))
@@ -1030,7 +1036,7 @@ class WidgetsPage(Page):
         save("widgets", " ".join(w for w, *_ in self.ALL if self.sw[w].isChecked()))
 
     SIZE_DEFAULT = {"clock": "l", "calendar": "m", "system": "m", "weather": "m", "festival": "m",
-                    "focus": "m", "notes": "l", "music": "m", "photos": "l", "network": "m"}   # shell/Sizes.js
+                    "focus": "m", "notes": "l", "music": "m", "photos": "l", "network": "m", "batteries": "m"}   # shell/Sizes.js
 
     def read_sizes(self):
         try:

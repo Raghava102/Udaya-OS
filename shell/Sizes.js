@@ -7,6 +7,6 @@ var W = { s: CELL, m: CELL * 2 + GAP, l: CELL * 2 + GAP }
 var H = { s: CELL, m: CELL, l: CELL * 2 + GAP }
 // what each widget starts as
 var DEFAULT = { clock: "l", calendar: "m", system: "m", weather: "m", festival: "m",
-                focus: "m", notes: "l", music: "m", photos: "l", network: "m" }
+                focus: "m", notes: "l", music: "m", photos: "l", network: "m", batteries: "m" }
 function w(size) { return W[size] || W.m }
 function h(size) { return H[size] || H.m }

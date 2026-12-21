@@ -122,7 +122,7 @@ Item {
                     }
                     Text {
                         anchors.right: parent.right; anchors.rightMargin: 10; anchors.verticalCenter: parent.verticalCenter
-                        text: bm.kind === "bluetooth" && modelData.connected ? bm.tr("bm_connected") : ""
+                        text: bm.kind === "bluetooth" && modelData.connected ? (modelData.battery >= 0 ? modelData.battery + "%" : bm.tr("bm_connected")) : ""
                         color: bm.ink_(0.5); font.family: "Inter"; font.pixelSize: 11
                     }
                     LineIcon {

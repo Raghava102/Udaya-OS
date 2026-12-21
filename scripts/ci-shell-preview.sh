@@ -158,7 +158,7 @@ install -D -m 644 "$INC/usr/share/udaya/festivals.json" /usr/share/udaya/festiva
 printf '[{"t":"Finish the DBMS record","done":false},{"t":"Pay the Wi-Fi bill","done":true},{"t":"Call Amma","done":false}]' > "$HOME/.config/udaya/todo.json"
 printf '[{"date":"2027-01-20","name":"Semester exams"}]' > "$HOME/.config/udaya/countdowns.json"
 printf '17.385 78.487 Hyderabad\n' > "$HOME/.config/udaya/location"
-printf 'weather festival focus notes network music photos\n' > "$HOME/.config/udaya/widgets"
+printf 'weather festival focus notes network music photos batteries\n' > "$HOME/.config/udaya/widgets"
 qs -p "$SHELL_DIR" >> "$OUT/shell.log" 2>&1 &
 QS=$!; sleep 12; shot desktop-new-widgets
 kill $QS; wait $QS 2>/dev/null

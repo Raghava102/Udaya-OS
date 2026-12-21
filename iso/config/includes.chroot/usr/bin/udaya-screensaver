@@ -30,6 +30,7 @@ case "${1:-}" in
 esac
 
 kind=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("kind", "text"))' "$CONF" 2>/dev/null || echo text)
+kind=text                                                # the scenes were taken out: always the letters
 if [ "$kind" != text ]; then                           # a scene: the desktop shows it on every screen
     exec $SHELL_IPC play "$kind"
 fi
