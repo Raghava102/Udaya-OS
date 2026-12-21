@@ -342,7 +342,7 @@ if [ "$COMP" = hyprland ]; then
     qs -p "$SHELL_DIR" ipc call saver state >> "$OUT/saver-idle.log" 2>&1
     sleep 34; shot saver-idle
     qs -p "$SHELL_DIR" ipc call saver state >> "$OUT/saver-idle.log" 2>&1
-    hyprctl layers 2>&1 | grep -c udaya-saver > "$OUT/saver-idle.log"
+    echo "saver layers: $(hyprctl layers 2>&1 | grep -c udaya-saver)" >> "$OUT/saver-idle.log"
     ipc saver stop; sleep 0.8
     rm -f "$HOME/.config/udaya/screensaver.json"
     [ -L /usr/share/udaya-shell ] && rm /usr/share/udaya-shell
