@@ -11,8 +11,14 @@ mkdir -p "$(dirname "$LOG")" 2>/dev/null
 bt() { timeout 4 bluetoothctl "$@" 2>&1; }
 chip() { ls /sys/class/bluetooth/ 2>/dev/null | grep -q '^hci'; }
 powered() { chip && bt show | grep -q "Powered: yes"; }
+hard_blocked() {
+    for r in /sys/class/rfkill/rfkill*; do
+        [ "$(cat "$r/type" 2>/dev/null)" = bluetooth ] && [ "$(cat "$r/hard" 2>/dev/null)" = 1 ] && return 0
+    done
+    return 1
+}
 why() {
-    if rfkill -rn -o TYPE,HARD list 2>/dev/null | grep -q "^bluetooth  *blocked"; then echo hard
+    if hard_blocked; then echo hard
     elif ! chip; then echo nochip
     elif ! systemctl is-active -q bluetooth 2>/dev/null; then echo service
     else echo none; fi

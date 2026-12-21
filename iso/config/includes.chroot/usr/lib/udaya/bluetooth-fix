@@ -8,20 +8,32 @@ if [ -n "${PKEXEC_UID:-}" ]; then
     who=$(getent passwd "$PKEXEC_UID" | cut -d: -f1)
     [ -n "$who" ] && getent group bluetooth >/dev/null && usermod -aG bluetooth "$who" 2>/dev/null || true
 fi
+# unblock the Bluetooth radio, also without the rfkill tool (straight in /sys)
+unblock_bt() {
+    rfkill unblock bluetooth 2>/dev/null || true
+    for r in /sys/class/rfkill/rfkill*; do
+        [ "$(cat "$r/type" 2>/dev/null)" = bluetooth ] && echo 0 > "$r/soft" 2>/dev/null || true
+    done
+}
+mkdir -p /run/udaya
 modprobe btusb 2>/dev/null || true
 # the chip must not sleep on the USB bus (it may not wake up again)
 echo n > /sys/module/btusb/parameters/enable_autosuspend 2>/dev/null || true
 for d in /sys/bus/usb/drivers/btusb/*/; do
     [ -e "$d/../power/control" ] && echo on > "$d/../power/control" 2>/dev/null || true
 done
-rfkill unblock bluetooth 2>/dev/null || true
+unblock_bt
 systemctl enable bluetooth.service >/dev/null 2>&1 || true
 i=0; while [ $i -lt 10 ] && ! ls /sys/class/bluetooth/ 2>/dev/null | grep -q '^hci'; do sleep 0.5; i=$((i + 1)); done
 systemctl restart bluetooth.service 2>/dev/null || true
-mkdir -p /run/udaya
+sleep 1; unblock_bt
+timeout 5 bluetoothctl power on > /run/udaya/bt-power.txt 2>&1 || true
 {
     echo "== chips (/sys/class/bluetooth)"; ls /sys/class/bluetooth/ 2>&1
     echo "== rfkill"; rfkill list 2>&1
+    for r in /sys/class/rfkill/rfkill*; do echo "$(cat $r/name 2>/dev/null) $(cat $r/type 2>/dev/null) soft=$(cat $r/soft 2>/dev/null) hard=$(cat $r/hard 2>/dev/null)"; done
+    echo "== power on (as administrator)"; cat /run/udaya/bt-power.txt 2>/dev/null
+    echo "== controller"; timeout 4 bluetoothctl show 2>&1 | head -12
     echo "== service"; systemctl is-active bluetooth 2>&1; systemctl status bluetooth --no-pager 2>&1 | sed -n '1,6p'
     echo "== kernel"; dmesg 2>/dev/null | grep -iE "bluetooth|btusb|btrtl|btmtk|btintel|btqca|btbcm|hci[0-9]|rtl_bt|mediatek|qca/" | tail -30
     echo "== usb"; lsusb 2>&1
