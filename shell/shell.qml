@@ -840,6 +840,7 @@ ShellRoot {
                 const c = JSON.parse(text())
                 root.saverClock = c.clock !== false
                 root.saverOn = c.on !== false
+                root.saverKind = c.kind || "text"
                 root.saverAfter = Math.max(30, parseInt(c.after === undefined ? 150 : c.after) || 0)
                 if (parseInt(c.after) === 0) root.saverOn = false
             } catch (e) {}
@@ -851,14 +852,20 @@ ShellRoot {
     // (an idle inhibitor) holds it off.
     property bool saverOn: true
     property int saverAfter: 150
+    property string saverKind: "text"
     IdleMonitor {
         id: saverIdle
         enabled: root.saverOn
         timeout: root.saverAfter
         respectInhibitors: true
         onIsIdleChanged: {
-            if (isIdle) root.sh("udaya-screensaver")
-            else root.sh("udaya-screensaver stop")
+            console.log("screensaver: idle " + isIdle + " after " + timeout + " s, " + root.saverKind)
+            if (sessionLock.locked) return
+            if (isIdle) {
+                // a scene is drawn right here; the letters run in terminals (the script)
+                if (root.saverKind !== "text") root.saverScene = root.saverKind
+                else root.sh("udaya-screensaver")
+            } else if (root.saverKind === "text") root.sh("udaya-screensaver stop")
         }
     }
     Variants {
