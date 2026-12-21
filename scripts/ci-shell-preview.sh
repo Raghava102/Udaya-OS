@@ -338,8 +338,10 @@ if [ "$COMP" = hyprland ]; then
     install -D -m 755 "$INC/usr/bin/udaya-screensaver" /usr/bin/udaya-screensaver
     [ -e /usr/share/udaya-shell ] || ln -s "$SHELL_DIR" /usr/share/udaya-shell
     printf '{"on": true, "after": 30, "kind": "aurora", "clock": true}' > "$HOME/.config/udaya/screensaver.json"
-    ipc saver reload
-    sleep 36; shot saver-idle
+    ipc saver reload; sleep 2
+    qs -p "$SHELL_DIR" ipc call saver state >> "$OUT/saver-idle.log" 2>&1
+    sleep 34; shot saver-idle
+    qs -p "$SHELL_DIR" ipc call saver state >> "$OUT/saver-idle.log" 2>&1
     hyprctl layers 2>&1 | grep -c udaya-saver > "$OUT/saver-idle.log"
     ipc saver stop; sleep 0.8
     rm -f "$HOME/.config/udaya/screensaver.json"

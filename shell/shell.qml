@@ -809,6 +809,8 @@ ShellRoot {
         function stop(): void { root.saverScene = "" }
         // Settings > Screensaver changed: read screensaver.json again
         function reload(): void { saverFile.reload() }
+        // for checks: is the computer idle, by the screensaver's clock
+        function state(): string { return "on=" + root.saverOn + " after=" + root.saverAfter + " kind=" + root.saverKind + " idle=" + saverIdle.isIdle }
     }
     IpcHandler {
         target: "lock"
@@ -864,7 +866,7 @@ ShellRoot {
         timeout: root.saverAfter
         respectInhibitors: true
         onIsIdleChanged: {
-            console.log("screensaver: idle " + isIdle + " after " + timeout + " s, " + root.saverKind)
+            console.info("screensaver: idle " + isIdle + " after " + timeout + " s, " + root.saverKind)
             if (sessionLock.locked) return
             if (isIdle) {
                 // a scene is drawn right here; the letters run in terminals (the script)
