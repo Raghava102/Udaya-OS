@@ -22,7 +22,7 @@ case "$1" in
         {
             echo "--- $(date) on"
             rfkill unblock bluetooth 2>&1
-            systemctl is-active -q bluetooth || pkexec /usr/lib/udaya/system-prefs bluetooth-start 2>&1
+            systemctl is-active -q bluetooth || pkexec /usr/lib/udaya/bluetooth-fix 2>&1
         } >>"$LOG" 2>&1
         i=0
         while [ $i -lt 25 ]; do
@@ -38,7 +38,7 @@ case "$1" in
         # still off: the radio may need the administrator (blocked for everyone, or a
         # stuck service). Unblock and restart it as root once (asks for the password).
         if ! bluetoothctl show 2>/dev/null | grep -q "Powered: yes" && [ "$(why)" != hard ]; then
-            pkexec /usr/lib/udaya/system-prefs bluetooth-start >>"$LOG" 2>&1
+            pkexec /usr/lib/udaya/bluetooth-fix >>"$LOG" 2>&1
             i=0
             while [ $i -lt 20 ]; do
                 bluetoothctl show 2>/dev/null | grep -q "Controller" && bluetoothctl power on >>"$LOG" 2>&1

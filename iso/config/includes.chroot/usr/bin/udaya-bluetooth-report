@@ -1,0 +1,15 @@
+#!/bin/sh
+# Collects what's needed to see why Bluetooth won't switch on, into ~/bt-report.txt
+OUT="$HOME/bt-report.txt"
+{
+    echo "== rfkill"; rfkill list
+    echo "== service"; systemctl status bluetooth --no-pager -l 2>&1 | head -25
+    echo "== show"; bluetoothctl show
+    echo "== power on"; bluetoothctl power on; sleep 3; bluetoothctl show | grep -E "Powered|PowerState"
+    echo "== kernel"; journalctl -k -b --no-pager 2>/dev/null | grep -iE "bluetooth|btusb|btrtl|btmtk|btintel|hci0|firmware" | tail -60
+    echo "== usb"; lsusb 2>&1
+    echo "== pci"; lspci -nn 2>&1 | grep -iE "network|wireless|bluetooth"
+    echo "== udaya log"; tail -80 "${XDG_STATE_HOME:-$HOME/.local/state}/udaya/bluetooth.log" 2>&1
+    echo "== journal"; journalctl -b -u bluetooth --no-pager 2>&1 | tail -40
+} > "$OUT" 2>&1
+echo "Saved: $OUT"

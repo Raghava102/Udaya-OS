@@ -21,7 +21,7 @@ ShellRoot {
                 const all = JSON.parse(text()).strings
                 const lang = (langFile.text().trim() || "en").split(":")[0].split("_")[0]
                 const out = {}
-                for (const k of ["pk_title", "pk_cancel", "pk_ok", "pk_wrong", "f_pass"]) if (all[k]) out[k] = all[k][lang] || all[k].en
+                for (const k of ["pk_title", "pk_cancel", "pk_ok", "pk_wrong", "f_pass", "pk_for"]) if (all[k]) out[k] = all[k][lang] || all[k].en
                 root.words = out
             } catch (e) {}
         }
@@ -39,6 +39,17 @@ ShellRoot {
 
     PolkitAgent { id: agent }
     readonly property var flow: agent.flow
+    // Polkit lists every administrator who may say yes, and by default asks for the FIRST
+    // one's password (often the first account made on this computer), not yours. Pick
+    // the person who is signed in when they are an administrator, and show whose
+    // password it wants; with more than one, they can switch.
+    readonly property string me: Quickshell.env("USER") || ""
+    readonly property var people: flow ? flow.identities.filter(i => !i.isGroup) : []
+    onFlowChanged: {
+        if (!flow) return
+        const mine = flow.identities.find(i => !i.isGroup && i.string === root.me)
+        if (mine && flow.selectedIdentity !== mine) flow.selectedIdentity = mine
+    }
 
     PanelWindow {
         visible: agent.isActive && root.flow !== null
@@ -81,6 +92,34 @@ ShellRoot {
                     color: Qt.alpha(root.theme.text, 0.75); font.pixelSize: 14; font.family: "Inter"
                     wrapMode: Text.WordWrap
                 }
+                // whose password: "Password for VISHNU"; a pill for each administrator
+                Text {
+                    width: parent.width
+                    visible: root.flow && root.flow.selectedIdentity
+                    text: root.flow && root.flow.selectedIdentity
+                          ? root.w("pk_for", "Password for {}").replace("{}", root.flow.selectedIdentity.displayName.split(",")[0] || root.flow.selectedIdentity.string)
+                          : ""
+                    color: root.theme.text; font.pixelSize: 14; font.weight: Font.DemiBold; font.family: "Inter"
+                    wrapMode: Text.WordWrap
+                }
+                Flow {
+                    width: parent.width
+                    spacing: 8
+                    visible: root.people.length > 1
+                    Repeater {
+                        model: root.people
+                        Rectangle {
+                            required property var modelData
+                            readonly property bool on: root.flow && root.flow.selectedIdentity === modelData
+                            height: 30; radius: 15; width: idT.implicitWidth + 26
+                            color: on ? root.theme.accent : Qt.alpha(root.theme.text, idM.containsMouse ? 0.16 : 0.09)
+                            Text { id: idT; anchors.centerIn: parent; text: (parent.modelData.displayName.split(",")[0] || parent.modelData.string)
+                                   color: parent.on ? "#16121f" : root.theme.text; font.pixelSize: 13; font.family: "Inter" }
+                            MouseArea { id: idM; anchors.fill: parent; hoverEnabled: true
+                                        onClicked: { if (root.flow) root.flow.selectedIdentity = parent.modelData; err.text = ""; pass.text = ""; pass.forceActiveFocus() } }
+                        }
+                    }
+                }
                 Rectangle {
                     id: box
                     width: parent.width; height: 46; radius: 12
@@ -92,6 +131,7 @@ ShellRoot {
                         verticalAlignment: TextInput.AlignVCenter
                         echoMode: root.flow && root.flow.responseVisible ? TextInput.Normal : TextInput.Password
                         passwordCharacter: "•"
+                        inputMethodHints: Qt.ImhSensitiveData | Qt.ImhNoPredictiveText | Qt.ImhHiddenText | Qt.ImhNoAutoUppercase
                         color: root.theme.text; font.pixelSize: 16; font.family: "Inter"
                         clip: true
                         onAccepted: root.ok()

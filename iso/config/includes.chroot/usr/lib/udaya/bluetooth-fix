@@ -1,0 +1,8 @@
+#!/bin/sh
+# Runs as root through pkexec, without a password for the person at the computer
+# (org.udaya.bluetooth-fix): load the Bluetooth driver, unblock the radio and restart
+# the Bluetooth service. It does nothing else, so it is safe to allow.
+modprobe btusb 2>/dev/null || true
+rfkill unblock bluetooth 2>/dev/null || true
+systemctl enable bluetooth.service >/dev/null 2>&1 || true
+systemctl restart bluetooth.service

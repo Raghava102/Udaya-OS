@@ -88,6 +88,8 @@ amd64-microcode
 mesa-vulkan-drivers
 network-manager
 bluez
+usbutils
+pciutils
 # Bluetooth headphones and speakers (PipeWire's Bluetooth plugin)
 libspa-0.2-bluetooth
 cups
