@@ -107,7 +107,8 @@ Item {
         anchors.right: parent.right; anchors.rightMargin: 10
         anchors.top: parent.top; anchors.topMargin: 38
         width: 344
-        height: body.implicitHeight + 2 * cc.pad
+        // a long Control Center scrolls instead of running off the screen
+        height: Math.min(body.implicitHeight + 2 * cc.pad, cc.height - 50)
         radius: 30
         color: cc.glass
         border.color: cc.light ? Qt.rgba(1, 1, 1, 0.85) : Qt.rgba(1, 1, 1, 0.16)
@@ -117,10 +118,17 @@ Item {
         MouseArea { anchors.fill: parent }
         Rectangle { x: 30; y: 1; width: parent.width - 60; height: 1; color: Qt.rgba(1, 1, 1, cc.light ? 0.9 : 0.22) }
 
+        Flickable {
+            id: scroller
+            // a little room inside the clip for the − badges at the tiles' corners
+            anchors.fill: parent; anchors.margins: 4
+            contentHeight: body.implicitHeight + 2 * (cc.pad - 4)
+            clip: contentHeight > height
+            boundsBehavior: Flickable.StopAtBounds
         Column {
             id: body
-            x: cc.pad; y: cc.pad
-            width: parent.width - 2 * cc.pad
+            x: cc.pad - 4; y: cc.pad - 4
+            width: scroller.width - 2 * (cc.pad - 4)
             spacing: cc.gap
 
             // the tiles
@@ -193,6 +201,7 @@ Item {
                 }
             }
         }
+        }
     }
 
     // ---- the Controls gallery, to the left of the panel
@@ -241,7 +250,8 @@ Item {
         Item {
             id: head
             x: side.width + 20; y: 16; width: gal.width - side.width - 40; height: 76
-            Text { text: cc.tr("ce_sub"); color: cc.ink_(0.65); font.family: "Inter"; font.pixelSize: 13; y: 8 }
+            Text { text: cc.tr("ce_sub"); color: cc.ink_(0.65); font.family: "Inter"; font.pixelSize: 13; y: 8
+                   width: parent.width - 214; elide: Text.ElideRight }
             Rectangle {
                 anchors.right: parent.right; width: 200; height: 32; radius: 16; color: cc.ink_(0.08)
                 LineIcon { x: 10; anchors.verticalCenter: parent.verticalCenter; width: 14; height: 14; d: Ic.I.search; color: cc.ink_(0.6) }
@@ -283,7 +293,7 @@ Item {
             boundsBehavior: Flickable.StopAtBounds
             Grid {
                 id: cards
-                width: parent.width; columns: 4; columnSpacing: 10; rowSpacing: 10
+                width: parent.width; columns: Math.max(2, Math.min(5, Math.floor((parent.width + 10) / 140))); columnSpacing: 10; rowSpacing: 10
                 Repeater {
                     model: K.LIST.filter(r => (gal.cat === "all" || r[1] === gal.cat)
                                               && (!gal.q || cc.name(r[0]).toLowerCase().indexOf(gal.q) >= 0 || r[0].indexOf(gal.q) >= 0))
@@ -291,7 +301,7 @@ Item {
                         required property var modelData
                         readonly property string cid: modelData[0]
                         readonly property bool added: gal.toBar ? cc.workBar.indexOf(cid) >= 0 : cc.work.some(t => t.id === cid)
-                        width: (cards.width - 30) / 4; height: 150; radius: 16
+                        width: (cards.width - (cards.columns - 1) * 10) / cards.columns; height: 150; radius: 16
                         color: cc.ink_(0.06); border.color: cc.ink_(0.05)
                         Rectangle {
                             anchors.horizontalCenter: parent.horizontalCenter; y: 14
@@ -425,7 +435,8 @@ Item {
                 Column {
                     x: t.spanH > 1 ? 14 : art.x + art.width + 10
                     y: t.spanH > 1 ? parent.height - height - 12 : (parent.height - height) / 2
-                    width: parent.width - x - (t.spanH > 1 ? 14 : 70); spacing: 1
+                    width: parent.width - x - (t.spanH > 1 ? 14 : (t.size === "x" ? 106 : 76)); spacing: 1
+                    visible: width > 44
                     Text { width: parent.width; elide: Text.ElideRight; text: cc.media ? (cc.media.title || "") : cc.tr("cc_notplaying")
                            color: cc.ink; font.family: "Inter"; font.pixelSize: 13; font.weight: Font.DemiBold }
                     Text { width: parent.width; elide: Text.ElideRight; visible: text !== ""; text: cc.media ? (cc.media.artist || "") : ""
@@ -465,6 +476,7 @@ Item {
             visible: cc.editing
             drag.target: cc.editing ? t : null
             drag.threshold: 8
+            preventStealing: true
             cursorShape: drag.active ? Qt.ClosedHandCursor : Qt.OpenHandCursor
             onClicked: cc.sel = t.cid
             onReleased: {
