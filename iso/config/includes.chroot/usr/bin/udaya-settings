@@ -1536,7 +1536,9 @@ class Settings(QtWidgets.QWidget):
             b.pid = pid
             self.navs.addButton(b, i)
             nl.addWidget(b)
-            page = makers[pid]()
+            # a page is built the first time it's opened: Settings opens at once
+            page = QtWidgets.QWidget()
+            page.maker = makers[pid]
             self.pages.append(page)
             self.stack.addWidget(page)
             i += 1
@@ -1550,8 +1552,15 @@ class Settings(QtWidgets.QWidget):
         self.go(ids.index(self.start) if self.start in ids else 0)
 
     def go(self, i):
+        if getattr(self.pages[i], "maker", None):
+            ph = self.pages[i]
+            page = ph.maker()
+            self.stack.insertWidget(i, page)
+            self.stack.removeWidget(ph)
+            ph.deleteLater()
+            self.pages[i] = page
         cur = self.stack.currentWidget()
-        if cur and cur is not self.pages[i]:
+        if cur and cur is not self.pages[i] and hasattr(cur, "hidden"):
             cur.hidden()
         self.navs.button(i).setChecked(True)
         self.stack.setCurrentIndex(i)

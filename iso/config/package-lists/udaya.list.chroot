@@ -104,6 +104,8 @@ cups
 
 # --- Fast on low-end PCs ---
 zram-tools
+# keeps the apps you use often ready in memory, so they open faster
+preload
 earlyoom
 
 # --- Safe by default ---

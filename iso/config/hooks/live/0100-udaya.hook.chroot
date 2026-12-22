@@ -176,6 +176,17 @@ if command -v ufw >/dev/null; then
     systemctl enable ufw.service || true
 fi
 
+# ---- speed ----------------------------------------------------------------------------
+# Udaya's own apps are Python: compile them now, once. People can't write to /usr, so
+# without this every app would compile its shared code again each time it opens.
+python3 -m compileall -q -j 0 /usr/lib/udaya/python >/dev/null 2>&1 || true
+python3 -m compileall -q -j 0 /usr/lib/python3/dist-packages/PyQt6 >/dev/null 2>&1 || true
+# preload learns which apps you open and keeps their files ready in memory
+systemctl enable preload.service >/dev/null 2>&1 || true
+# no waiting at start-up for the network to be fully up
+systemctl disable NetworkManager-wait-online.service >/dev/null 2>&1 || true
+systemctl mask NetworkManager-wait-online.service >/dev/null 2>&1 || true
+
 # Everyone's files are their own: new home folders open only for their owner
 # (Settings > Privacy > Keep my files private can open one up again)
 if [ -f /etc/login.defs ]; then

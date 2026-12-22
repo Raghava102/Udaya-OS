@@ -46,6 +46,7 @@ Item {
     property var entryInfo: function (id) { return null; }
 
     signal launch(string appId)
+    property var launching: ({})            // appId -> time it was started (shell.qml)
     // right-click on an app: (id, is it pinned, its window ids, x, y in this item)
     signal appMenu(string appId, bool pinned, var winIds, real x, real y)
     signal launcherRequested()
@@ -153,6 +154,7 @@ Item {
                     iconUrl: dock.iconSource(modelData.icon)
                     lite: dock.lite
                     running: ws.length
+                    bouncing: dock.launching[modelData.id] !== undefined && ws.length === 0
                     active: ws.some(w => w.active && !w.minimized)
                     accent: dock.accent
                     onClicked: dock.clickApp(modelData.id)
@@ -172,6 +174,7 @@ Item {
                     iconUrl: dock.iconSource(modelData.icon)
                     lite: dock.lite
                     running: ws.length
+                    bouncing: dock.launching[modelData.id] !== undefined && ws.length === 0
                     active: ws.some(w => w.active && !w.minimized)
                     accent: dock.accent
                     onClicked: dock.clickApp(modelData.id)
@@ -242,8 +245,19 @@ Item {
         property bool lite: false
         property int running: 0
         property bool active: false
+        property bool bouncing: false
         property color accent: "#ff8a4c"
         default property alias content: holder.data
+        // opening: the icon hops until the window shows
+        transform: Translate { id: hop }
+        SequentialAnimation {
+            running: tile.bouncing && !tile.lite
+            loops: Animation.Infinite
+            NumberAnimation { target: hop; property: "y"; to: -16; duration: 260; easing.type: Easing.OutQuad }
+            NumberAnimation { target: hop; property: "y"; to: 0; duration: 260; easing.type: Easing.InQuad }
+            PauseAnimation { duration: 80 }
+            onRunningChanged: if (!running) hop.y = 0
+        }
         signal clicked()
         signal menu(real x, real y)
 

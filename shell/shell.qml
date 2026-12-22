@@ -193,8 +193,16 @@ ShellRoot {
     }
     function launch(id) {
         root.remember(id)
+        // the dock icon bounces until the app's window shows, like a Mac: you see it's coming
+        const l = Object.assign({}, root.launching); l[id] = Date.now(); root.launching = l
+        launchingClear.restart()
         const e = DesktopEntries.byId(id)
         if (e) e.execute(); else Quickshell.execDetached(["gtk-launch", id])
+    }
+    property var launching: ({})
+    Timer {         // nothing showed after 12 s: stop bouncing
+        id: launchingClear; interval: 12000
+        onTriggered: root.launching = {}
     }
     function launchAction(id, k) {
         const e = DesktopEntries.byId(id)
@@ -426,8 +434,42 @@ ShellRoot {
     }
     Timer { id: minTimer; interval: 250; onTriggered: minProbe.running = true }
     Timer { id: shotDelay; interval: 450; onTriggered: Quickshell.execDetached(["/usr/lib/udaya/screenshot", "area"]) }
-    Timer { id: fitTimer; interval: 400; onTriggered: { Quickshell.execDetached(["/usr/lib/udaya/fit-windows"]); fitAgain.restart() } }
-    Timer { id: fitAgain; interval: 1200; onTriggered: Quickshell.execDetached(["/usr/lib/udaya/fit-windows"]) }
+    // Keep floating windows on screen (was /usr/lib/udaya/fit-windows, a Python program started
+    // twice for every new window, right when the app itself is starting: now done here, no
+    // new process). A window bigger than the space between the top bar and the dock, or off
+    // the screen, is made to fit and centred.
+    Timer { id: fitTimer; interval: 350; onTriggered: { Hyprland.refreshToplevels(); Hyprland.refreshMonitors(); fitNow.restart(); fitAgain.restart() } }
+    Timer { id: fitNow; interval: 120; onTriggered: root.fitWindows() }
+    Timer { id: fitAgain; interval: 1300; onTriggered: { Hyprland.refreshToplevels(); fitNow.restart() } }
+    function fitWindows() {
+        const bar = root.titlebars ? 30 : 0
+        const mons = {}
+        for (const m of Hyprland.monitors.values) {
+            const o = m.lastIpcObject; if (!o || !o.width) continue
+            const sc = o.scale || 1
+            let w = o.width / sc, h = o.height / sc
+            if ((o.transform || 0) % 2) { const t = w; w = h; h = t }
+            const r = o.reserved || [0, 0, 0, 0]
+            const b = Math.max(r[3] || 0, 96)
+            mons[o.id] = [o.x + r[0], o.y + r[1] + bar, w - r[0] - r[2], h - r[1] - b - bar]
+        }
+        const cmds = []
+        for (const t of Hyprland.toplevels.values) {
+            const c = t.lastIpcObject
+            if (!c || !c.floating || c.fullscreen || c.pinned || c.mapped === false) continue
+            if (c.workspace && String(c.workspace.name || "").indexOf("special") === 0) continue
+            const a = mons[c.monitor]; if (!a || !c.at || !c.size) continue
+            const [ax, ay, aw, ah] = a, [x, y] = c.at, [w, h] = c.size
+            const big = w > aw || h > ah
+            const off = x < ax - 4 || y < ay - 4 || x + w > ax + aw + 4 || y + h > ay + ah + 4
+            if (!big && !off) continue
+            const nw = Math.round(Math.min(w, aw * 0.94)), nh = Math.round(Math.min(h, ah * 0.94))
+            const nx = Math.round(ax + (aw - nw) / 2), ny = Math.round(ay + (ah - nh) / 2)
+            if (big) cmds.push("resizewindowpixel exact " + nw + " " + nh + ",address:" + c.address)
+            cmds.push("movewindowpixel exact " + nx + " " + ny + ",address:" + c.address)
+        }
+        for (const cmd of cmds) Hyprland.dispatch(cmd)
+    }
     Connections {
         target: Hyprland
         function onRawEvent(ev) {
@@ -1296,11 +1338,13 @@ ShellRoot {
     property bool camOn: false
     Process {
         id: camProbe
-        command: ["sh", "-c", "find /proc/[0-9]*/fd -maxdepth 1 -lname '/dev/video*' -print -quit 2>/dev/null | grep -q . && echo cam; " +
-                  "timeout 3 pw-dump 2>/dev/null | grep -q '\"media.class\": \"Stream/Input/Audio\"' && echo mic; true"]
+        // cheap checks (this runs every few seconds): the camera driver's use count, and a
+        // sound card capturing right now
+        command: ["sh", "-c", "for m in /sys/module/uvcvideo/refcnt; do [ -r $m ] && [ \"$(cat $m)\" -gt 0 ] && echo cam; done; " +
+                  "grep -qs RUNNING /proc/asound/card*/pcm*c/sub*/status && echo mic; true"]
         stdout: StdioCollector { onStreamFinished: { root.camOn = text.indexOf("cam") >= 0; root.micOn = text.indexOf("mic") >= 0 } }
     }
-    Timer { interval: 3000; running: true; repeat: true; onTriggered: camProbe.running = true }
+    Timer { interval: 4000; running: true; repeat: true; onTriggered: camProbe.running = true }
     readonly property var sinks: {
         const out = []
         const ns = Pipewire.nodes ? Pipewire.nodes.values : []
@@ -1771,6 +1815,7 @@ ShellRoot {
                     onWindowAction: (id, what) => root.windowAction(id, what)
                     tray: root.tray
                     onLaunch: (appId) => root.launch(appId)
+                    launching: root.launching
                     onLauncherRequested: root.toggleLauncher()
                     onControlRequested: root.toggleControl()
                 }

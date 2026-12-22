@@ -33,12 +33,21 @@ CODES = [c for c, _, _ in LANGS]
 LANG_ENV = {c: ("en_IN:en" if c == "en" else f"{c}:en_IN:en") for c in CODES}
 
 
+_LANG = [None, 0.0]       # (code, when it was read): asked hundreds of times while a window opens
+
+
 def language():
+    import time
+    now = time.monotonic()
+    if _LANG[0] and now - _LANG[1] < 2:
+        return _LANG[0]
     try:
         first = (UDAYA / "language").read_text().strip().split(":")[0].split("_")[0]
-        return first if first in CODES else "en"
+        code = first if first in CODES else "en"
     except OSError:
-        return "en"
+        code = "en"
+    _LANG[0], _LANG[1] = code, now
+    return code
 
 
 def tr(key, code=None):
