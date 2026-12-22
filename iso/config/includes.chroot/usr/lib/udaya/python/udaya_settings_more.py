@@ -1341,6 +1341,7 @@ class LockPage(S.Page):
                             combo([("unlocked", tr("lk_prev_unlocked")), ("always", tr("lk_prev_always")), ("never", tr("lk_prev_never"))],
                                   cur_p if cur_p in ("always", "unlocked", "never") else "unlocked",
                                   lambda v: S.save("lock-previews", v))))
+        self.customize()
         self.add(S.row_card(tr("lk_try"), tr("lk_try_sub"), S.button(tr("lk_lock_now"), True,
                                                                         lambda: S.detach(*S.SHELL, "lock", "lock"))))
         self.add(S.label(tr("lk_when"), "note"))
@@ -1348,6 +1349,121 @@ class LockPage(S.Page):
 
     def pick(self, st):
         S.save("lock-style", st)
+
+    # ---- the clock, the date and the animations, like customizing a Mac's lock screen
+    FONTS = [("glass", "Inter", 700), ("thin", "Inter", 200), ("serif", "Noto Serif", 600),
+             ("round", "Comfortaa", 700), ("mono", "JetBrains Mono", 600), ("tall", "Oswald", 500)]
+    COLOURS = [("glass", "rgba(255,255,255,150)"), ("white", "#ffffff"), ("sun", "#ffb46b"), ("sky", "#9fd3ff"),
+               ("rose", "#ff9fb8"), ("mint", "#9ff0c8"), ("theme", None)]
+
+    def look(self):
+        try:
+            return json.loads(S.read("lock-clock.json", "{}") or "{}")
+        except ValueError:
+            return {}
+
+    def set_look(self, key, value):
+        d = self.look()
+        d[key] = value
+        S.save("lock-clock.json", json.dumps(d, indent=1))
+        self.mark()
+
+    def customize(self):
+        d = self.look()
+        self.add(S.label(tr("lc_title"), "h2"))
+        self.add(S.label(tr("lc_sub"), "note"))
+        # clock font: six "12"s, each in its font
+        card, fl = S.card()
+        col = QtWidgets.QVBoxLayout()
+        col.addWidget(S.label(tr("lc_font"), "cardTitle"))
+        row = QtWidgets.QHBoxLayout()
+        row.setSpacing(8)
+        self.font_btns = {}
+        for key, fam, w in self.FONTS:
+            b = QtWidgets.QPushButton("12")
+            b.setCheckable(True)
+            b.setCursor(Qt.CursorShape.PointingHandCursor)
+            b.setMinimumSize(62, 54)
+            f = QtGui.QFont(fam, 20)
+            f.setWeight(QtGui.QFont.Weight(w))
+            b.setFont(f)
+            b.setToolTip(tr("lc_f_" + key))
+            b.clicked.connect(lambda _c=False, k=key, w=w: (self.set_look("font", k), self.set_look("weight", w), self.weight.setValue(w)))
+            self.font_btns[key] = b
+            row.addWidget(b)
+        row.addStretch(1)
+        col.addLayout(row)
+        fl.addLayout(col, 1)
+        self.add(card)
+        self.weight = slider(100, 900, d.get("weight", 700), lambda v: self.set_look("weight", int(v)))
+        self.weight.setSingleStep(50)
+        self.add(S.row_card(tr("lc_weight"), tr("lc_weight_sub"), self.weight))
+        self.add(S.row_card(tr("lc_size"), tr("lc_size_sub"), slider(40, 115, d.get("size", 100), lambda v: self.set_look("size", int(v)))))
+        # colour
+        sw = QtWidgets.QWidget()
+        h = QtWidgets.QHBoxLayout(sw)
+        h.setContentsMargins(0, 0, 0, 0)
+        h.setSpacing(8)
+        self.col_btns = {}
+        for key, c in self.COLOURS:
+            b = QtWidgets.QPushButton("")
+            b.setCheckable(True)
+            b.setFixedSize(30, 30)
+            b.setCursor(Qt.CursorShape.PointingHandCursor)
+            b.setToolTip(tr("lc_c_" + key))
+            fill = c or "qlineargradient(x1:0,y1:0,x2:1,y2:1,stop:0 #ff8a4c,stop:1 #7a4b8f)"
+            b.setStyleSheet(f"QPushButton{{background:{fill};border-radius:15px;border:2px solid rgba(128,128,128,90)}}"
+                            "QPushButton:checked{border:3px solid #0a7aff}")
+            b.clicked.connect(lambda _c=False, k=key: self.set_look("color", k))
+            self.col_btns[key] = b
+            h.addWidget(b)
+        self.add(S.row_card(tr("lc_colour"), tr("lc_colour_sub"), sw))
+        nums = [("latin", "123"), ("telugu", "౧౨౩ Telugu"), ("deva", "१२३ Devanagari"), ("bengali", "১২৩ Bengali"),
+                ("tamil", "௧௨௩ Tamil"), ("kannada", "೧೨೩ Kannada")]
+        self.add(S.row_card(tr("lc_nums"), tr("lc_nums_sub"), combo(nums, d.get("num", "latin"), lambda v: self.set_look("num", v))))
+        self.add(S.row_card(tr("lc_clock"), "", combo([("auto", tr("lc_auto")), ("12", tr("lc_12")), ("24", tr("lc_24"))],
+                                                     d.get("clock", "auto"), lambda v: self.set_look("clock", v))))
+        secs = S.switch(bool(d.get("secs", False)))
+        secs.clicked.connect(lambda on: self.set_look("secs", bool(on)))
+        self.add(S.row_card(tr("lc_secs"), "", secs))
+        # day and date
+        self.add(S.row_card(tr("lc_date"), "", combo([("long", tr("lc_d_long")), ("short", tr("lc_d_short")), ("day", tr("lc_d_day")), ("none", tr("lc_d_none"))],
+                                                    d.get("date", "long"), lambda v: self.set_look("date", v))))
+        self.add(S.row_card(tr("lc_place"), "", combo([("above", tr("lc_above")), ("below", tr("lc_below"))],
+                                                     d.get("place", "above"), lambda v: self.set_look("place", v))))
+        self.add(S.row_card(tr("lc_pos"), "", combo([("top", tr("lc_top")), ("mid", tr("lc_mid"))],
+                                                   d.get("pos", "top"), lambda v: self.set_look("pos", v))))
+        # animations
+        self.add(S.label(tr("lc_anim"), "h2"))
+        self.add(S.row_card(tr("lc_enter"), tr("lc_enter_sub"), combo(
+            [("rise", tr("lc_e_rise")), ("fade", tr("lc_e_fade")), ("glass", tr("lc_e_glass")), ("zoom", tr("lc_e_zoom")), ("none", tr("lc_none"))],
+            d.get("enter", "rise"), lambda v: self.set_look("enter", v))))
+        self.add(S.row_card(tr("lc_exit"), tr("lc_exit_sub"), combo(
+            [("zoom", tr("lc_x_zoom")), ("slide", tr("lc_x_slide")), ("dissolve", tr("lc_x_dissolve")), ("none", tr("lc_none"))],
+            d.get("exit", "zoom"), lambda v: self.set_look("exit", v))))
+        self.add(S.row_card(tr("lc_motion"), tr("lc_motion_sub"), combo(
+            [("drift", tr("lc_m_drift")), ("parallax", tr("lc_m_parallax")), ("still", tr("lc_m_still"))],
+            d.get("motion", "drift"), lambda v: self.set_look("motion", v))))
+        self.add(S.row_card(tr("lc_ambient"), tr("lc_ambient_sub"), combo(
+            [("motes", tr("lc_a_motes")), ("rays", tr("lc_a_rays")), ("sparkle", tr("lc_a_sparkle")), ("none", tr("lc_none"))],
+            d.get("ambient", "motes"), lambda v: self.set_look("ambient", v))))
+        for key, default in (("glow", True), ("roll", True), ("blink", False)):
+            b = S.switch(bool(d.get(key, default)))
+            b.clicked.connect(lambda on, k=key: self.set_look(k, bool(on)))
+            self.add(S.row_card(tr("lc_" + key), tr("lc_" + key + "_sub"), b))
+        self.add(S.row_card(tr("lc_reset"), tr("lc_reset_sub"), S.button(tr("ce_reset"), cb=self.reset_look)))
+        self.mark()
+
+    def mark(self):
+        d = self.look()
+        for k, b in self.font_btns.items():
+            b.setChecked(d.get("font", "glass") == k)
+        for k, b in self.col_btns.items():
+            b.setChecked(d.get("color", "glass") == k)
+
+    def reset_look(self):
+        S.save("lock-clock.json", "{}")
+        self.mark()
 
     def choose(self):
         d = QtWidgets.QFileDialog.getExistingDirectory(self, tr("lk_photos_dir"), self.folder.text())

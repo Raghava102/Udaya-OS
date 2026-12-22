@@ -40,6 +40,40 @@ Item {
     property string photos: ""
     readonly property bool reflection: bgStyle === "reflection" || bgStyle === ""
 
+    // ---- your clock and animations (Settings > Lock screen > Customize, ~/.config/udaya/lock-clock.json)
+    property var look: ({})
+    function lk(k, d) { return root.look && root.look[k] !== undefined ? root.look[k] : d }
+    readonly property string fontKey: lk("font", "glass")
+    readonly property var fontFace: ({ glass: ["Inter", 700], thin: ["Inter", 200], serif: ["Noto Serif", 600],
+                                       round: ["Comfortaa", 700], mono: ["JetBrains Mono", 600], tall: ["Oswald", 500] })[fontKey] || ["Inter", 700]
+    readonly property int clockWeight: lk("weight", fontFace[1])
+    readonly property real clockScale: Math.max(0.4, Math.min(1.15, lk("size", 100) / 100))
+    readonly property string clockColorKey: lk("color", "glass")
+    readonly property color clockColor: ({ glass: Qt.rgba(1, 1, 1, 0.86), white: "#ffffff", sun: "#ffb46b", sky: "#9fd3ff",
+                                           rose: "#ff9fb8", mint: "#9ff0c8" })[clockColorKey] || (clockColorKey === "theme" && theme ? Qt.lighter(theme.accent, 1.35) : Qt.rgba(1, 1, 1, 0.86))
+    readonly property string numerals: lk("num", "latin")
+    readonly property bool use24: lk("clock", "auto") === "auto" ? root.h24 : lk("clock", "auto") === "24"
+    readonly property bool showSecs: lk("secs", false)
+    readonly property string dateKind: lk("date", "long")
+    readonly property bool dateBelow: lk("place", "above") === "below"
+    readonly property bool clockMid: lk("pos", "top") === "mid"
+    readonly property string enterKind: lk("enter", "rise")
+    readonly property string exitKind: lk("exit", "zoom")
+    readonly property bool glow: lk("glow", true)
+    readonly property bool blink: lk("blink", false)
+    readonly property bool roll: lk("roll", true)
+    readonly property string motion: lk("motion", "drift")
+    readonly property string ambient: lk("ambient", "motes")
+    readonly property bool moving: !root.lite && root.viewVisible
+    function digits(t) {
+        const sets = { telugu: "౦౧౨౩౪౫౬౭౮౯", deva: "०१२३४५६७८९", bengali: "০১২৩৪৫৬৭৮৯", tamil: "௦௧௨௩௪௫௬௭௮௯", kannada: "೦೧೨೩೪೫೬೭೮೯" }
+        const set = sets[root.numerals]
+        return set ? String(t).replace(/[0-9]/g, c => set[parseInt(c)]) : String(t)
+    }
+    readonly property string timeText: digits(Qt.formatTime(root.now, root.use24 ? "HH:mm" : "h:mm"))
+    readonly property string secText: digits(Qt.formatTime(root.now, "ss"))
+    onTimeTextChanged: if (root.roll && root.moving && root.tahoe) rollFx.restart()
+
     // reflection: the time sits on the horizon. Other pictures: a little higher, no mirror.
     readonly property real horizon: height * (reflection ? 0.62 : 0.5)
     readonly property var teDays: ["ఆదివారం", "సోమవారం", "మంగళవారం", "బుధవారం", "గురువారం", "శుక్రవారం", "శనివారం"]
@@ -82,7 +116,7 @@ Item {
     onViewVisibleChanged: if (viewVisible) password.forceActiveFocus()
     // back to the starting state, for the next time the shell locks
     function reset() {
-        unlocking = false; message = ""; password.text = ""
+        unlocking = false; message = ""; password.text = ""; root.y = 0
         sunBox.y = root.horizon - 60; form.opacity = 1; dawn.opacity = 0
         password.forceActiveFocus()
     }
@@ -94,6 +128,116 @@ Item {
         style: root.bgStyle; theme: root.theme; lite: root.lite
         running: root.viewVisible && !root.reflection
         wallpaper: root.wallpaper; photos: root.photos
+        // Moving wallpaper: a slow camera drift (like a Mac's aerials), or it follows the pointer
+        transform: [
+            Scale { origin.x: scene.width / 2; origin.y: scene.height / 2
+                    xScale: root.motion === "still" || root.lite ? 1 : 1.07; yScale: xScale },
+            Translate { id: sceneMove }
+        ]
+    }
+    SequentialAnimation {
+        running: root.moving && root.motion === "drift" && !root.reflection
+        loops: Animation.Infinite
+        ParallelAnimation {
+            NumberAnimation { target: sceneMove; property: "x"; from: -root.width * 0.025; to: root.width * 0.025; duration: 26000; easing.type: Easing.InOutSine }
+            NumberAnimation { target: sceneMove; property: "y"; from: root.height * 0.012; to: -root.height * 0.012; duration: 26000; easing.type: Easing.InOutSine }
+        }
+        ParallelAnimation {
+            NumberAnimation { target: sceneMove; property: "x"; to: -root.width * 0.025; duration: 26000; easing.type: Easing.InOutSine }
+            NumberAnimation { target: sceneMove; property: "y"; to: root.height * 0.012; duration: 26000; easing.type: Easing.InOutSine }
+        }
+    }
+    HoverHandler {
+        enabled: root.motion === "parallax" && !root.lite
+        onPointChanged: {
+            sceneMove.x = -(point.position.x / Math.max(1, root.width) - 0.5) * root.width * 0.04
+            sceneMove.y = -(point.position.y / Math.max(1, root.height) - 0.5) * root.height * 0.04
+        }
+    }
+
+    // theme light over the picture: floating motes, light rays or sparkles in your theme's colour
+    Item {
+        id: ambientLayer
+        anchors.fill: parent
+        visible: !root.lite && root.ambient !== "none"
+        readonly property color tint: root.theme ? Qt.lighter(root.theme.accent, 1.3) : "#ffd59a"
+        Repeater {      // floating motes, rising slowly
+            model: root.ambient === "motes" && !root.lite ? 34 : 0
+            Rectangle {
+                required property int index
+                readonly property real r1: Math.abs(Math.sin(index * 12.9898) * 43758.5453) % 1
+                readonly property real r2: Math.abs(Math.sin(index * 78.233) * 12543.123) % 1
+                x: r1 * root.width
+                width: 3 + r2 * 5; height: width; radius: width / 2
+                color: ambientLayer.tint
+                opacity: 0
+                SequentialAnimation on y {
+                    running: root.moving; loops: Animation.Infinite
+                    PauseAnimation { duration: r2 * 9000 }
+                    NumberAnimation { from: root.height * (0.75 + r1 * 0.25); to: root.height * (0.15 + r2 * 0.3); duration: 14000 + r1 * 9000; easing.type: Easing.OutSine }
+                }
+                SequentialAnimation on opacity {
+                    running: root.moving; loops: Animation.Infinite
+                    PauseAnimation { duration: r2 * 9000 }
+                    NumberAnimation { from: 0; to: 0.55 + r1 * 0.35; duration: 3000 }
+                    PauseAnimation { duration: 7000 + r1 * 4000 }
+                    NumberAnimation { to: 0; duration: 4000 + r1 * 5000 }
+                }
+            }
+        }
+        Item {          // light rays from the top, slowly turning
+            visible: root.ambient === "rays"
+            anchors.fill: parent
+            Repeater {
+                model: root.ambient === "rays" ? 7 : 0
+                Rectangle {
+                    required property int index
+                    x: root.width * 0.5 - width / 2; y: -root.height * 0.2
+                    width: root.width * 0.07; height: root.height * 1.3
+                    transformOrigin: Item.Top
+                    rotation: -36 + index * 12
+                    gradient: Gradient {
+                        GradientStop { position: 0.0; color: Qt.rgba(ambientLayer.tint.r, ambientLayer.tint.g, ambientLayer.tint.b, 0.22) }
+                        GradientStop { position: 0.7; color: Qt.rgba(ambientLayer.tint.r, ambientLayer.tint.g, ambientLayer.tint.b, 0.0) }
+                    }
+                    SequentialAnimation on rotation {
+                        running: root.moving; loops: Animation.Infinite
+                        NumberAnimation { to: -36 + index * 12 + 5; duration: 9000 + index * 700; easing.type: Easing.InOutSine }
+                        NumberAnimation { to: -36 + index * 12 - 5; duration: 9000 + index * 700; easing.type: Easing.InOutSine }
+                    }
+                    SequentialAnimation on opacity {
+                        running: root.moving; loops: Animation.Infinite
+                        NumberAnimation { to: 0.4; duration: 4000 + index * 500; easing.type: Easing.InOutSine }
+                        NumberAnimation { to: 1; duration: 4000 + index * 500; easing.type: Easing.InOutSine }
+                    }
+                }
+            }
+        }
+        Repeater {      // sparkles that twinkle here and there
+            model: root.ambient === "sparkle" ? 26 : 0
+            Text {
+                required property int index
+                readonly property real r1: Math.abs(Math.sin(index * 19.17) * 43758.5453) % 1
+                readonly property real r2: Math.abs(Math.sin(index * 41.71) * 12543.123) % 1
+                x: r1 * root.width; y: r2 * root.height * 0.7
+                text: "✦"; color: ambientLayer.tint; font.pixelSize: 8 + r2 * 14
+                opacity: 0
+                SequentialAnimation on opacity {
+                    running: root.moving; loops: Animation.Infinite
+                    PauseAnimation { duration: r1 * 6000 }
+                    NumberAnimation { to: 0.9; duration: 900; easing.type: Easing.OutCubic }
+                    NumberAnimation { to: 0; duration: 1600; easing.type: Easing.InCubic }
+                    PauseAnimation { duration: 2000 + r2 * 5000 }
+                }
+                SequentialAnimation on scale {
+                    running: root.moving; loops: Animation.Infinite
+                    PauseAnimation { duration: r1 * 6000 }
+                    NumberAnimation { from: 0.3; to: 1.2; duration: 900 }
+                    NumberAnimation { to: 0.5; duration: 1600 }
+                    PauseAnimation { duration: 2000 + r2 * 5000 }
+                }
+            }
+        }
     }
     // a soft shade under the clock and the password, so they read on any picture
     Rectangle {
@@ -224,11 +368,15 @@ Item {
     // large bold clock at the top, you and the password at the bottom.
     readonly property bool tahoe: !reflection
     property real introY: 0
+    readonly property real clockTop: root.clockMid ? root.height * 0.24 : root.height * 0.075
     Text {
         id: dateT
         anchors.horizontalCenter: parent.horizontalCenter
-        y: root.tahoe ? root.height * 0.075 + root.introY : root.horizon - clock.height - 34
-        text: root.loc.toString(root.now, "dddd, d MMMM")
+        visible: root.dateKind !== "none"
+        y: !root.tahoe ? root.horizon - clock.height - 34
+           : root.dateBelow ? clockBox.y + clockBox.height + 6
+           : root.clockTop + root.introY
+        text: root.digits(root.loc.toString(root.now, ({ long: "dddd, d MMMM", short: "ddd d MMM", day: "dddd" })[root.dateKind] || "dddd, d MMMM"))
         color: root.tahoe ? Qt.rgba(1, 1, 1, 0.92) : "#fff5eb"
         font.family: "Inter"; font.pixelSize: root.tahoe ? Math.max(20, root.height * 0.026) : 22
         font.weight: root.tahoe ? Font.DemiBold : Font.Medium
@@ -238,8 +386,10 @@ Item {
         id: clockBox
         anchors.horizontalCenter: parent.horizontalCenter
         width: clock.width; height: clock.height
-        y: root.tahoe ? dateT.y + dateT.height - clock.font.pixelSize * 0.1
-                      : root.horizon - height + clock.font.pixelSize * 0.18
+        y: !root.tahoe ? root.horizon - height + clock.font.pixelSize * 0.18
+           : (root.dateBelow || root.dateKind === "none") ? root.clockTop + root.introY
+           : dateT.y + dateT.height - clock.font.pixelSize * 0.1
+        transformOrigin: Item.Center
         // Tahoe: big bold numbers of frosted glass: a soft shadow under, a bright edge on top
         Text {
             visible: root.tahoe
@@ -247,14 +397,46 @@ Item {
             text: clock.text; font: clock.font
             color: Qt.rgba(0, 0, 0, 0.16)
         }
+        // the glow: your theme's light breathing behind the numbers
+        Text {
+            visible: root.glow && root.tahoe && !root.lite
+            anchors.centerIn: clock
+            text: clock.text; font: clock.font
+            color: root.theme ? Qt.lighter(root.theme.accent, 1.4) : "#ffd59a"
+            style: Text.Outline; styleColor: color
+            opacity: 0
+            SequentialAnimation on opacity {
+                running: root.glow && root.moving; loops: Animation.Infinite
+                NumberAnimation { to: 0.32; duration: 2600; easing.type: Easing.InOutSine }
+                NumberAnimation { to: 0.04; duration: 2600; easing.type: Easing.InOutSine }
+            }
+        }
         Text {
             id: clock
-            text: Qt.formatTime(root.now, root.h24 ? "HH:mm" : "h:mm")
-            color: root.tahoe ? Qt.rgba(1, 1, 1, 0.86) : "#fff8f0"
-            font.family: "Inter"
-            font.pixelSize: root.tahoe ? Math.min(root.height * 0.25, 290) : Math.min(root.height * 0.22, 240)
-            font.weight: root.tahoe ? Font.Bold : Font.Light
-            font.letterSpacing: root.tahoe ? -Math.min(root.height * 0.25, 290) * 0.03 : -4
+            // the colon blinks on its own (below) when Blinking colon is on
+            // (the colon turns see-through, so nothing moves sideways)
+            text: root.blink && root.now.getSeconds() % 2 === 1 ? root.timeText.replace(":", "<font color=\"#00000000\">:</font>") : root.timeText
+            color: root.tahoe ? root.clockColor : "#fff8f0"
+            font.family: root.fontFace[0]
+            font.pixelSize: (root.tahoe ? Math.min(root.height * 0.25, 290) : Math.min(root.height * 0.22, 240)) * (root.tahoe ? root.clockScale : 1)
+            font.weight: root.tahoe ? root.clockWeight : Font.Light
+            font.letterSpacing: root.tahoe ? (root.fontKey === "glass" ? -font.pixelSize * 0.03 : 0) : -4
+            // a new minute rolls in from below
+            transform: Translate { id: rollY }
+        }
+        SequentialAnimation {
+            id: rollFx
+            ParallelAnimation {
+                NumberAnimation { target: rollY; property: "y"; from: clock.font.pixelSize * 0.25; to: 0; duration: 520; easing.type: Easing.OutBack }
+                NumberAnimation { target: clock; property: "opacity"; from: 0.2; to: 1; duration: 420 }
+            }
+        }
+        Text {          // seconds, small, after the minutes
+            visible: root.showSecs && root.tahoe
+            x: clock.width + clock.font.pixelSize * 0.05; y: clock.font.pixelSize * 0.18
+            text: root.secText; color: root.clockColor
+            font.family: clock.font.family; font.pixelSize: clock.font.pixelSize * 0.3; font.weight: Font.DemiBold
+            opacity: 0.8
         }
         Item {      // the glass edge: the top of the numbers a little brighter
             visible: root.tahoe
@@ -429,12 +611,17 @@ Item {
     }
 
     // arriving: the clock comes down into place and the rest fades in, like a Mac waking
+    // arriving, the way you chose: rise | fade | glass | zoom | none
     ParallelAnimation {
         id: introFx
-        NumberAnimation { target: root; property: "introY"; from: -28; to: 0; duration: 520; easing.type: Easing.OutCubic }
-        NumberAnimation { targets: [dateT, clockBox, form]; property: "opacity"; from: 0; to: 1; duration: 420; easing.type: Easing.OutCubic }
+        NumberAnimation { target: root; property: "introY"; from: root.enterKind === "rise" ? 70 : (root.enterKind === "glass" ? -20 : 0); to: 0
+                          duration: root.enterKind === "rise" ? 900 : 700; easing.type: Easing.OutCubic }
+        NumberAnimation { targets: [dateT, clockBox, form]; property: "opacity"; from: 0; to: 1; duration: root.enterKind === "glass" ? 1100 : 600; easing.type: Easing.OutCubic }
+        NumberAnimation { target: clockBox; property: "scale"; from: root.enterKind === "zoom" ? 0.7 : (root.enterKind === "glass" ? 1.12 : 0.97); to: 1
+                          duration: root.enterKind === "zoom" ? 800 : 900; easing.type: root.enterKind === "zoom" ? Easing.OutBack : Easing.OutCubic }
+        NumberAnimation { target: scene; property: "opacity"; from: root.enterKind === "glass" ? 0.3 : 1; to: 1; duration: 900 }
     }
-    Component.onCompleted: if (tahoe && !lite) introFx.start()
+    Component.onCompleted: if (tahoe && !lite && enterKind !== "none") introFx.start()
 
     // sleep, bottom right
     Rectangle {
@@ -497,11 +684,12 @@ Item {
                 PauseAnimation { duration: root.tahoe ? 0 : 250 }
                 NumberAnimation { target: dawn; property: "opacity"; to: root.tahoe ? 0 : 0.85; duration: root.tahoe ? 0 : 300 }
             }
-            // Tahoe: the clock lifts away and everything opens out to the desktop
-            NumberAnimation { target: root; property: "introY"; to: root.tahoe ? -40 : 0; duration: 380; easing.type: Easing.InCubic }
-            NumberAnimation { targets: root.tahoe ? [dateT, clockBox] : []; property: "opacity"; to: 0; duration: 340 }
-            NumberAnimation { target: scene; property: "scale"; to: root.tahoe ? 1.08 : 1; duration: 420; easing.type: Easing.InCubic }
-            NumberAnimation { target: scene; property: "opacity"; to: root.tahoe ? 0 : 1; duration: 420; easing.type: Easing.InCubic }
+            // Tahoe, the way you chose: zoom through | slide up | dissolve | none
+            NumberAnimation { target: root; property: "introY"; to: root.tahoe && root.exitKind === "zoom" ? -40 : 0; duration: 380; easing.type: Easing.InCubic }
+            NumberAnimation { targets: root.tahoe && root.exitKind !== "none" ? [dateT, clockBox, ambientLayer] : []; property: "opacity"; to: 0; duration: 340 }
+            NumberAnimation { target: scene; property: "scale"; to: root.tahoe && root.exitKind === "zoom" ? 1.08 : 1; duration: 420; easing.type: Easing.InCubic }
+            NumberAnimation { target: scene; property: "opacity"; to: root.tahoe && root.exitKind !== "slide" ? 0 : 1; duration: root.exitKind === "dissolve" ? 600 : (root.exitKind === "none" ? 0 : 420); easing.type: Easing.InCubic }
+            NumberAnimation { target: root; property: "y"; to: root.tahoe && root.exitKind === "slide" ? -root.height : 0; duration: 480; easing.type: Easing.InCubic }
         }
         ScriptAction { script: root.done() }
     }

@@ -129,6 +129,9 @@ spice-vdagent
 papirus-icon-theme
 fonts-inter
 fonts-jetbrains-mono
+# lock screen clock fonts (Settings > Lock screen > Customize)
+fonts-comfortaa
+fonts-oswald
 # webp wallpapers in Qt
 qt6-image-formats-plugins
 curl

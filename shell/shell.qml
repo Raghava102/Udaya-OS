@@ -1199,6 +1199,13 @@ ShellRoot {
             }
         }
     }
+    // the clock, date and animations on the lock screen (Settings > Lock screen > Customize)
+    property var lockLook: ({})
+    FileView {
+        path: root.conf + "/lock-clock.json"; printErrors: false; watchChanges: true; onFileChanged: reload()
+        onLoaded: { try { root.lockLook = JSON.parse(text()) } catch (e) { root.lockLook = {} } }
+        onLoadFailed: root.lockLook = {}
+    }
     property string lockStyle: "tahoe"
     property string lockPhotos: root.home + "/Pictures"
     FileView {
@@ -2006,6 +2013,7 @@ ShellRoot {
                 notes: root.lockNotes
                 previews: root.lockPreviews
                 usbWaiting: root.usbWaiting
+                look: root.lockLook
                 onSwitchUser: Quickshell.execDetached(["env", "SHELL=/bin/sh", "pkexec", "/usr/lib/udaya/switch-user"])
                 onUnlocked: {
                     sessionLock.locked = false

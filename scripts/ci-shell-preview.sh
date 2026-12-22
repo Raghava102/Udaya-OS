@@ -439,6 +439,10 @@ ipc lock lock; sleep 2.5; shot lock-screen
 notify-send -a Telegram "Ravi" "Are you coming to the lab today?" >> "$OUT/notify.log" 2>&1
 notify-send -a Firefox "Download finished" "udaya-os.iso is in Downloads" >> "$OUT/notify.log" 2>&1
 sleep 1.5; shot lock-notes
+# Settings > Lock screen > Customize: serif clock in Telugu digits, date below, light rays
+mkdir -p "$HOME/.config/udaya"
+printf '{"font":"serif","weight":600,"color":"theme","num":"telugu","date":"short","place":"below","ambient":"rays","secs":true}\n' > "$HOME/.config/udaya/lock-clock.json"
+sleep 2.5; shot lock-custom
 
 kill $QS
 cp "$XDG_RUNTIME_DIR"/hypr/*/hyprland.log "$OUT/hyprland-full.log" 2>/dev/null
