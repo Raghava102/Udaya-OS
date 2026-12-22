@@ -7,7 +7,11 @@
 #                             (their lock screen asks for their password), else the login screen
 set -u
 mkdir -p /run/udaya
+# what happened, for "Switch user doesn't work" reports: /run/udaya/switch-user.log
+exec 2>>/run/udaya/switch-user.log
+log() { echo "$(date '+%F %T') $*" >&2; }
 target="${1:-}"
+log "asked by uid ${PKEXEC_UID:-?} for '${target}'"
 case "$target" in *[!a-z0-9_.-]*) target="" ;; esac
 
 # signed-in people: "login vt" for each desktop session
@@ -24,7 +28,7 @@ sessions() {
 
 if [ -n "$target" ]; then
     vt=$(sessions | awk -v u="$target" '$1 == u { print $2; exit }')
-    if [ -n "$vt" ]; then chvt "$vt"; exit 0; fi
+    if [ -n "$vt" ]; then log "back to $target on screen $vt"; chvt "$vt"; exit 0; fi
 fi
 
 GREETER=$(sed -n 's/^user = "\(.*\)"/\1/p' /etc/greetd/config.toml 2>/dev/null | head -n1)
@@ -34,7 +38,7 @@ chmod 644 /run/udaya/switch-to
 used=" $(sessions | awk '{ printf "%s ", $2 }')"
 for n in 2 3 4 5 6 7 8; do
     if systemctl is-active -q "udaya-switch-greeter-$n.service" && ! echo "$used" | grep -q " $n "; then
-        chvt "$n"; exit 0
+        log "login screen already open on screen $n"; chvt "$n"; exit 0
     fi
 done
 # else a new one on the first free console
@@ -49,7 +53,8 @@ vt = $n
 command = "/usr/lib/udaya/greeter"
 user = "${GREETER:-_greetd}"
 CONF
-    systemd-run --quiet --unit="udaya-switch-greeter-$n" --collect -p Restart=no greetd -c "/run/udaya/greetd-$n.toml"
+    log "starting a login screen on screen $n"
+    systemd-run --quiet --unit="udaya-switch-greeter-$n" --collect -p Restart=no greetd -c "/run/udaya/greetd-$n.toml" >&2
     sleep 0.6
     chvt "$n"
     exit 0

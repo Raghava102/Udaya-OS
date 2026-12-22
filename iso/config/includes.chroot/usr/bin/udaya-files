@@ -581,6 +581,16 @@ class Files(K.AppWindow):
         if path != "trash:" and not Path(path).is_dir():
             self.notify(t("files_gone", "That folder is not there any more"))
             return
+        # someone else's home with "Keep my files private" on: say so (not "This folder is empty")
+        if path != "trash:" and not os.access(path, os.R_OK | os.X_OK):
+            try:
+                import pwd
+                pw = pwd.getpwuid(os.stat(path).st_uid)
+                who = pw.pw_gecos.split(",")[0] or pw.pw_name
+            except (OSError, KeyError):
+                who = "?"
+            self.notify("🔒  " + t("files_private", "{who}'s private folder: only they can open it").replace("{who}", who))
+            return
         if remember:
             self.history = self.history[:self.hpos + 1] + [path]
             self.hpos = len(self.history) - 1

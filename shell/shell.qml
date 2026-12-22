@@ -679,7 +679,7 @@ ShellRoot {
         // other person's screen (or the login screen) opens on a screen of its own
         if (what.indexOf("switchuser") === 0) {
             root.lockNow()
-            Quickshell.execDetached(["sh", "-c", "sleep 0.6; pkexec /usr/lib/udaya/switch-user \"$0\"", what.indexOf(":") > 0 ? what.split(":")[1] : ""])
+            Quickshell.execDetached(["sh", "-c", "sleep 0.6; SHELL=/bin/sh pkexec /usr/lib/udaya/switch-user \"$0\"", what.indexOf(":") > 0 ? what.split(":")[1] : ""])
             return
         }
         switch (what) {
@@ -1857,7 +1857,7 @@ ShellRoot {
                 notes: root.lockNotes
                 previews: root.lockPreviews
                 usbWaiting: root.usbWaiting
-                onSwitchUser: Quickshell.execDetached(["pkexec", "/usr/lib/udaya/switch-user"])
+                onSwitchUser: Quickshell.execDetached(["env", "SHELL=/bin/sh", "pkexec", "/usr/lib/udaya/switch-user"])
                 onUnlocked: {
                     sessionLock.locked = false
                     // the first unlock of the session opens the keyboard shortcuts too

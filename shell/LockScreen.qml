@@ -456,8 +456,13 @@ Item {
         width: swT.implicitWidth + 28; height: 38; radius: 19
         color: swM.containsMouse ? Qt.rgba(1, 0.97, 0.93, 0.16) : Qt.rgba(1, 0.97, 0.93, 0.08)
         border.color: Qt.rgba(1, 0.86, 0.75, 0.22)
-        Text { id: swT; anchors.centerIn: parent; text: "👥  " + root.tr("pw_switch"); color: "#fff5eb"; font.family: "Inter"; font.pixelSize: 13 }
-        MouseArea { id: swM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.switchUser() }
+        // the login screen takes a few seconds to start the first time: say so, and don't start it twice
+        property bool opening: false
+        Timer { id: swWait; interval: 12000; onTriggered: parent.opening = false }
+        Text { id: swT; anchors.centerIn: parent; color: "#fff5eb"; font.family: "Inter"; font.pixelSize: 13
+               text: parent.opening ? "⏳  " + root.tr("pw_opening") : "👥  " + root.tr("pw_switch") }
+        MouseArea { id: swM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                    onClicked: { if (parent.opening) return; parent.opening = true; swWait.restart(); root.switchUser() } }
     }
 
     // any input during the grace period unlocks straight away

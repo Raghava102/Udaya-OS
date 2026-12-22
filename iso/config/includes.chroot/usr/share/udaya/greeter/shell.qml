@@ -28,7 +28,8 @@ ShellRoot {
         onLoaded: { try { root.words = JSON.parse(text()) } catch (e) {} }
     }
     FileView {
-        path: "/etc/passwd"
+        // someone added in Settings while this screen was already open shows up straight away
+        path: "/etc/passwd"; watchChanges: true; onFileChanged: reload()
         onLoaded: {
             const out = []
             for (const line of text().split("\n")) {
@@ -69,7 +70,11 @@ ShellRoot {
     }
     Timer { interval: 4000; running: true; repeat: true; onTriggered: whoProbe.running = true }
     readonly property bool userIsIn: signedIn.indexOf(user.login) >= 0
-    function goBack() { Quickshell.execDetached(["pkexec", "/usr/lib/udaya/switch-user", user.login]) }
+    // pkexec refuses to run for an account whose shell isn't a real one (the greeter's is nologin)
+    function goBack() {
+        root.message = root.w("opening", "Opening…")
+        Quickshell.execDetached(["env", "SHELL=/bin/sh", "pkexec", "/usr/lib/udaya/switch-user", user.login])
+    }
 
     // after 5 wrong passwords that account waits a minute (/etc/security/faillock.conf)
     property var fails: ({})

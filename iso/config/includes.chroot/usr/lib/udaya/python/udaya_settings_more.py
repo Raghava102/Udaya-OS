@@ -587,7 +587,7 @@ class UsersPage(S.Page):
         except (OSError, subprocess.SubprocessError):
             ok = False
         if not ok:
-            S.detach("pkexec", "/usr/lib/udaya/switch-user", p["name"])
+            S.detach("env", "SHELL=/bin/sh", "pkexec", "/usr/lib/udaya/switch-user", p["name"])
 
     def rename(self):
         name = self.full.text().strip()
@@ -843,7 +843,9 @@ class PrivacyPage(S.Page):
         self.add(S.label(tr("pv_files"), "h2"))
         self.home_sw = S.switch((HOME.stat().st_mode & 0o077) == 0)
         self.home_sw.clicked.connect(self.set_home)
-        self.add(S.row_card(tr("pv_home"), tr("pv_home_sub"), self.home_sw))
+        card = S.row_card(tr("pv_home"), tr("pv_home_sub"), self.home_sw)
+        self.home_sub = card.findChildren(QtWidgets.QLabel)[-1]
+        self.add(card)
         self.add(S.label(tr("sx_history"), "h2"))
         rec = S.switch(flag("recent", "1") != "0")
         rec.clicked.connect(self.set_recent)
@@ -869,9 +871,14 @@ class PrivacyPage(S.Page):
         self.refresh()
         self.timer.start()
         self.fill_allowed()
+        self.show_home()
+
+    def show_home(self):
+        private = (HOME.stat().st_mode & 0o077) == 0
         self.home_sw.blockSignals(True)
-        self.home_sw.setChecked((HOME.stat().st_mode & 0o077) == 0)
+        self.home_sw.setChecked(private)
         self.home_sw.blockSignals(False)
+        self.home_sub.setText(tr("pv_home_on" if private else "pv_home_off").replace("{dir}", str(HOME)))
 
     def hidden(self):
         self.timer.stop()
@@ -907,8 +914,10 @@ class PrivacyPage(S.Page):
         # only you (on) or everyone on this computer may look in (off): no password needed, it's yours
         try:
             HOME.chmod(0o700 if on else 0o755)
+            # folders others were given before (Public, Shared) stay as they were: only the door is locked
         except OSError:
-            self.home_sw.setChecked(not on)
+            pass
+        self.show_home()
 
     def set_recent(self, on):
         S.save("recent", "1" if on else "0")
