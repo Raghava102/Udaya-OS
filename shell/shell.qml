@@ -493,7 +493,7 @@ ShellRoot {
             }
         }
     }
-    Component.onCompleted: { minTimer.start(); loginLockProbe.running = true; iconMapLater.start() }
+    Component.onCompleted: { probe.running = true; minTimer.start(); loginLockProbe.running = true; iconMapLater.start() }
     // no disk encryption: the session starts locked (once; not again if the shell restarts)
     Process {
         id: loginLockProbe
@@ -615,13 +615,14 @@ ShellRoot {
     // warm light comes back after a restart or a new login
     FileView { path: root.conf + "/warm"; printErrors: false; onLoaded: { if (text().trim() === "1") root.setWarm(true) } }
 
+    // Wi-Fi, the network, brightness, flight mode: quick (nmcli), asked as soon as the desktop
+    // starts and again the moment NetworkManager reports a change (nmcli monitor below)
     Process {
         id: probe
         command: ["sh", "-c",
             // one line per answer, even when a tool is missing
             "echo \"$(nmcli -t -f WIFI g 2>/dev/null | head -n1)\"; " +
             "echo \"$(nmcli -t -f NAME,TYPE c show --active 2>/dev/null | grep -v ':loopback' | head -n1 | cut -d: -f1)\"; " +
-            "(timeout 3 bluetoothctl show 2>/dev/null | grep -q 'Powered: yes') && echo bt-on || echo bt-off; " +
             "echo \"$(brightnessctl -m 2>/dev/null | head -n1 | cut -d, -f4)\"; " +
             "nmcli -t -f WWAN,WIFI radio 2>/dev/null | grep -qx 'disabled:disabled' && echo air-on || echo air-off"]
         stdout: StdioCollector {
@@ -629,15 +630,34 @@ ShellRoot {
                 const l = text.split("\n")
                 root.wifi = (l[0] || "").trim() === "enabled"
                 root.network = (l[1] || "").trim()
-                if (!root.btBusy) root.bluetooth = (l[2] || "").trim() === "bt-on"
-                const b = parseInt((l[3] || "").replace("%", ""))
+                const b = parseInt((l[2] || "").replace("%", ""))
                 root.brightness = isNaN(b) ? -1 : b / 100
-                root.flight = (l[4] || "").trim() === "air-on"
+                root.flight = (l[3] || "").trim() === "air-on"
+                root.netKnown = true
             }
         }
+        onRunningChanged: if (!running) btProbe.running = true
     }
+    // until the first answer, the top bar doesn't say "no Wi-Fi"
+    property bool netKnown: false
+    // Bluetooth on or off, read straight from the system bus (bluetoothctl takes seconds to start)
+    Process {
+        id: btProbe
+        command: ["sh", "-c", "a=$(ls /sys/class/bluetooth/ 2>/dev/null | grep -m1 '^hci[0-9]*$'); [ -n \"$a\" ] && " +
+                  "timeout 2 busctl get-property org.bluez /org/bluez/$a org.bluez.Adapter1 Powered 2>/dev/null"]
+        stdout: StdioCollector { onStreamFinished: if (!root.btBusy) root.bluetooth = text.indexOf("true") >= 0 }
+    }
+    Process {
+        id: netWatch
+        command: ["nmcli", "monitor"]
+        running: true
+        stdout: SplitParser { onRead: netLater.restart() }
+        onExited: netWatchAgain.restart()
+    }
+    Timer { id: netWatchAgain; interval: 5000; onTriggered: netWatch.running = true }
+    Timer { id: netLater; interval: 250; onTriggered: probe.running = true }
     Timer {
-        interval: ccWin.visible ? 3000 : 20000; running: true; repeat: true; triggeredOnStart: true
+        interval: ccWin.visible ? 3000 : 20000; running: true; repeat: true
         onTriggered: probe.running = true
     }
     function reprobe() { probeLater.restart() }
@@ -1740,7 +1760,7 @@ ShellRoot {
                     onWinMaximize: root.winMaximize()
                     onRestore: (addr) => root.restoreWin(addr)
                     tray: root.tray
-                    netOn: root.wifi && !root.flight && root.network !== ""
+                    netOn: !root.netKnown || (root.wifi && !root.flight && root.network !== "")
                     battery: root.battery
                     batteryPercent: root.batteryPercent
                     charging: root.charging
@@ -1802,7 +1822,7 @@ ShellRoot {
                         dockMenuWin.visible = true
                         dockCm.openAt(sx, sy - 12, root.dockMenuItems(appId, winIds))
                     }
-                    netOn: root.wifi && !root.flight && root.network !== ""
+                    netOn: !root.netKnown || (root.wifi && !root.flight && root.network !== "")
                     battery: root.battery
                     muted: root.muted
                     silent: root.silent
