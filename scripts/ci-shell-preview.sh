@@ -124,6 +124,7 @@ ipc control toggle; sleep 1.5; shot control-center
 ipc control toggle; sleep 1
 ipc barmenu open wifi; sleep 2; shot menu-wifi; ipc barmenu close; sleep 0.6
 ipc barmenu open sound; sleep 1.2; shot menu-sound; ipc barmenu close; sleep 0.6
+ipc barmenu open udaya; sleep 1.2; shot menu-udaya; ipc barmenu close; sleep 0.6
 if [ "$COMP" = hyprland ]; then
     # Stage Manager: three windows; one in the middle, two in the strip on the left
     install -D -m 755 "$INC/usr/lib/udaya/stage" /usr/lib/udaya/stage

@@ -6,7 +6,7 @@ import "icons.js" as Ic
 
 Item {
     id: bm
-    property string kind: ""                // wifi | bluetooth | sound
+    property string kind: ""                // wifi | bluetooth | sound | udaya (the sun at the top left)
     property real atX: 0                    // the icon's centre, in this item's coordinates
     property var theme: null
     property bool lite: false
@@ -25,6 +25,8 @@ Item {
     signal pickOut(var id)
     signal setVolume(real v)
     signal settings(string kind)
+    signal act(string what)                 // the Udaya menu: about, settings, store, sleep, restart, off, lock, switchuser, logout
+    property string armed: ""               // restart / shut down / log out: click twice
     signal closed()
 
     readonly property bool light: theme ? theme.dark === false : false
@@ -33,7 +35,7 @@ Item {
     readonly property color blue: "#0a7aff"
 
     property bool shown: false
-    function open() { shown = true; keys.forceActiveFocus() }
+    function open() { shown = true; armed = ""; keys.forceActiveFocus() }
     function close() { if (!shown) return; shown = false; gone.restart() }
     Timer { id: gone; interval: bm.lite ? 0 : 140; onTriggered: bm.closed() }
 
@@ -42,10 +44,10 @@ Item {
 
     Rectangle {
         id: menu
-        width: 300
-        x: bm.atX < 0 ? bm.width - width - 10 : Math.max(8, Math.min(bm.width - width - 8, bm.atX - width / 2))
+        width: bm.kind === "udaya" ? 250 : 300
+        x: bm.kind === "udaya" ? 8 : bm.atX < 0 ? bm.width - width - 10 : Math.max(8, Math.min(bm.width - width - 8, bm.atX - width / 2))
         y: 36
-        height: col.implicitHeight + 16
+        height: (bm.kind === "udaya" ? ucol.implicitHeight : col.implicitHeight) + 16
         radius: 16
         color: bm.lite ? (bm.light ? "#f4f4f6" : "#2a2a2e") : (bm.light ? Qt.rgba(0.965, 0.965, 0.972, 0.82) : Qt.rgba(0.16, 0.16, 0.175, 0.78))
         border.color: bm.light ? Qt.rgba(1, 1, 1, 0.85) : Qt.rgba(1, 1, 1, 0.16)
@@ -56,8 +58,43 @@ Item {
         Behavior on scale { enabled: !bm.lite; NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
         MouseArea { anchors.fill: parent }
 
+        // the Udaya menu, like a Mac's Apple menu
+        Column {
+            id: ucol
+            visible: bm.kind === "udaya"
+            x: 8; y: 8; width: parent.width - 16
+            Repeater {
+                model: [{ id: "about", k: "st_about" }, { id: "-" },
+                        { id: "settings", k: "d_settings" }, { id: "store", k: "d_store" }, { id: "-" },
+                        { id: "sleep", k: "lk_sleep" }, { id: "restart", k: "restart", sure: true }, { id: "off", k: "shutdown", sure: true }, { id: "-" },
+                        { id: "lock", k: "lock" }, { id: "switchuser", k: "pw_switch" }, { id: "logout", k: "pw_logout", sure: true }]
+                Item {
+                    required property var modelData
+                    width: ucol.width; height: modelData.id === "-" ? 9 : 30
+                    Rectangle { visible: modelData.id === "-"; anchors.verticalCenter: parent.verticalCenter; x: 8; width: parent.width - 16; height: 1; color: bm.ink_(0.12) }
+                    Rectangle {
+                        visible: modelData.id !== "-"
+                        anchors.fill: parent; radius: 7
+                        readonly property bool hot: bm.armed === modelData.id
+                        color: hot ? "#ff453a" : uM.containsMouse ? bm.blue : "transparent"
+                        Text { x: 10; anchors.verticalCenter: parent.verticalCenter
+                               text: modelData.id === "-" ? "" : bm.tr(modelData.k) + (parent.hot ? "?" : modelData.id === "about" || modelData.id === "switchuser" ? "…" : "")
+                               color: parent.hot || uM.containsMouse ? "#ffffff" : bm.ink; font.family: "Inter"; font.pixelSize: 13 }
+                        MouseArea {
+                            id: uM; anchors.fill: parent; hoverEnabled: true
+                            onClicked: {
+                                if (modelData.sure && bm.armed !== modelData.id) { bm.armed = modelData.id; return }
+                                bm.close(); bm.act(modelData.id)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
         Column {
             id: col
+            visible: bm.kind !== "udaya"
             x: 8; y: 8; width: parent.width - 16
 
             // title (+ switch for Wi-Fi and Bluetooth)

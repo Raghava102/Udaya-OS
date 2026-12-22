@@ -700,6 +700,9 @@ ShellRoot {
         case "menu:wifi": case "menu:bluetooth": case "menu:sound":
             if (ccWin.visible) cc.close()
             root.openMenu(what.slice(5), -1); break
+        case "about": Quickshell.execDetached(["udaya-settings", "--page", "about"]); break
+        case "store": Quickshell.execDetached(["udaya-store"]); break
+        case "sleep": root.lockNow(); sh("sleep 1; systemctl suspend"); break
         case "restart": sh("systemctl reboot"); break
         case "off": sh("systemctl poweroff"); break
         }
@@ -794,7 +797,7 @@ ShellRoot {
     IpcHandler {
         target: "barmenu"
         // the top bar's small menus: wifi | bluetooth | sound
-        function open(kind: string): void { root.openMenu(kind, -1) }
+        function open(kind: string): void { root.openMenu(kind, kind === "udaya" ? 10 : -1) }
         function close(): void { barMenu.close() }
     }
     IpcHandler {
@@ -1523,7 +1526,7 @@ ShellRoot {
                     silent: root.silent
                     now: root.now
                     onWorkspace: (id) => root.goWorkspace(id)
-                    onLauncher: root.toggleLauncher()
+                    onLauncher: root.openMenu("udaya", 10)        // the sun: the Udaya menu, like a Mac's Apple menu
                     onControl: root.toggleControl()
                     onMenu: (k, x) => menuWin.visible && barMenu.kind === k ? barMenu.close() : root.openMenu(k, x)
                     btOn: root.bluetooth
@@ -1680,6 +1683,7 @@ ShellRoot {
             onPickOut: (id) => root.pickOut(id)
             onSetVolume: (v) => root.setVolume(v)
             onSettings: (k) => root.action(k === "wifi" ? "network" : k)
+            onAct: (a) => root.action(a)
             onClosed: menuWin.visible = false
             Timer { id: refreshLater; interval: 2500; onTriggered: root.refreshMenu(barMenu.kind) }
         }
