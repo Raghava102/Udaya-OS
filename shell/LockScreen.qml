@@ -301,8 +301,8 @@ Item {
             Rectangle {
                 required property var modelData
                 width: parent.width; height: 62; radius: 18
-                color: Qt.rgba(1, 1, 1, 0.16)
-                border.color: Qt.rgba(1, 1, 1, 0.22)
+                color: Qt.rgba(0.12, 0.1, 0.16, 0.42)
+                border.color: Qt.rgba(1, 1, 1, 0.2)
                 Image {
                     id: nIcon
                     x: 12; anchors.verticalCenter: parent.verticalCenter
