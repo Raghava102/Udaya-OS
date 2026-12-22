@@ -1352,7 +1352,7 @@ class LockPage(S.Page):
 
     # ---- the clock, the date and the animations, like customizing a Mac's lock screen
     FONTS = [("glass", "Inter", 700), ("thin", "Inter", 200), ("serif", "Noto Serif", 600),
-             ("round", "Comfortaa", 700), ("mono", "JetBrains Mono", 600), ("tall", "Oswald", 500)]
+             ("round", "Comfortaa", 700), ("mono", "JetBrains Mono", 600), ("tall", "DejaVu Sans Condensed", 700)]
     COLOURS = [("glass", "rgba(255,255,255,150)"), ("white", "#ffffff"), ("sun", "#ffb46b"), ("sky", "#9fd3ff"),
                ("rose", "#ff9fb8"), ("mint", "#9ff0c8"), ("theme", None)]
 

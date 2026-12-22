@@ -131,7 +131,7 @@ fonts-inter
 fonts-jetbrains-mono
 # lock screen clock fonts (Settings > Lock screen > Customize)
 fonts-comfortaa
-fonts-oswald
+fonts-dejavu-extra
 # webp wallpapers in Qt
 qt6-image-formats-plugins
 curl

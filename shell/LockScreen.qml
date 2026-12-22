@@ -45,7 +45,7 @@ Item {
     function lk(k, d) { return root.look && root.look[k] !== undefined ? root.look[k] : d }
     readonly property string fontKey: lk("font", "glass")
     readonly property var fontFace: ({ glass: ["Inter", 700], thin: ["Inter", 200], serif: ["Noto Serif", 600],
-                                       round: ["Comfortaa", 700], mono: ["JetBrains Mono", 600], tall: ["Oswald", 500] })[fontKey] || ["Inter", 700]
+                                       round: ["Comfortaa", 700], mono: ["JetBrains Mono", 600], tall: ["DejaVu Sans Condensed", 700] })[fontKey] || ["Inter", 700]
     readonly property int clockWeight: lk("weight", fontFace[1])
     readonly property real clockScale: Math.max(0.4, Math.min(1.15, lk("size", 100) / 100))
     readonly property string clockColorKey: lk("color", "glass")
