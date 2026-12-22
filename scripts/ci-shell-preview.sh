@@ -122,6 +122,13 @@ ipc launcher find "fire"; sleep 1.5; shot launcher-search
 ipc launcher toggle; sleep 1.5
 ipc control toggle; sleep 1.5; shot control-center
 ipc control toggle; sleep 1
+# Edit Controls: the gallery, a control added, a size changed, and the result saved
+ipc control edit; sleep 1.5; shot control-edit
+ipc control add hotspot; ipc control add timer; ipc control size music w; sleep 1; shot control-edit-changed
+ipc control done; sleep 1; shot control-after-edit
+cat "$HOME/.config/udaya/control-center.json" > "$OUT/control-center.json" 2>&1 || true
+rm -f "$HOME/.config/udaya/control-center.json"
+ipc control toggle; sleep 1
 ipc barmenu open wifi; sleep 2; shot menu-wifi; ipc barmenu close; sleep 0.6
 ipc barmenu open sound; sleep 1.2; shot menu-sound; ipc barmenu close; sleep 0.6
 ipc barmenu open udaya; sleep 1.2; shot menu-udaya; ipc barmenu close; sleep 0.6

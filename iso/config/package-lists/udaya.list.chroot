@@ -47,6 +47,11 @@ udiskie
 grim
 wf-recorder
 gnome-calculator
+# Control Center controls: Timer, Stopwatch and Alarm; Colour Picker; Camera; Read Aloud
+gnome-clocks
+hyprpicker
+snapshot
+espeak-ng
 slurp
 wl-clipboard
 playerctl

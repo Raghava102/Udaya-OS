@@ -35,6 +35,8 @@ Item {
     property bool btOn: false
     property bool micOn: false          // an app is listening: orange dot, like a Mac
     property bool camOn: false          // an app has the camera: green dot
+    property var barCtls: []            // controls put in the menu bar: [{ id, d, on, name }]
+    signal barHit(string id)
     signal notes()                    // the clock opens the Notification Centre
     signal trayClicked(int index, int button, real x, real y)
 
@@ -211,6 +213,20 @@ Item {
             spacing: 4
             anchors.verticalCenter: parent.verticalCenter
             LineIcon { visible: bar.silent; width: 15; height: 15; d: Ic.I.moon; color: bar.fg; anchors.verticalCenter: parent.verticalCenter }
+            // controls you put in the menu bar (Control Center > Edit Controls), like a Mac
+            Repeater {
+                model: bar.barCtls
+                Rectangle {
+                    required property var modelData
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 28; height: 22; radius: 6
+                    color: modelData.on ? Qt.rgba(bar.fg.r, bar.fg.g, bar.fg.b, 0.22)
+                                        : (bcM.containsMouse ? Qt.rgba(bar.fg.r, bar.fg.g, bar.fg.b, 0.14) : "transparent")
+                    LineIcon { anchors.centerIn: parent; width: 15; height: 15; d: modelData.d; color: bar.fg }
+                    MouseArea { id: bcM; anchors.fill: parent; hoverEnabled: true; onClicked: bar.barHit(modelData.id)
+                                onContainsMouseChanged: bar.hint = containsMouse ? modelData.name : "" }
+                }
+            }
             // like a Mac: each status icon opens its own small menu
             Repeater {
                 model: [

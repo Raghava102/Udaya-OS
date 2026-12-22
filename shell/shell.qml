@@ -22,6 +22,7 @@ import Quickshell.Services.SystemTray
 import QtQuick
 import "sun.js" as Sun
 import "icons.js" as Ic
+import "controls.js" as Ctl
 import "Sizes.js" as Sz
 
 ShellRoot {
@@ -641,6 +642,154 @@ ShellRoot {
         sh(on ? "nmcli radio all off; rfkill block bluetooth" : "nmcli radio all on; rfkill unblock bluetooth")
         reprobe()
     }
+    // ---- Control Center controls (controls.js): what is on, what a click does ---------------
+    property var ccLayout: Ctl.DEFAULT
+    property var ccBar: []
+    FileView {
+        id: ccFile
+        path: root.conf + "/control-center.json"; printErrors: false; watchChanges: true; onFileChanged: reload()
+        onLoaded: {
+            try {
+                const j = JSON.parse(text())
+                const ok = (j.cc || []).filter(t => t && Ctl.BY[t.id] && Ctl.BY[t.id].sizes.indexOf(t.size) >= 0)
+                root.ccLayout = ok
+                root.ccBar = (j.bar || []).filter(b => Ctl.BY[b])
+            } catch (e) { root.ccLayout = Ctl.DEFAULT; root.ccBar = [] }
+        }
+        onLoadFailed: { root.ccLayout = Ctl.DEFAULT; root.ccBar = [] }
+    }
+    function layoutHas(id) { return root.ccLayout.some(t => t.id === id) || root.ccBar.indexOf(id) >= 0 }
+    function saveCc(items, barIds) {
+        root.ccLayout = items; root.ccBar = barIds
+        ccFile.setText(JSON.stringify({ cc: items, bar: barIds }, null, 1) + "\n")
+    }
+    property bool hotspot: false
+    property bool vpnOn: false
+    property bool micMuted: false
+    property int kbdLight: -1               // -1: no keyboard light
+    property bool zoomOn: false
+    property bool invertOn: false
+    property bool keepAwake: false
+    property string powerNow: ""
+    Process {
+        id: ctlProbe
+        command: ["sh", "-c",
+            "a=$(nmcli -t -f NAME,TYPE con show --active 2>/dev/null); " +
+            "echo \"$a\" | grep -q '^Hotspot:' && echo hotspot; " +
+            "echo \"$a\" | grep -qE ':(vpn|wireguard)$' && echo vpn; " +
+            "timeout 2 wpctl get-volume @DEFAULT_AUDIO_SOURCE@ 2>/dev/null | grep -q MUTED && echo micmuted; " +
+            "k=$(brightnessctl -l -c leds 2>/dev/null | sed -n \"s/^Device '\\(.*kbd_backlight[^']*\\)'.*/\\1/p\" | head -n1); " +
+            "[ -n \"$k\" ] && echo kbd=$(brightnessctl -d \"$k\" get 2>/dev/null); " +
+            "echo power=$(cat /etc/udaya/power-mode 2>/dev/null)"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                root.hotspot = text.indexOf("hotspot") >= 0
+                root.vpnOn = /^vpn$/m.test(text)
+                root.micMuted = text.indexOf("micmuted") >= 0
+                const k = /^kbd=(\d+)/m.exec(text); root.kbdLight = k ? parseInt(k[1]) : -1
+                const pm = /^power=(\S*)/m.exec(text); root.powerNow = pm ? pm[1] : ""
+            }
+        }
+    }
+    Timer { interval: ccWin.visible ? 3000 : 30000; running: true; repeat: true; triggeredOnStart: true; onTriggered: ctlProbe.running = true }
+    readonly property var ctlStates: {
+        const on = (b) => b ? root.tr("cc_on") : root.tr("cc_off")
+        const conn = root.btDevs.filter(d => d.connected && d.battery >= 0)
+        return {
+            wifi: { on: root.wifi && !root.flight, sub: root.flight ? root.tr("cc_flightmode") : (root.wifi ? (root.network || root.tr("cc_notconn")) : root.tr("cc_off")) },
+            bt: { on: root.bluetooth && !root.flight, sub: on(root.bluetooth && !root.flight) },
+            flight: { on: root.flight, sub: on(root.flight) },
+            hotspot: { on: root.hotspot, sub: on(root.hotspot) },
+            vpn: { on: root.vpnOn, sub: root.vpnOn ? root.tr("cc_on") : root.tr("ctl_vpn_off") },
+            night: { on: root.warm, sub: on(root.warm) },
+            dark: { on: !(root.theme && root.theme.dark === false), sub: root.theme && root.theme.dark === false ? root.tr("ctl_light") : root.tr("ctl_darkon") },
+            lite: { on: root.userLite, sub: on(root.userLite) },
+            keyb: { on: root.kbdLight > 0, sub: root.kbdLight < 0 ? root.tr("ctl_none") : on(root.kbdLight > 0), hidden: root.kbdLight < 0 },
+            mic: { on: root.micMuted, sub: root.micMuted ? root.tr("ctl_muted") : root.tr("cc_on") },
+            btbatt: { on: conn.length > 0, sub: conn.length ? conn.map(d => d.name.split(" ")[0] + " " + d.battery + "%").join(" · ") : root.tr("ctl_nodev") },
+            focus: { on: root.silent, sub: root.silent ? root.tr("cc_dnd") : root.tr("cc_off") },
+            power: { on: root.powerNow === "saver", sub: root.tr("ctl_pm_" + (root.powerNow || "balanced")) },
+            awake: { on: root.keepAwake, sub: on(root.keepAwake) },
+            stage: { on: root.stage, sub: on(root.stage) },
+            batt: { on: root.charging, sub: root.battery >= 0 ? root.battery + "%" + (root.charging ? " ⚡" : "") : root.tr("ctl_none"), hidden: root.battery < 0 },
+            zoom: { on: root.zoomOn, sub: on(root.zoomOn) },
+            invert: { on: root.invertOn, sub: on(root.invertOn) }
+        }
+    }
+    // a click on a control (in the Control Center or the menu bar)
+    function controlHit(id) {
+        const run = (c) => Quickshell.execDetached(["sh", "-c", c])
+        const shut = () => { if (ccWin.visible) cc.close() }
+        switch (id) {
+        case "wifi": toggle("wifi"); break
+        case "bt": toggle("bluetooth"); break
+        case "flight": toggle("flight"); break
+        case "focus": toggle("silent"); break
+        case "night": toggle("warm"); break
+        case "lite": toggle("lite"); break
+        case "stage": toggle("stage"); break
+        case "dark": action("dark"); break
+        case "shot": action("screenshot"); break
+        case "rec": action("record"); break
+        case "calc": action("calculator"); break
+        case "lock": shut(); root.lockNow(); break
+        case "users": shut(); action("switchuser"); break
+        case "music": if (root.player) root.player.togglePlaying(); break
+        case "sound": action("menu:sound"); break
+        case "bright": break
+        case "btbatt": action("menu:bluetooth"); break
+        case "batt": shut(); Quickshell.execDetached(["udaya-settings", "--page", "power"]); break
+        case "text": shut(); Quickshell.execDetached(["udaya-settings", "--page", "a11y"]); break
+        case "wall": run("udaya-theme bg next"); break
+        case "hotspot":
+            root.hotspot = !root.hotspot
+            run(root.hotspot
+                ? "nmcli device wifi hotspot con-name Hotspot ssid \"Udaya-$(hostname)\" >/dev/null 2>&1 && " +
+                  "notify-send -a Hotspot -i network-wireless \"$(nmcli -s -g 802-11-wireless.ssid connection show Hotspot)\" " +
+                  "\"Password: $(nmcli -s -g 802-11-wireless-security.psk connection show Hotspot)\" " +
+                  "|| notify-send -a Hotspot 'Hotspot could not start' 'Wi-Fi must be on, and some Wi-Fi cards can do only one thing at a time.'"
+                : "nmcli connection down Hotspot")
+            ctlLater.restart(); break
+        case "vpn":
+            run("v=$(nmcli -t -f NAME,TYPE con show --active | grep -E ':(vpn|wireguard)$' | head -n1 | cut -d: -f1); " +
+                "if [ -n \"$v\" ]; then nmcli connection down \"$v\"; else " +
+                "w=$(nmcli -t -f NAME,TYPE con show | grep -E ':(vpn|wireguard)$' | head -n1 | cut -d: -f1); " +
+                "if [ -n \"$w\" ]; then nmcli connection up \"$w\"; else udaya-settings --page wifi; fi; fi")
+            ctlLater.restart(); break
+        case "keyb":
+            run("k=$(brightnessctl -l -c leds | sed -n \"s/^Device '\\(.*kbd_backlight[^']*\\)'.*/\\1/p\" | head -n1); " +
+                "[ -n \"$k\" ] || exit 0; m=$(brightnessctl -d \"$k\" max); c=$(brightnessctl -d \"$k\" get); " +
+                "if [ \"$c\" -ge \"$m\" ]; then brightnessctl -d \"$k\" set 0; elif [ \"$c\" -eq 0 ]; then brightnessctl -d \"$k\" set 50%; else brightnessctl -d \"$k\" set 100%; fi")
+            ctlLater.restart(); break
+        case "mic": root.micMuted = !root.micMuted; run("wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"); break
+        case "timer": case "stopwatch": case "alarm":
+            shut(); run("gnome-clocks || notify-send 'Clocks' 'The Clocks app is not installed'"); break
+        case "picker":
+            shut(); run("sleep 0.4; c=$(hyprpicker -a -f hex 2>/dev/null) && notify-send -a 'Colour Picker' \"$c\" 'Copied'"); break
+        case "camera": shut(); run("snapshot || cheese || gnome-snapshot || notify-send 'Camera' 'No camera app is installed'"); break
+        case "power":
+            const next = { saver: "balanced", balanced: "performance", performance: "saver" }[root.powerNow || "balanced"]
+            root.powerNow = next
+            run("pkexec /usr/lib/udaya/power-mode " + next); break
+        case "awake":
+            root.keepAwake = !root.keepAwake
+            Hyprland.dispatch(root.keepAwake ? "exec notify-send -a 'Keep Awake' 'Your screen stays on' 'Until you turn Keep Awake off'" : "exec true")
+            break
+        case "zoom":
+            root.zoomOn = !root.zoomOn
+            Quickshell.execDetached(["hyprctl", "keyword", "cursor:zoom_factor", root.zoomOn ? "2" : "1"]); break
+        case "invert":
+            root.invertOn = !root.invertOn
+            Quickshell.execDetached(["hyprctl", "keyword", "decoration:screen_shader", root.invertOn ? "/usr/share/udaya/shaders/invert.frag" : "[[EMPTY]]"]); break
+        case "reader":
+            run("t=$(wl-paste -p -n 2>/dev/null || wl-paste -n 2>/dev/null); [ -n \"$t\" ] && { pkill -x espeak-ng; printf '%s' \"$t\" | espeak-ng -s 160; } " +
+                "|| notify-send -a 'Read Aloud' 'Select some text first' 'Read Aloud reads what you selected.'"); break
+        case "note": shut(); root.toggleNotes(); break
+        case "files": shut(); Quickshell.execDetached(["udaya-files"]); break
+        }
+    }
+    Timer { id: ctlLater; interval: 2500; onTriggered: ctlProbe.running = true }
+
     function toggle(what) {
         if (what === "mute") { if (sink && sink.audio) sink.audio.muted = !sink.audio.muted; return }   // not part of a mode
         switch (what) {
@@ -823,6 +972,11 @@ ShellRoot {
     IpcHandler {
         target: "control"
         function toggle(): void { root.toggleControl() }
+        // Control Center > Edit Controls (also Settings > Desktop and Dock)
+        function edit(): void { if (!ccWin.visible) root.toggleControl(); cc.edit() }
+        function size(id: string, size: string): void { cc.sel = id; cc.setSize(id, size) }
+        function add(id: string): void { cc.add(id, false) }
+        function done(): void { cc.done() }
     }
     IpcHandler {
         target: "keys"
@@ -974,7 +1128,7 @@ ShellRoot {
     }
     property bool saverFired: false
     function startSaver() {
-        if (saverFired || !saverOn || sessionLock.locked) return
+        if (saverFired || !saverOn || sessionLock.locked || root.keepAwake) return
         if (Hyprland.focusedWorkspace && Hyprland.focusedWorkspace.hasFullscreen) return
         saverFired = true
         // a scene is drawn right here; the letters run in terminals (the script)
@@ -1005,7 +1159,7 @@ ShellRoot {
             dpmsFired = false; lockFired = false
             return
         }
-        if (screenOff <= 0 || busy) return
+        if (screenOff <= 0 || busy || root.keepAwake) return
         const lockAt = Math.max(Math.min(screenOff, 30), screenOff - 30)
         if (lockOnOff && idle >= lockAt && !lockFired && !sessionLock.locked) { lockFired = true; root.lockNow() }
         if (idle >= screenOff && !dpmsFired) { dpmsFired = true; Hyprland.dispatch("dpms off") }
@@ -1215,6 +1369,8 @@ ShellRoot {
         if (ccWin.visible) { cc.close(); return }
         if (launcherWin.visible) launcher.close()
         reprobe()
+        ctlProbe.running = true
+        if (root.layoutHas("btbatt")) { btList.running = false; btList.running = true }
         ccWin.visible = true
         cc.open()
         cc.forceActiveFocus()
@@ -1523,6 +1679,9 @@ ShellRoot {
                     // the top) then carries the window's buttons, so there is always a way out
                     micOn: root.micOn
                     camOn: root.camOn
+                    // controls put in the menu bar (Edit Controls > Add to: Menu bar)
+                    barCtls: root.ccBar.map(id => ({ id: id, d: Ctl.BY[id].d, on: (root.ctlStates[id] || {}).on || false, name: root.tr("ctl_" + id) }))
+                    onBarHit: (id) => root.controlHit(id)
                     winTitle: root.hasWin && (!root.titlebars || perScreen.fs) ? (root.activeWin.title || root.activeWin.appId || "") : ""
                     minimized: root.minimized
                     onWinClose: root.winClose()
@@ -1715,7 +1874,6 @@ ShellRoot {
         color: "transparent"
         MacControl {
             id: cc
-            stage: root.stage
             face: "file://" + root.home + "/.face"
             tr: root.tr
             loc: root.loc
@@ -1726,25 +1884,15 @@ ShellRoot {
             now: root.now
             theme: root.overlayTheme
             lite: root.lite
-            network: root.network
-            battery: root.battery
-            charging: root.charging
-            wifi: root.wifi
-            bluetooth: root.bluetooth
-            silent: root.silent
-            warm: root.warm
-            flight: root.flight
-            liteMode: root.lite
             brightness: root.brightness
             volume: root.volume
             muted: root.muted
             media: root.media
-            mode: root.mode
-            screensCount: root.screensCount
-            screensMode: root.screensMode
-            onPickScreens: (m) => root.setScreens(m)
-            onPickMode: (m) => root.applyMode(m)
-            onToggle: (w) => root.toggle(w)
+            layout: root.ccLayout
+            bar: root.ccBar
+            states: root.ctlStates
+            onHit: (id) => root.controlHit(id)
+            onMore: (id) => root.action(id === "wifi" ? "menu:wifi" : "menu:bluetooth")
             onSetBrightness: (v) => root.setBrightness(v)
             onSetVolume: (v) => root.setVolume(v)
             onMedia_: (w) => {
@@ -1754,6 +1902,7 @@ ShellRoot {
                 else root.player.previous()
             }
             onAction: (w) => root.action(w)
+            onSaveLayout: (items, barIds) => root.saveCc(items, barIds)
             onClosed: ccWin.visible = false
         }
     }
