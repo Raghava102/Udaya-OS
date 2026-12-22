@@ -1,7 +1,8 @@
-// The app launcher, laid out like the Apps window on a Mac (macOS 26): a dark search
-// capsule floating on top, and under it one big rounded glass panel with the category
-// pills, a row of the apps you use most, a thin line, then every app A to Z in a
-// scrolling grid of big icons. Pick a pill to see one category (pick it again for all).
+// The app launcher, like the Apps window on a Mac (macOS 26 Spotlight > Apps): a small
+// floating window over whatever is on screen (full-screen apps too) - a dark search capsule
+// and under it a glass panel with the category pills, a row of the apps you use most, then
+// every app A to Z, seven a row. Drag the capsule to put it anywhere: it opens there again
+// (~/.config/udaya/launcher-pos). Pick a pill to see one category (pick it again for all).
 // Typing searches the apps (and does sums). Right-click an app to keep it in the dock.
 // Esc or a click outside the panel closes it.
 // Same properties and signals as the older Launcher.qml, so the shell can use either.
@@ -22,6 +23,10 @@ Item {
     property var tr: function (k) { return k }
     property var loc: Qt.locale()
     property var pinned: []
+    // where you left it: 0..1 across the free space (0.5, 0.06 = the middle, near the top)
+    property real fx: 0.5
+    property real fy: 0.06
+    signal moved(real fx, real fy)
     signal togglePin(string id)
     signal launchApp(string id)
     signal launchAction(string id, int index)
@@ -104,15 +109,20 @@ Item {
         return usable.filter(a => !c || inCat(a, c)).sort((x, y) => x.name.localeCompare(y.name))
     }
 
-    // ---- sizes: the panel almost fills the screen; 5 to 8 big icons a row ---------------
-    // sized like the Mac's: about 7 apps a row on a laptop, icons a little under an inch
-    readonly property real k: Math.max(0.75, Math.min(1.25, Math.min(width / 1440, height / 900)))
-    readonly property real panelW: Math.min(1320 * k, width - Math.max(30, width * 0.05) * 2)
-    readonly property real gridW: panelW - 64 * k
-    readonly property int cols: Math.max(5, Math.min(9, Math.floor(gridW / (150 * k))))
+    // ---- sizes: a window about half the screen wide, seven apps a row, like the Mac's ------
+    readonly property real k: Math.max(0.8, Math.min(1.3, Math.min(width / 1440, height / 900)))
+    readonly property real panelW: Math.min(Math.round(780 * k), width - 40)
+    readonly property real gridW: panelW - Math.round(36 * k)
+    readonly property int cols: Math.max(4, Math.min(7, Math.floor(gridW / (98 * k))))
     readonly property real cellW: gridW / cols
-    readonly property real iconSize: Math.round(Math.max(52, Math.min(96, Math.min(cellW * 0.52, 86 * k))))
-    readonly property real cellH: Math.round(iconSize + 44 * k)
+    readonly property real iconSize: Math.round(Math.max(48, Math.min(72, cellW * 0.6)))
+    readonly property real cellH: Math.round(iconSize + 38 * k)
+    readonly property real pillH: Math.round(54 * k)
+    readonly property real panelH: Math.min(Math.round(4.6 * cellH + 80 * k), height - pillH - 60)
+    readonly property real totalH: pillH + Math.round(12 * k) + panelH
+    // the window's top-left corner, from where you left it
+    readonly property real winX: Math.round(Math.max(0, Math.min(1, fx)) * Math.max(0, width - panelW))
+    readonly property real winY: Math.round(Math.max(0, Math.min(1, fy)) * Math.max(0, height - totalH))
     // back to the top, the row of most-used apps included (it's the grid's header)
     onItemsChanged: { sel = 0; Qt.callLater(() => grid.contentY = grid.originY) }
     function move(d) {
@@ -149,9 +159,9 @@ Item {
         id: openFx
         NumberAnimation { target: backdrop; property: "opacity"; from: 0; to: 1; duration: 200; easing.type: Easing.OutCubic }
         NumberAnimation { target: searchPill; property: "opacity"; from: 0; to: 1; duration: 220; easing.type: Easing.OutCubic }
-        NumberAnimation { target: searchPill; property: "yOff"; from: -18; to: 0; duration: 340; easing.type: Easing.OutCubic }
+        NumberAnimation { target: searchPill; property: "yOff"; from: -12; to: 0; duration: 260; easing.type: Easing.OutCubic }
         NumberAnimation { target: panel; property: "opacity"; from: 0; to: 1; duration: 240; easing.type: Easing.OutCubic }
-        NumberAnimation { target: panel; property: "scale"; from: 0.965; to: 1; duration: 340; easing.type: Easing.OutCubic }
+        NumberAnimation { target: panel; property: "scale"; from: 0.96; to: 1; duration: 260; easing.type: Easing.OutCubic }
     }
     SequentialAnimation {
         id: closeFx
@@ -169,7 +179,8 @@ Item {
         id: backdrop
         anchors.fill: parent
         opacity: 0
-        color: lx.light ? Qt.rgba(1, 1, 1, 0.12) : Qt.rgba(0, 0, 0, 0.28)
+        // nothing dims: what you were doing stays in view, like the Mac's
+        color: "transparent"
         MouseArea { anchors.fill: parent; onClicked: menu.app ? menu.app = null : lx.close() }
     }
 
@@ -178,19 +189,45 @@ Item {
         id: searchPill
         property real yOff: 0
         opacity: 0
-        anchors.horizontalCenter: parent.horizontalCenter
-        y: Math.max(18, Math.round(lx.height * 0.022)) + yOff
-        width: Math.min(lx.panelW * 0.62, 900 * lx.k); height: Math.round(50 * lx.k); radius: height / 2
+        x: lx.winX
+        y: lx.winY + yOff
+        width: lx.panelW; height: lx.pillH; radius: height / 2
+        // drag the capsule to move the window; a click (no drag) puts the cursor in the field
+        MouseArea {
+            id: dragM
+            z: 2                                  // over the text field too, the "•••" stays clickable
+            x: 0; y: 0; width: parent.width - 66; height: parent.height
+            cursorShape: pressed && moving ? Qt.ClosedHandCursor : Qt.IBeamCursor
+            property real sx: 0
+            property real sy: 0
+            property real ox: 0
+            property real oy: 0
+            property bool moving: false
+            onPressed: (m) => { const g = mapToItem(lx, m.x, m.y); sx = g.x; sy = g.y; ox = lx.winX; oy = lx.winY; moving = false }
+            onPositionChanged: (m) => {
+                const g = mapToItem(lx, m.x, m.y)
+                if (!moving && Math.abs(g.x - sx) + Math.abs(g.y - sy) < 6) return
+                moving = true
+                const fw = Math.max(1, lx.width - lx.panelW), fh = Math.max(1, lx.height - lx.totalH)
+                lx.fx = Math.max(0, Math.min(1, (ox + g.x - sx) / fw))
+                lx.fy = Math.max(0, Math.min(1, (oy + g.y - sy) / fh))
+            }
+            onReleased: (m) => {
+                if (moving) { lx.moved(lx.fx, lx.fy); moving = false; return }
+                search_.forceActiveFocus()
+                search_.cursorPosition = search_.positionAt(m.x - search_.x, search_.height / 2)
+            }
+        }
         color: lx.light ? Qt.rgba(0.97, 0.97, 0.98, 0.9) : Qt.rgba(0.06, 0.06, 0.07, 0.9)
         border.color: lx.ink_(search_.activeFocus ? 0.2 : 0.12)
         // the glass edge on top
         Rectangle { x: 30; y: 1; width: parent.width - 60; height: 1; color: lx.ink_(lx.light ? 0.0 : 0.16) }
-        LineIcon { x: 20; anchors.verticalCenter: parent.verticalCenter; width: Math.round(21 * lx.k); height: width; d: Ic.I.search; color: lx.ink_(0.6); stroke: 2 }
+        LineIcon { x: Math.round(20 * lx.k); anchors.verticalCenter: parent.verticalCenter; width: Math.round(20 * lx.k); height: width; d: Ic.I.search; color: lx.ink_(0.6); stroke: 2 }
         TextInput {
             id: search_
-            x: Math.round(52 * lx.k); width: parent.width - x - 64
+            x: Math.round(50 * lx.k); width: parent.width - x - 64
             anchors.verticalCenter: parent.verticalCenter
-            color: lx.ink; font.family: "Inter"; font.pixelSize: Math.round(21 * lx.k)
+            color: lx.ink; font.family: "Inter"; font.pixelSize: Math.round(19 * lx.k)
             selectionColor: lx.accent; selectedTextColor: "white"
             clip: true
             onTextChanged: { lx.query = text; lx.keyNav = false }
@@ -239,11 +276,12 @@ Item {
     Rectangle {
         id: panel
         opacity: 0
-        anchors.horizontalCenter: parent.horizontalCenter
-        y: searchPill.y - searchPill.yOff + searchPill.height + Math.round(18 * lx.k)
+        x: lx.winX
+        y: lx.winY + lx.pillH + Math.round(12 * lx.k)
         width: lx.panelW
-        height: lx.height - y - Math.max(18, lx.height * 0.02)
-        radius: Math.round(34 * lx.k)
+        height: lx.panelH
+        radius: Math.round(26 * lx.k)
+        transformOrigin: Item.Top
         color: lx.light ? Qt.rgba(0.95, 0.95, 0.96, 0.82) : Qt.rgba(0.15, 0.15, 0.16, 0.84)
         border.color: lx.ink_(lx.light ? 0.08 : 0.12)
         Rectangle { x: 44; y: 1; width: parent.width - 88; height: 1; color: Qt.rgba(1, 1, 1, lx.light ? 0.8 : 0.14) }
@@ -253,8 +291,8 @@ Item {
         Flickable {
             id: pillsBox
             visible: !lx.searching
-            x: Math.round(32 * lx.k); y: Math.round(24 * lx.k)
-            width: parent.width - 2 * x; height: Math.round(36 * lx.k)
+            x: Math.round(16 * lx.k); y: Math.round(14 * lx.k)
+            width: parent.width - 2 * x; height: Math.round(30 * lx.k)
             contentWidth: pills.implicitWidth
             flickableDirection: Flickable.HorizontalFlick
             interactive: contentWidth > width
@@ -267,12 +305,12 @@ Item {
                     Rectangle {
                         required property var modelData
                         readonly property bool on: lx.cat === modelData.id
-                        height: pillsBox.height; radius: height / 2; width: pillT.implicitWidth + Math.round(32 * lx.k)
+                        height: pillsBox.height; radius: height / 2; width: pillT.implicitWidth + Math.round(26 * lx.k)
                         color: on ? lx.ink_(lx.light ? 0.85 : 0.88) : lx.ink_(pM.containsMouse ? 0.14 : 0.08)
                         Behavior on color { ColorAnimation { duration: 140 } }
                         Text { id: pillT; anchors.centerIn: parent; text: lx.tr(modelData.key)
                                color: parent.on ? (lx.light ? "white" : "#1d1d1f") : lx.ink_(0.82)
-                               font.family: "Inter"; font.pixelSize: Math.round(15 * lx.k); font.weight: Font.Medium }
+                               font.family: "Inter"; font.pixelSize: Math.round(13 * lx.k); font.weight: Font.Medium }
                         MouseArea { id: pM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                                     onClicked: lx.cat = parent.on ? "" : parent.modelData.id }
                     }
@@ -293,8 +331,8 @@ Item {
         // the grid: the apps you use most, a thin line, then everything A to Z
         GridView {
             id: grid
-            x: Math.round(32 * lx.k)
-            y: lx.searching ? (ansBox.visible ? ansBox.y + ansBox.height + 14 : 22) : pillsBox.y + pillsBox.height + Math.round(16 * lx.k)
+            x: Math.round(18 * lx.k)
+            y: lx.searching ? (ansBox.visible ? ansBox.y + ansBox.height + 14 : 14) : pillsBox.y + pillsBox.height + Math.round(12 * lx.k)
             width: lx.gridW
             height: panel.height - y - 10
             cellWidth: lx.cellW
@@ -324,7 +362,7 @@ Item {
             // a thin scroll bar when there's more below
             Rectangle {
                 visible: grid.contentHeight > grid.height
-                anchors.right: parent.right; anchors.rightMargin: -22
+                anchors.right: parent.right; anchors.rightMargin: -12
                 y: grid.visibleArea.yPosition * grid.height
                 width: 5; radius: 2.5
                 height: Math.max(30, grid.visibleArea.heightRatio * grid.height)
@@ -365,7 +403,7 @@ Item {
         }
         Item {
             id: icon
-            y: 6; anchors.horizontalCenter: parent.horizontalCenter
+            y: 4; anchors.horizontalCenter: parent.horizontalCenter
             width: lx.iconSize; height: lx.iconSize
             scale: cM.pressed ? 0.9 : 1
             opacity: cM.pressed ? 0.75 : 1
@@ -393,11 +431,11 @@ Item {
             }
         }
         Text {
-            anchors.top: icon.bottom; anchors.topMargin: Math.round(8 * lx.k)
+            anchors.top: icon.bottom; anchors.topMargin: Math.round(6 * lx.k)
             anchors.horizontalCenter: parent.horizontalCenter
             width: parent.width - 10; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight
             text: cell.app.name || ""
-            color: lx.ink; font.family: "Inter"; font.pixelSize: Math.round(13 * lx.k); font.weight: Font.Medium
+            color: lx.ink; font.family: "Inter"; font.pixelSize: Math.round(12 * lx.k); font.weight: Font.Medium
         }
         MouseArea {
             id: cM

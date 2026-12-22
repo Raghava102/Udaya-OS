@@ -119,6 +119,9 @@ ipc launcher toggle; sleep 0.4; shot launcher-opening
 sleep 2.5; shot launcher
 ipc launcher find "25*4"; sleep 1.5; shot launcher-calc
 ipc launcher find "fire"; sleep 1.5; shot launcher-search
+# the Apps window moved to the bottom left, as if dragged there
+ipc launcher find ""; ipc launcher move 0.05 0.9; sleep 1; shot launcher-moved
+ipc launcher move 0.5 0.06
 ipc launcher toggle; sleep 1.5
 ipc control toggle; sleep 1.5; shot control-center
 ipc control toggle; sleep 1

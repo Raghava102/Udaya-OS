@@ -1017,6 +1017,8 @@ ShellRoot {
         function all(): void { if (!launcherWin.visible) root.toggleLauncher(); launcher.cat = ""; launcher.sel = 0 }
         function category(id: string): void { if (!launcherWin.visible) root.toggleLauncher(); launcher.cat = id }
         function find(text: string): void { if (!launcherWin.visible) root.toggleLauncher(); launcher.setQuery(text) }
+        // put the Apps window somewhere (0..1 across the screen), as dragging does
+        function move(x: real, y: real): void { root.launcherPos = [x, y] }
     }
     IpcHandler {
         target: "barmenu"
@@ -1877,6 +1879,19 @@ ShellRoot {
             onIntent: (w) => root.intent(w)
             onPower: (w) => root.action(w === "off" ? "off" : w)
             onClosed: launcherWin.visible = false
+            fx: root.launcherPos[0]
+            fy: root.launcherPos[1]
+            onMoved: (x, y) => { root.launcherPos = [x, y]; launcherPosFile.setText(x.toFixed(4) + " " + y.toFixed(4) + "\n") }
+        }
+    }
+    // where the Apps window was left (dragged by its search capsule)
+    property var launcherPos: [0.5, 0.06]
+    FileView {
+        id: launcherPosFile
+        path: root.conf + "/launcher-pos"; printErrors: false
+        onLoaded: {
+            const v = text().trim().split(/\s+/).map(parseFloat)
+            if (v.length === 2 && !isNaN(v[0]) && !isNaN(v[1])) root.launcherPos = v
         }
     }
 
