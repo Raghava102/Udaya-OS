@@ -369,13 +369,16 @@ Item {
     readonly property bool tahoe: !reflection
     property real introY: 0
     readonly property real clockTop: root.clockMid ? root.height * 0.24 : root.height * 0.075
+    readonly property real clockPx: (root.tahoe ? Math.min(root.height * 0.25, 290) * root.clockScale : Math.min(root.height * 0.22, 240))
+    // the date above or below the clock, worked out once so neither waits on the other
+    readonly property real clockY: (root.dateBelow || root.dateKind === "none") ? root.clockTop + root.introY
+                                   : root.clockTop + root.introY + dateT.implicitHeight - root.clockPx * 0.1
+    readonly property real dateY: root.dateBelow ? root.clockY + clock.implicitHeight + 6 : root.clockTop + root.introY
     Text {
         id: dateT
         anchors.horizontalCenter: parent.horizontalCenter
         visible: root.dateKind !== "none"
-        y: !root.tahoe ? root.horizon - clock.height - 34
-           : root.dateBelow ? clockBox.y + clockBox.height + 6
-           : root.clockTop + root.introY
+        y: !root.tahoe ? root.horizon - clock.height - 34 : root.dateY
         text: root.digits(root.loc.toString(root.now, ({ long: "dddd, d MMMM", short: "ddd d MMM", day: "dddd" })[root.dateKind] || "dddd, d MMMM"))
         color: root.tahoe ? Qt.rgba(1, 1, 1, 0.92) : "#fff5eb"
         font.family: "Inter"; font.pixelSize: root.tahoe ? Math.max(20, root.height * 0.026) : 22
@@ -386,9 +389,7 @@ Item {
         id: clockBox
         anchors.horizontalCenter: parent.horizontalCenter
         width: clock.width; height: clock.height
-        y: !root.tahoe ? root.horizon - height + clock.font.pixelSize * 0.18
-           : (root.dateBelow || root.dateKind === "none") ? root.clockTop + root.introY
-           : dateT.y + dateT.height - clock.font.pixelSize * 0.1
+        y: !root.tahoe ? root.horizon - height + clock.font.pixelSize * 0.18 : root.clockY
         transformOrigin: Item.Center
         // Tahoe: big bold numbers of frosted glass: a soft shadow under, a bright edge on top
         Text {
@@ -418,9 +419,9 @@ Item {
             text: root.blink && root.now.getSeconds() % 2 === 1 ? root.timeText.replace(":", "<font color=\"#00000000\">:</font>") : root.timeText
             color: root.tahoe ? root.clockColor : "#fff8f0"
             font.family: root.fontFace[0]
-            font.pixelSize: (root.tahoe ? Math.min(root.height * 0.25, 290) : Math.min(root.height * 0.22, 240)) * (root.tahoe ? root.clockScale : 1)
+            font.pixelSize: root.clockPx
             font.weight: root.tahoe ? root.clockWeight : Font.Light
-            font.letterSpacing: root.tahoe ? (root.fontKey === "glass" ? -font.pixelSize * 0.03 : 0) : -4
+            font.letterSpacing: root.tahoe ? (root.fontKey === "glass" ? -root.clockPx * 0.03 : 0) : -4
             // a new minute rolls in from below
             transform: Translate { id: rollY }
         }
@@ -476,7 +477,7 @@ Item {
         visible: root.previews !== "never" && root.notes.length > 0 && !root.unlocking
         anchors.horizontalCenter: parent.horizontalCenter
         width: Math.min(380, root.width - 40)
-        y: root.tahoe ? clockBox.y + clockBox.height + 18 : 40
+        y: root.tahoe ? (root.dateBelow && root.dateKind !== "none" ? dateT.y + dateT.height : clockBox.y + clockBox.height) + 18 : 40
         spacing: 8
         Repeater {
             model: root.notes
