@@ -183,6 +183,14 @@ if [ -f /etc/login.defs ]; then
     grep -q '^HOME_MODE' /etc/login.defs || printf 'HOME_MODE\t0700\n' >> /etc/login.defs
 fi
 [ -f /etc/adduser.conf ] && sed -i -E 's/^#?\s*DIR_MODE=.*/DIR_MODE=0700/' /etc/adduser.conf
+# Wrong passwords: after 5 in a row, that account waits a minute (/etc/security/faillock.conf)
+if [ -f /usr/share/pam-configs/udaya-faillock ] && command -v pam-auth-update >/dev/null; then
+    pam-auth-update --package --enable udaya-faillock udaya-faillock-notify >/dev/null 2>&1 \
+        || diag "faillock" "pam-auth-update failed"
+    diag "faillock" "common-auth: $(grep -v '^#' /etc/pam.d/common-auth | grep . | tr '\n' '|')"
+fi
+# USB devices plugged in while the screen is locked wait until it's unlocked (udaya-usb-gate)
+systemctl enable udaya-usb-gate.service >/dev/null 2>&1 || true
 # Firewall: blocked connections are written down (only a count shows in Settings > Safety)
 [ -f /etc/ufw/ufw.conf ] && sed -i 's/^LOGLEVEL=.*/LOGLEVEL=low/' /etc/ufw/ufw.conf
 

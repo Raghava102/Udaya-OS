@@ -71,8 +71,15 @@ ShellRoot {
     readonly property bool userIsIn: signedIn.indexOf(user.login) >= 0
     function goBack() { Quickshell.execDetached(["pkexec", "/usr/lib/udaya/switch-user", user.login]) }
 
+    // after 5 wrong passwords that account waits a minute (/etc/security/faillock.conf)
+    property var fails: ({})
+    property int waitLeft: 0
+    Timer { interval: 1000; repeat: true; running: root.waitLeft > 0
+            onTriggered: { root.waitLeft--; root.message = root.waitLeft > 0 ? root.w("toomany", "Too many tries. Try again in {n} s").replace("{n}", root.waitLeft) : "" } }
+    onUserIndexChanged: { waitLeft = 0; message = "" }
+
     function login(pass) {
-        if (busy || !user.login) return
+        if (busy || !user.login || waitLeft > 0) return
         if (userIsIn && !preview) { goBack(); return }
         message = ""
         if (preview) { message = w("wrong", "That's not it. Try again."); return }
@@ -87,12 +94,20 @@ ShellRoot {
                 Greetd.respond(root.pending)
                 root.pending = ""
             } else if (error) {
-                root.message = msg
+                if (/locked/i.test(msg)) {
+                    const left = /(\d+)\s*minute/.exec(msg)
+                    root.waitLeft = left ? parseInt(left[1]) * 60 : 60
+                    root.message = root.w("toomany", "Too many tries. Try again in {n} s").replace("{n}", root.waitLeft)
+                } else root.message = msg
             }
         }
         function onAuthFailure(msg) {
             root.busy = false
-            root.message = root.w("wrong", "That's not it. Try again.")
+            const f = (root.fails[root.user.login] || 0) + 1
+            root.fails[root.user.login] = f >= 5 ? 0 : f
+            if (f >= 5) root.waitLeft = Math.max(root.waitLeft, 60)
+            root.message = root.waitLeft > 0 ? root.w("toomany", "Too many tries. Try again in {n} s").replace("{n}", root.waitLeft)
+                                             : root.w("wrong", "That's not it. Try again.")
             Greetd.cancelSession()
             root.failed()
         }
@@ -219,7 +234,7 @@ ShellRoot {
                             color: "#fff5eb"; font.pixelSize: 18; font.family: "Inter"
                             focus: win.main
                             clip: true
-                            enabled: !root.busy
+                            enabled: !root.busy && root.waitLeft === 0
                             onAccepted: root.login(text)
                             Text {
                                 anchors.verticalCenter: parent.verticalCenter

@@ -750,12 +750,25 @@ ShellRoot {
                 root.history = [item].concat(root.history.filter(h => h.key !== n.id)).slice(0, 60)
             if (root.silent && !critical) return
             if (!critical && root.mutedApps.indexOf(n.appName) >= 0) return
+            // on the lock screen too, like a Mac (Settings > Lock screen > Show previews)
+            if (sessionLock.locked && root.lockPreviews !== "never")
+                root.lockNotes = [item].concat(root.lockNotes.filter(h => h.key !== n.id)).slice(0, 4)
             root.toastItems = root.toastItems.concat([item]).slice(-4)
             if (!critical && root.noteTime > 0) dropLater(n.id, n.expireTimeout > 0 ? n.expireTimeout * 1000 : root.noteTime)
             n.closed.connect(() => root.dropToast(n.id))
         }
     }
     function dropToast(key) { toastItems = toastItems.filter(t => t.key !== key) }
+    property var lockNotes: []
+    // Settings > Lock screen > Show previews: always | unlocked (only "App · Notification") | never
+    property string lockPreviews: "unlocked"
+    FileView { path: root.conf + "/lock-previews"; watchChanges: true; printErrors: false; onFileChanged: reload()
+               onLoaded: root.lockPreviews = ["always", "unlocked", "never"].indexOf(text().trim()) >= 0 ? text().trim() : "unlocked"
+               onLoadFailed: root.lockPreviews = "unlocked" }
+    // USB devices waiting until the screen is unlocked (/usr/lib/udaya/usb-gate)
+    property int usbWaiting: 0
+    FileView { path: "/run/udaya/usb-waiting"; watchChanges: true; printErrors: false; onFileChanged: reload()
+               onLoaded: root.usbWaiting = parseInt(text()) || 0 }
     property var history: []
     // an app's icon from its name (notifications that don't send one)
     function appIconFor(name) {
@@ -1815,6 +1828,13 @@ ShellRoot {
     WlSessionLock {
         id: sessionLock
         locked: false
+        // tell the system the screen is locked (USB devices plugged in now wait: udaya-usb-gate);
+        // notifications that came in while locked are cleared from the lock screen on unlock
+        onLockedChanged: {
+            Quickshell.execDetached(["busctl", "call", "org.freedesktop.login1", "/org/freedesktop/login1/session/auto",
+                                     "org.freedesktop.login1.Session", "SetLockedHint", "b", locked ? "true" : "false"])
+            if (!locked) root.lockNotes = []
+        }
         WlSessionLockSurface {
             color: "black"
             LockScreen {
@@ -1834,6 +1854,9 @@ ShellRoot {
                 face: "file://" + root.home + "/.face"
                 auth: lockAuth
                 others: root.otherPeople
+                notes: root.lockNotes
+                previews: root.lockPreviews
+                usbWaiting: root.usbWaiting
                 onSwitchUser: Quickshell.execDetached(["pkexec", "/usr/lib/udaya/switch-user"])
                 onUnlocked: {
                     sessionLock.locked = false

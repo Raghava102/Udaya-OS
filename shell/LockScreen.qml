@@ -49,6 +49,7 @@ Item {
 
     function tryUnlock() {
         if (!root.locked) { root.done(); return }
+        if (root.waitLeft > 0) return
         if (!root.auth || root.auth.busy) return       // an empty password is allowed (accounts without one)
         root.message = ""
         root.auth.startAuthenticating()
@@ -58,14 +59,24 @@ Item {
         target: root.auth
         ignoreUnknownSignals: true
         function onPromptForSecretChanged() { root.auth.respond(password.text) }
-        function onSucceeded() { root.unlocking = true; unlockFx.start() }
+        function onSucceeded() { root.fails = 0; root.waitLeft = 0; root.unlocking = true; unlockFx.start() }
         function onFailed() {
+            root.fails++
             root.message = root.tr("lk_wrong")
+            if (root.fails >= 5) { root.fails = 0; root.waitLeft = Math.max(root.waitLeft, 60) }
+            if (root.waitLeft > 0) root.message = root.tr("lk_toomany").replace("{n}", root.waitLeft)
             password.text = ""
             shake.restart()
             password.forceActiveFocus()
         }
-        function onErrorMessageChanged() { if (root.auth.errorMessage) root.message = root.auth.errorMessage }
+        // the system's own "account is locked" (English): say it our way, with the wait
+        function onErrorMessageChanged() {
+            const m = root.auth.errorMessage
+            if (!m) return
+            const left = /(\d+)\s*minute/.exec(m)
+            if (/locked/i.test(m)) { root.waitLeft = Math.max(root.waitLeft, left ? parseInt(left[1]) * 60 : 60); root.message = root.tr("lk_toomany").replace("{n}", root.waitLeft) }
+            else root.message = m
+        }
         function onInfoMessageChanged() { if (root.auth.infoMessage) root.message = root.auth.infoMessage }
     }
     onViewVisibleChanged: if (viewVisible) password.forceActiveFocus()
@@ -275,6 +286,68 @@ Item {
         }
     }
 
+    // ---- notifications that came while locked, like a Mac -------------------------------------
+    property var notes: []            // [{ key, app, summary, body, iconUrl }]
+    property string previews: "unlocked"   // always | unlocked (no content until unlocked) | never
+    property int usbWaiting: 0
+    Column {
+        visible: root.previews !== "never" && root.notes.length > 0 && !root.unlocking
+        anchors.horizontalCenter: parent.horizontalCenter
+        width: Math.min(380, root.width - 40)
+        y: root.tahoe ? clockBox.y + clockBox.height + 18 : 40
+        spacing: 8
+        Repeater {
+            model: root.notes
+            Rectangle {
+                required property var modelData
+                width: parent.width; height: 62; radius: 18
+                color: Qt.rgba(1, 1, 1, 0.16)
+                border.color: Qt.rgba(1, 1, 1, 0.22)
+                Image {
+                    id: nIcon
+                    x: 12; anchors.verticalCenter: parent.verticalCenter
+                    width: 34; height: 34; sourceSize: Qt.size(68, 68)
+                    source: modelData.iconUrl || ""
+                    visible: status === Image.Ready
+                }
+                Rectangle { visible: !nIcon.visible; x: 12; anchors.verticalCenter: parent.verticalCenter
+                            width: 34; height: 34; radius: 9; color: Qt.rgba(1, 1, 1, 0.22)
+                            Text { anchors.centerIn: parent; text: (modelData.app || "?").charAt(0).toUpperCase(); color: "white"
+                                   font.family: "Inter"; font.pixelSize: 16; font.weight: Font.DemiBold } }
+                Column {
+                    x: 56; width: parent.width - 68; anchors.verticalCenter: parent.verticalCenter; spacing: 2
+                    Text { width: parent.width; elide: Text.ElideRight; color: "white"; font.family: "Inter"; font.pixelSize: 13; font.weight: Font.DemiBold
+                           text: root.previews === "always" ? (modelData.summary || modelData.app) : (modelData.app || root.tr("lk_note")) }
+                    Text { width: parent.width; elide: Text.ElideRight; color: Qt.rgba(1, 1, 1, 0.78); font.family: "Inter"; font.pixelSize: 12
+                           text: root.previews === "always" ? (modelData.body || modelData.app || "").replace(/<[^>]*>/g, "") : root.tr("lk_note") }
+                }
+            }
+        }
+    }
+    // a USB device was plugged in while locked: it waits until you unlock (/usr/lib/udaya/usb-gate)
+    Rectangle {
+        visible: root.usbWaiting > 0 && !root.unlocking
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: parent.bottom; anchors.bottomMargin: 30
+        width: usbT.implicitWidth + 30; height: 36; radius: 18
+        color: Qt.rgba(1, 1, 1, 0.14); border.color: Qt.rgba(1, 1, 1, 0.22)
+        Text { id: usbT; anchors.centerIn: parent; color: "white"; font.family: "Inter"; font.pixelSize: 13
+               text: "🔌  " + root.tr("lk_usb_wait") }
+    }
+
+    // ---- too many wrong passwords: wait a minute (the system's own rule: /etc/security/faillock.conf)
+    property int fails: 0
+    property int waitLeft: 0
+    Timer {
+        id: waitTick; interval: 1000; repeat: true
+        running: root.waitLeft > 0
+        onTriggered: {
+            root.waitLeft--
+            root.message = root.waitLeft > 0 ? root.tr("lk_toomany").replace("{n}", root.waitLeft) : ""
+            if (root.waitLeft === 0) password.forceActiveFocus()
+        }
+    }
+
     // ---- you and the password -----------------------------------------------------------------
     property string face: ""          // file:// of ~/.face, if there is a picture
     Column {
@@ -325,7 +398,7 @@ Item {
                 passwordCharacter: "●"
                 color: "white"; font.family: "Inter"; font.pixelSize: 14; font.letterSpacing: 1
                 focus: true
-                enabled: !root.auth || !root.auth.busy
+                enabled: (!root.auth || !root.auth.busy) && root.waitLeft === 0
                 clip: true
                 Keys.onReturnPressed: root.tryUnlock()
                 Keys.onEnterPressed: root.tryUnlock()

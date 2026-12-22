@@ -1,0 +1,16 @@
+[Unit]
+Description=Udaya: USB devices plugged in while the screen is locked wait until it's unlocked
+After=systemd-logind.service
+
+[Service]
+ExecStart=/usr/lib/udaya/usb-gate
+# whatever happens, new USB devices work again when this stops
+ExecStopPost=/bin/sh -c 'for d in /sys/bus/usb/devices/usb*/authorized_default; do echo 1 > "$d"; done; for d in /sys/bus/usb/devices/*/authorized; do [ "$(cat "$d")" = 0 ] && echo 1 > "$d"; done; true'
+Restart=always
+RestartSec=3
+Nice=10
+PrivateNetwork=yes
+ProtectHome=yes
+
+[Install]
+WantedBy=multi-user.target

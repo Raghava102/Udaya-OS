@@ -1176,7 +1176,7 @@ class SafetyPage(Page):
         self.lay.addLayout(self.checks)
         self.add(label(tr("sf_protect"), "h2"))
         self.btns, self.subs = {}, {}
-        for what, t in (("firewall", "firewall"), ("updates", "updates")):
+        for what, t in (("firewall", "firewall"), ("updates", "updates"), ("usb", "sf_usb")):
             b = switch(False)
             b.clicked.connect(lambda on, w=what: self.set(w, on))
             self.btns[what] = b
@@ -1184,6 +1184,7 @@ class SafetyPage(Page):
             self.subs[what] = card.findChildren(QtWidgets.QLabel)[-1]
             self.add(card)
         self.add(row_card(tr("snapshot"), tr("snapshot_sub"), button(tr("setup"), cb=lambda: detach("timeshift-launcher"))))
+        self.add(label(tr("sf_tries"), "note"))
         self.add(label(tr("safe_pw"), "note"))
         self.add(label(tr("st_updates"), "h2"))
         self.upd = label("", "cardSub")

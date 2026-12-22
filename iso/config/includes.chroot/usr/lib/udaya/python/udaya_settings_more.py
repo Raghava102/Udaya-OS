@@ -1326,6 +1326,12 @@ class LockPage(S.Page):
         fl.addLayout(col, 1)
         fl.addWidget(S.button(tr("lk_choose"), cb=self.choose))
         self.add(f)
+        # notifications on the lock screen, like a Mac: what they show before you unlock
+        cur_p = S.read("lock-previews", "unlocked") or "unlocked"
+        self.add(S.row_card(tr("lk_previews"), tr("lk_previews_sub"),
+                            combo([("unlocked", tr("lk_prev_unlocked")), ("always", tr("lk_prev_always")), ("never", tr("lk_prev_never"))],
+                                  cur_p if cur_p in ("always", "unlocked", "never") else "unlocked",
+                                  lambda v: S.save("lock-previews", v))))
         self.add(S.row_card(tr("lk_try"), tr("lk_try_sub"), S.button(tr("lk_lock_now"), True,
                                                                         lambda: S.detach(*S.SHELL, "lock", "lock"))))
         self.add(S.label(tr("lk_when"), "note"))

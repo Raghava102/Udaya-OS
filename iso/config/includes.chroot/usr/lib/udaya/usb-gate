@@ -1,0 +1,90 @@
+#!/usr/bin/env python3
+"""USB devices plugged in while the screen is locked wait until it's unlocked, like a Mac's
+"allow accessories". A stranger can't plug in a fake keyboard (or anything else) and use it
+while you're away. Only on computers with a built-in keyboard: on a desktop the keyboard you
+plug in may be the only way to type your password.
+
+The desktop tells logind when it locks (LockedHint). While locked, the kernel is told not to
+switch on new USB devices (authorized_default=0 on every USB bus); on unlock they are all
+switched on. /run/udaya/usb-waiting holds how many are waiting (the lock screen shows it).
+Settings > Safety turns it off: /etc/udaya/usb-guard-off."""
+import glob
+import os
+import subprocess
+import time
+
+RUN = "/run/udaya"
+OFF = "/etc/udaya/usb-guard-off"
+WAIT = RUN + "/usb-waiting"
+os.makedirs(RUN, exist_ok=True)
+
+
+def sh(*cmd):
+    try:
+        return subprocess.run(cmd, capture_output=True, text=True, timeout=4).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        return ""
+
+
+def locked():
+    s = sh("loginctl", "show-seat", "seat0", "-p", "ActiveSession", "--value")
+    if not s:
+        return False
+    v = sh("loginctl", "show-session", s, "-p", "LockedHint", "-p", "Class", "--value").split()
+    return "yes" in v and "user" in v
+
+
+def built_in_keyboard():
+    try:
+        t = open("/proc/bus/input/devices").read()
+    except OSError:
+        return False
+    return "AT Translated Set 2 keyboard" in t or "i8042" in t
+
+
+def write(path, value):
+    try:
+        with open(path, "w") as f:
+            f.write(value)
+    except OSError:
+        pass
+
+
+def gate(on):
+    for d in glob.glob("/sys/bus/usb/devices/usb*/authorized_default"):
+        write(d, "0" if on else "1")
+    if not on:
+        for d in glob.glob("/sys/bus/usb/devices/*/authorized"):
+            try:
+                if open(d).read().strip() == "0":
+                    write(d, "1")
+            except OSError:
+                pass
+
+
+def waiting():
+    n = 0
+    for d in glob.glob("/sys/bus/usb/devices/*/authorized"):
+        try:
+            n += open(d).read().strip() == "0"
+        except OSError:
+            pass
+    return n
+
+
+state = None
+last = None
+try:
+    while True:
+        want = locked() and not os.path.exists(OFF) and built_in_keyboard()
+        if want != state:
+            gate(want)
+            state = want
+        n = waiting() if want else 0
+        if n != last:
+            write(WAIT, str(n) + "\n")
+            os.chmod(WAIT, 0o644)
+            last = n
+        time.sleep(1.5)
+finally:
+    gate(False)

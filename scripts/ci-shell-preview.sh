@@ -428,6 +428,10 @@ timeout 8 qs -p "$INC/usr/share/udaya/polkit" >> "$OUT/polkit.log" 2>&1; echo "p
 UDAYA_DEMO_HOUR=7 qs -p "$SHELL_DIR" >> "$OUT/shell.log" 2>&1 &
 QS=$!; sleep 6
 ipc lock lock; sleep 2.5; shot lock-screen
+# notifications while locked: app name only until unlocked (Settings > Lock screen > Show previews)
+notify-send -a Telegram "Ravi" "Are you coming to the lab today?" >> "$OUT/notify.log" 2>&1
+notify-send -a Firefox "Download finished" "udaya-os.iso is in Downloads" >> "$OUT/notify.log" 2>&1
+sleep 1.5; shot lock-notes
 
 kill $QS
 cp "$XDG_RUNTIME_DIR"/hypr/*/hyprland.log "$OUT/hyprland-full.log" 2>/dev/null

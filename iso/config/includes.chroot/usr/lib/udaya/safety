@@ -3,14 +3,24 @@
 #   safety status                 -> firewall=on|off updates=on|off   (no root needed)
 #   safety firewall on|off        -> ufw on/off (blocks unasked incoming connections)
 #   safety updates on|off         -> automatic security updates (unattended-upgrades)
+#   safety usb on|off             -> USB devices plugged in while locked wait until unlocked (udaya-usb-gate)
 #   safety report                 -> /run/udaya/safety.json: what is really happening (root; the
 #                                    udaya-safety-report timer runs it, Settings shows it)
 #   safety update                 -> install every waiting update now (Settings > Update everything now)
 AUTO=/etc/apt/apt.conf.d/20auto-upgrades
 fw_state() { grep -qs '^ENABLED=yes' /etc/ufw/ufw.conf && systemctl is-enabled -q ufw 2>/dev/null && echo on || echo off; }
+usb_state() { [ -e /etc/udaya/usb-guard-off ] && echo off || echo on; }
 up_state() { grep -qs 'Unattended-Upgrade "1"' "$AUTO" && echo on || echo off; }
 case "$1" in
-    status) echo "firewall=$(fw_state) updates=$(up_state)" ;;
+    status) echo "firewall=$(fw_state) updates=$(up_state) usb=$(usb_state)" ;;
+    usb)
+        mkdir -p /etc/udaya
+        case "$2" in
+            on)  rm -f /etc/udaya/usb-guard-off ;;
+            off) echo "# Udaya Settings > Safety: USB devices work while locked" > /etc/udaya/usb-guard-off ;;
+            *) exit 2 ;;
+        esac
+        echo "usb=$(usb_state)" ;;
     firewall)
         case "$2" in
             on)  ufw --force enable >/dev/null && systemctl enable --now ufw >/dev/null 2>&1 ;;
@@ -56,5 +66,5 @@ case "$1" in
         flatpak update --system -y --noninteractive 2>/dev/null || true
         echo "## done"
         "$0" report >/dev/null 2>&1 || true ;;
-    *) echo "usage: safety status | firewall on|off | updates on|off | report | update" >&2; exit 2 ;;
+    *) echo "usage: safety status | firewall on|off | updates on|off | usb on|off | report | update" >&2; exit 2 ;;
 esac

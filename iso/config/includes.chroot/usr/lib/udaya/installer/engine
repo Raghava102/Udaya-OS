@@ -343,7 +343,8 @@ def configure(cfg, parts, root):
         w = lambda k: words.get(k, {}).get(lang) or words.get(k, {}).get("en", "")
         write("/etc/udaya/greeter.json", json.dumps({"locale": f"{lang}_IN", "password": w("f_pass"), "restart": w("restart"),
                                                      "shutdown": w("shutdown"), "wrong": w("lk_wrong"),
-                                                     "signedin": w("gr_signedin"), "goback": w("gr_goback")}, ensure_ascii=False) + "\n")
+                                                     "signedin": w("gr_signedin"), "goback": w("gr_goback"),
+                                                     "toomany": w("lk_toomany")}, ensure_ascii=False) + "\n")
     except (OSError, ValueError, KeyError):
         pass
 
