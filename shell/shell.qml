@@ -374,7 +374,22 @@ ShellRoot {
     function winMinimize() { Hyprland.dispatch("movetoworkspacesilent special:minimized"); minTimer.restart() }
     // the green button, like a Mac's: the window takes the whole screen; the top bar and
     // the dock hide, and slide back when the pointer touches the top or bottom edge
-    function winMaximize() { Hyprland.dispatch("fullscreen 0") }
+    // The app itself is told it is only maximised (client state 1), so apps that draw their own
+    // buttons (Firefox, Chrome, GNOME apps) keep minimise / maximise / close, like a Mac's
+    // full-screen window shows them when you point at the top.
+    function winMaximize() { fullToggle.running = false; fullToggle.running = true }
+    Process {
+        id: fullToggle
+        command: ["hyprctl", "activewindow", "-j"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    const w = JSON.parse(text)
+                    Hyprland.dispatch(w.fullscreen === 2 ? "fullscreenstate 0 0" : "fullscreenstate 2 1")
+                } catch (e) {}
+            }
+        }
+    }
     // an app's own green/maximise button asks to be maximised: make that full screen too
     Process {
         id: maxProbe
@@ -384,7 +399,7 @@ ShellRoot {
                 try {
                     const w = JSON.parse(text)
                     // 1 = maximised (fills the space between bar and dock); 2 = full screen
-                    if (w.fullscreen === 1) Hyprland.dispatch("fullscreenstate 2 2")
+                    if (w.fullscreen === 1) Hyprland.dispatch("fullscreenstate 2 1")
                 } catch (e) {}
             }
         }
@@ -660,6 +675,13 @@ ShellRoot {
         mode = m; saveFlag("mode", m)
     }
     function action(what) {
+        // Switch user, like a Mac: this screen locks, your apps keep running, and the
+        // other person's screen (or the login screen) opens on a screen of its own
+        if (what.indexOf("switchuser") === 0) {
+            root.lockNow()
+            Quickshell.execDetached(["sh", "-c", "sleep 0.6; pkexec /usr/lib/udaya/switch-user \"$0\"", what.indexOf(":") > 0 ? what.split(":")[1] : ""])
+            return
+        }
         switch (what) {
         case "lock": root.lockNow(); break
         case "settings": Quickshell.execDetached(["udaya-settings"]); break
@@ -670,6 +692,7 @@ ShellRoot {
         case "screens": root.openScreens(); break
         case "screenshot": shotDelay.restart(); break       // after the panel has gone
         case "logout": Hyprland.dispatch("exit"); break
+
         case "record": Quickshell.execDetached(["/usr/lib/udaya/screen-record"]); if (ccWin.visible) cc.close(); break
         case "calculator": Quickshell.execDetached(["sh", "-c", "gnome-calculator || galculator || kcalc"]); if (ccWin.visible) cc.close(); break
         case "dark": Quickshell.execDetached(["udaya-theme", "set", root.theme && root.theme.dark === false ? "udaya" : "flexoki-light"]); break
@@ -873,6 +896,8 @@ ShellRoot {
     IpcHandler {
         target: "lock"
         function lock(): void { root.lockNow() }
+        // Settings > Users and password > Switch user
+        function switchTo(login: string): void { root.action("switchuser:" + login) }
         // change the lock picture straight away (previews)
         function style(s: string): void { root.lockStyle = s }
     }
@@ -1018,6 +1043,19 @@ ShellRoot {
         onFileChanged: reload()
         onLoaded: root.lockPhotos = text().trim() || (root.home + "/Pictures")
     }
+    // other people with an account here (lock screen: Switch user)
+    property bool otherPeople: false
+    FileView {
+        path: "/etc/passwd"; printErrors: false; watchChanges: true; onFileChanged: reload()
+        onLoaded: {
+            let n = 0
+            for (const l of text().split("\n")) {
+                const f = l.split(":")
+                if (f.length >= 7 && parseInt(f[2]) >= 1000 && parseInt(f[2]) < 60000 && !/(nologin|false)$/.test(f[6])) n++
+            }
+            root.otherPeople = n > 1
+        }
+    }
     function lockNow() {
         if (launcherWin.visible) launcher.close()
         if (ccWin.visible) cc.close()
@@ -1076,6 +1114,16 @@ ShellRoot {
     property var wifiNets: []
     property var btDevs: []
     property bool menuBusy: false
+    // Privacy: an app is using the microphone (a capture stream) or the camera (/dev/video open)
+    property bool micOn: false
+    property bool camOn: false
+    Process {
+        id: camProbe
+        command: ["sh", "-c", "find /proc/[0-9]*/fd -maxdepth 1 -lname '/dev/video*' -print -quit 2>/dev/null | grep -q . && echo cam; " +
+                  "timeout 3 pw-dump 2>/dev/null | grep -q '\"media.class\": \"Stream/Input/Audio\"' && echo mic; true"]
+        stdout: StdioCollector { onStreamFinished: { root.camOn = text.indexOf("cam") >= 0; root.micOn = text.indexOf("mic") >= 0 } }
+    }
+    Timer { interval: 3000; running: true; repeat: true; onTriggered: camProbe.running = true }
     readonly property var sinks: {
         const out = []
         const ns = Pipewire.nodes ? Pipewire.nodes.values : []
@@ -1455,7 +1503,11 @@ ShellRoot {
                     anchors.fill: parent
                     theme: root.theme
                     workspaces: root.workspaces
-                    winTitle: root.hasWin && !root.titlebars ? (root.activeWin.title || root.activeWin.appId || "") : ""
+                    // title bars hide on a full-screen window: the top bar (shown when the pointer touches
+                    // the top) then carries the window's buttons, so there is always a way out
+                    micOn: root.micOn
+                    camOn: root.camOn
+                    winTitle: root.hasWin && (!root.titlebars || perScreen.fs) ? (root.activeWin.title || root.activeWin.appId || "") : ""
                     minimized: root.minimized
                     onWinClose: root.winClose()
                     onWinMinimize: root.winMinimize()
@@ -1777,6 +1829,8 @@ ShellRoot {
                 photos: root.lockPhotos
                 face: "file://" + root.home + "/.face"
                 auth: lockAuth
+                others: root.otherPeople
+                onSwitchUser: Quickshell.execDetached(["pkexec", "/usr/lib/udaya/switch-user"])
                 onUnlocked: {
                     sessionLock.locked = false
                     // the first unlock of the session opens the keyboard shortcuts too

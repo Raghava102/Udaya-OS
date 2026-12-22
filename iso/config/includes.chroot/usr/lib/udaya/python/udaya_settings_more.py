@@ -569,8 +569,25 @@ class UsersPage(S.Page):
         if not others:
             self.box.addWidget(S.label(tr("sx_noothers"), "note"))
         for p in others:
-            rm = S.button(tr("sx_remove"), cb=lambda _c=False, p=p: self.remove(p))
-            self.box.addWidget(S.row_card(p["full"], f"{p['name']}  ·  {tr('sx_admin') if p['admin'] else tr('sx_standard')}", rm))
+            btns = QtWidgets.QWidget()
+            h = QtWidgets.QHBoxLayout(btns)
+            h.setContentsMargins(0, 0, 0, 0)
+            h.setSpacing(8)
+            # Switch user, like a Mac: your screen locks, your apps keep running, their screen opens
+            h.addWidget(S.button(tr("pw_switch"), True, lambda _c=False, p=p: self.switch_to(p)))
+            h.addWidget(S.button(tr("sx_remove"), cb=lambda _c=False, p=p: self.remove(p)))
+            self.box.addWidget(S.row_card(p["full"], f"{p['name']}  ·  {tr('sx_admin') if p['admin'] else tr('sx_standard')}", btns))
+
+    def switch_to(self, p):
+        # the desktop locks this screen first, then opens theirs (/usr/lib/udaya/switch-user)
+        import subprocess
+        try:
+            ok = subprocess.run(["qs", "-p", "/usr/share/udaya-shell", "ipc", "call", "lock", "switchTo", p["name"]],
+                                capture_output=True, timeout=5).returncode == 0
+        except (OSError, subprocess.SubprocessError):
+            ok = False
+        if not ok:
+            S.detach("pkexec", "/usr/lib/udaya/switch-user", p["name"])
 
     def rename(self):
         name = self.full.text().strip()
@@ -646,7 +663,15 @@ def desktop_entries():
                 continue
             name = re.search(r"^Name=(.+)$", main, re.M)
             mimes = re.search(r"^MimeType=(.+)$", main, re.M)
-            out[f.name] = (name.group(1).strip() if name else f.stem, mimes.group(1).strip(";").split(";") if mimes else [])
+            ms = mimes.group(1).strip(";").split(";") if mimes else []
+            cats = re.search(r"^Categories=(.+)$", main, re.M)
+            cats = cats.group(1) if cats else ""
+            # a browser that forgot to say it opens links (Tor Browser's launcher does) is still a browser
+            if "WebBrowser" in cats or re.search(r"^Name=.*\b(Browser|Chrome|Chromium|Brave|Firefox)\b", main, re.M):
+                ms = ms + [m for m in ("x-scheme-handler/http", "x-scheme-handler/https", "text/html") if m not in ms]
+            if "Email" in cats and "x-scheme-handler/mailto" not in ms:
+                ms.append("x-scheme-handler/mailto")
+            out[f.name] = (name.group(1).strip() if name else f.stem, ms)
     return out
 
 
@@ -683,9 +708,26 @@ def set_default(mimes, app):
         cp.add_section("Default Applications")
     for m in mimes:
         cp.set("Default Applications", m, app + ";")
+    # the app also goes first in [Added Associations], which some apps read instead
+    if not cp.has_section("Added Associations"):
+        cp.add_section("Added Associations")
+    for m in mimes:
+        old = [a for a in (cp.get("Added Associations", m, fallback="").strip(";").split(";")) if a and a != app]
+        cp.set("Added Associations", m, ";".join([app] + old) + ";")
     f.parent.mkdir(parents=True, exist_ok=True)
     with f.open("w") as fh:
         cp.write(fh, space_around_delimiters=False)
+    # a desktop-specific list would win over ours: keep it in step
+    for g in (U.CONFIG / "hyprland-mimeapps.list", HOME / ".local/share/applications/mimeapps.list"):
+        if g.exists():
+            try:
+                g.unlink()
+            except OSError:
+                pass
+    if "x-scheme-handler/http" in mimes:
+        S.run("xdg-settings", "set", "default-web-browser", app, timeout=5)
+        for m in ("x-scheme-handler/about", "x-scheme-handler/unknown", "application/xhtml+xml"):
+            S.run("xdg-mime", "default", app, m, timeout=5)
 
 
 class AppsPage(S.Page):
@@ -699,15 +741,15 @@ class AppsPage(S.Page):
             self.rows.append((c, mimes))
             self.add(S.row_card(tr(key), "", c))
         self.end()
-        self.filled = False
 
     def shown(self):
-        if self.filled:
-            return
-        self.filled = True
+        # read again every time: an app installed a minute ago shows up straight away
         apps, cur = desktop_entries(), defaults()
+        self.apps = apps
         for c, mimes in self.rows:
-            can = [a for a, (_n, ms) in apps.items() if any(m in ms for m in mimes) and a != "org.udaya.install-package.desktop"]
+            web = "x-scheme-handler/http" in mimes
+            want = [m for m in mimes if not web or m.startswith("x-scheme-handler/")]   # a text editor that reads .html is no browser
+            can = [a for a, (_n, ms) in apps.items() if any(m in ms for m in want) and a != "org.udaya.install-package.desktop"]
             default = next((cur[m] for m in mimes if cur.get(m) in apps), "")
             if default and default not in can:
                 can.insert(0, default)
@@ -716,15 +758,38 @@ class AppsPage(S.Page):
             c.setEnabled(bool(can))
             if not can:
                 c.addItem(tr("sx_noapp"), "")
+            names = [apps[a][0] for a in can]
             for a in can:
-                c.addItem(apps[a][0], a)
+                n = apps[a][0]
+                # two apps with one name (Firefox from Debian and from Flathub): say which
+                c.addItem(n + ("  (" + ("Flathub" if a.count(".") >= 3 else "Debian") + ")" if names.count(n) > 1 else ""), a)
                 if a == default:
                     c.setCurrentIndex(c.count() - 1)
+            if can:
+                c.insertSeparator(c.count())
+                c.addItem(tr("sx_otherapp"), "__other__")
+            c.setProperty("was", c.currentIndex())
 
     def pick(self, c, mimes):
         app = c.currentData()
+        if app == "__other__":
+            names = sorted(((n, a) for a, (n, _m) in self.apps.items() if a != "org.udaya.install-package.desktop"),
+                           key=lambda x: x[0].lower())
+            got, ok = QtWidgets.QInputDialog.getItem(self, tr("sx_otherapp"), tr("sx_otherapp_sub"), [n for n, _a in names], 0, False)
+            if not ok:
+                c.setCurrentIndex(c.property("was") or 0)
+                return
+            app = dict((n, a) for n, a in names)[got]
+            set_default(mimes, app)
+            self.shown()
+            return
         if app:
             set_default(mimes, app)
+            c.setProperty("was", c.currentIndex())
+            # check it took: what the system now opens for this kind
+            got = S.run("xdg-mime", "query", "default", mimes[0], timeout=5).strip()
+            if got and got != app:
+                QtWidgets.QMessageBox.warning(self, tr("sx_defaults"), tr("sx_default_fail").replace("{app}", self.apps.get(app, (app,))[0]))
 
 
 # ======================================================================= Privacy
@@ -768,6 +833,17 @@ class PrivacyPage(S.Page):
             col.addWidget(w)
             lay.addLayout(col, 1)
             self.add(f)
+        self.add(S.label(tr("pv_dot"), "note"))
+        # apps you allowed (Flathub apps ask first, through the system's permission store)
+        self.add(S.label(tr("pv_allowed"), "h2"))
+        self.allowed = QtWidgets.QVBoxLayout()
+        self.allowed.setSpacing(10)
+        self.lay.addLayout(self.allowed)
+        # your files: other people on this computer can't open them
+        self.add(S.label(tr("pv_files"), "h2"))
+        self.home_sw = S.switch((HOME.stat().st_mode & 0o077) == 0)
+        self.home_sw.clicked.connect(self.set_home)
+        self.add(S.row_card(tr("pv_home"), tr("pv_home_sub"), self.home_sw))
         self.add(S.label(tr("sx_history"), "h2"))
         rec = S.switch(flag("recent", "1") != "0")
         rec.clicked.connect(self.set_recent)
@@ -780,6 +856,7 @@ class PrivacyPage(S.Page):
         self.add(S.label(tr("sx_location"), "h2"))
         self.add(S.row_card(tr("sx_loc"), tr("sx_loc_sub"),
                             S.button(tr("st_city"), cb=lambda: S.detach("udaya-settings", "--page", "language"))))
+        self.add(S.label(tr("pv_nothing"), "note"))
         self.end()
         self.timer = QtCore.QTimer(self, interval=3000, timeout=self.refresh)
 
@@ -791,9 +868,47 @@ class PrivacyPage(S.Page):
     def shown(self):
         self.refresh()
         self.timer.start()
+        self.fill_allowed()
+        self.home_sw.blockSignals(True)
+        self.home_sw.setChecked((HOME.stat().st_mode & 0o077) == 0)
+        self.home_sw.blockSignals(False)
 
     def hidden(self):
         self.timer.stop()
+
+    # ---- apps allowed to use the camera / know the location / record the screen
+    PERMS = [("devices", "camera", "pv_cam_app"), ("location", "location", "pv_loc_app"),
+             ("screenshot", "screenshot", "pv_shot_app"), ("background", "background", "pv_bg_app")]
+
+    def fill_allowed(self):
+        while self.allowed.count():
+            w = self.allowed.takeAt(0).widget()
+            if w:
+                w.deleteLater()
+        names = {a.removesuffix(".desktop"): n for a, (n, _m) in desktop_entries().items()}
+        rows = 0
+        for table, ident, key in self.PERMS:
+            out = S.run("flatpak", "permissions", table, ident, timeout=5)
+            for line in out.splitlines():
+                f = line.split()
+                if len(f) < 4 or f[0] != table or f[1] != ident or not f[2]:
+                    continue
+                app = f[2]
+                ok = f[3].strip("[]',") == "yes"
+                sw = S.switch(ok)
+                sw.clicked.connect(lambda on, t=table, i=ident, a=app: S.run(
+                    "flatpak", "permission-set", t, i, a, "yes" if on else "no", timeout=5))
+                self.allowed.addWidget(S.row_card(names.get(app, app.split(".")[-1]), tr(key), sw))
+                rows += 1
+        if not rows:
+            self.allowed.addWidget(S.label(tr("pv_none"), "note"))
+
+    def set_home(self, on):
+        # only you (on) or everyone on this computer may look in (off): no password needed, it's yours
+        try:
+            HOME.chmod(0o700 if on else 0o755)
+        except OSError:
+            self.home_sw.setChecked(not on)
 
     def set_recent(self, on):
         S.save("recent", "1" if on else "0")
@@ -812,6 +927,11 @@ class PrivacyPage(S.Page):
             self.clear_recent(quiet=True)
 
     def clear_recent(self, quiet=False):
+        for g in (U.UDAYA / "reader-recent.txt",):          # Udaya Reader keeps its own list
+            try:
+                g.write_text("")
+            except OSError:
+                pass
         f = HOME / ".local/share/recently-used.xbel"
         try:
             f.write_text('<?xml version="1.0" encoding="UTF-8"?>\n<xbel version="1.0"\n      xmlns:bookmark='

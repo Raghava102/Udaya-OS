@@ -1,0 +1,9 @@
+[Unit]
+Description=Udaya OS: check that the firewall and automatic updates are really working
+After=ufw.service
+
+[Service]
+Type=oneshot
+Nice=10
+IOSchedulingClass=idle
+ExecStart=/usr/lib/udaya/safety report

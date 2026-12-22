@@ -1,0 +1,8 @@
+#!/bin/sh
+# Prints the login of everyone signed in to a desktop right now, one per line
+# (the login screen marks them "Signed in"; picking one goes back to their screen).
+loginctl list-sessions --no-legend 2>/dev/null | while read -r id _rest; do
+    c=$(loginctl show-session "$id" -p Class --value 2>/dev/null)
+    s=$(loginctl show-session "$id" -p State --value 2>/dev/null)
+    [ "$c" = user ] && [ "$s" != closing ] && loginctl show-session "$id" -p Name --value 2>/dev/null
+done | sort -u

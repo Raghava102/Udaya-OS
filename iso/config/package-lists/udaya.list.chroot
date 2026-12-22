@@ -52,6 +52,7 @@ wl-clipboard
 playerctl
 libnotify-bin
 xdg-user-dirs
+xdg-utils
 system-config-printer
 
 # --- Everyday apps ---

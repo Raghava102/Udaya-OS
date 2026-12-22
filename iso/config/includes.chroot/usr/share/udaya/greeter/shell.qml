@@ -50,8 +50,30 @@ ShellRoot {
         }
     }
 
+    // Switch user: the person asked for comes first (/usr/lib/udaya/switch-user writes it)
+    FileView {
+        path: "/run/udaya/switch-to"; printErrors: false
+        onLoaded: {
+            const want = text().trim()
+            const i = root.users.findIndex(u => u.login === want)
+            if (i >= 0) root.userIndex = i
+        }
+    }
+    // who is signed in already: picking them goes back to their screen (their lock screen asks)
+    property var signedIn: []
+    Process {
+        id: whoProbe
+        command: ["/usr/lib/udaya/signed-in"]
+        running: true
+        stdout: StdioCollector { onStreamFinished: root.signedIn = text.split("\n").filter(l => l.length) }
+    }
+    Timer { interval: 4000; running: true; repeat: true; onTriggered: whoProbe.running = true }
+    readonly property bool userIsIn: signedIn.indexOf(user.login) >= 0
+    function goBack() { Quickshell.execDetached(["pkexec", "/usr/lib/udaya/switch-user", user.login]) }
+
     function login(pass) {
         if (busy || !user.login) return
+        if (userIsIn && !preview) { goBack(); return }
         message = ""
         if (preview) { message = w("wrong", "That's not it. Try again."); return }
         busy = true
@@ -175,8 +197,15 @@ ShellRoot {
                                         onClicked: root.userIndex = (root.userIndex + 1) % root.users.length }
                         }
                     }
+                    Text {      // already signed in: no password here, their own screen asks
+                        visible: root.userIsIn
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        text: root.w("signedin", "Signed in · their apps are still open")
+                        color: "#ccffffff"; font.pixelSize: 14; font.family: "Inter"
+                    }
                     Rectangle {
                         id: box
+                        visible: !root.userIsIn
                         width: parent.width; height: 52; radius: 26
                         color: "#33ffffff"
                         border.color: pass.activeFocus ? "#ff8a4c" : "#55ffffff"; border.width: 1.5
@@ -216,6 +245,15 @@ ShellRoot {
                         }
                         Connections { target: root; function onFailed() { pass.text = ""; shake.restart(); pass.forceActiveFocus() } }
                     }
+                    Rectangle {     // a signed-in person: one button back to their screen
+                        visible: root.userIsIn
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        width: backT.implicitWidth + 48; height: 46; radius: 23
+                        color: backM.containsMouse ? "#ffb347" : "#ff8a4c"
+                        Text { id: backT; anchors.centerIn: parent; text: root.w("goback", "Go to their screen") + "  →"
+                               color: "#2a1640"; font.pixelSize: 16; font.weight: Font.DemiBold; font.family: "Inter" }
+                        MouseArea { id: backM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.goBack() }
+                    }
                     Text {
                         anchors.horizontalCenter: parent.horizontalCenter
                         text: root.message || " "
@@ -224,6 +262,42 @@ ShellRoot {
                 }
             }
 
+            Row {           // everyone on this computer: click a picture to pick them
+                visible: win.main && root.users.length > 1
+                anchors.horizontalCenter: parent.horizontalCenter
+                anchors.bottom: parent.bottom; anchors.bottomMargin: 34
+                spacing: 26
+                Repeater {
+                    model: root.users
+                    Column {
+                        required property var modelData
+                        required property int index
+                        readonly property bool picked: index === root.userIndex
+                        spacing: 6
+                        opacity: picked ? 1 : pickM.containsMouse ? 0.95 : 0.7
+                        Rectangle {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            width: 52; height: 52; radius: 26
+                            border.width: parent.picked ? 2.5 : 0; border.color: "#fff5eb"
+                            gradient: Gradient {
+                                GradientStop { position: 0.0; color: "#ffb347" }
+                                GradientStop { position: 1.0; color: "#ff6b4a" }
+                            }
+                            Text { anchors.centerIn: parent; text: modelData.name.charAt(0).toUpperCase()
+                                   color: "#2a1640"; font.pixelSize: 22; font.weight: Font.DemiBold; font.family: "Inter" }
+                            Rectangle {     // signed in: a small green dot
+                                visible: root.signedIn.indexOf(modelData.login) >= 0
+                                width: 14; height: 14; radius: 7; color: "#30d158"; border.color: "#0b0a24"; border.width: 2
+                                anchors.right: parent.right; anchors.bottom: parent.bottom
+                            }
+                            MouseArea { id: pickM; anchors.fill: parent; anchors.margins: -8; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                        onClicked: { root.userIndex = index; root.message = "" } }
+                        }
+                        Text { anchors.horizontalCenter: parent.horizontalCenter; text: modelData.name
+                               color: "#fff5eb"; font.pixelSize: 13; font.family: "Inter"; font.weight: parent.picked ? Font.DemiBold : Font.Normal }
+                    }
+                }
+            }
             Row {
                 visible: win.main
                 anchors.right: parent.right; anchors.bottom: parent.bottom; anchors.margins: 28

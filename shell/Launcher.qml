@@ -503,7 +503,9 @@ Item {
                     Row {
                         anchors.right: parent.right; anchors.rightMargin: 18; anchors.verticalCenter: parent.verticalCenter; spacing: 8
                         Repeater {
-                            model: [{ id: "lock", icon: Ic.I.lock, tip: "lock" }, { id: "restart", icon: Ic.I.restart, tip: "restart" }, { id: "off", icon: Ic.I.power, tip: "shutdown" }]
+                            model: [{ id: "lock", icon: Ic.I.lock, tip: "lock" }, { id: "switchuser", icon: Ic.I.users, tip: "pw_switch" },
+                                    { id: "logout", icon: Ic.I.logout, tip: "pw_logout" },
+                                    { id: "restart", icon: Ic.I.restart, tip: "restart" }, { id: "off", icon: Ic.I.power, tip: "shutdown" }]
                             Rectangle {
                                 required property var modelData
                                 readonly property bool armed: lx.confirmPower === modelData.id
@@ -517,7 +519,7 @@ Item {
                                     id: pMouse
                                     anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                                     onClicked: {
-                                        if (modelData.id === "lock" || parent.armed) { lx.power(modelData.id); lx.close() }
+                                        if (modelData.id === "lock" || modelData.id === "switchuser" || parent.armed) { lx.power(modelData.id); lx.close() }
                                         else lx.confirmPower = modelData.id
                                     }
                                 }

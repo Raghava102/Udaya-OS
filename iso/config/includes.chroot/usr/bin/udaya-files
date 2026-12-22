@@ -1033,7 +1033,11 @@ class Files(K.AppWindow):
             if w:
                 w.deleteLater()
         show = not self.is_trash() and Path(self.cur()) == HOME and not self.search.text()
-        files = recent_files(4) if show else []
+        try:
+            keep = (U.UDAYA / "recent").read_text().strip() != "0"     # Settings > Privacy
+        except OSError:
+            keep = True
+        files = recent_files(4) if show and keep else []
         self.jump_cards = []
         for f in files:
             idx = self.fs.index(str(f))

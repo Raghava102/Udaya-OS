@@ -1162,23 +1162,53 @@ class LanguagePage(Page):
 
 # ---------------------------------------------------------------- Safety & updates
 class SafetyPage(Page):
+    """Firewall and automatic updates with proof that they work (the udaya-safety-report timer
+    checks every half hour as root and writes /run/udaya/safety.json), a security check-up,
+    and updates right here (no terminal)."""
+    REPORT = Path("/run/udaya/safety.json")
+
     def __init__(self):
         super().__init__(tr("st_safety"), tr("safe_sub"))
-        self.btns = {}
-        for what, t, s in (("firewall", "firewall", "firewall_sub"), ("updates", "updates", "updates_sub")):
+        # the check-up: one line per thing that keeps this computer safe
+        self.add(label(tr("sf_check"), "h2"))
+        self.checks = QtWidgets.QVBoxLayout()
+        self.checks.setSpacing(10)
+        self.lay.addLayout(self.checks)
+        self.add(label(tr("sf_protect"), "h2"))
+        self.btns, self.subs = {}, {}
+        for what, t in (("firewall", "firewall"), ("updates", "updates")):
             b = switch(False)
             b.clicked.connect(lambda on, w=what: self.set(w, on))
             self.btns[what] = b
-            self.add(row_card(tr(t), tr(s), b))
+            card = row_card(tr(t), tr(t + "_sub"), b)
+            self.subs[what] = card.findChildren(QtWidgets.QLabel)[-1]
+            self.add(card)
         self.add(row_card(tr("snapshot"), tr("snapshot_sub"), button(tr("setup"), cb=lambda: detach("timeshift-launcher"))))
         self.add(label(tr("safe_pw"), "note"))
         self.add(label(tr("st_updates"), "h2"))
+        self.upd = label("", "cardSub")
+        self.upd.setWordWrap(True)
+        self.add(self.upd)
         row = QtWidgets.QHBoxLayout()
-        row.addWidget(button(tr("st_update_now"), True, lambda: detach(
-            "foot", "-T", "Udaya update", "sh", "-c", "udaya update; echo; read -p 'Enter ↵' x")))
+        self.now_b = button(tr("st_update_now"), True, self.update_now)
+        row.addWidget(self.now_b)
         row.addWidget(button(tr("li_updates"), cb=lambda: detach("udaya-store", "--updates")))
+        self.reboot_b = button(tr("sf_restart"), cb=lambda: detach("systemctl", "reboot"))
+        self.reboot_b.hide()
+        row.addWidget(self.reboot_b)
         row.addStretch(1)
         self.lay.addLayout(row)
+        self.bar = QtWidgets.QProgressBar()
+        self.bar.setRange(0, 0)
+        self.bar.setTextVisible(False)
+        self.bar.setMaximumHeight(6)
+        self.bar.hide()
+        self.add(self.bar)
+        self.log = QtWidgets.QPlainTextEdit()
+        self.log.setReadOnly(True)
+        self.log.setMaximumHeight(150)
+        self.log.hide()
+        self.add(self.log)
         # sign in with a finger (only when the computer has a fingerprint reader)
         try:
             import udaya_auth
@@ -1189,16 +1219,98 @@ class SafetyPage(Page):
         self.end()
         self.proc = QtCore.QProcess(self)
         self.proc.finished.connect(lambda *_: self.shown())
+        self.up = QtCore.QProcess(self)
+        self.up.setProcessChannelMode(QtCore.QProcess.ProcessChannelMode.MergedChannels)
+        self.up.readyReadStandardOutput.connect(self.up_out)
+        self.up.finished.connect(self.up_done)
+        self.timer = QtCore.QTimer(self, interval=20000, timeout=self.shown)
+
+    def report(self):
+        try:
+            return json.loads(self.REPORT.read_text())
+        except (OSError, ValueError):
+            return {}
 
     def shown(self):
         out = run("/usr/lib/udaya/safety", "status")
         st = dict(kv.split("=", 1) for kv in out.split() if "=" in kv)
+        r = self.report()
         for w, b in self.btns.items():
             b.blockSignals(True)
             b.setChecked(st.get(w) == "on")
             b.blockSignals(False)
             b.toggled.emit(b.isChecked())
-            b.setEnabled(True)
+            b.setEnabled(self.proc.state() == QtCore.QProcess.ProcessState.NotRunning)
+        # what is really going on, not just the switch
+        fw = self.subs["firewall"]
+        if st.get("firewall") != "on":
+            fw.setText(tr("sf_fw_off"))
+        elif not r:
+            fw.setText(tr("firewall_sub") + "  ·  " + tr("sf_checking"))
+        elif r.get("firewall_running") == "active":
+            fw.setText(tr("sf_fw_on").replace("{n}", str(r.get("blocked", 0))))
+        else:
+            fw.setText(tr("sf_fw_broken"))
+        up = self.subs["updates"]
+        if st.get("updates") != "on":
+            up.setText(tr("sf_up_off"))
+        elif not r:
+            up.setText(tr("updates_sub") + "  ·  " + tr("sf_checking"))
+        else:
+            up.setText(tr("sf_up_on").replace("{last}", r.get("last") or tr("sf_notyet")).replace("{next}", r.get("next") or "—"))
+        n, sec = r.get("waiting", 0), r.get("waiting_security", 0)
+        if not r:
+            self.upd.setText(tr("sf_checking"))
+        elif n:
+            self.upd.setText(tr("sf_waiting").replace("{n}", str(n)).replace("{s}", str(sec)) + "  ·  " + tr("sf_checked").replace("{t}", r.get("checked", "")))
+        else:
+            self.upd.setText(tr("sf_uptodate") + "  ·  " + tr("sf_checked").replace("{t}", r.get("checked", "")))
+        self.reboot_b.setVisible(r.get("reboot") == "yes" or Path("/run/reboot-required").exists())
+        self.fill_checks(st, r)
+        self.timer.start()
+
+    def hidden(self):
+        self.timer.stop()
+
+    def fill_checks(self, st, r):
+        while self.checks.count():
+            w = self.checks.takeAt(0).widget()
+            if w:
+                w.deleteLater()
+        enc = "crypt" in run("lsblk", "-rno", "TYPE")
+        try:
+            lock_on = bool(M.prefs().get("lock", True))
+        except Exception:      # noqa: BLE001
+            lock_on = True
+        home_private = (Path.home().stat().st_mode & 0o077) == 0
+        sb = ""
+        for f in Path("/sys/firmware/efi/efivars").glob("SecureBoot-*") if Path("/sys/firmware/efi/efivars").is_dir() else []:
+            try:
+                sb = "on" if f.read_bytes()[-1:] == b"\x01" else "off"
+            except OSError:
+                pass
+        items = [
+            (st.get("firewall") == "on" and r.get("firewall_running", "active") == "active", "sf_c_fw", None),
+            (st.get("updates") == "on", "sf_c_up", None),
+            (not r or r.get("waiting_security", 0) == 0, "sf_c_sec", self.update_now),
+            (enc, "sf_c_enc", None),
+            (lock_on, "sf_c_lock", lambda: detach("udaya-settings", "--page", "power")),
+            (home_private, "sf_c_home", lambda: detach("udaya-settings", "--page", "privacy")),
+        ]
+        if sb:
+            items.append((sb == "on", "sf_c_sb", None))
+        good = sum(1 for ok, *_ in items if ok)
+        head = label(tr("sf_score").replace("{n}", str(good)).replace("{t}", str(len(items))), "cardTitle")
+        self.checks.addWidget(head)
+        for ok, key, fix in items:
+            mark = QtWidgets.QLabel("✓" if ok else "!")
+            mark.setFixedWidth(26)
+            mark.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            mark.setStyleSheet(f"color: white; background: {'#30d158' if ok else '#ff9f0a'}; border-radius: 13px;"
+                               "font-weight: 700; min-height: 26px; max-height: 26px;")
+            right = button(tr("sf_fix"), cb=fix) if (fix and not ok) else mark
+            card = row_card(tr(key), tr(key + ("_ok" if ok else "_no")), right)
+            self.checks.addWidget(card)
 
     def set(self, what, on):
         if self.proc.state() != QtCore.QProcess.ProcessState.NotRunning:
@@ -1206,6 +1318,39 @@ class SafetyPage(Page):
         for b in self.btns.values():
             b.setEnabled(False)
         self.proc.start("pkexec", ["/usr/lib/udaya/safety", what, "on" if on else "off"])
+
+    # ---- updates, right here
+    def update_now(self):
+        if self.up.state() != QtCore.QProcess.ProcessState.NotRunning:
+            return
+        self.now_b.setEnabled(False)
+        self.now_b.setText(tr("sf_updating"))
+        self.bar.show()
+        self.log.clear()
+        self.log.show()
+        # the system (asks for your password), then your own apps from Flathub
+        self.up.start("sh", ["-c", "pkexec /usr/lib/udaya/safety update && "
+                                   "{ flatpak update --user -y --noninteractive 2>&1 || true; }"])
+
+    def up_out(self):
+        t = bytes(self.up.readAllStandardOutput()).decode(errors="replace")
+        for line in t.splitlines():
+            if line.startswith("## "):
+                self.now_b.setText(tr({"refresh": "sf_u_refresh", "install": "sf_u_install", "done": "sf_u_apps"}.get(line[3:].strip(), "sf_updating")))
+            elif line.strip():
+                self.log.appendPlainText(line.strip())
+
+    def up_done(self, code, _s):
+        self.bar.hide()
+        self.now_b.setEnabled(True)
+        self.now_b.setText(tr("st_update_now"))
+        if code == 0:
+            self.log.appendPlainText("\n✓ " + tr("sf_u_done"))
+        elif code in (126, 127):          # cancelled the password
+            self.log.hide()
+        else:
+            self.log.appendPlainText("\n! " + tr("sf_u_fail"))
+        self.shown()
 
 
 # ---------------------------------------------------------------- About

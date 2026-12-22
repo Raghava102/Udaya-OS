@@ -59,6 +59,7 @@ if [ -f /etc/bluetooth/main.conf ]; then
 fi
 systemctl enable udaya-input-activity.service >/dev/null 2>&1 || true
 systemctl enable udaya-power-mode.service >/dev/null 2>&1 || true
+systemctl enable udaya-safety-report.timer >/dev/null 2>&1 || true
 # Fingerprints: only the lock screen asks for one (/etc/pam.d/udaya-fingerprint),
 # never in front of a password box (sudo, the login screen, the password prompt).
 pam-auth-update --package --remove fprintd >/dev/null 2>&1 || true
@@ -174,6 +175,16 @@ if command -v ufw >/dev/null; then
     sed -i 's/^ENABLED=.*/ENABLED=yes/' /etc/ufw/ufw.conf
     systemctl enable ufw.service || true
 fi
+
+# Everyone's files are their own: new home folders open only for their owner
+# (Settings > Privacy > Keep my files private can open one up again)
+if [ -f /etc/login.defs ]; then
+    sed -i -E 's/^#?\s*HOME_MODE.*/HOME_MODE\t0700/' /etc/login.defs
+    grep -q '^HOME_MODE' /etc/login.defs || printf 'HOME_MODE\t0700\n' >> /etc/login.defs
+fi
+[ -f /etc/adduser.conf ] && sed -i -E 's/^#?\s*DIR_MODE=.*/DIR_MODE=0700/' /etc/adduser.conf
+# Firewall: blocked connections are written down (only a count shows in Settings > Safety)
+[ -f /etc/ufw/ufw.conf ] && sed -i 's/^LOGLEVEL=.*/LOGLEVEL=low/' /etc/ufw/ufw.conf
 
 # Automatic security updates: on (Udaya Settings > Safety turns them off)
 printf 'APT::Periodic::Update-Package-Lists "1";\nAPT::Periodic::Unattended-Upgrade "1";\n' > /etc/apt/apt.conf.d/20auto-upgrades

@@ -1,0 +1,9 @@
+[Unit]
+Description=Udaya OS: check the firewall and automatic updates every half hour
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=30min
+
+[Install]
+WantedBy=timers.target

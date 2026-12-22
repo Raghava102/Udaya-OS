@@ -3,6 +3,9 @@
 #   safety status                 -> firewall=on|off updates=on|off   (no root needed)
 #   safety firewall on|off        -> ufw on/off (blocks unasked incoming connections)
 #   safety updates on|off         -> automatic security updates (unattended-upgrades)
+#   safety report                 -> /run/udaya/safety.json: what is really happening (root; the
+#                                    udaya-safety-report timer runs it, Settings shows it)
+#   safety update                 -> install every waiting update now (Settings > Update everything now)
 AUTO=/etc/apt/apt.conf.d/20auto-upgrades
 fw_state() { grep -qs '^ENABLED=yes' /etc/ufw/ufw.conf && systemctl is-enabled -q ufw 2>/dev/null && echo on || echo off; }
 up_state() { grep -qs 'Unattended-Upgrade "1"' "$AUTO" && echo on || echo off; }
@@ -14,7 +17,7 @@ case "$1" in
             off) ufw disable >/dev/null; systemctl disable ufw >/dev/null 2>&1 ;;
             *) exit 2 ;;
         esac
-        echo "firewall=$(fw_state)" ;;
+        echo "firewall=$(fw_state)"; "$0" report >/dev/null 2>&1 || true ;;
     updates)
         case "$2" in
             on)  printf 'APT::Periodic::Update-Package-Lists "1";\nAPT::Periodic::Unattended-Upgrade "1";\n' > "$AUTO"
@@ -22,6 +25,36 @@ case "$1" in
             off) printf 'APT::Periodic::Update-Package-Lists "1";\nAPT::Periodic::Unattended-Upgrade "0";\n' > "$AUTO" ;;
             *) exit 2 ;;
         esac
-        echo "updates=$(up_state)" ;;
-    *) echo "usage: safety status | firewall on|off | updates on|off" >&2; exit 2 ;;
+        echo "updates=$(up_state)"; "$0" report >/dev/null 2>&1 || true ;;
+    report)
+        mkdir -p /run/udaya
+        fw=$(ufw status 2>/dev/null | sed -n 's/^Status: //p'); [ -n "$fw" ] || fw=inactive
+        deny=$(ufw status verbose 2>/dev/null | sed -n 's/^Default: \([a-z]*\) (incoming).*/\1/p')
+        blocked=$(journalctl -k -b -q --no-pager -g 'UFW BLOCK' 2>/dev/null | wc -l)
+        log=/var/log/unattended-upgrades/unattended-upgrades.log
+        last=""; lastwhat=""
+        if [ -r "$log" ]; then
+            last=$(grep -E '^[0-9]{4}-' "$log" | tail -n1 | cut -c1-16)
+            lastwhat=$(grep -E 'Packages that will be upgraded:|No packages found that can be upgraded|All upgrades installed' "$log" | tail -n1 | cut -d' ' -f4- | cut -c1-160 | tr -d '"\\')
+        fi
+        [ -n "$last" ] || last=$(systemctl show apt-daily-upgrade.service -p ExecMainExitTimestamp --value 2>/dev/null | cut -d' ' -f2-3 | cut -c1-16)
+        next=$(systemctl list-timers apt-daily-upgrade.timer --no-legend 2>/dev/null | awk '{ print $2" "$3 }' | cut -c1-16)
+        waiting=$(apt-get -s -o Debug::NoLocking=1 upgrade 2>/dev/null | grep -c '^Inst .*-security')
+        allwaiting=$(apt-get -s -o Debug::NoLocking=1 upgrade 2>/dev/null | grep -c '^Inst ')
+        reboot=no; [ -e /run/reboot-required ] && reboot=yes
+        printf '{"firewall":"%s","firewall_running":"%s","incoming":"%s","blocked":%s,"updates":"%s","last":"%s","last_what":"%s","next":"%s","waiting_security":%s,"waiting":%s,"reboot":"%s","checked":"%s"}\n' \
+            "$(fw_state)" "$fw" "${deny:-}" "${blocked:-0}" "$(up_state)" "$last" "$lastwhat" "$next" \
+            "${waiting:-0}" "${allwaiting:-0}" "$reboot" "$(date '+%Y-%m-%d %H:%M')" > /run/udaya/safety.json.new
+        chmod 644 /run/udaya/safety.json.new && mv /run/udaya/safety.json.new /run/udaya/safety.json
+        cat /run/udaya/safety.json ;;
+    update)
+        export DEBIAN_FRONTEND=noninteractive
+        echo "## refresh"
+        apt-get update -q || exit 1
+        echo "## install"
+        apt-get -y -q -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold full-upgrade || exit 1
+        flatpak update --system -y --noninteractive 2>/dev/null || true
+        echo "## done"
+        "$0" report >/dev/null 2>&1 || true ;;
+    *) echo "usage: safety status | firewall on|off | updates on|off | report | update" >&2; exit 2 ;;
 esac

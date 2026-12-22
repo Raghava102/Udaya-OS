@@ -1,0 +1,58 @@
+#!/bin/sh
+# Switch user, like a Mac's fast user switching (run as root through pkexec, no password:
+# org.udaya.switch-user). The person who asks has already locked their own screen;
+# their apps keep running.
+#   switch-user            -> the login screen, on a screen of its own, to pick anyone
+#   switch-user <login>    -> that person's screen if they are already signed in
+#                             (their lock screen asks for their password), else the login screen
+set -u
+mkdir -p /run/udaya
+target="${1:-}"
+case "$target" in *[!a-z0-9_.-]*) target="" ;; esac
+
+# signed-in people: "login vt" for each desktop session
+sessions() {
+    loginctl list-sessions --no-legend 2>/dev/null | while read -r id _rest; do
+        [ -n "$id" ] || continue
+        c=$(loginctl show-session "$id" -p Class --value 2>/dev/null)
+        st=$(loginctl show-session "$id" -p State --value 2>/dev/null)
+        vt=$(loginctl show-session "$id" -p VTNr --value 2>/dev/null)
+        [ "$c" = user ] && [ "$st" != closing ] && [ "${vt:-0}" -gt 0 ] 2>/dev/null &&
+            echo "$(loginctl show-session "$id" -p Name --value) $vt"
+    done
+}
+
+if [ -n "$target" ]; then
+    vt=$(sessions | awk -v u="$target" '$1 == u { print $2; exit }')
+    if [ -n "$vt" ]; then chvt "$vt"; exit 0; fi
+fi
+
+GREETER=$(sed -n 's/^user = "\(.*\)"/\1/p' /etc/greetd/config.toml 2>/dev/null | head -n1)
+# a login screen started for switching earlier and still free: use it
+printf '%s\n' "$target" > /run/udaya/switch-to
+chmod 644 /run/udaya/switch-to
+used=" $(sessions | awk '{ printf "%s ", $2 }')"
+for n in 2 3 4 5 6 7 8; do
+    if systemctl is-active -q "udaya-switch-greeter-$n.service" && ! echo "$used" | grep -q " $n "; then
+        chvt "$n"; exit 0
+    fi
+done
+# else a new one on the first free console
+for n in 2 3 4 5 6 7 8; do
+    echo "$used" | grep -q " $n " && continue
+    systemctl is-active -q "udaya-switch-greeter-$n.service" && continue
+    systemctl is-active -q "getty@tty$n.service" && continue
+    cat > "/run/udaya/greetd-$n.toml" <<CONF
+[terminal]
+vt = $n
+[default_session]
+command = "/usr/lib/udaya/greeter"
+user = "${GREETER:-_greetd}"
+CONF
+    systemd-run --quiet --unit="udaya-switch-greeter-$n" --collect -p Restart=no greetd -c "/run/udaya/greetd-$n.toml"
+    sleep 0.6
+    chvt "$n"
+    exit 0
+done
+echo "no free screen" >&2
+exit 1

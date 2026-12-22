@@ -33,6 +33,8 @@ Item {
     signal control()
     signal menu(string kind, real x)    // a status icon was clicked: its small menu (wifi | bluetooth | sound)
     property bool btOn: false
+    property bool micOn: false          // an app is listening: orange dot, like a Mac
+    property bool camOn: false          // an app has the camera: green dot
     signal notes()                    // the clock opens the Notification Centre
     signal trayClicked(int index, int button, real x, real y)
 
@@ -234,14 +236,26 @@ Item {
                 Text { visible: bar.batteryPercent; text: bar.battery + "%"; color: bar.battery < 20 && !bar.charging ? "#ff6b61" : bar.fg; font.family: "Inter"; font.pixelSize: 12; anchors.verticalCenter: parent.verticalCenter }
                 LineIcon { width: 16; height: 16; d: bar.charging ? Ic.I.bolt : Ic.I.battery; color: bar.battery < 20 && !bar.charging ? "#ff6b61" : bar.fg; anchors.verticalCenter: parent.verticalCenter }
             }
-            // the Control Center: the switches icon, like a Mac's
+            // the Control Center: the switches icon, like a Mac's (with the camera / microphone dot)
             Rectangle {
                 anchors.verticalCenter: parent.verticalCenter
                 width: 30; height: 22; radius: 6
                 color: ccM.containsMouse ? Qt.rgba(bar.fg.r, bar.fg.g, bar.fg.b, 0.14) : "transparent"
                 LineIcon { anchors.centerIn: parent; width: 16; height: 16; color: bar.fg
                            d: "M6 4h12a3 3 0 0 1 0 6H6a3 3 0 0 1 0-6zM8 7h.01M6 14h12a3 3 0 0 1 0 6H6a3 3 0 0 1 0-6zM16 17h.01" }
-                MouseArea { id: ccM; anchors.fill: parent; hoverEnabled: true; onClicked: bar.control() }
+                MouseArea { id: ccM; anchors.fill: parent; hoverEnabled: true; onClicked: bar.control()
+                            onContainsMouseChanged: bar.hint = containsMouse && (bar.camOn || bar.micOn)
+                                ? bar.tr(bar.camOn ? "pv_cam_on" : "pv_mic_on") : "" }
+                Rectangle {
+                    visible: bar.camOn || bar.micOn
+                    width: 7; height: 7; radius: 3.5
+                    anchors.right: parent.right; anchors.top: parent.top; anchors.rightMargin: 1; anchors.topMargin: 0
+                    color: bar.camOn ? "#30d158" : "#ff9f0a"
+                    SequentialAnimation on opacity {
+                        running: parent.visible; loops: 1
+                        NumberAnimation { from: 0; to: 1; duration: 300 }
+                    }
+                }
             }
         }
     }

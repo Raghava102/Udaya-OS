@@ -374,6 +374,19 @@ Item {
         MouseArea { anchors.fill: parent; onClicked: root.suspendToRam() }
     }
 
+    // Switch user, bottom left (only when someone else has an account here)
+    property bool others: false
+    signal switchUser()
+    Rectangle {
+        visible: root.others && root.standalone === false
+        anchors.left: parent.left; anchors.bottom: parent.bottom; anchors.margins: 28
+        width: swT.implicitWidth + 28; height: 38; radius: 19
+        color: swM.containsMouse ? Qt.rgba(1, 0.97, 0.93, 0.16) : Qt.rgba(1, 0.97, 0.93, 0.08)
+        border.color: Qt.rgba(1, 0.86, 0.75, 0.22)
+        Text { id: swT; anchors.centerIn: parent; text: "👥  " + root.tr("pw_switch"); color: "#fff5eb"; font.family: "Inter"; font.pixelSize: 13 }
+        MouseArea { id: swM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.switchUser() }
+    }
+
     // any input during the grace period unlocks straight away
     MouseArea {
         anchors.fill: parent

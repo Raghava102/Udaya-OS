@@ -228,6 +228,12 @@ class Reader(K.AppWindow):
             it.setToolTip(f)
 
     def remember(self, f):
+        # Settings > Privacy > Remember recent files: off means nothing is written down
+        try:
+            if (U.UDAYA / "recent").read_text().strip() == "0":
+                return
+        except OSError:
+            pass
         try:
             items = [l for l in RECENT.read_text().splitlines() if l and l != f]
         except OSError:
