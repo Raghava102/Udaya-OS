@@ -765,8 +765,8 @@ ShellRoot {
         case "timer": case "stopwatch": case "alarm":
             shut(); run("gnome-clocks || notify-send 'Clocks' 'The Clocks app is not installed'"); break
         case "picker":
-            shut(); run("sleep 0.4; c=$(hyprpicker -a -f hex 2>/dev/null) && notify-send -a 'Colour Picker' \"$c\" 'Copied'"); break
-        case "camera": shut(); run("snapshot || cheese || gnome-snapshot || notify-send 'Camera' 'No camera app is installed'"); break
+            shut(); run("sleep 0.4; /usr/lib/udaya/colour-pick"); break
+        case "camera": shut(); run("cheese || notify-send 'Camera' 'No camera app is installed'"); break
         case "power":
             const next = { saver: "balanced", balanced: "performance", performance: "saver" }[root.powerNow || "balanced"]
             root.powerNow = next
