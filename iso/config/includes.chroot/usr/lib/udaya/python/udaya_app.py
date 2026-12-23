@@ -134,6 +134,28 @@ def icon(name, color=None, size=24):
     return ic
 
 
+def tile_icon(name, bg, size=24):
+    """A Pro line tile: a small rounded square in `bg` with the white line icon on it
+    (the sidebars of Files and Settings use these, like the app icons)."""
+    key = ("tile", name, bg, size)
+    if key in _icon_cache:
+        return _icon_cache[key]
+    d = _icon_paths().get(name, "")
+    ic = QtGui.QIcon()
+    for px in (size, size * 2, 48):
+        svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{px}" height="{px}" viewBox="0 0 24 24">'
+               f'<defs><linearGradient id="g" x1="0" y1="0" x2=".6" y2="1"><stop offset="0" stop-color="{bg}"/>'
+               f'<stop offset="1" stop-color="{bg}" stop-opacity=".72"/></linearGradient></defs>'
+               f'<rect width="24" height="24" rx="6.5" fill="url(#g)"/>'
+               f'<g transform="translate(5 5) scale(.583)" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" '
+               f'stroke-linejoin="round"><path d="{d}"/></g></svg>')
+        pm = QtGui.QPixmap()
+        pm.loadFromData(svg.encode(), "SVG")
+        ic.addPixmap(pm)
+    _icon_cache[key] = ic
+    return ic
+
+
 class IconProvider(QtWidgets.QFileIconProvider):
     """File and folder icons from the icon theme (Papirus), else Udaya's own."""
 
@@ -179,7 +201,7 @@ QLineEdit#search {{ border-radius: 17px; padding: 6px 14px; background: {p['card
 QListWidget#nav {{ background: transparent; border: none; padding: 4px 8px; outline: 0; }}
 QListWidget#nav::item {{ padding: 8px 10px; border-radius: 9px; margin: 1px 0; color: {p['sub']}; }}
 QListWidget#nav::item:hover {{ background: {p['hover']}; color: {p['text']}; }}
-QListWidget#nav::item:selected {{ background: {p['accent']}; color: {p['onAccent']}; }}
+QListWidget#nav::item:selected {{ background: rgba(255,181,71,0.18); color: {p['text']}; font-weight: 600; }}
 QListView, QTreeView, QTableView {{ background: {p['bg']}; border: none; outline: 0; selection-background-color: {sel}; selection-color: {p['text']}; }}
 QListView::item, QTreeView::item {{ border-radius: 8px; padding: 4px; }}
 QListView::item:hover, QTreeView::item:hover {{ background: {p['hover']}; }}
@@ -292,6 +314,51 @@ class Toast(QtWidgets.QLabel):
         self.raise_()
         self.show()
         self._t.start(ms)
+
+
+class SunriseLine(QtWidgets.QWidget):
+    """The opening of every Udaya app: a line of amber light runs out from the middle of the
+    window's top edge, then fades to a soft glow (the same as the Control Center's)."""
+
+    def __init__(self, parent):
+        super().__init__(parent)
+        self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+        self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
+        self._p = 0.0
+        self.anim = QtCore.QVariantAnimation(self, startValue=0.0, endValue=1.0, duration=900)
+        self.anim.setEasingCurve(QtCore.QEasingCurve.Type.OutCubic)
+        self.anim.valueChanged.connect(self._step)
+
+    def _step(self, v):
+        self._p = v
+        self.update()
+
+    def play(self):
+        self.setGeometry(0, 0, self.parent().width(), 4)
+        self.raise_()
+        self.show()
+        self.anim.start()
+
+    def paintEvent(self, _e):
+        w = self.width() * min(1.0, self._p * 1.6) * 0.86
+        if w <= 1:
+            return
+        fade = 1.0 if self._p < 0.6 else max(0.35, 1 - (self._p - 0.6) * 1.6)
+        g = QtGui.QLinearGradient((self.width() - w) / 2, 0, (self.width() + w) / 2, 0)
+        c = QtGui.QColor("#ffb547")
+        c0 = QtGui.QColor(c); c0.setAlpha(0)
+        c.setAlphaF(fade)
+        g.setColorAt(0, c0); g.setColorAt(0.5, c); g.setColorAt(1, c0)
+        p = QtGui.QPainter(self)
+        p.fillRect(QtCore.QRectF((self.width() - w) / 2, 0, w, 2), g)
+
+
+def reduce_motion():
+    """Settings › Accessibility › Reduce motion (the same switch as lite mode)."""
+    try:
+        return open(os.path.expanduser("~/.config/udaya/lite")).read().strip() == "1"
+    except OSError:
+        return False
 
 
 class AppWindow(QtWidgets.QMainWindow):
@@ -470,10 +537,11 @@ class AppWindow(QtWidgets.QMainWindow):
         if stretch:
             self.side_lay.removeItem(self._side_tail)
 
-    def nav_item(self, lst, text, icon_name, data=None):
-        it = QtWidgets.QListWidgetItem(icon(icon_name, U.palette()["sub"]), text)
+    def nav_item(self, lst, text, icon_name, data=None, tile=None):
+        """A sidebar row. With `tile` (a colour) its icon is a Pro line tile that keeps its colour."""
+        it = QtWidgets.QListWidgetItem(tile_icon(icon_name, tile) if tile else icon(icon_name, U.palette()["sub"]), text)
         it.setData(Qt.ItemDataRole.UserRole, data)
-        it._icon_name = icon_name
+        it._icon_name = None if tile else icon_name
         lst.addItem(it)
         self.fit_nav(lst)
         return it
@@ -505,6 +573,25 @@ class AppWindow(QtWidgets.QMainWindow):
 
     def set_title(self, text):
         self.head_title.setText(text)
+
+    def play_open(self):
+        """Sunrise line along the top, then the content fades and rises into place."""
+        if reduce_motion() or os.environ.get("UDAYA_SHOT"):
+            return
+        self._line = SunriseLine(self.centralWidget())
+        self._line.play()
+        eff = QtWidgets.QGraphicsOpacityEffect(self.content)
+        eff.setOpacity(0.0)
+        self.content.setGraphicsEffect(eff)
+        fade = QtCore.QPropertyAnimation(eff, b"opacity", self)
+        fade.setDuration(380)
+        fade.setStartValue(0.0)
+        fade.setEndValue(1.0)
+        fade.setEasingCurve(QtCore.QEasingCurve.Type.OutCubic)
+        # no effect left behind once it has faded in (effects slow scrolling down)
+        fade.finished.connect(lambda: self.content.setGraphicsEffect(None))
+        QtCore.QTimer.singleShot(160, fade.start)
+        self._fade = fade
 
     def show_status(self, text):
         self.status.setText(text)
@@ -639,6 +726,7 @@ def run(window_cls, argv=None):
         win.setMinimumSize(0, 0)
         win.resize(w, h)
     win.show()
+    win.play_open()
     for lst in win.nav_lists:
         win.fit_nav(lst)
     shot = os.environ.get("UDAYA_SHOT")      # CI previews: save a picture and quit

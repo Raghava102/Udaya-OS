@@ -934,8 +934,9 @@ ShellRoot {
         case "about": Quickshell.execDetached(["udaya-settings", "--page", "about"]); break
         case "store": Quickshell.execDetached(["udaya-store"]); break
         case "sleep": root.lockNow(); sh("sleep 1; systemctl suspend"); break
-        case "restart": sh("systemctl reboot"); break
-        case "off": sh("systemctl poweroff"); break
+        case "restart": case "off": root.startCount(what); break
+        case "restart-now": sh("systemctl reboot"); break
+        case "off-now": sh("systemctl poweroff"); break
         }
     }
     function intent(what) {
@@ -1544,6 +1545,52 @@ ShellRoot {
     }
     Timer { id: recLater; interval: 900; onTriggered: recProbe.running = true }
 
+    // ---- Restart / Shut down from the Udaya menu: no "are you sure?", a note counts 3, 2, 1
+    property string countKind: ""
+    property int countN: 0
+    function startCount(k) { root.countKind = k; root.countN = 3; countTick.restart(); countWin.visible = true }
+    function stopCount() { countTick.stop(); root.countKind = ""; countWin.visible = false }
+    Timer {
+        id: countTick; interval: 1000; repeat: true
+        onTriggered: {
+            root.countN -= 1
+            if (root.countN > 0) return
+            const k = root.countKind; root.stopCount(); root.action(k + "-now")
+        }
+    }
+    PanelWindow {
+        id: countWin
+        visible: false
+        screen: Quickshell.screens[0]
+        WlrLayershell.layer: WlrLayer.Overlay
+        WlrLayershell.namespace: "udaya-menu"
+        WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
+        exclusionMode: ExclusionMode.Ignore
+        anchors { top: true; left: true }
+        margins { top: 36; left: 8 }
+        implicitWidth: countRow.implicitWidth + 24; implicitHeight: 46
+        color: "transparent"
+        Rectangle {
+            anchors.fill: parent; radius: 14
+            color: root.lite ? "#1b1c22" : Qt.rgba(0.07, 0.075, 0.1, 0.92)
+            border.color: Qt.rgba(1, 0.71, 0.28, 0.45)
+            focus: true
+            Keys.onEscapePressed: root.stopCount()
+            Row {
+                id: countRow
+                anchors.verticalCenter: parent.verticalCenter; x: 14; spacing: 12
+                Text { anchors.verticalCenter: parent.verticalCenter; color: "#f2f3f7"; font.family: "Inter"; font.pixelSize: 13
+                       text: root.tr(root.countKind === "restart" ? "um_restarting" : "um_shutting").replace("{n}", root.countN) }
+                Rectangle {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: cT.implicitWidth + 24; height: 28; radius: 14; color: cM.containsMouse ? Qt.rgba(1, 1, 1, 0.18) : Qt.rgba(1, 1, 1, 0.1)
+                    Text { id: cT; anchors.centerIn: parent; text: root.tr("um_cancel"); color: "#f2f3f7"; font.family: "Inter"; font.pixelSize: 12; font.weight: Font.DemiBold }
+                    MouseArea { id: cM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.stopCount() }
+                }
+            }
+        }
+    }
+
     function toggleControl() {
         if (ccWin.visible) { root.closeCc(); return }
         if (launcherWin.visible) launcher.close()
@@ -2052,6 +2099,8 @@ ShellRoot {
             wifi: root.wifi && !root.flight; bluetooth: root.bluetooth
             nets: root.wifiNets; devs: root.btDevs; outs: root.sinks
             volume: root.volume; muted: root.muted; busy: root.menuBusy
+            userName: root.userName; face: "file://" + root.home + "/.face"; battery: root.battery
+            battLeft: root.bat && root.bat.timeToEmpty > 0 && !root.charging ? Math.floor(root.bat.timeToEmpty / 3600) + " h " + Math.round((root.bat.timeToEmpty % 3600) / 60) + " min" : ""
             onFlip: (k) => { if (k === "wifi") root.setWifi(!root.wifi); else root.setBluetooth(!root.bluetooth); refreshLater.restart() }
             onPickNet: (ssid, secure, known) => root.pickNet(ssid, secure, known)
             onPickDev: (mac, c) => root.pickDev(mac, c)

@@ -193,7 +193,7 @@ QPushButton#nav {{ text-align: left; padding: 5px 10px; border-radius: 9px; back
 QPushButton#account {{ text-align: left; background: {p['card']}; border: 1px solid {p['line']}; border-radius: 12px; padding: 0; }}
 QPushButton#account:hover {{ background: {p['hover']}; }}
 QPushButton#nav:hover {{ background: {p['hover']}; color: {p['text']}; }}
-QPushButton#nav:checked {{ background: {p['accent']}; color: {p['onAccent']}; font-weight: 600; }}
+QPushButton#nav:checked {{ background: rgba(255,181,71,0.18); color: {p['text']}; font-weight: 600; }}
 #title {{ font-size: 30px; font-weight: 700; background: transparent; }}
 #h2 {{ font-size: 18px; font-weight: 600; background: transparent; }}
 #sub {{ color: {p['sub']}; font-size: 15px; background: transparent; }}

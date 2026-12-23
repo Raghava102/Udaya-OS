@@ -25,8 +25,11 @@ Item {
     signal pickOut(var id)
     signal setVolume(real v)
     signal settings(string kind)
-    signal act(string what)                 // the Udaya menu: about, settings, store, sleep, restart, off, lock, switchuser, logout
-    property string armed: ""               // restart / shut down / log out: click twice
+    signal act(string what)                 // the Udaya menu: sleep, restart, off, lock, switchuser
+    property string userName: ""
+    property string face: ""
+    property int battery: -1
+    property string battLeft: ""
     signal closed()
 
     readonly property bool light: theme ? theme.dark === false : false
@@ -35,7 +38,7 @@ Item {
     readonly property color blue: "#0a7aff"
 
     property bool shown: false
-    function open() { shown = true; armed = ""; keys.forceActiveFocus() }
+    function open() { shown = true; keys.forceActiveFocus() }
     function close() { if (!shown) return; shown = false; gone.restart() }
     Timer { id: gone; interval: bm.lite ? 0 : 140; onTriggered: bm.closed() }
 
@@ -44,7 +47,7 @@ Item {
 
     Rectangle {
         id: menu
-        width: bm.kind === "udaya" ? 250 : 300
+        width: bm.kind === "udaya" ? 236 : 300
         x: bm.kind === "udaya" ? 8 : bm.atX < 0 ? bm.width - width - 10 : Math.max(8, Math.min(bm.width - width - 8, bm.atX - width / 2))
         y: 36
         height: (bm.kind === "udaya" ? ucol.implicitHeight : col.implicitHeight) + 16
@@ -58,35 +61,49 @@ Item {
         Behavior on scale { enabled: !bm.lite; NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
         MouseArea { anchors.fill: parent }
 
-        // the Udaya menu, like a Mac's Apple menu
+        // the Udaya menu: who you are, then Sleep / Restart / Shut down, then Lock / Switch user.
+        // Restart and Shut down ask nothing: a small note counts 3, 2, 1 with Cancel (shell.qml).
         Column {
             id: ucol
             visible: bm.kind === "udaya"
-            x: 8; y: 8; width: parent.width - 16
+            x: 6; y: 6; width: parent.width - 12
+            Row {
+                leftPadding: 8; topPadding: 4; bottomPadding: 8; spacing: 9
+                Rectangle {
+                    width: 30; height: 30; radius: 15
+                    gradient: Gradient { orientation: Gradient.Horizontal
+                        GradientStop { position: 0; color: "#ff8a5c" } GradientStop { position: 1; color: "#6a6fe0" } }
+                    RoundImage { anchors.fill: parent; radius: width / 2; source: bm.shown ? bm.face : "" }
+                    Text { anchors.centerIn: parent; z: -1
+                           text: (bm.userName || "U").charAt(0).toUpperCase(); color: "white"; font.family: "Inter"; font.pixelSize: 13; font.weight: Font.Bold }
+                }
+                Column {
+                    anchors.verticalCenter: parent.verticalCenter
+                    Text { text: bm.userName; color: bm.ink; font.family: "Inter"; font.pixelSize: 13; font.weight: Font.DemiBold }
+                    Text { visible: bm.battery >= 0; text: bm.tr("um_battery").replace("{p}", bm.battery) + (bm.battLeft ? " · " + bm.battLeft : "")
+                           color: bm.ink_(0.6); font.family: "Inter"; font.pixelSize: 11 }
+                }
+            }
             Repeater {
-                model: [{ id: "about", k: "st_about" }, { id: "-" },
-                        { id: "settings", k: "d_settings" }, { id: "store", k: "d_store" }, { id: "-" },
-                        { id: "sleep", k: "lk_sleep" }, { id: "restart", k: "restart", sure: true }, { id: "off", k: "shutdown", sure: true }, { id: "-" },
-                        { id: "lock", k: "lock" }, { id: "switchuser", k: "pw_switch" }, { id: "logout", k: "pw_logout", sure: true }]
+                model: [{ id: "-" }, { id: "sleep", k: "lk_sleep", d: Ic.I.moon }, { id: "restart", k: "restart", d: Ic.I.restart },
+                        { id: "off", k: "shutdown", d: Ic.I.power }, { id: "-" },
+                        { id: "lock", k: "lock", d: Ic.I.lock, key: "Super+Esc" }, { id: "switchuser", k: "pw_switch", d: Ic.I.users }]
                 Item {
                     required property var modelData
-                    width: ucol.width; height: modelData.id === "-" ? 9 : 30
-                    Rectangle { visible: modelData.id === "-"; anchors.verticalCenter: parent.verticalCenter; x: 8; width: parent.width - 16; height: 1; color: bm.ink_(0.12) }
+                    width: ucol.width; height: modelData.id === "-" ? 9 : 34
+                    Rectangle { visible: modelData.id === "-"; anchors.verticalCenter: parent.verticalCenter; x: 8; width: parent.width - 16; height: 1; color: bm.ink_(0.1) }
                     Rectangle {
                         visible: modelData.id !== "-"
-                        anchors.fill: parent; radius: 7
-                        readonly property bool hot: bm.armed === modelData.id
-                        color: hot ? "#ff453a" : uM.containsMouse ? bm.blue : "transparent"
-                        Text { x: 10; anchors.verticalCenter: parent.verticalCenter
-                               text: modelData.id === "-" ? "" : bm.tr(modelData.k) + (parent.hot ? "?" : modelData.id === "about" || modelData.id === "switchuser" ? "…" : "")
-                               color: parent.hot || uM.containsMouse ? "#ffffff" : bm.ink; font.family: "Inter"; font.pixelSize: 13 }
-                        MouseArea {
-                            id: uM; anchors.fill: parent; hoverEnabled: true
-                            onClicked: {
-                                if (modelData.sure && bm.armed !== modelData.id) { bm.armed = modelData.id; return }
-                                bm.close(); bm.act(modelData.id)
-                            }
-                        }
+                        anchors.fill: parent; radius: 10
+                        color: uM.containsMouse ? Qt.rgba(1, 0.71, 0.28, bm.light ? 0.28 : 0.16) : "transparent"
+                        Behavior on color { enabled: !bm.lite; ColorAnimation { duration: 120 } }
+                        LineIcon { x: 10; anchors.verticalCenter: parent.verticalCenter; width: 17; height: 17; d: modelData.d || ""; color: bm.ink; stroke: 1.9 }
+                        Text { x: 38; anchors.verticalCenter: parent.verticalCenter; text: modelData.id === "-" ? "" : bm.tr(modelData.k)
+                               color: bm.ink; font.family: "Inter"; font.pixelSize: 13 }
+                        Text { anchors.right: parent.right; anchors.rightMargin: 10; anchors.verticalCenter: parent.verticalCenter
+                               text: modelData.key || ""; color: bm.ink_(0.5); font.family: "Inter"; font.pixelSize: 11 }
+                        MouseArea { id: uM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                    onClicked: { bm.close(); bm.act(modelData.id) } }
                     }
                 }
             }
