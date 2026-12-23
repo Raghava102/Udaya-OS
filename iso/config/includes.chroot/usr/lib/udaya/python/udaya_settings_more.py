@@ -1445,8 +1445,8 @@ class LockPage(S.Page):
             [("drift", tr("lc_m_drift")), ("parallax", tr("lc_m_parallax")), ("still", tr("lc_m_still"))],
             d.get("motion", "drift"), lambda v: self.set_look("motion", v))))
         self.add(S.row_card(tr("lc_ambient"), tr("lc_ambient_sub"), combo(
-            [("motes", tr("lc_a_motes")), ("rays", tr("lc_a_rays")), ("sparkle", tr("lc_a_sparkle")), ("none", tr("lc_none"))],
-            d.get("ambient", "motes"), lambda v: self.set_look("ambient", v))))
+            [("none", tr("lc_none")), ("rays", tr("lc_a_rays")), ("sparkle", tr("lc_a_sparkle"))],
+            d.get("ambient", "none") if d.get("ambient") != "motes" else "none", lambda v: self.set_look("ambient", v))))
         for key, default in (("glow", True), ("roll", True), ("blink", False)):
             b = S.switch(bool(d.get(key, default)))
             b.clicked.connect(lambda on, k=key: self.set_look(k, bool(on)))

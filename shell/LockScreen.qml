@@ -63,7 +63,8 @@ Item {
     readonly property bool blink: lk("blink", false)
     readonly property bool roll: lk("roll", true)
     readonly property string motion: lk("motion", "drift")
-    readonly property string ambient: lk("ambient", "motes")
+    // no light over the picture unless chosen (the floating dots are gone; an old "motes" = none)
+    readonly property string ambient: lk("ambient", "none") === "motes" ? "none" : lk("ambient", "none")
     readonly property bool moving: !root.lite && root.viewVisible
     function digits(t) {
         const sets = { telugu: "౦౧౨౩౪౫౬౭౮౯", deva: "०१२३४५६७८९", bengali: "০১২৩৪৫৬৭৮৯", tamil: "௦௧௨௩௪௫௬௭௮௯", kannada: "೦೧೨೩೪೫೬೭೮೯" }
@@ -161,30 +162,6 @@ Item {
         anchors.fill: parent
         visible: !root.lite && root.ambient !== "none"
         readonly property color tint: root.theme ? Qt.lighter(root.theme.accent, 1.3) : "#ffd59a"
-        Repeater {      // floating motes, rising slowly
-            model: root.ambient === "motes" && !root.lite ? 34 : 0
-            Rectangle {
-                required property int index
-                readonly property real r1: Math.abs(Math.sin(index * 12.9898) * 43758.5453) % 1
-                readonly property real r2: Math.abs(Math.sin(index * 78.233) * 12543.123) % 1
-                x: r1 * root.width
-                width: 3 + r2 * 5; height: width; radius: width / 2
-                color: ambientLayer.tint
-                opacity: 0
-                SequentialAnimation on y {
-                    running: root.moving; loops: Animation.Infinite
-                    PauseAnimation { duration: r2 * 9000 }
-                    NumberAnimation { from: root.height * (0.75 + r1 * 0.25); to: root.height * (0.15 + r2 * 0.3); duration: 14000 + r1 * 9000; easing.type: Easing.OutSine }
-                }
-                SequentialAnimation on opacity {
-                    running: root.moving; loops: Animation.Infinite
-                    PauseAnimation { duration: r2 * 9000 }
-                    NumberAnimation { from: 0; to: 0.55 + r1 * 0.35; duration: 3000 }
-                    PauseAnimation { duration: 7000 + r1 * 4000 }
-                    NumberAnimation { to: 0; duration: 4000 + r1 * 5000 }
-                }
-            }
-        }
         Item {          // light rays from the top, slowly turning
             visible: root.ambient === "rays"
             anchors.fill: parent
