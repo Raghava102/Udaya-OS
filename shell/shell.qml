@@ -144,15 +144,24 @@ ShellRoot {
     // ---- apps -----------------------------------------------------------------
     readonly property var palette: ["#6b5bd6", "#e0573f", "#2f9de0", "#2f7fd0", "#f08a24", "#1f9a60", "#d94f7a", "#3a6fd6", "#b8463c", "#2c7a5a", "#8a5bd6", "#c2457a"]
     function colorFor(id) { let h = 0; for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0; return palette[h % palette.length] }
+    // short names for apps whose own name is long or technical (what the Udaya icons show)
+    readonly property var niceNames: ({
+        "libreoffice-writer": "Writer", "libreoffice-calc": "Calc Sheets", "libreoffice-impress": "Impress",
+        "libreoffice-draw": "Draw", "libreoffice-math": "Math", "libreoffice-base": "Base",
+        "firefox-esr": "Firefox", "vlc": "Media Player", "pavucontrol-qt": "Sound", "system-config-printer": "Printers",
+        "foot": "Terminal", "org.gnome.Cheese": "Camera", "org.gnome.clocks": "Clocks", "yelp": "Help", "org.gnome.Yelp": "Help",
+        "blueman-manager": "Bluetooth", "nm-connection-editor": "Network", "timeshift-gtk": "Backups"
+    })
     readonly property var apps: {
         const out = []
         for (const e of DesktopEntries.applications.values) {
             if (e.noDisplay) continue
             out.push({
-                id: e.id, name: e.name, generic: e.genericName || "", comment: e.comment || "",
+                id: e.id, name: root.niceNames[e.id] || e.name, generic: e.genericName || "", comment: e.comment || "",
                 // icon by name from Papirus (or hicolor); some apps (AppImages, a few Flatpaks) give a file path
                 // and when the theme has nothing, the file /usr/lib/udaya/icon-map found for it
-                icon: !e.icon ? "" : root.iconMap[e.icon] ? "file://" + root.iconMap[e.icon]
+                icon: !e.icon ? "" : root.ownIcon(e.icon) ? root.ownIcon(e.icon)
+                      : root.iconMap[e.icon] ? "file://" + root.iconMap[e.icon]
                       : e.icon.indexOf("/") === 0 ? "file://" + e.icon : Quickshell.iconPath(e.icon, true),
                 own: root.ownIcons.indexOf(e.icon) >= 0,   // drawn by the Udaya set: fills its place
                 color: colorFor(e.id), cats: e.categories || [],
@@ -1299,6 +1308,13 @@ ShellRoot {
         onLoadFailed: root.iconStyle = {}
     }
     readonly property bool iconPlate: root.iconStyle.plate !== false
+    // the Udaya drawings are read straight from their files (the chosen look): no icon theme
+    // lookup, so a platform theme or an old icon cache can't put another set's icons in their place
+    readonly property string iconLook: root.iconStyle.look === "tinted" ? "tinted-" + (root.iconStyle.tint || "blue")
+                                       : (["dark", "clear"].indexOf(root.iconStyle.look) >= 0 ? root.iconStyle.look : "default")
+    function ownIcon(name) {
+        return root.ownIcons.indexOf(name) >= 0 ? "file:///usr/share/udaya/icon-looks/" + root.iconLook + "/256x256/apps/" + name + ".png" : ""
+    }
     readonly property bool iconPlateDark: root.iconStyle.look === "dark" || root.iconStyle.look === "tinted"
     property var lockLook: ({})
     FileView {
@@ -1921,7 +1937,7 @@ ShellRoot {
                     battery: root.battery
                     muted: root.muted
                     silent: root.silent
-                    iconSource: function (name) { return Quickshell.iconPath(name, true) }
+                    iconSource: function (name) { return root.ownIcon(name) || Quickshell.iconPath(name, true) }
                     windows: root.windows
                     entryInfo: function (id) {
                         const e = DesktopEntries.byId(id) || DesktopEntries.byId(id.toLowerCase())

@@ -63,7 +63,7 @@ Item {
         { id: "other", key: "lm_other", has: [] }
     ]
     // little helpers people never open by hand stay out of the grid (search still finds them)
-    readonly property var helperRe: /^(org\.fcitx|fcitx|im-config|nm-connection-editor|blueman-manager|blueman-adapters|kbd-layout-viewer|org\.freedesktop\.IBus|ibus-setup|display-im6|debian-|xdg-|qv4l2|qvidcap|(vim|htop|nvtop)$)/i
+    readonly property var helperRe: /^(org\.fcitx|fcitx|im-config|nm-connection-editor|blueman-manager|blueman-adapters|kbd-layout-viewer|org\.freedesktop\.IBus|ibus-setup|display-im6|debian-|xdg-|qv4l2|qvidcap|(vim|htop|nvtop)$|org\.gnome\.Calculator$)/i
     readonly property var usable: apps.filter(a => !helperRe.test(a.id))
     function fits(a, c) { return (a.cats || []).some(x => c.has.indexOf(x) >= 0) }
     function inCat(a, c) {
@@ -302,6 +302,7 @@ Item {
             clip: true
             Row {
                 id: pills
+                x: Math.max(0, (pillsBox.width - implicitWidth) / 2)       // in the middle when they fit
                 spacing: Math.round(9 * lx.k)
                 Repeater {
                     model: lx.shownCats
@@ -371,6 +372,17 @@ Item {
                 height: Math.max(30, grid.visibleArea.heightRatio * grid.height)
                 color: lx.ink_(grid.moving ? 0.35 : 0.16)
                 Behavior on color { ColorAnimation { duration: 200 } }
+            }
+        }
+
+        // more apps below: the last row fades out, so it reads as "scroll", not as cut off
+        Rectangle {
+            visible: grid.contentHeight > grid.height && !grid.atYEnd
+            x: 1; width: parent.width - 2
+            y: grid.y + grid.height - height; height: Math.round(lx.cellH * 0.55)
+            gradient: Gradient {
+                GradientStop { position: 0; color: Qt.rgba(panel.color.r, panel.color.g, panel.color.b, 0) }
+                GradientStop { position: 1; color: Qt.rgba(panel.color.r, panel.color.g, panel.color.b, 0.95) }
             }
         }
 
