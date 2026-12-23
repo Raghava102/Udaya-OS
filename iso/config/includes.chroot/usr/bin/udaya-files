@@ -17,6 +17,7 @@ from pathlib import Path
 sys.path.insert(0, "/usr/lib/udaya/python")
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib/udaya/python"))
 import udaya_app as K  # noqa: E402
+import udaya_tiles as T  # noqa: E402
 import udaya_ui as U  # noqa: E402
 from PyQt6 import QtCore, QtGui, QtWidgets  # noqa: E402
 from PyQt6.QtCore import Qt  # noqa: E402
@@ -285,11 +286,14 @@ class CopyJob(QtCore.QThread):
 
 
 # ------------------------------------------------------------------ thumbnails for pictures
-class ThumbModel(QtCore.QIdentityProxyModel):
-    """Pictures show a small preview of themselves in the icon view."""
+class ThumbModel(QtCore.QSortFilterProxyModel):
+    """Folders first, then files in the chosen order; pictures show a small preview of
+    themselves in the icon view."""
 
     def __init__(self):
         super().__init__()
+        self.setDynamicSortFilter(True)
+        self.setSortCaseSensitivity(Qt.CaseSensitivity.CaseInsensitive)
         self.cache = {}
         self.pending = set()
         self.pool = QtCore.QThreadPool()
@@ -306,6 +310,19 @@ class ThumbModel(QtCore.QIdentityProxyModel):
                     self.pending.add(path)
                     self.pool.start(lambda p=path: self._load(p))
         return super().data(idx, role)
+
+    def lessThan(self, a, b):
+        fs = self.sourceModel()
+        da, db = fs.isDir(a), fs.isDir(b)
+        if da != db:
+            # folders stay on top whichever way the list is sorted
+            return da if self.sortOrder() == Qt.SortOrder.AscendingOrder else db
+        col = a.column()
+        if col == 1:
+            return fs.size(a) < fs.size(b)
+        if col == 3:
+            return fs.lastModified(a) < fs.lastModified(b)
+        return fs.fileName(a).lower() < fs.fileName(b).lower()
 
     def _load(self, path):
         img = QtGui.QImageReader(path)
@@ -327,141 +344,217 @@ class ThumbModel(QtCore.QIdentityProxyModel):
             self.dataChanged.emit(i, i, [Qt.ItemDataRole.DecorationRole])
 
 
+# ------------------------------------------------------------------ the three panes (Omarchy look)
+KIND_DOT = {"dir": "#7aa2f7", "image": "#f7768e", "video": "#bb9af7", "audio": "#9ece6a", "doc": "#e0af68",
+            "text": "#7dcfff", "archive": "#ff9e64", "app": "#73daca", "other": "#8a8fa3"}
+DOCS = {".pdf", ".doc", ".docx", ".odt", ".xls", ".xlsx", ".ods", ".ppt", ".pptx", ".odp", ".epub", ".csv"}
+TEXTS = {".txt", ".md", ".py", ".c", ".h", ".js", ".ts", ".json", ".sh", ".conf", ".ini", ".yml", ".yaml", ".html", ".css", ".qml", ".log"}
+VIDEOS = {".mp4", ".mkv", ".webm", ".avi", ".mov", ".m4v"}
+AUDIO = {".mp3", ".flac", ".ogg", ".m4a", ".wav", ".opus", ".aac"}
+APPS_X = {".deb", ".appimage", ".flatpakref", ".exe"}
+
+
+def kind_of(p):
+    p = Path(p)
+    if p.is_dir():
+        return "dir"
+    s = p.suffix.lower()
+    name = p.name.lower()
+    if s in IMAGES:
+        return "image"
+    if s in VIDEOS:
+        return "video"
+    if s in AUDIO:
+        return "audio"
+    if s in DOCS:
+        return "doc"
+    if s in TEXTS:
+        return "text"
+    if name.endswith(ARCHIVES):
+        return "archive"
+    if s in APPS_X:
+        return "app"
+    return "other"
+
+
+def short_when(ts):
+    """'9:12 PM' today, 'Mon' this week, '12 Mar' this year, else '2024'."""
+    d = datetime.fromtimestamp(ts)
+    now = datetime.now()
+    if d.date() == now.date():
+        return T.hm(d, with_ampm=True)
+    if (now - d).days < 6:
+        return d.strftime("%a")
+    if d.year == now.year:
+        return d.strftime("%d %b").lstrip("0")
+    return str(d.year)
+
+
+def dot_icon(colour, size=8):
+    pm = QtGui.QPixmap(size * 2, size * 2)
+    pm.fill(Qt.GlobalColor.transparent)
+    q = QtGui.QPainter(pm)
+    q.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing)
+    q.setPen(Qt.PenStyle.NoPen)
+    q.setBrush(QtGui.QColor(colour))
+    q.drawRoundedRect(QtCore.QRectF(0, 0, size * 2, size * 2), 4, 4)
+    q.end()
+    pm.setDevicePixelRatio(2)
+    return QtGui.QIcon(pm)
+
+
+class RowDelegate(QtWidgets.QStyledItemDelegate):
+    """The middle pane's dense rows: a coloured dot, the name, then size and date in mono."""
+
+    def __init__(self, win):
+        super().__init__(win)
+        self.win = win
+
+    def sizeHint(self, opt, idx):
+        return QtCore.QSize(opt.rect.width(), 30)
+
+    def paint(self, q, opt, idx):
+        c = T.p()
+        src = self.win.model.mapToSource(idx)
+        path = self.win.fs.filePath(src)
+        q.save()
+        q.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing)
+        r = opt.rect
+        sel = bool(opt.state & QtWidgets.QStyle.StateFlag.State_Selected)
+        if sel:
+            q.fillRect(r, QtGui.QColor(U.mix(c["bg"], c["accent"], 0.18)))
+            if idx.column() == 0:
+                q.fillRect(QtCore.QRect(r.left(), r.top(), 3, r.height()), QtGui.QColor(c["accent"]))
+        elif opt.state & QtWidgets.QStyle.StateFlag.State_MouseOver:
+            q.fillRect(r, QtGui.QColor(c["hover"]))
+        col = idx.column()
+        mono = QtGui.QFont(T.MONO)
+        mono.setPixelSize(11)
+        if col == 0:
+            q.setPen(Qt.PenStyle.NoPen)
+            q.setBrush(QtGui.QColor(KIND_DOT[kind_of(path)]))
+            q.drawRoundedRect(QtCore.QRectF(r.left() + 14, r.center().y() - 4, 8, 8), 2, 2)
+            f = QtGui.QFont(opt.font)
+            f.setPixelSize(13)
+            q.setFont(f)
+            q.setPen(QtGui.QColor(c["text"]))
+            txt = QtGui.QFontMetrics(f).elidedText(Path(path).name, Qt.TextElideMode.ElideMiddle, r.width() - 40)
+            q.drawText(r.adjusted(30, 0, -6, 0), Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft, txt)
+        else:
+            q.setFont(mono)
+            q.setPen(QtGui.QColor(c["note"]))
+            txt = ""
+            try:
+                st = os.stat(path)
+                if col == 1:
+                    if Path(path).is_dir():
+                        try:
+                            n = len(os.listdir(path))
+                            txt = t("files_items", "{n} items").replace("{n}", str(n))
+                        except OSError:
+                            txt = "—"
+                    else:
+                        txt = human(st.st_size)
+                elif col == 3:
+                    txt = short_when(st.st_mtime)
+            except OSError:
+                pass
+            q.drawText(r.adjusted(4, 0, -14, 0), Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignRight, txt)
+        q.restore()
+
+
 class Files(K.AppWindow):
-    GLASS = True
     APP_ID = "org.udaya.files"
     APP_NAME = t("files_name", "Files")
     APP_ICON = "folder"
     APP_ABOUT = t("files_about", "Find, open and tidy your files, folders, pen drives and phones.")
     TAKES_ARGS = True
-    KEYS = [("Enter", t("files_open", "Open")), ("Backspace / Alt+←", t("files_back", "Back")),
-            ("Alt+↑", t("files_up", "Up one folder")), ("Ctrl+C / Ctrl+X / Ctrl+V", t("files_ccp", "Copy, cut, paste")),
+    SIDEBAR = False
+    KEYS = [("j / k", t("fl_move", "Move down / up")), ("h / l", t("fl_outin", "Out of a folder / into it")),
+            ("Enter", t("files_open", "Open")), ("space", t("fl_select", "Select")), ("/", t("fl_find", "Find")),
+            ("p", t("fl_pocket", "Put in the pocket (carry files to another folder)")), ("s", t("fl_share", "Share")),
+            (".", t("files_hidden", "Show hidden files")), ("Ctrl+C / Ctrl+X / Ctrl+V", t("files_ccp", "Copy, cut, paste")),
             ("F2", t("files_rename", "Rename")), ("Delete", t("files_totrash", "Move to Trash")),
-            ("Shift+Ctrl+N", t("files_newfolder", "New folder")), ("Ctrl+H", t("files_hidden", "Show hidden files")),
-            ("Ctrl+1 / Ctrl+2", t("files_views", "Icons / list"))]
+            ("Shift+Ctrl+N", t("files_newfolder", "New folder")), ("Backspace / Alt+←", t("files_back", "Back"))]
 
     def __init__(self, args):
         super().__init__()
         self.settings = QtCore.QSettings(str(CONF), QtCore.QSettings.Format.IniFormat)
         self.history, self.hpos = [], -1
         self.jobs = []
+        self.pocket = []
+        self._view = "list"
 
-        # places
-        self.places = self.add_nav(t("files_favs", "Favourites"))
-        for key, fb, ic, name in [(None, "", "home", t("files_home", "Home")),
-                                  ("DESKTOP", "Desktop", "desktop", t("files_desktop", "Desktop")),
-                                  ("DOCUMENTS", "Documents", "doc", t("files_documents", "Documents")),
-                                  ("DOWNLOAD", "Downloads", "download", t("files_downloads", "Downloads")),
-                                  ("PICTURES", "Pictures", "photo", t("files_pictures", "Pictures")),
-                                  ("MUSIC", "Music", "music", t("files_music", "Music")),
-                                  ("VIDEOS", "Videos", "video", t("files_videos", "Videos"))]:
-            p = HOME if key is None else user_dir(key, fb)
-            self.nav_item(self.places, name, ic, str(p))
-        self.nav_item(self.places, t("files_trash", "Trash"), "trash2", "trash:")
-        self.places.itemClicked.connect(lambda it: self.go(it.data(Qt.ItemDataRole.UserRole)))
-        self.drives = self.add_nav(t("files_locations", "Locations"))
-        self.drives.itemClicked.connect(lambda it: self.go(it.data(Qt.ItemDataRole.UserRole)))
-        self.drives.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
-        self.drives.customContextMenuRequested.connect(self.drive_menu)
-        self.meter = QtWidgets.QWidget()
-        self.meter.setObjectName("clear")
-        mv = QtWidgets.QVBoxLayout(self.meter)
-        mv.setContentsMargins(8, 8, 8, 4)
-        mv.setSpacing(6)
-        self.meter_text = QtWidgets.QLabel("")
-        self.meter_text.setObjectName("note")
-        mv.addWidget(self.meter_text)
-        self.meter_back = QtWidgets.QFrame()
-        self.meter_back.setObjectName("meterBack")
-        self.meter_back.setFixedHeight(6)
-        self.meter_fill = QtWidgets.QFrame(self.meter_back)
-        self.meter_fill.setObjectName("meterFill")
-        mv.addWidget(self.meter_back)
-        self.side_bottom.addWidget(self.meter)
-        self.refresh_drives()
-        self.drive_timer = QtCore.QTimer(self, interval=3000, timeout=self.refresh_drives)
-        self.drive_timer.start()
-
-        # header
-        nav_pill = QtWidgets.QFrame()
-        nav_pill.setObjectName("pill")
-        npl = QtWidgets.QHBoxLayout(nav_pill)
-        npl.setContentsMargins(3, 3, 3, 3)
-        npl.setSpacing(0)
+        # header: the path (last part in the accent), find, the pocket
+        self.head_title.hide()
+        self.path_lab = QtWidgets.QLabel("")
+        self.path_lab.setTextFormat(Qt.TextFormat.RichText)
+        self.path_lab.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.path_lab.setToolTip(t("files_goto", "Go to folder") + " (Ctrl+L)")
+        self.path_lab.mousePressEvent = lambda _e: self.type_path()
+        self.title_box.addSpacing(6)
+        self.title_box.addWidget(self.path_lab, 1)
+        self.search.setObjectName("ask")
+        self.search.setFixedWidth(260)
+        self.search.setClearButtonEnabled(True)
+        for a in self.search.actions():
+            self.search.removeAction(a)
+        self.pocket_btn = QtWidgets.QPushButton("")
+        self.pocket_btn.setObjectName("pocketPill")
+        self.pocket_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.pocket_btn.clicked.connect(self.pocket_menu)
+        self.pocket_btn.hide()
+        self.head_right.addWidget(self.pocket_btn)
         self.back_btn = K.tool("back", t("files_back", "Back"), self.back, size=18)
         self.fwd_btn = K.tool("forward", t("files_forward", "Forward"), self.forward, size=18)
         self.up_btn = K.tool("up", t("files_up", "Up one folder"), self.up, size=18)
-        for b in (self.back_btn, self.fwd_btn, self.up_btn):
-            npl.addWidget(b)
+        for b in (self.back_btn, self.fwd_btn):
+            self.head_left.addWidget(b)
             self._tools.append(b)
-        self.head_left.addWidget(nav_pill)
-        self.head_title.hide()
-        tb = QtWidgets.QWidget()
-        tb.setObjectName("clear")
-        tv = QtWidgets.QVBoxLayout(tb)
-        tv.setContentsMargins(14, 0, 0, 0)
-        tv.setSpacing(0)
-        self.big_title = QtWidgets.QLabel("")
-        self.big_title.setObjectName("bigTitle")
-        tv.addWidget(self.big_title)
-        self.crumbs = QtWidgets.QWidget()
-        self.crumbs.setObjectName("clear")
-        self.crumb_lay = QtWidgets.QHBoxLayout(self.crumbs)
-        self.crumb_lay.setContentsMargins(0, 0, 0, 0)
-        self.crumb_lay.setSpacing(0)
-        tv.addWidget(self.crumbs)
-        self.title_box.addWidget(tb, 1)
-        # Icons | List, one switch
-        seg = QtWidgets.QFrame()
-        seg.setObjectName("pill")
-        sgl = QtWidgets.QHBoxLayout(seg)
-        sgl.setContentsMargins(3, 3, 3, 3)
-        sgl.setSpacing(0)
-        self.grid_btn = K.tool("grid2", t("files_icons", "Icons"), lambda: self.set_view("grid"), checkable=True, size=18)
-        self.list_btn = K.tool("list", t("files_list", "List"), lambda: self.set_view("list"), checkable=True, size=18)
-        for b in (self.grid_btn, self.list_btn):
-            sgl.addWidget(b)
-            self._tools.append(b)
-        self.title_box.addWidget(seg, 0, Qt.AlignmentFlag.AlignVCenter)
-        self.title_box.addSpacing(10)
-        self.view_btn = self.grid_btn        # (kept for older code paths)
-        self.aside_btn = self.add_tool("info", t("files_preview", "Preview"), self.toggle_aside, checkable=True)
-        self.add_tool("newfolder", t("files_newfolder", "New folder"), self.new_folder)
+        self.up_btn.hide()
 
         self.add_menu(t("files_newfolder", "New folder"), self.new_folder, "newfolder", "Shift+Ctrl+N")
         self.add_menu(t("files_newtext", "New text file"), self.new_file, "newdoc")
         self.add_menu(t("files_terminal", "Open terminal here"), self.terminal_here, "terminal")
         self.hidden_act = self.add_menu(t("files_hidden", "Show hidden files"), self.toggle_hidden, "hidden", "Ctrl+H")
         self.hidden_act.setCheckable(True)
+        self.add_menu(t("fl_icons", "Show as icons / rows"), self.toggle_view, "grid2", "Ctrl+1")
 
-        # the folder view: icons or a list, one model
+        # the model: one for every view
         self.fs = QtGui.QFileSystemModel() if hasattr(QtGui, "QFileSystemModel") else QtWidgets.QFileSystemModel()
         self.fs.setReadOnly(False)
         self.fs.setResolveSymlinks(True)
         self.fs.setNameFilterDisables(False)
         self.fs.setIconProvider(K.IconProvider())
         self.model = ThumbModel()
+        self.model.big = False
         self.model.setSourceModel(self.fs)
+
+        # middle: the current folder, dense rows
+        self.listv = QtWidgets.QTreeView()
+        self.listv.setObjectName("rows")
+        self.listv.setRootIsDecorated(False)
+        self.listv.setItemsExpandable(False)
+        self.listv.setSortingEnabled(True)
+        self.listv.setUniformRowHeights(True)
+        self.listv.setHeaderHidden(True)
+        self.listv.setMouseTracking(True)
+        self.listv.setItemDelegate(RowDelegate(self))
+        self.listv.setFrameShape(QtWidgets.QFrame.Shape.NoFrame)
+        self.listv.setIndentation(0)
         self.grid = QtWidgets.QListView()
         self.grid.setViewMode(QtWidgets.QListView.ViewMode.IconMode)
         self.grid.setResizeMode(QtWidgets.QListView.ResizeMode.Adjust)
         self.grid.setMovement(QtWidgets.QListView.Movement.Static)
-        self.grid.setIconSize(QtCore.QSize(72, 72))
-        self.grid.setGridSize(QtCore.QSize(132, 142))
-        self.grid.setSpacing(8)
+        self.grid.setIconSize(QtCore.QSize(64, 64))
+        self.grid.setGridSize(QtCore.QSize(120, 122))
         self.grid.setWordWrap(True)
         self.grid.setUniformItemSizes(True)
-        self.listv = QtWidgets.QTreeView()
-        self.listv.setRootIsDecorated(False)
-        self.listv.setItemsExpandable(False)
-        self.listv.setSortingEnabled(True)
-        self.listv.setIconSize(QtCore.QSize(22, 22))
-        self.listv.setAlternatingRowColors(False)
+        self.grid.setFrameShape(QtWidgets.QFrame.Shape.NoFrame)
         for v in (self.grid, self.listv):
             v.setModel(self.model)
             v.setSelectionMode(QtWidgets.QAbstractItemView.SelectionMode.ExtendedSelection)
-            v.setEditTriggers(QtWidgets.QAbstractItemView.EditTrigger.EditKeyPressed |
-                              QtWidgets.QAbstractItemView.EditTrigger.SelectedClicked)
+            v.setEditTriggers(QtWidgets.QAbstractItemView.EditTrigger.EditKeyPressed)
             v.setDragEnabled(True)
             v.setAcceptDrops(True)
             v.setDropIndicatorShown(True)
@@ -471,86 +564,122 @@ class Files(K.AppWindow):
             v.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
             v.customContextMenuRequested.connect(self.context_menu)
             v.installEventFilter(self)
-        self.listv.header().setStretchLastSection(False)
-        self.listv.header().setSectionResizeMode(0, QtWidgets.QHeaderView.ResizeMode.Stretch)
-        self.listv.sortByColumn(0, Qt.SortOrder.AscendingOrder)
+            v.selectionModel().selectionChanged.connect(self.update_status)
+            v.selectionModel().selectionChanged.connect(lambda *_: self.show_preview())
+        hd = self.listv.header()
+        hd.setStretchLastSection(False)
+        hd.setSectionResizeMode(0, QtWidgets.QHeaderView.ResizeMode.Stretch)
+        for col, w in ((1, 92), (3, 82)):
+            hd.setSectionResizeMode(col, QtWidgets.QHeaderView.ResizeMode.Fixed)
+            hd.resizeSection(col, w)
+        self.listv.setColumnHidden(2, True)
+        self.sort = self.settings.value("sort", "newest")
         self.empty = QtWidgets.QLabel(t("files_emptyfolder", "This folder is empty"))
         self.empty.setObjectName("empty")
         self.empty.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.content.addWidget(self.grid)
         self.content.addWidget(self.listv)
+        self.content.addWidget(self.grid)
         self.content.addWidget(self.empty)
-        self.grid.selectionModel().selectionChanged.connect(self.update_status)
-        self.listv.selectionModel().selectionChanged.connect(self.update_status)
-        self.grid.selectionModel().selectionChanged.connect(lambda *_: self.show_preview())
-        self.listv.selectionModel().selectionChanged.connect(lambda *_: self.show_preview())
         self.fs.directoryLoaded.connect(lambda _p: self.update_status())
         self.fs.rowsInserted.connect(lambda *_: self.update_status())
         self.fs.rowsRemoved.connect(lambda *_: self.update_status())
 
+        mid = QtWidgets.QWidget()
+        mv = QtWidgets.QVBoxLayout(mid)
+        mv.setContentsMargins(0, 0, 0, 0)
+        mv.setSpacing(0)
+        mh = QtWidgets.QHBoxLayout()
+        mh.setContentsMargins(12, 8, 12, 4)
+        self.mid_head = T.muted("", 11)
+        mh.addWidget(self.mid_head, 1)
+        self.sort_btn = QtWidgets.QPushButton("")
+        self.sort_btn.setObjectName("flat")
+        self.sort_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.sort_btn.clicked.connect(self.next_sort)
+        mh.addWidget(self.sort_btn)
+        mv.addLayout(mh)
         self.trash_bar = QtWidgets.QFrame()
-        self.trash_bar.setObjectName("card")
         tb = QtWidgets.QHBoxLayout(self.trash_bar)
-        tb.setContentsMargins(14, 8, 10, 8)
-        tb.addWidget(QtWidgets.QLabel(t("files_trashnote", "Files in the Trash can still be brought back.")), 1)
+        tb.setContentsMargins(12, 4, 12, 6)
+        tb.addWidget(T.muted(t("files_trashnote", "Files in the Trash can still be brought back."), 11, is_mono=False), 1)
         self.restore_btn = QtWidgets.QPushButton(t("files_restore", "Put back"))
+        self.restore_btn.setObjectName("small")
         self.restore_btn.clicked.connect(self.restore_sel)
         tb.addWidget(self.restore_btn)
         eb = QtWidgets.QPushButton(t("files_emptytrash", "Empty Trash"))
+        eb.setObjectName("small")
         eb.clicked.connect(self.ask_empty_trash)
         tb.addWidget(eb)
-        self.centralWidget().layout().itemAt(1).widget().layout().insertWidget(1, self.trash_bar)
+        mv.addWidget(self.trash_bar)
         self.trash_bar.hide()
-
-        # "Jump back in": the files you opened lately, above Home
-        self.jump = QtWidgets.QWidget()
-        self.jump.setObjectName("clear")
-        jv = QtWidgets.QVBoxLayout(self.jump)
-        jv.setContentsMargins(18, 2, 14, 8)
-        jv.setSpacing(10)
-        jl = QtWidgets.QLabel(t("files_jump", "Jump back in"))
-        jl.setObjectName("section")
-        jv.addWidget(jl)
-        self.jump_row = QtWidgets.QHBoxLayout()
-        self.jump_row.setSpacing(12)
-        jv.addLayout(self.jump_row)
-        self.folders_label = QtWidgets.QLabel(t("files_everything", "Everything in Home"))
-        self.folders_label.setObjectName("section")
-        jv.addSpacing(6)
-        jv.addWidget(self.folders_label)
-        self.jump.hide()
-        # the folder views and the preview, side by side
-        body = QtWidgets.QWidget()
-        body.setObjectName("clear")
-        bl = QtWidgets.QHBoxLayout(body)
-        bl.setContentsMargins(0, 0, 12, 0)
-        bl.setSpacing(10)
-        ci = self.main_lay.indexOf(self.content)
         self.main_lay.removeWidget(self.content)
-        left = QtWidgets.QWidget()
-        left.setObjectName("clear")
+        mv.addWidget(self.content, 1)
+
+        # left: the folder above (or your folders), drives, Trash
+        left = QtWidgets.QFrame()
+        left.setObjectName("pane")
+        left.setFixedWidth(210)
         lv = QtWidgets.QVBoxLayout(left)
-        lv.setContentsMargins(0, 0, 0, 0)
+        lv.setContentsMargins(0, 8, 0, 8)
         lv.setSpacing(0)
-        lv.addWidget(self.jump)
-        lv.addWidget(self.content, 1)
-        bl.addWidget(left, 1)
+        self.left_head = T.muted("~", 11)
+        self.left_head.setContentsMargins(12, 0, 12, 4)
+        lv.addWidget(self.left_head)
+        self.parent_list = QtWidgets.QListWidget()
+        self.parent_list.setObjectName("paneList")
+        self.parent_list.itemClicked.connect(self.left_clicked)
+        self.parent_list.setIconSize(QtCore.QSize(8, 8))
+        lv.addWidget(self.parent_list, 1)
+        dh = T.muted(t("fl_drives", "drives"), 11)
+        dh.setContentsMargins(12, 10, 12, 4)
+        lv.addWidget(dh)
+        self.drives = QtWidgets.QListWidget()
+        self.drives.setObjectName("paneList")
+        self.drives.itemClicked.connect(lambda it: self.go(it.data(Qt.ItemDataRole.UserRole)))
+        self.drives.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        self.drives.customContextMenuRequested.connect(self.drive_menu)
+        self.drives.setIconSize(QtCore.QSize(8, 8))
+        self.drives_head = dh
+        lv.addWidget(self.drives)
+        self.places = self.drives        # (older code paths)
+        self.refresh_drives()
+        self.drive_timer = QtCore.QTimer(self, interval=3000, timeout=self.refresh_drives)
+        self.drive_timer.start()
+
+        # right: the preview
         self.aside = self.build_aside()
-        bl.addWidget(self.aside)
-        self.main_lay.insertWidget(ci, body, 1)
-        self.aside_on = self.settings.value("aside", "true") == "true"
-        self.aside_btn.setChecked(self.aside_on)
+
+        body = QtWidgets.QWidget()
+        bv = QtWidgets.QVBoxLayout(body)
+        bv.setContentsMargins(0, 0, 0, 0)
+        bv.setSpacing(0)
+        panes = QtWidgets.QHBoxLayout()
+        panes.setSpacing(0)
+        panes.addWidget(left)
+        panes.addWidget(T.vline())
+        panes.addWidget(mid, 1)
+        self.aside_line = T.vline()
+        panes.addWidget(self.aside_line)
+        panes.addWidget(self.aside)
+        bv.addLayout(panes, 1)
+        self.kbar = T.KeyBar([("j k", t("fl_kmove", "move")), ("h l", t("fl_kout", "out / in")), ("space", t("fl_ksel", "select")),
+                              ("/", t("fl_kfind", "find")), ("p", t("fl_kpocket", "pocket")), (".", t("fl_khidden", "hidden"))])
+        bv.addWidget(self.kbar)
+        self.main_lay.insertWidget(self.main_lay.indexOf(self.status), body, 1)
+        self.aside_on = True
 
         self.search.textChanged.connect(self.filter)
+        self.search.installEventFilter(self)
         self.show_hidden(self.settings.value("hidden", "false") == "true")
-        self.set_view(self.settings.value("view", "grid"))
+        self.set_view(self.settings.value("view2", "list"))
+        self.apply_sort()
         for seq, fn in [("Alt+Left", self.back), ("Backspace", self.back), ("Alt+Right", self.forward),
                         ("Alt+Up", self.up), ("Ctrl+C", lambda: self.clip(False)), ("Ctrl+X", lambda: self.clip(True)),
                         ("Ctrl+V", self.paste), ("Delete", self.delete), ("Shift+Delete", lambda: self.delete(True)),
-                        ("F2", self.rename), ("Ctrl+1", lambda: self.set_view("grid")),
-                        ("Ctrl+2", lambda: self.set_view("list")), ("F5", self.refresh), ("Ctrl+A", self.select_all),
+                        ("F2", self.rename), ("Ctrl+1", self.toggle_view), ("F5", self.refresh), ("Ctrl+A", self.select_all),
                         ("Ctrl+L", self.type_path)]:
             QtGui.QShortcut(QtGui.QKeySequence(seq), self, fn)
+        self.restyle_tiles()
 
         start, select = HOME, None
         if args and args[0] == "--select" and len(args) > 1:
@@ -563,9 +692,25 @@ class Files(K.AppWindow):
                 select, start = start, start.parent
         self.go(str(start))
         QtCore.QTimer.singleShot(0, self.show_preview)
-        if select:
-            QtCore.QTimer.singleShot(400, lambda: self.select_path(select))
+        QtCore.QTimer.singleShot(300, lambda: self.select_path(select) if select else self.select_first())
         QtCore.QTimer.singleShot(0, lambda: self.view().setFocus())
+
+    def restyle_tiles(self):
+        c = T.p()
+        self.setStyleSheet(T.tiles_qss() + f"""
+QListWidget#paneList {{ background: transparent; border: none; outline: 0; font-size: 13px; }}
+QListWidget#paneList::item {{ height: 30px; padding-left: 8px; border-left: 3px solid transparent; color: {c['text']}; }}
+QListWidget#paneList::item:hover {{ background: {c['hover']}; }}
+QListWidget#paneList::item:selected {{ background: {U.mix(c['bg'], c['accent'], 0.18)}; border-left: 3px solid {c['accent']}; color: {c['text']}; }}
+QTreeView#rows, QListView {{ background: {c['bg']}; border: none; outline: 0; }}
+QPushButton#flat {{ background: transparent; border: none; color: {c['note']}; font-family: '{T.MONO}'; font-size: 11px; padding: 2px 4px; }}
+QPushButton#flat:hover {{ color: {c['text']}; }}
+QPushButton#pocketPill {{ background: {U.mix(c['bg'], c['accent'], 0.2)}; color: {c['accent']}; border: none; border-radius: 6px;
+    font-family: '{T.MONO}'; font-size: 12px; padding: 4px 10px; margin-right: 4px; }}
+QPushButton#openBtn {{ background: {c['accent']}; color: {c['onAccent']}; border: none; border-radius: 8px; padding: 9px; font-weight: 700; font-size: 13px; }}
+QPushButton#openBtn:hover {{ background: {c['accentHover']}; }}
+QLabel#pvImg {{ background: {c['card']}; border-radius: 12px; }}
+""")
 
     # ------------------------------------------------------------ where we are
     def cur(self):
@@ -591,6 +736,7 @@ class Files(K.AppWindow):
                 who = "?"
             self.notify("🔒  " + t("files_private", "{who}'s private folder: only they can open it").replace("{who}", who))
             return
+        came_from = self.cur() if self.hpos >= 0 else None
         if remember:
             self.history = self.history[:self.hpos + 1] + [path]
             self.hpos = len(self.history) - 1
@@ -607,14 +753,17 @@ class Files(K.AppWindow):
         self.trash_bar.setVisible(self.is_trash())
         self.back_btn.setEnabled(self.hpos > 0)
         self.fwd_btn.setEnabled(self.hpos < len(self.history) - 1)
-        self.up_btn.setEnabled(not self.is_trash() and Path(real) != Path("/"))
+        self.search.setPlaceholderText("/ " + t("fl_findin", "find in {f}…").replace("{f}", self.place_name()))
         self.build_crumbs()
-        self.big_title.setText(self.place_name())
-        self.fill_jump()
-        self.mark_place()
+        self.fill_left()
         self.show_preview()
         self.setWindowTitle(f"{self.place_name()} — {self.APP_NAME}")
         self.update_status()
+        # going out of a folder: land on the folder we came out of
+        if came_from and came_from != "trash:" and Path(came_from).parent == Path(real):
+            QtCore.QTimer.singleShot(150, lambda: self.select_path(came_from))
+        elif remember:
+            QtCore.QTimer.singleShot(150, self.select_first)
 
     def place_name(self):
         if self.is_trash():
@@ -622,44 +771,66 @@ class Files(K.AppWindow):
         p = Path(self.cur())
         return t("files_home", "Home") if p == HOME else (p.name or "/")
 
-    def mark_place(self):
-        for lst in (self.places, self.drives):
-            lst.clearSelection()
-            for i in range(lst.count()):
-                if lst.item(i).data(Qt.ItemDataRole.UserRole) == self.cur():
-                    lst.item(i).setSelected(True)
+    def short(self, p):
+        s = str(p)
+        return "~" + s[len(str(HOME)):] if s == str(HOME) or s.startswith(str(HOME) + "/") else s
 
     def build_crumbs(self):
-        while self.crumb_lay.count():
-            w = self.crumb_lay.takeAt(0).widget()
-            if w:
-                w.deleteLater()
+        c = T.p()
         if self.is_trash():
-            parts = [(t("files_trash", "Trash"), "trash:")]
+            head, last = "", t("files_trash", "Trash")
         else:
-            p = Path(self.cur())
-            parts = []
-            for q in [p, *p.parents]:
-                if q == HOME:
-                    parts.append((t("files_home", "Home"), str(q)))
-                    break
-                parts.append((q.name or "/", str(q)))
-            parts.reverse()
-            if len(parts) > 5:
-                parts = [("…", parts[-5][1])] + parts[-4:]
-        for i, (name, path) in enumerate(parts):
-            if i:
-                sep = QtWidgets.QLabel("›")
-                sep.setObjectName("note")
-                self.crumb_lay.addWidget(sep)
-            b = QtWidgets.QPushButton(name)
-            b.setObjectName("pathBtn")
-            b.setStyleSheet("font-size: 12px; padding: 1px 4px;")
-            b.setProperty("last", i == len(parts) - 1)
-            b.setCursor(Qt.CursorShape.PointingHandCursor)
-            b.clicked.connect(lambda _c, q=path: self.go(q))
-            self.crumb_lay.addWidget(b)
-        self.crumb_lay.addStretch(1)
+            sel = self.selected() if hasattr(self, "listv") else []
+            p = sel[0] if len(sel) == 1 else Path(self.cur())
+            s = self.short(p)
+            head, last = (s.rsplit("/", 1)[0] + "/", s.rsplit("/", 1)[1]) if "/" in s else ("", s)
+        esc = lambda x: x.replace("&", "&amp;").replace("<", "&lt;")
+        self.path_lab.setText(f"<span style=\"font-family:'{T.MONO}'; font-size:13px; color:{c['sub']}\">{esc(head)}</span>"
+                              f"<span style=\"font-family:'{T.MONO}'; font-size:13px; color:{c['accent']}\">{esc(last)}</span>")
+
+    def fill_left(self):
+        """The folder this one sits in, this one picked; at Home (or outside it): your folders."""
+        c = T.p()
+        self.parent_list.clear()
+        cur = Path(self.folder())
+        if self.is_trash() or cur == HOME or HOME not in cur.parents:
+            base, mark = None, cur
+            self.left_head.setText("~")
+            items = []
+            for key, fb in [("DESKTOP", "Desktop"), ("DOCUMENTS", "Documents"), ("DOWNLOAD", "Downloads"),
+                            ("MUSIC", "Music"), ("PICTURES", "Pictures"), ("VIDEOS", "Videos")]:
+                d = user_dir(key, fb)
+                if d.is_dir():
+                    items.append(d)
+            items = [HOME] + items
+        else:
+            base, mark = cur.parent, cur
+            self.left_head.setText(self.short(base))
+            try:
+                kids = [q for q in base.iterdir() if self._hidden or not q.name.startswith(".")]
+            except OSError:
+                kids = []
+            items = sorted(kids, key=lambda q: (not q.is_dir(), q.name.lower()))[:300]
+        for q in items:
+            name = t("files_home", "Home") if q == HOME and base is None else q.name
+            it = QtWidgets.QListWidgetItem(dot_icon(KIND_DOT[kind_of(q)]), name)
+            it.setData(Qt.ItemDataRole.UserRole, str(q))
+            self.parent_list.addItem(it)
+            if q == mark:
+                it.setSelected(True)
+                self.parent_list.scrollToItem(it)
+        it = QtWidgets.QListWidgetItem(dot_icon(c["note"]), t("files_trash", "Trash"))
+        it.setData(Qt.ItemDataRole.UserRole, "trash:")
+        self.parent_list.addItem(it)
+        if self.is_trash():
+            it.setSelected(True)
+
+    def left_clicked(self, it):
+        p = it.data(Qt.ItemDataRole.UserRole)
+        if p == "trash:" or Path(p).is_dir():
+            self.go(p)
+        else:
+            open_path(p)
 
     def type_path(self):
         p = K.ask(self, t("files_goto", "Go to folder"), t("files_goto", "Go to folder"), self.folder())
@@ -677,7 +848,9 @@ class Files(K.AppWindow):
             self.go(self.history[self.hpos], remember=False)
 
     def up(self):
-        if not self.is_trash() and Path(self.cur()) != Path("/"):
+        if self.is_trash():
+            self.go(str(HOME))
+        elif Path(self.cur()) != Path("/"):
             self.go(str(Path(self.cur()).parent))
 
     def refresh(self):
@@ -693,22 +866,21 @@ class Files(K.AppWindow):
             if root == "/" or root.startswith(("/media/", "/run/media/")):
                 name = t("files_thispc", "This computer") if root == "/" else (v.displayName() or Path(root).name)
                 vols.append((root, name, v.device().data().decode(errors="ignore"), v.bytesFree(), v.bytesTotal()))
-        for root, _n, _d, free, total in vols:
-            if root == "/" and total:
-                self.meter_text.setText(t("files_freeof", "{f} free of {t}").replace("{f}", human(free)).replace("{t}", human(total)))
-                self._meter = 1 - free / total
-                self.meter_fill.setFixedSize(max(6, int(self.meter_back.width() * self._meter)), 6)
-        key = [v[0] for v in vols]
+        key = [(v[0], v[3] // (1 << 30)) for v in vols]
         if key == getattr(self, "_drive_key", None):
             return
         self._drive_key = key
         self.drives.clear()
         for root, name, dev, free, total in vols:
-            it = self.nav_item(self.drives, name, "drive" if root == "/" else "usb", root)
+            g = free / (1 << 30)
+            it = QtWidgets.QListWidgetItem(dot_icon("#8a8fa3"), f"{name} · {g:.0f}G {t('files_free', 'free')}")
+            it.setData(Qt.ItemDataRole.UserRole, root)
             it.setToolTip(f"{human(free)} {t('files_free', 'free')} / {human(total)}")
             it._dev = dev
-        if not vols:
-            self.drives.setFixedHeight(0)
+            self.drives.addItem(it)
+        self.drives.setFixedHeight(32 * len(vols) + 8)
+        self.drives.setVisible(bool(vols))
+        self.drives_head.setVisible(bool(vols))
 
     def drive_menu(self, pos):
         it = self.drives.itemAt(pos)
@@ -729,26 +901,42 @@ class Files(K.AppWindow):
             self.notify(t("files_ejected", "You can take it out now"))
         else:
             self.notify(t("files_busy", "Still in use: close the files that are open from it"))
+        self._drive_key = None
         self.refresh_drives()
 
-    # ------------------------------------------------------------ views
+    # ------------------------------------------------------------ views, sorting
     def view(self):
-        return self.grid if self.content.currentWidget() is not self.listv else self.listv
+        return self.grid if self.content.currentWidget() is self.grid else self.listv
 
     def set_view(self, kind):
-        self._view = kind
-        self.model.big = kind == "grid"
-        self.content.setCurrentWidget(self.listv if kind == "list" else self.grid)
-        self.grid_btn.setChecked(kind != "list")
-        self.list_btn.setChecked(kind == "list")
-        self.settings.setValue("view", kind)
+        self._view = "grid" if kind == "grid" else "list"
+        self.model.big = self._view == "grid"
+        self.content.setCurrentWidget(self.grid if self._view == "grid" else self.listv)
+        self.settings.setValue("view2", self._view)
         self.update_status()
 
     def toggle_view(self):
         self.set_view("list" if self._view == "grid" else "grid")
 
+    SORTS = [("newest", 3, Qt.SortOrder.DescendingOrder), ("name", 0, Qt.SortOrder.AscendingOrder),
+             ("size", 1, Qt.SortOrder.DescendingOrder)]
+
+    def apply_sort(self):
+        names = {"newest": t("fl_newest", "newest"), "name": t("fl_byname", "a → z"), "size": t("fl_biggest", "biggest")}
+        for key, col, order in self.SORTS:
+            if key == self.sort:
+                self.listv.sortByColumn(col, order)
+        self.sort_btn.setText(names.get(self.sort, self.sort) + " ▾")
+
+    def next_sort(self):
+        keys = [s[0] for s in self.SORTS]
+        self.sort = keys[(keys.index(self.sort) + 1) % len(keys)] if self.sort in keys else "newest"
+        self.settings.setValue("sort", self.sort)
+        self.apply_sort()
+
     def toggle_hidden(self):
         self.show_hidden(not self._hidden)
+        self.fill_left()
 
     def show_hidden(self, on):
         self._hidden = on
@@ -762,10 +950,15 @@ class Files(K.AppWindow):
 
     def filter(self, text):
         self.fs.setNameFilters([f"*{text}*"] if text else [])
-        self.jump.setVisible(False) if text else self.fill_jump()
 
     def select_all(self):
         self.view().selectAll()
+
+    def select_first(self):
+        v = self.view()
+        idx = self.model.index(0, 0, v.rootIndex())
+        if idx.isValid() and not self.selected():
+            v.setCurrentIndex(idx)
 
     def select_path(self, path):
         idx = self.model.mapFromSource(self.fs.index(str(path)))
@@ -786,10 +979,11 @@ class Files(K.AppWindow):
             self.empty.setText(t("files_trashempty", "The Trash is empty") if self.is_trash()
                                else t("files_emptyfolder", "This folder is empty"))
         elif self.content.currentWidget() is self.empty:
-            self.content.setCurrentWidget(self.listv if self._view == "list" else self.grid)
+            self.content.setCurrentWidget(self.grid if self._view == "grid" else self.listv)
+        self.mid_head.setText(f"{self.place_name()} · {n}")
         sel = self.selected()
         text = t("files_items", "{n} items").replace("{n}", str(n))
-        if sel:
+        if len(sel) > 1:
             size = sum(p.stat().st_size for p in sel if p.is_file())
             text += " · " + t("files_selected", "{n} selected").replace("{n}", str(len(sel)))
             if size:
@@ -798,15 +992,74 @@ class Files(K.AppWindow):
             text += " · " + human(shutil.disk_usage(self.folder()).free) + " " + t("files_free", "free")
         except OSError:
             pass
-        self.show_status(text)
+        self.kbar.note.setText(text)
+        self.build_crumbs()
 
     def eventFilter(self, obj, ev):
-        if ev.type() == QtCore.QEvent.Type.KeyPress and ev.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
-            if obj.state() != QtWidgets.QAbstractItemView.State.EditingState:
+        if obj is self.search and ev.type() == QtCore.QEvent.Type.KeyPress:
+            if ev.key() == Qt.Key.Key_Escape:
+                self.search.clear()
+                self.view().setFocus()
+                return True
+            if ev.key() in (Qt.Key.Key_Down, Qt.Key.Key_Return, Qt.Key.Key_Enter):
+                self.view().setFocus()
+                self.select_first()
+                return True
+            return False
+        if ev.type() == QtCore.QEvent.Type.KeyPress and obj in (getattr(self, "listv", None), getattr(self, "grid", None)):
+            if obj.state() == QtWidgets.QAbstractItemView.State.EditingState:
+                return False
+            k, mods = ev.key(), ev.modifiers()
+            plain = not (mods & (Qt.KeyboardModifier.ControlModifier | Qt.KeyboardModifier.AltModifier))
+            if k in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
                 for p in self.selected()[:8]:
                     self.open_item(p)
                 return True
+            if not plain:
+                return False
+            if k == Qt.Key.Key_J:
+                self.step(1)
+            elif k == Qt.Key.Key_K:
+                self.step(-1)
+            elif k in (Qt.Key.Key_H, Qt.Key.Key_Left) and self._view == "list":
+                self.up()
+            elif k in (Qt.Key.Key_L, Qt.Key.Key_Right) and self._view == "list":
+                sel = self.selected()
+                if len(sel) == 1:
+                    self.open_item(sel[0]) if sel[0].is_dir() else None
+            elif k == Qt.Key.Key_Space:
+                idx = obj.currentIndex()
+                if idx.isValid():
+                    obj.selectionModel().select(idx, QtCore.QItemSelectionModel.SelectionFlag.Toggle |
+                                                QtCore.QItemSelectionModel.SelectionFlag.Rows)
+                    self.step(1, keep=True)
+            elif k == Qt.Key.Key_Slash:
+                self.search.setFocus()
+            elif k == Qt.Key.Key_P:
+                self.to_pocket()
+            elif k == Qt.Key.Key_S:
+                self.share_menu()
+            elif k == Qt.Key.Key_Period:
+                self.toggle_hidden()
+            else:
+                return False
+            return True
         return super().eventFilter(obj, ev)
+
+    def step(self, d, keep=False):
+        v = self.view()
+        cur = v.currentIndex()
+        root = v.rootIndex()
+        row = (cur.row() + d) if cur.isValid() else 0
+        row = max(0, min(self.model.rowCount(root) - 1, row))
+        idx = self.model.index(row, 0, root)
+        if not idx.isValid():
+            return
+        if keep:
+            v.selectionModel().setCurrentIndex(idx, QtCore.QItemSelectionModel.SelectionFlag.NoUpdate)
+        else:
+            v.setCurrentIndex(idx)
+        v.scrollTo(idx)
 
     # ------------------------------------------------------------ opening
     def activate(self, idx):
@@ -1036,158 +1289,228 @@ class Files(K.AppWindow):
         f.addRow(ok)
         d.exec()
 
-    # ------------------------------------------------------------ Jump back in (Home only)
-    def fill_jump(self):
-        while self.jump_row.count():
-            w = self.jump_row.takeAt(0).widget()
-            if w:
-                w.deleteLater()
-        show = not self.is_trash() and Path(self.cur()) == HOME and not self.search.text()
-        try:
-            keep = (U.UDAYA / "recent").read_text().strip() != "0"     # Settings > Privacy
-        except OSError:
-            keep = True
-        files = recent_files(4) if show and keep else []
-        self.jump_cards = []
-        for f in files:
-            idx = self.fs.index(str(f))
-            ic = self.fs.fileIcon(idx) if idx.isValid() else K.IconProvider().icon(QtCore.QFileInfo(str(f)))
-            c = RecentCard(f, ic)
-            c.clicked.connect(open_path)
-            self.jump_row.addWidget(c, 1)
-            self.jump_cards.append(c)
-        for _ in range(4 - len(files)):
-            spacer = QtWidgets.QWidget()
-            spacer.setObjectName("clear")
-            self.jump_row.addWidget(spacer, 1)
-        self.jump.setVisible(bool(files))
-        QtCore.QTimer.singleShot(0, self.fit_jump)
-
-    def fit_jump(self):
-        """Only as many cards as fit side by side (never squeezed on top of each other)."""
-        cards = getattr(self, "jump_cards", [])
-        room = self.jump.width() - 32 or self.width() - 560
-        fit = max(1, (room + 12) // (170 + 12))
-        for i, c in enumerate(cards):
-            c.setVisible(i < fit)
-
     # ------------------------------------------------------------ the preview pane
     def build_aside(self):
         a = QtWidgets.QFrame()
-        a.setObjectName("aside")
-        a.setFixedWidth(260)
+        a.setFixedWidth(380)
         v = QtWidgets.QVBoxLayout(a)
-        v.setContentsMargins(16, 16, 16, 16)
-        v.setSpacing(8)
-        head = QtWidgets.QLabel(t("files_preview", "Preview"))
-        head.setObjectName("section")
-        v.addWidget(head)
+        v.setContentsMargins(14, 14, 14, 14)
+        v.setSpacing(10)
         self.pv_img = QtWidgets.QLabel()
-        self.pv_img.setFixedHeight(150)
+        self.pv_img.setObjectName("pvImg")
+        self.pv_img.setFixedHeight(240)
         self.pv_img.setAlignment(Qt.AlignmentFlag.AlignCenter)
         v.addWidget(self.pv_img)
-        self.pv_name = QtWidgets.QLabel()
-        self.pv_name.setStyleSheet("font-size: 16px; font-weight: 700;")
+        self.pv_name = T.label("", 16, bold=True)
         self.pv_name.setWordWrap(True)
         v.addWidget(self.pv_name)
-        self.pv_kind = QtWidgets.QLabel()
-        self.pv_kind.setObjectName("note")
-        self.pv_kind.setWordWrap(True)
-        v.addWidget(self.pv_kind)
-        v.addSpacing(6)
         form = QtWidgets.QGridLayout()
-        form.setHorizontalSpacing(10)
-        form.setVerticalSpacing(6)
+        form.setHorizontalSpacing(16)
+        form.setVerticalSpacing(5)
         self.pv_rows = {}
-        for i, (k, label) in enumerate([("size", t("files_size", "Size")), ("changed", t("files_changed", "Changed")),
-                                        ("where", t("files_where", "Where"))]):
-            l = QtWidgets.QLabel(label)
-            l.setObjectName("note")
-            val = QtWidgets.QLabel()
-            val.setStyleSheet("font-size: 13px;")
+        for i, (k, label) in enumerate([("type", t("fl_type", "type")), ("size", t("fl_size", "size")),
+                                        ("when", t("fl_changed", "changed")), ("opens", t("fl_opens", "opens"))]):
+            lab = T.muted(label, 12)
+            val = T.label("", 12, T.p()["sub"], is_mono=True)
             val.setWordWrap(True)
             val.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
-            form.addWidget(l, i, 0, Qt.AlignmentFlag.AlignTop)
+            form.addWidget(lab, i, 0, Qt.AlignmentFlag.AlignTop)
             form.addWidget(val, i, 1)
-            self.pv_rows[k] = val
+            self.pv_rows[k] = (lab, val)
         form.setColumnStretch(1, 1)
         v.addLayout(form)
         v.addStretch(1)
         btns = QtWidgets.QHBoxLayout()
-        btns.setSpacing(6)
-        self.pv_open = QtWidgets.QPushButton(t("files_open", "Open"))
-        self.pv_open.setObjectName("primary")
+        btns.setSpacing(8)
+        self.pv_open = QtWidgets.QPushButton(t("files_open", "Open") + " ↵")
+        self.pv_open.setObjectName("openBtn")
+        self.pv_open.setCursor(Qt.CursorShape.PointingHandCursor)
         self.pv_open.clicked.connect(lambda: [self.open_item(q) for q in self.selected()[:8]])
-        self.pv_trash = QtWidgets.QPushButton(t("files_trash", "Trash"))
-        self.pv_trash.setObjectName("glassBtn")
-        self.pv_trash.clicked.connect(lambda: self.delete())
+        self.pv_share = QtWidgets.QPushButton(t("fl_share_b", "share") + " s")
+        self.pv_pocket = QtWidgets.QPushButton(t("fl_pocket_b", "pocket") + " p")
+        for b, slot in ((self.pv_share, self.share_menu), (self.pv_pocket, self.to_pocket)):
+            b.setObjectName("chip")
+            b.setCursor(Qt.CursorShape.PointingHandCursor)
+            b.clicked.connect(slot)
         btns.addWidget(self.pv_open, 1)
-        btns.addWidget(self.pv_trash)
+        btns.addWidget(self.pv_share)
+        btns.addWidget(self.pv_pocket)
         v.addLayout(btns)
         return a
-
-    def toggle_aside(self):
-        self.aside_on = not self.aside_on
-        self.settings.setValue("aside", "true" if self.aside_on else "false")
-        self.aside_btn.setChecked(self.aside_on)
-        self.show_preview()
 
     def resizeEvent(self, e):
         super().resizeEvent(e)
         if hasattr(self, "aside"):
             self.show_preview()
-            QtCore.QTimer.singleShot(0, self.fit_jump)
-        if hasattr(self, "_meter"):
-            QtCore.QTimer.singleShot(0, lambda: self.meter_fill.setFixedSize(max(6, int(self.meter_back.width() * self._meter)), 6))
 
     def show_preview(self):
         if not hasattr(self, "aside"):
             return
-        self.aside.setVisible(self.aside_on and self.width() >= 900)
+        on = self.aside_on and self.width() >= 900
+        self.aside.setVisible(on)
+        self.aside_line.setVisible(on)
+        if not on:
+            return
         sel = self.selected()
         p = sel[0] if len(sel) == 1 else Path(self.folder())
         many = len(sel) > 1
-        idx = self.fs.index(str(p))
         pm = None
+        dims = ""
+        w, h = 352, 240
         if not many and p.is_file() and p.suffix.lower() in IMAGES:
             r = QtGui.QImageReader(str(p))
+            r.setAutoTransform(True)
             sz = r.size()
-            if sz.isValid() and sz.width() * sz.height() < 60_000_000:
-                r.setScaledSize(sz.scaled(228, 150, Qt.AspectRatioMode.KeepAspectRatio))
+            if sz.isValid():
+                dims = f" · {sz.width()}×{sz.height()}"
+                if sz.width() * sz.height() < 80_000_000:
+                    r.setScaledSize(sz.scaled(w * 2, h * 2, Qt.AspectRatioMode.KeepAspectRatioByExpanding))
             im = r.read()
             if not im.isNull():
+                im = im.copy(QtCore.QRect((im.width() - w * 2) // 2, (im.height() - h * 2) // 2, w * 2, h * 2)) \
+                    if im.width() >= w * 2 and im.height() >= h * 2 else im
                 pm = QtGui.QPixmap.fromImage(im)
+                pm.setDevicePixelRatio(2)
+                pm = rounded(pm, 12)
         if pm is None:
-            ic = self.fs.fileIcon(idx) if idx.isValid() else K.icon("folder")
-            pm = ic.pixmap(112, 112)
+            idx = self.fs.index(str(p))
+            ic = self.fs.fileIcon(idx) if idx.isValid() and not p.is_dir() else K.theme_icon(["folder"], "folder")
+            pm = ic.pixmap(96, 96)
         self.pv_img.setPixmap(pm)
+        mime = QtCore.QMimeDatabase().mimeTypeForFile(str(p))
+        kinds = {"dir": t("fl_k_folder", "folder"), "image": t("fl_k_photo", "photo"), "video": t("fl_k_video", "video"),
+                 "audio": t("fl_k_song", "song"), "doc": t("fl_k_doc", "document"), "text": t("fl_k_text", "text"),
+                 "archive": t("fl_k_zip", "archive"), "app": t("fl_k_app", "app"), "other": t("fl_k_file", "file")}
         if many:
             self.pv_name.setText(t("files_selected", "{n} selected").replace("{n}", str(len(sel))))
-            self.pv_kind.setText("")
+            typ = ""
         else:
             self.pv_name.setText(self.place_name() if not sel else p.name)
-            mime = QtCore.QMimeDatabase().mimeTypeForFile(str(p))
-            self.pv_kind.setText(t("files_folder", "Folder") if p.is_dir() else (mime.comment() or mime.name()))
+            k = kind_of(p)
+            typ = kinds[k] + ("" if k == "dir" else " · " + (p.suffix.lstrip(".").lower() or mime.name().split("/")[-1]))
         try:
             if many:
                 size = human(sum(q.stat().st_size for q in sel if q.is_file()))
             elif p.is_dir():
                 size = t("files_items", "{n} items").replace("{n}", str(sum(1 for _ in p.iterdir())))
             else:
-                size = human(p.stat().st_size)
-            changed = when_text(p.stat().st_mtime) if not many else ""
+                size = human(p.stat().st_size) + dims
+            when = when_text(p.stat().st_mtime).lower() if not many else ""
         except OSError:
-            size, changed = "", ""
-        where = str(p.parent if sel else p).replace(str(HOME), "~", 1)
-        self.pv_rows["size"].setText(size)
-        self.pv_rows["changed"].setText(changed)
-        self.pv_rows["where"].setText(where)
-        self.pv_open.setVisible(bool(sel) and not self.is_trash())
-        self.pv_trash.setVisible(bool(sel) and not self.is_trash())
+            size, when = "", ""
+        opens = ""
+        if not many and p.is_file():
+            opens = default_app(mime.name())
+        for key, val in (("type", typ), ("size", size), ("when", when), ("opens", opens)):
+            lab, v = self.pv_rows[key]
+            v.setText(val)
+            lab.setVisible(bool(val))
+            v.setVisible(bool(val))
+        live = bool(sel) and not self.is_trash()
+        self.pv_open.setVisible(live)
+        self.pv_share.setVisible(live)
+        self.pv_pocket.setVisible(live)
+
+    # ------------------------------------------------------------ the pocket: carry files to another folder
+    def to_pocket(self):
+        sel = [p for p in self.selected() if p not in self.pocket]
+        if not sel or self.is_trash():
+            return
+        self.pocket += sel
+        self.paint_pocket()
+        self.notify(t("fl_inpocket_n", "{n} in the pocket: go to a folder and drop them there").replace("{n}", str(len(self.pocket))))
+
+    def paint_pocket(self):
+        self.pocket = [p for p in self.pocket if p.exists()]
+        self.pocket_btn.setText(t("fl_inpocket", "{n} in pocket").replace("{n}", str(len(self.pocket))))
+        self.pocket_btn.setVisible(bool(self.pocket))
+
+    def pocket_menu(self):
+        self.paint_pocket()
+        if not self.pocket:
+            return
+        m = QtWidgets.QMenu(self)
+        here = self.place_name()
+        can = not self.is_trash()
+        a = m.addAction(K.icon("copy2"), t("fl_copyhere", "Copy here ({f})").replace("{f}", here),
+                        lambda: self.drop_pocket(False))
+        a.setEnabled(can)
+        a = m.addAction(K.icon("cut"), t("fl_movehere", "Move here ({f})").replace("{f}", here),
+                        lambda: self.drop_pocket(True))
+        a.setEnabled(can)
+        m.addSeparator()
+        for p in self.pocket[:12]:
+            m.addAction(dot_icon(KIND_DOT[kind_of(p)]), p.name, lambda q=p: self.go(str(q.parent)) or self.select_path(q))
+        if len(self.pocket) > 12:
+            m.addAction(f"+{len(self.pocket) - 12}").setEnabled(False)
+        m.addSeparator()
+        m.addAction(K.icon("x") if "x" in K._icon_paths() else QtGui.QIcon(), t("fl_emptypocket", "Empty the pocket"), self.clear_pocket)
+        m.exec(self.pocket_btn.mapToGlobal(QtCore.QPoint(0, self.pocket_btn.height() + 4)))
+
+    def drop_pocket(self, move):
+        srcs = [str(p) for p in self.pocket if Path(p).parent != Path(self.folder())]
+        if srcs:
+            self.run_job(srcs, self.folder(), move)
+        self.clear_pocket()
+
+    def clear_pocket(self):
+        self.pocket = []
+        self.paint_pocket()
+
+    # ------------------------------------------------------------ share
+    def share_menu(self):
+        sel = self.selected()
+        if not sel or self.is_trash():
+            return
+        m = QtWidgets.QMenu(self)
+        m.addAction(K.icon("copy2"), t("fl_copyfile", "Copy (paste in a chat or email)"), lambda: self.clip(False))
+        m.addAction(K.icon("doc"), t("fl_copypath", "Copy where it is (the path)"),
+                    lambda: QtWidgets.QApplication.clipboard().setText("\n".join(map(str, sel))))
+        if shutil.which("blueman-sendto"):
+            m.addAction(K.icon("bluetooth") if "bluetooth" in K._icon_paths() else QtGui.QIcon(),
+                        t("fl_bt", "Send by Bluetooth"),
+                        lambda: QtCore.QProcess.startDetached("blueman-sendto", [str(p) for p in sel if p.is_file()]))
+        if shutil.which("thunderbird") or shutil.which("xdg-email"):
+            m.addAction(K.icon("mail") if "mail" in K._icon_paths() else QtGui.QIcon(), t("fl_email", "Attach to an email"),
+                        lambda: QtCore.QProcess.startDetached("xdg-email", sum([["--attach", str(p)] for p in sel if p.is_file()], [])))
+        m.addAction(K.icon("archive"), t("files_compress", "Compress to .zip"), lambda: self.compress(sel))
+        btn = self.pv_share if self.pv_share.isVisible() else None
+        m.exec(btn.mapToGlobal(QtCore.QPoint(0, -m.sizeHint().height() - 4)) if btn else QtGui.QCursor.pos())
 
     def on_theme(self):
-        if hasattr(self, "view_btn"):
+        if hasattr(self, "pocket_btn"):
+            self.restyle_tiles()
             self.build_crumbs()
+            self.fill_left()
+            self.show_preview()
+
+
+def rounded(pm, radius):
+    out = QtGui.QPixmap(pm.size())
+    out.setDevicePixelRatio(pm.devicePixelRatio())
+    out.fill(Qt.GlobalColor.transparent)
+    q = QtGui.QPainter(out)
+    q.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing)
+    path = QtGui.QPainterPath()
+    dpr = pm.devicePixelRatio()
+    path.addRoundedRect(QtCore.QRectF(0, 0, pm.width() / dpr, pm.height() / dpr), radius, radius)
+    q.setClipPath(path)
+    q.drawPixmap(0, 0, pm)
+    q.end()
+    return out
+
+
+def default_app(mime):
+    """The name of the app that opens this kind of file."""
+    try:
+        d = subprocess.run(["xdg-mime", "query", "default", mime], capture_output=True, text=True, timeout=2).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        d = ""
+    for a in desktop_apps():
+        if d and a["id"] == d:
+            return a["name"]
+    apps = apps_for(mime)
+    return apps[0]["name"] if apps else ""
 
 
 if __name__ == "__main__":
