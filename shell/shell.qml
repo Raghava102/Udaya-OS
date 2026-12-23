@@ -257,7 +257,15 @@ ShellRoot {
         root.pins = list
         pinsFile.setText(JSON.stringify(list))
     }
-    function closeWindows(ids) { for (const id of ids) { const t = toplevels[parseInt(id)]; if (t) t.close() } }
+    // the dock's "Close window": the same helper as the red button (a question the app asks
+    // comes to the front; an app that doesn't answer is stopped, only that one)
+    function closeWindows(ids) {
+        for (const id of ids) {
+            const t = toplevels[parseInt(id)]
+            if (t) sh("/usr/lib/udaya/close-window match " + shq(t.appId) + " " + shq(t.title))
+        }
+    }
+    function shq(v) { return "'" + String(v === undefined || v === null ? "" : v).replace(/'/g, "'\\''") + "'" }
     // what a right-click on a dock app offers
     function dockMenuItems(appId, winIds) {
         const e = DesktopEntries.byId(appId)
@@ -351,10 +359,12 @@ ShellRoot {
 
     // open windows (Wayland foreign-toplevel list: works on any wlroots-style compositor)
     readonly property var toplevels: ToplevelManager.toplevels.values
+    // the screensaver's own windows are never shown as an app (dock, switcher, top bar)
+    readonly property var hiddenApps: ["org.udaya.screensaver"]
     readonly property var windows: toplevels.map((t, i) => ({
         id: String(i), title: t.title, app: t.appId, desktop: t.appId,
         active: t.activated && !minimizedOf(t), minimized: t.minimized === true || !!minimizedOf(t)
-    }))
+    })).filter(w => hiddenApps.indexOf(w.app) < 0)
     function windowAction(id, what) {
         const t = toplevels[parseInt(id)]
         if (!t) return
@@ -379,7 +389,7 @@ ShellRoot {
     property var minimized: []               // [{ address, title, cls }]
     function minimizedOf(t) { return t ? minimized.find(m => m.title === t.title && m.cls === t.appId) || null : null }
     readonly property bool hasWin: activeWin !== null && activeWin !== undefined && !minimizedOf(activeWin)
-    function winClose() { Hyprland.dispatch("killactive") }
+    function winClose() { sh("/usr/lib/udaya/close-window active") }
     function winMinimize() { Hyprland.dispatch("movetoworkspacesilent special:minimized"); minTimer.restart() }
     // the green button, like a Mac's: the window takes the whole screen; the top bar and
     // the dock hide, and slide back when the pointer touches the top or bottom edge
@@ -1191,6 +1201,15 @@ ShellRoot {
         }
     }
     property bool saverFired: false
+    // a screensaver window left behind (you came back while it was still opening, or its
+    // terminal missed the key): when you're using the computer, take it away
+    readonly property bool saverLeft: toplevels.some(t => t.appId === "org.udaya.screensaver")
+    Timer {
+        interval: 2500; repeat: true
+        running: root.saverLeft && !saverIdle.isIdle
+        // only when its letters stopped running (a preview from Settings keeps going)
+        onTriggered: root.sh("pgrep -f /usr/lib/udaya/screensaver-run >/dev/null || udaya-screensaver stop")
+    }
     function startSaver() {
         if (saverFired || !saverOn || sessionLock.locked || root.keepAwake) return
         if (Hyprland.focusedWorkspace && Hyprland.focusedWorkspace.hasFullscreen) return

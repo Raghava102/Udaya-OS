@@ -16,6 +16,12 @@ stop() {
     touch "${XDG_RUNTIME_DIR:-/tmp}/udaya-saver-stop"       # a window still starting up sees this and leaves
     pkill -f "app-id=$CLASS" 2>/dev/null
     pkill -f /usr/lib/udaya/screensaver-run 2>/dev/null
+    # any screensaver window still on screen (its terminal stuck): close it, then its process
+    for w in $(hyprctl clients -j 2>/dev/null | python3 -c 'import json,sys; print(" ".join("%s:%s" % (c["address"], c.get("pid", 0)) for c in json.load(sys.stdin) if c.get("class") == sys.argv[1]))' "$CLASS" 2>/dev/null); do
+        hyprctl dispatch closewindow "address:${w%%:*}" >/dev/null 2>&1
+        pid=${w##*:}
+        [ "$pid" -gt 1 ] 2>/dev/null && { sleep 0.4; kill "$pid" 2>/dev/null; sleep 0.4; kill -9 "$pid" 2>/dev/null; }
+    done
     hyprctl keyword cursor:invisible false >/dev/null 2>&1
 }
 

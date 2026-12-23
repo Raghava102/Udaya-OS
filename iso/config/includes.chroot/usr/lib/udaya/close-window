@@ -1,0 +1,143 @@
+#!/usr/bin/env python3
+"""Close one window the way a Mac's red button does, for every app.
+
+  close-window                    the window whose title bar is under the pointer
+                                  (the red button), else the window in front
+  close-window active             the window in front (Super+W, the top bar)
+  close-window address 0x1234     that window
+  close-window match CLASS TITLE  the window with that app id and title (the dock)
+
+Hyprland is asked to close it. If the app shows a question ("Save changes?") that
+question is brought to the front, in the middle, so it can't hide behind the window.
+If the app doesn't answer at all (some X11 apps, a stuck app), only that app is
+stopped after a few seconds: nothing else is touched.
+"""
+import json
+import os
+import signal
+import subprocess
+import sys
+import time
+
+BAR = 30          # hyprbars bar_height
+NEVER = {"org.udaya.shell", "quickshell"}
+
+
+def hc(*args):
+    try:
+        return subprocess.run(["hyprctl", *args], capture_output=True, text=True, timeout=3).stdout
+    except (OSError, subprocess.SubprocessError):
+        return ""
+
+
+def clients():
+    try:
+        return [c for c in json.loads(hc("clients", "-j") or "[]") if c.get("mapped", True)]
+    except ValueError:
+        return []
+
+
+def active():
+    try:
+        a = json.loads(hc("activewindow", "-j") or "{}")
+        return a if a.get("address") else None
+    except ValueError:
+        return None
+
+
+def under_pointer(cs):
+    try:
+        x, y = [float(v) for v in hc("cursorpos").replace(",", " ").split()[:2]]
+    except ValueError:
+        return None
+    try:
+        ws = {m["activeWorkspace"]["id"] for m in json.loads(hc("monitors", "-j") or "[]")}
+    except (ValueError, KeyError):
+        ws = set()
+    hits = []
+    for c in cs:
+        if ws and c.get("workspace", {}).get("id") not in ws:
+            continue
+        (cx, cy), (w, h) = c.get("at", [0, 0]), c.get("size", [0, 0])
+        if cx <= x <= cx + w and cy - BAR - 2 <= y <= cy + h:
+            hits.append(c)
+    if not hits:
+        return None
+    # the one in front: focused most recently
+    return min(hits, key=lambda c: c.get("focusHistoryID", 99))
+
+
+def pick(argv, cs):
+    if argv[:1] == ["address"] and len(argv) > 1:
+        return next((c for c in cs if c["address"] == argv[1]), None)
+    if argv[:1] == ["match"] and len(argv) > 1:
+        cls, title = argv[1], (argv[2] if len(argv) > 2 else None)
+        same = [c for c in cs if c.get("class") == cls or c.get("initialClass") == cls]
+        exact = [c for c in same if title is None or c.get("title") == title]
+        lst = exact or same
+        return min(lst, key=lambda c: c.get("focusHistoryID", 99)) if lst else None
+    if argv[:1] == ["active"]:
+        return active()
+    return under_pointer(cs) or active()
+
+
+def alive(pid):
+    try:
+        os.kill(pid, 0)
+        return True
+    except OSError:
+        return False
+
+
+def main():
+    cs = clients()
+    win = pick(sys.argv[1:], cs)
+    if not win:
+        return
+    addr, pid = win["address"], int(win.get("pid") or 0)
+    if win.get("class") in NEVER:
+        return
+    before = {c["address"] for c in cs}
+    hc("dispatch", "closewindow", "address:" + addr)
+
+    deadline = time.time() + 4.0
+    while time.time() < deadline:
+        time.sleep(0.25)
+        now = clients()
+        if not any(c["address"] == addr for c in now):
+            return                                  # closed
+        # the app asked something (a new window of the same app): put it in front
+        ask = [c for c in now if c["address"] not in before and pid and c.get("pid") == pid]
+        if ask:
+            a = ask[0]["address"]
+            hc("dispatch", "focuswindow", "address:" + a)
+            hc("dispatch", "centerwindow")
+            hc("dispatch", "alterzorder", "top,address:" + a)
+            return
+        # a dialog that was already open (behind, or minimised): show it
+        others = [c for c in now if c["address"] != addr and pid and c.get("pid") == pid
+                  and c.get("floating") and c["address"] in before]
+        if others and time.time() > deadline - 3.0:
+            a = others[0]["address"]
+            hc("dispatch", "movetoworkspace", "e+0,address:" + a)
+            hc("dispatch", "focuswindow", "address:" + a)
+            hc("dispatch", "centerwindow")
+            return
+
+    # no answer: stop only this app (its other windows go too, like Force Quit)
+    if pid <= 1 or pid == os.getpid():
+        return
+    hc("dispatch", "killwindow", "address:" + addr)
+    time.sleep(1.0)
+    if any(c["address"] == addr for c in clients()) and alive(pid):
+        try:
+            os.kill(pid, signal.SIGTERM)
+            time.sleep(1.5)
+            if alive(pid):
+                os.kill(pid, signal.SIGKILL)
+        except OSError:
+            pass
+
+
+if __name__ == "__main__":
+    main()
