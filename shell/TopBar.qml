@@ -12,6 +12,10 @@ Item {
     property int battery: -1
     property bool batteryPercent: true     // Settings > Battery and power
     property bool charging: false
+    property bool saver: false            // Battery saver on: the battery turns amber, like an iPhone's Low Power Mode
+    property bool recording: false        // the screen is being recorded: a red Stop button
+    property real recSince: 0
+    signal stopRec()
     property bool muted: false
     property real volume: 0.5
     property bool silent: false
@@ -230,8 +234,6 @@ Item {
             // like a Mac: each status icon opens its own small menu
             Repeater {
                 model: [
-                    { kind: "wifi", d: bar.netOn ? Ic.I.wifi : Ic.I.wifiOff, show: true },
-                    { kind: "bluetooth", d: Ic.I.bluetooth, show: bar.btOn },
                     { kind: "sound", d: bar.muted ? Ic.I.mute : Ic.I.volume, show: true }
                 ]
                 Rectangle {
@@ -245,12 +247,36 @@ Item {
                                 onClicked: { const p = mapToItem(bar, width / 2, 0); bar.menu(modelData.kind, p.x) } }
                 }
             }
+            // recording the screen: a red button that stops it, with the time
+            Rectangle {
+                visible: bar.recording
+                anchors.verticalCenter: parent.verticalCenter
+                width: recRow.implicitWidth + 16; height: 22; radius: 11
+                color: recM.containsMouse ? "#ff5a4f" : Qt.rgba(1, 0.3, 0.27, 0.9)
+                property real tick: 0
+                Timer { interval: 1000; repeat: true; running: bar.recording; onTriggered: parent.tick = Date.now() }
+                Row {
+                    id: recRow; anchors.centerIn: parent; spacing: 6
+                    Rectangle { width: 8; height: 8; radius: 2; color: "white"; anchors.verticalCenter: parent.verticalCenter }
+                    Text { color: "white"; font.family: "Inter"; font.pixelSize: 12; font.weight: Font.DemiBold; anchors.verticalCenter: parent.verticalCenter
+                           text: { const s = Math.max(0, Math.floor(((parent.parent.tick || Date.now()) - bar.recSince) / 1000)); return Math.floor(s / 60) + ":" + ("0" + s % 60).slice(-2) } }
+                }
+                MouseArea { id: recM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: bar.stopRec() }
+            }
             Row {
                 visible: bar.battery >= 0
                 leftPadding: 4; rightPadding: 4
                 spacing: 4; anchors.verticalCenter: parent.verticalCenter
-                Text { visible: bar.batteryPercent; text: bar.battery + "%"; color: bar.battery < 20 && !bar.charging ? "#ff6b61" : bar.fg; font.family: "Inter"; font.pixelSize: 12; anchors.verticalCenter: parent.verticalCenter }
-                LineIcon { width: 16; height: 16; d: bar.charging ? Ic.I.bolt : Ic.I.battery; color: bar.battery < 20 && !bar.charging ? "#ff6b61" : bar.fg; anchors.verticalCenter: parent.verticalCenter }
+                readonly property color c: bar.saver ? "#ffb547" : (bar.battery < 20 && !bar.charging ? "#ff6b61" : bar.fg)
+                Text { visible: bar.batteryPercent; text: bar.battery + "%"; color: parent.c; font.family: "Inter"; font.pixelSize: 12; font.weight: bar.saver ? Font.DemiBold : Font.Normal; anchors.verticalCenter: parent.verticalCenter }
+                // the battery, filled to its level (amber with Battery saver on)
+                Item {
+                    width: 22; height: 12; anchors.verticalCenter: parent.verticalCenter
+                    Rectangle { width: 19; height: 11; radius: 3; color: "transparent"; border.color: Qt.rgba(parent.parent.c.r, parent.parent.c.g, parent.parent.c.b, 0.75); border.width: 1.2 }
+                    Rectangle { x: 20; y: 3.5; width: 1.6; height: 4; radius: 0.8; color: Qt.rgba(parent.parent.c.r, parent.parent.c.g, parent.parent.c.b, 0.75) }
+                    Rectangle { x: 2; y: 2; height: 7; radius: 1.6; width: Math.max(2, 15 * Math.max(0, Math.min(100, bar.battery)) / 100); color: parent.parent.c }
+                    LineIcon { visible: bar.charging; anchors.centerIn: parent; anchors.horizontalCenterOffset: -1; width: 10; height: 10; d: Ic.I.bolt; color: bar.theme && bar.theme.dark === false ? "white" : "#1b1c22"; stroke: 2.4 }
+                }
             }
             // the Control Center: the switches icon, like a Mac's (with the camera / microphone dot)
             Rectangle {

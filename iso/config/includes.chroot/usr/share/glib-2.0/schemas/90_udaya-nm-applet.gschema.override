@@ -1,0 +1,4 @@
+[org.gnome.nm-applet]
+suppress-wireless-networks-available=true
+disable-connected-notifications=true
+disable-disconnected-notifications=true

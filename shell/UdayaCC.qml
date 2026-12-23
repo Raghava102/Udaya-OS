@@ -69,12 +69,16 @@ Item {
     readonly property color green: "#30d158"
     readonly property color red: "#ff6b55"
     readonly property string font_: "Inter"
+    // a cog with teeth (a plain circle with rays read as a sun)
+    readonly property string cog: "M12 15a3 3 0 1 0 0-6a3 3 0 0 0 0 6zM19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33a1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"
 
     // ---- what is open inside the panel: "" | wifi | bluetooth | projector | capture
     property string opened: ""
     property string phase: "hidden"
     function open() {
         phase = "open"; opened = ""; answer = null; ask.text = ""
+        if (!fixing) { fixSteps = []; fixResult = "" }
+        conn.running = false; conn.running = true
         privacy.running = false; privacy.running = true
         dataProc.running = false; dataProc.running = true
         if (lite) { panel.opacity = 1; panel.dy = 0; cc.clock = 2000; return }
@@ -97,14 +101,14 @@ Item {
     // the opening: one clock (ms) that every row reads
     property real clock: 2000
     function rise(n) {
-        const x = Math.max(0, Math.min(1, (cc.clock - 180 - n * 45) / 420))
+        const x = Math.max(0, Math.min(1, (cc.clock - 30 - n * 22) / 220))
         return 1 - Math.pow(1 - x, 3)
     }
     ParallelAnimation {
         id: openFx
-        NumberAnimation { target: panel; property: "opacity"; from: 0; to: 1; duration: 260; easing.type: Easing.OutCubic }
-        NumberAnimation { target: panel; property: "dy"; from: -16; to: 0; duration: 520; easing.type: Easing.OutBack; easing.overshoot: 1.2 }
-        NumberAnimation { target: cc; property: "clock"; from: 0; to: 1100; duration: 1100 }
+        NumberAnimation { target: panel; property: "opacity"; from: 0; to: 1; duration: 140; easing.type: Easing.OutCubic }
+        NumberAnimation { target: panel; property: "dy"; from: -12; to: 0; duration: 300; easing.type: Easing.OutBack; easing.overshoot: 1.1 }
+        NumberAnimation { target: cc; property: "clock"; from: 0; to: 900; duration: 900 }
     }
     SequentialAnimation {
         id: closeFx
@@ -209,12 +213,27 @@ Item {
         ask.text = ""
     }
 
+    // ---- Wi-Fi: what the internet is doing (full | portal | limited | none), and fresh lists
+    property string connectivity: ""
+    readonly property bool online: wifi && !flight && network !== ""
+    Process {
+        id: conn
+        command: ["sh", "-c", "nmcli -t networking connectivity check 2>/dev/null || nmcli -t networking connectivity"]
+        stdout: StdioCollector { onStreamFinished: cc.connectivity = text.trim() }
+    }
+    onNetworkChanged: { conn.running = false; conn.running = true; speed = "" }
+    property string joining: ""              // the network being joined, until the list says so
+    function refreshSoon() { listLater.restart(); listLater2.restart() }
+    Timer { id: listLater; interval: 3500; onTriggered: { cc.refresh("wifi"); conn.running = false; conn.running = true } }
+    Timer { id: listLater2; interval: 9000; onTriggered: { cc.refresh("wifi"); cc.joining = ""; conn.running = false; conn.running = true } }
+    onWifiChanged: if (wifi && opened === "wifi") refreshSoon()
+
     // ---- the internet: speed and Fix internet --------------------------------------------
     property string speed: ""               // "" | checking | none | 24.3
     property var fixSteps: []                // [{ key, state: run|ok|fail }]
     property bool fixing: false
     property string fixResult: ""            // "" | ok | fail
-    readonly property bool slow: speed !== "" && speed !== "checking" && (speed === "none" || parseFloat(speed) < 2)
+    readonly property bool slow: online && connectivity !== "portal" && speed !== "" && speed !== "checking" && (speed === "none" || parseFloat(speed) < 2)
     function checkSpeed() { if (speedProc.running) return; cc.speed = "checking"; speedProc.running = true }
     Process {
         id: speedProc
@@ -223,6 +242,8 @@ Item {
     }
     function fixNow() {
         if (fixProc.running) return
+        if (!cc.online) { cc.opened = "wifi"; cc.refresh("wifi"); return }          // first pick a network
+        if (cc.connectivity === "portal") { cc.action("portal"); return }            // it needs signing in, not fixing
         cc.fixSteps = []; cc.fixResult = ""; cc.fixing = true
         fixProc.running = true
     }
@@ -328,7 +349,7 @@ Item {
         // the sunrise: a line of light runs out from the middle of the top edge
         Rectangle {
             id: horizon
-            readonly property real p: { const x = Math.max(0, Math.min(1, (cc.clock - 180) / 950)); return 1 - Math.pow(1 - x, 2) }
+            readonly property real p: { const x = Math.max(0, Math.min(1, (cc.clock - 20) / 520)); return 1 - Math.pow(1 - x, 2) }
             anchors.horizontalCenter: parent.horizontalCenter
             y: 0; height: 2; radius: 1
             width: (parent.width - 40) * p
@@ -344,7 +365,7 @@ Item {
             anchors.horizontalCenter: parent.horizontalCenter
             y: -3; height: 8; radius: 4
             width: horizon.width * 0.8
-            opacity: cc.lite ? 0 : 0.35 * Math.max(0, 1 - Math.max(0, cc.clock - 700) / 500)
+            opacity: cc.lite ? 0 : 0.35 * Math.max(0, 1 - Math.max(0, cc.clock - 450) / 450)
             gradient: Gradient {
                 orientation: Gradient.Horizontal
                 GradientStop { position: 0; color: Qt.rgba(1, 0.65, 0.3, 0) }
@@ -511,26 +532,27 @@ Item {
                     Column {
                         id: wifiCol
                         x: 6; y: 6; width: parent.width - 12
-                        Head { label: cc.tr("ctl_wifi"); on: cc.wifi && !cc.flight; onFlip: cc.hit("wifi") }
+                        Head { label: cc.tr("ctl_wifi"); on: cc.wifi && !cc.flight; onFlip: { cc.hit("wifi"); cc.refreshSoon() } }
                         Repeater {
-                            model: cc.wifi && !cc.flight ? cc.nets : []
+                            model: cc.wifi && !cc.flight ? cc.nets.slice(0, 6) : []
                             ListRow {
                                 required property var modelData
-                                strong: modelData.active
+                                strong: modelData.active || (modelData.ssid === cc.network && cc.network !== "")
                                 label: modelData.ssid
-                                note: modelData.active ? cc.tr("uc_connected") : (modelData.known ? cc.tr("uc_saved") : (modelData.secure ? "" : cc.tr("uc_open")))
+                                note: strong ? cc.tr("uc_connected") : (cc.joining === modelData.ssid ? cc.tr("uc_joiningshort")
+                                      : (modelData.known ? cc.tr("uc_saved") : (modelData.secure ? "" : cc.tr("uc_open"))))
                                 icon: Ic.I.wifi; level: modelData.signal
                                 lock: modelData.secure
-                                onTap: if (!modelData.active) cc.pickNet(modelData.ssid, modelData.secure, modelData.known)
+                                onTap: if (!strong) { cc.joining = modelData.ssid; cc.pickNet(modelData.ssid, modelData.secure, modelData.known); cc.refreshSoon() }
                             }
                         }
                         Text { visible: cc.busy && cc.nets.length === 0 && cc.wifi; x: 10; height: 34; verticalAlignment: Text.AlignVCenter
                                text: cc.tr("uc_looking"); color: cc.ink_(0.6); font.family: cc.font_; font.pixelSize: 12 }
 
                         // the internet: speed, and Fix internet
-                        Rectangle { visible: cc.wifi && !cc.flight; x: 4; width: parent.width - 8; height: 1; color: cc.wellEdge }
+                        Rectangle { visible: cc.online; x: 4; width: parent.width - 8; height: 1; color: cc.wellEdge }
                         Item {
-                            visible: cc.wifi && !cc.flight
+                            visible: cc.online
                             width: parent.width; height: 44
                             Column {
                                 x: 10; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 20 - netBtns.width
@@ -539,6 +561,7 @@ Item {
                                     width: parent.width; elide: Text.ElideRight; font.family: cc.font_; font.pixelSize: 11
                                     color: cc.slow ? "#ff8a7a" : cc.ink_(0.62)
                                     text: cc.fixing ? cc.tr("uc_fixing")
+                                        : cc.connectivity === "portal" ? cc.tr("uc_portal")
                                         : cc.speed === "checking" ? cc.tr("uc_checking")
                                         : cc.speed === "none" ? cc.tr("uc_nonet")
                                         : cc.speed !== "" ? cc.speed + " Mbps · " + (cc.slow ? cc.tr("uc_slow") : (parseFloat(cc.speed) < 10 ? cc.tr("uc_ok") : cc.tr("uc_fast")))
@@ -548,8 +571,9 @@ Item {
                             Row {
                                 id: netBtns
                                 anchors.right: parent.right; anchors.rightMargin: 6; anchors.verticalCenter: parent.verticalCenter; spacing: 6
-                                Pill { label: cc.tr("uc_speed"); visible: !cc.fixing; onTap: cc.checkSpeed() }
-                                Pill { label: cc.tr("uc_fixnet"); strong: cc.slow; visible: !cc.fixing; onTap: cc.fixNow() }
+                                Pill { label: cc.tr("uc_signin"); strong: true; visible: !cc.fixing && cc.connectivity === "portal"; onTap: cc.action("portal") }
+                                Pill { label: cc.tr("uc_speed"); visible: !cc.fixing && cc.connectivity !== "portal"; onTap: cc.checkSpeed() }
+                                Pill { label: cc.tr("uc_fixnet"); strong: cc.slow; visible: !cc.fixing && cc.connectivity !== "portal"; onTap: cc.fixNow() }
                             }
                         }
                         Repeater {
@@ -730,7 +754,7 @@ Item {
                                 model: [
                                     { id: "screenshot", name: cc.tr("uc_area"), key: "Super+Shift+S", w: 26, h: 18, dash: true },
                                     { id: "screenshot-screen", name: cc.tr("uc_whole"), key: "Shift+Print", w: 34, h: 22, dash: false },
-                                    { id: "record", name: cc.recording ? cc.tr("uc_stoprec") : cc.tr("uc_record"), key: "Super+Shift+R", w: 0, h: 0, dash: false }
+                                    { id: "record", name: cc.recording ? cc.tr("uc_stoprec") : cc.tr("uc_record"), key: "Super+Print", w: 0, h: 0, dash: false }
                                 ]
                                 Rectangle {
                                     required property var modelData
@@ -768,10 +792,9 @@ Item {
                 Row {
                     id: foot
                     anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; spacing: 6
-                    RoundBtn { size: 36; ring: true; on: cc.opened === "capture" || cc.recording; d: "M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6z"
+                    RoundBtn { size: 36; ring: true; tip: cc.tr("uc_capture"); on: cc.opened === "capture" || cc.recording; d: "M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6z"
                                onTap: cc.toggleOpen("capture") }
-                    RoundBtn { size: 36; d: "M4 20h4L19 9l-4-4L4 16zM13 7l4 4"; onTap: cc.action("edit") }
-                    RoundBtn { size: 36; d: Ic.I.gear; onTap: cc.action("open:settings") }
+                    RoundBtn { size: 36; d: cc.cog; tip: cc.tr("uc_settings"); onTap: cc.action("open:settings") }
                 }
             }
         }
@@ -804,8 +827,15 @@ Item {
         property int size: 32
         property bool ring: false
         property bool on: false
+        property string tip: ""
         signal tap()
         width: size; height: size; radius: size / 2
+        Rectangle {
+            visible: rb.tip !== "" && rm.containsMouse
+            anchors.bottom: parent.top; anchors.bottomMargin: 6; anchors.horizontalCenter: parent.horizontalCenter
+            width: tipT.implicitWidth + 14; height: 22; radius: 6; color: cc.light ? "#1b1c22" : "#f2f3f7"
+            Text { id: tipT; anchors.centerIn: parent; text: rb.tip; color: cc.light ? "#f2f3f7" : "#1b1c22"; font.family: cc.font_; font.pixelSize: 11; font.weight: Font.DemiBold }
+        }
         color: on ? cc.amberSoft : (rm.containsMouse ? cc.hover : (ring ? "transparent" : cc.well))
         border.color: ring ? cc.amber : (on ? cc.amber : "transparent"); border.width: ring ? 1.5 : 1
         LineIcon { anchors.centerIn: parent; width: rb.size * 0.48; height: width; d: rb.d; color: rb.ring ? cc.amber : cc.ink; stroke: 1.9 }

@@ -7,7 +7,7 @@ if online && names; then echo "ok Internet works"; echo "done ok"; exit 0; fi
 dev=$(nmcli -t -f DEVICE,TYPE,STATE d 2>/dev/null | awk -F: '$2=="wifi"&&$3=="connected"{print $1;exit}')
 con=$(nmcli -t -f NAME,DEVICE c show --active 2>/dev/null | awk -F: -v d="$dev" '$2==d{print $1;exit}')
 echo "step dns"
-resolvectl flush-caches 2>/dev/null; nmcli general reload dns-rc 2>/dev/null
+resolvectl flush-caches 2>/dev/null
 sleep 1
 if online && names; then echo "ok dns"; echo "done ok"; exit 0; fi
 echo "ok dns"

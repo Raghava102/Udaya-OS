@@ -971,7 +971,7 @@ class AppearancePage(Page):
             cur = json.loads((Path.home() / ".config/udaya/icon-style.json").read_text())
         except (OSError, ValueError):
             cur = {}
-        self.ist = {"look": cur.get("look", "default"), "tint": cur.get("tint", "blue"), "plate": cur.get("plate", True) is not False}
+        self.ist = {"look": cur.get("look", "default"), "tint": cur.get("tint", "blue"), "plate": cur.get("plate", False) is True}
         box = QtWidgets.QWidget()
         v = QtWidgets.QVBoxLayout(box)
         v.setContentsMargins(0, 8, 0, 4)

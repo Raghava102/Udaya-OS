@@ -28,7 +28,7 @@ def read():
         v = {}
     look = v.get("look") if v.get("look") in ("default", "dark", "clear", "tinted") else "default"
     tint = v.get("tint") if v.get("tint") in TINTS else "blue"
-    return {"look": look, "tint": tint, "plate": v.get("plate", True) is not False}
+    return {"look": look, "tint": tint, "plate": v.get("plate", False) is True}
 
 
 def write(v):

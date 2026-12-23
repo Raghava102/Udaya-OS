@@ -4,7 +4,7 @@
 dir="$(xdg-user-dir VIDEOS 2>/dev/null || echo "$HOME/Videos")/Recordings"
 if pgrep -x wf-recorder >/dev/null; then
     pkill -INT -x wf-recorder
-    sleep 0.6
+    for i in 1 2 3 4 5 6 7 8 9 10; do pgrep -x wf-recorder >/dev/null || break; sleep 0.1; done
     notify-send -a "Screen recording" -i media-record "Recording saved" "In $dir" 2>/dev/null
     exit 0
 fi
@@ -12,5 +12,12 @@ fi
 command -v wf-recorder >/dev/null || { notify-send -a "Screen recording" "Screen recording isn't installed" 2>/dev/null; exit 1; }
 mkdir -p "$dir"
 f="$dir/Screen Recording $(date '+%Y-%m-%d %H-%M-%S').mp4"
-notify-send -a "Screen recording" -i media-record "Recording the screen" "Press Super+Shift+R, or Stop in Control Center, to stop." 2>/dev/null
-exec wf-recorder -f "$f" >/dev/null 2>&1
+notify-send -a "Screen recording" -i media-record "Recording the screen" "Press Super+Print again (or Stop in the top bar) to stop." 2>/dev/null
+# the graphics chip's encoder (fast, light on an i3); x264 "ultrafast" when it can't
+if [ -e /dev/dri/renderD128 ]; then
+    wf-recorder -c h264_vaapi -d /dev/dri/renderD128 -f "$f" >/dev/null 2>&1 &
+    sleep 1
+    kill -0 $! 2>/dev/null && { wait $!; exit 0; }
+    rm -f "$f"
+fi
+exec wf-recorder -c libx264 -p preset=ultrafast -p tune=zerolatency -p crf=26 -f "$f" >/dev/null 2>&1

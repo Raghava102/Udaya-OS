@@ -513,7 +513,7 @@ ShellRoot {
             }
         }
     }
-    Component.onCompleted: { probe.running = true; minTimer.start(); loginLockProbe.running = true; iconMapLater.start() }
+    Component.onCompleted: { probe.running = true; minTimer.start(); loginLockProbe.running = true; iconMapLater.start(); ctlProbe.running = true }
     // no disk encryption: the session starts locked (once; not again if the shell restarts)
     Process {
         id: loginLockProbe
@@ -1307,7 +1307,7 @@ ShellRoot {
         onLoaded: { try { root.iconStyle = JSON.parse(text()) } catch (e) { root.iconStyle = {} } }
         onLoadFailed: root.iconStyle = {}
     }
-    readonly property bool iconPlate: root.iconStyle.plate !== false
+    readonly property bool iconPlate: root.iconStyle.plate === true
     // the Udaya drawings are read straight from their files (the chosen look): no icon theme
     // lookup, so a platform theme or an old icon cache can't put another set's icons in their place
     readonly property string iconLook: root.iconStyle.look === "tinted" ? "tinted-" + (root.iconStyle.tint || "blue")
@@ -1521,6 +1521,7 @@ ShellRoot {
         const arg = w.indexOf(":") > 0 ? w.slice(w.indexOf(":") + 1) : ""
         switch (w.split(":")[0]) {
         case "edit": root.editCc(); return
+        case "portal": root.closeCc(); Quickshell.execDetached(["/usr/lib/udaya/signin-page", "open", "http://neverssl.com"]); return
         case "screenshot": root.closeCc(); shotDelay.restart(); return
         case "screenshot-screen": root.closeCc(); shotScreen.restart(); return
         case "record": root.closeCc(); Quickshell.execDetached(["/usr/lib/udaya/screen-record"]); recLater.restart(); return
@@ -1859,7 +1860,7 @@ ShellRoot {
                     micOn: root.micOn
                     camOn: root.camOn
                     // controls put in the menu bar (Edit Controls > Add to: Menu bar)
-                    barCtls: root.ccBar.map(id => ({ id: id, d: Ctl.BY[id].d, on: (root.ctlStates[id] || {}).on || false, name: root.tr("ctl_" + id) }))
+                    barCtls: root.ccBar.filter(id => id !== "wifi" && id !== "bt" && Ctl.BY[id]).map(id => ({ id: id, d: Ctl.BY[id].d, on: (root.ctlStates[id] || {}).on || false, name: root.tr("ctl_" + id) }))
                     onBarHit: (id) => root.controlHit(id)
                     winTitle: root.hasWin && (!root.titlebars || perScreen.fs) ? (root.activeWin.title || root.activeWin.appId || "") : ""
                     minimized: root.minimized
@@ -1872,6 +1873,10 @@ ShellRoot {
                     battery: root.battery
                     batteryPercent: root.batteryPercent
                     charging: root.charging
+                    saver: root.powerNow === "saver"
+                    recording: root.recording
+                    recSince: root.recSince
+                    onStopRec: Quickshell.execDetached(["/usr/lib/udaya/screen-record", "stop"])
                     muted: root.muted
                     volume: root.volume
                     silent: root.silent

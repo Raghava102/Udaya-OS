@@ -26,7 +26,7 @@ Item {
         { title: tr("k_ws"), keys: [["Super + 1…9", tr("k_go")], ["Super + Shift + 1…9", tr("k_send")],
                                       ["Super + Tab", tr("k_nextws")], ["3-finger swipe", tr("k_swipe")]] },
         { title: tr("k_look"), keys: [["Super + Ctrl + Shift + Space", tr("li_theme")], ["Super + Ctrl + Space", tr("k_wall")],
-                                         ["Print", tr("k_area")], ["Shift + Print", tr("k_screen")],
+                                         ["Print", tr("k_area")], ["Shift + Print", tr("k_screen")], ["Super + Shift + S", tr("k_area")], ["Super + Print", tr("uc_record")],
                                          ["Ctrl + Space", tr("k_typing")], ["Super + P", tr("k_screens")]] }
     ]
 
