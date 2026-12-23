@@ -621,7 +621,7 @@ def run(window_cls, argv=None):
     app.setApplicationName(window_cls.APP_NAME)
     app.setStyle("Fusion")
     if not QtGui.QIcon.themeName() or QtGui.QIcon.themeName() == "hicolor":
-        QtGui.QIcon.setThemeName("Papirus-Dark" if U.palette()["dark"] else "Papirus")
+        QtGui.QIcon.setThemeName("Udaya" if U.palette()["dark"] else "Udaya-Light")
     glass = getattr(window_cls, "GLASS", False)
     app.setStyleSheet(app_qss() + (glass_qss() if glass else ""))
     win = window_cls(*([argv[1:]] if getattr(window_cls, "TAKES_ARGS", False) else []))
@@ -629,7 +629,7 @@ def run(window_cls, argv=None):
 
     def changed():
         _icon_cache.clear()
-        QtGui.QIcon.setThemeName("Papirus-Dark" if U.palette()["dark"] else "Papirus")
+        QtGui.QIcon.setThemeName("Udaya" if U.palette()["dark"] else "Udaya-Light")
         app.setStyleSheet(app_qss() + (glass_qss() if glass else ""))
         win.restyle()
     U.watch_theme(app, changed)

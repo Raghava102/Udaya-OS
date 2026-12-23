@@ -18,6 +18,9 @@ Item {
     property string userName: ""
     property var theme: null
     property bool lite: false
+    // apps whose icon isn't from the Udaya set sit on a plate (Settings › Appearance › Icon style)
+    property bool plate: true
+    property bool plateDark: false
     property date now: new Date()
     property bool h24: false
     property var tr: function (k) { return k }
@@ -408,9 +411,19 @@ Item {
             scale: cM.pressed ? 0.9 : 1
             opacity: cM.pressed ? 0.75 : 1
             Behavior on scale { enabled: !lx.lite; NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+            Rectangle {          // the plate under another app's icon
+                visible: lx.plate && !cell.app.own && img.status === Image.Ready
+                anchors.fill: parent; anchors.margins: parent.width * 0.05; radius: width * 0.23
+                border.width: 1; border.color: lx.plateDark ? Qt.rgba(1, 1, 1, 0.14) : Qt.rgba(1, 1, 1, 0.7)
+                gradient: Gradient {
+                    GradientStop { position: 0; color: lx.plateDark ? "#3a3c46" : "#f7f8fb" }
+                    GradientStop { position: 1; color: lx.plateDark ? "#1d1e24" : "#d8dce4" }
+                }
+            }
             Image {
                 id: img
-                anchors.fill: parent; sourceSize: Qt.size(224, 224); asynchronous: true; smooth: true; mipmap: true
+                anchors.fill: parent; anchors.margins: lx.plate && !cell.app.own ? parent.width * 0.2 : 0
+                sourceSize: Qt.size(224, 224); asynchronous: true; smooth: true; mipmap: true
                 source: cell.app.icon || ""
                 visible: status === Image.Ready
             }

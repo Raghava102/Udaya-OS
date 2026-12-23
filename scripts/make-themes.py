@@ -224,7 +224,7 @@ def shell_theme(tid, p):
         "dock": {"pill": surf, "pillAlpha": 0.8, "border": acc, "text": text, "launcherTile": bg if is_dark else text},
         "sun": light(yellow, 0.75), "sunLow": light(orange, 0.55),
         "keys": UDAYA_KEYS if tid == "udaya" else sky_keys(tid, p),
-        "icons": "Papirus-Dark" if is_dark else "Papirus-Light",
+        "icons": "Udaya" if is_dark else "Udaya-Light",
         "kdeScheme": "Udaya" + "".join(w.capitalize() for w in tid.replace("udaya", "dark").split("-")),
         "group": "field" if tid in FIELDS else ("place" if tid in PLACES else ("omarchy" if tid in OMARCHY_THEMES else "udaya")),
         "wallpapers": "/usr/share/udaya/wallpapers/" + tid,

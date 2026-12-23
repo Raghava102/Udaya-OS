@@ -130,6 +130,7 @@ spice-vdagent
 
 # --- Udaya look ---
 papirus-icon-theme
+librsvg2-bin
 fonts-inter
 fonts-jetbrains-mono
 # lock screen clock fonts (Settings > Lock screen > Customize)

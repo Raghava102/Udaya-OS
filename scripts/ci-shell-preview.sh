@@ -16,15 +16,18 @@ apt-get update -q > "$OUT/apt.log" 2>&1
 apt-get install -y -q -t trixie-backports quickshell hyprland >> "$OUT/apt.log" 2>&1 || { tail -30 "$OUT/apt.log"; exit 1; }
 apt-get install -y -q python3 python3-pyqt6 sway grim foot fonts-inter fonts-noto-core papirus-icon-theme fonts-jetbrains-mono \
     qt6-svg-plugins libgl1-mesa-dri libegl-mesa0 mesa-utils libnotify-bin dbus-x11 qt6-image-formats-plugins fonts-noto-ui-core \
-    breeze-cursor-theme poppler-utils libarchive-tools python3-psutil zip xdg-user-dirs wlrctl \
+    breeze-cursor-theme librsvg2-bin libgtk-3-bin poppler-utils libarchive-tools python3-psutil zip xdg-user-dirs wlrctl \
     qml6-module-qtquick-effects qml6-module-qt-labs-folderlistmodel >> "$OUT/apt.log" 2>&1
 dpkg-query -W -f '${Package} ${Version}\n' quickshell hyprland sway > "$OUT/versions.log"
 
 export HOME=/root USER=root
 export XDG_RUNTIME_DIR=/tmp/xdg; mkdir -p "$XDG_RUNTIME_DIR"; chmod 700 "$XDG_RUNTIME_DIR"
 eval "$(dbus-launch --sh-syntax)"
-export QS_ICON_THEME=Papirus-Dark
 INC=$ROOT/iso/config/includes.chroot
+# the Udaya icon themes (Pro line), made as the ISO makes them
+mkdir -p /usr/share/udaya && cp -a "$INC/usr/share/udaya/icon-src" /usr/share/udaya/
+python3 "$INC/usr/lib/udaya/build-icon-themes" > "$OUT/icons.log" 2>&1 || echo "build-icon-themes failed" >> "$OUT/icons.log"
+export QS_ICON_THEME=Udaya
 
 # ---- 1. The Hyprland config, checked by Hyprland itself ------------------------
 mkdir -p "$HOME/.config"

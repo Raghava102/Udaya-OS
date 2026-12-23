@@ -1,4 +1,4 @@
-//@ pragma IconTheme Papirus-Dark
+//@ pragma IconTheme Udaya
 // udaya-shell: the Udaya OS desktop, run by Quickshell on Hyprland.
 // Start: qs -p /usr/share/udaya-shell   (Hyprland runs it, see /usr/lib/udaya/session)
 //
@@ -154,6 +154,7 @@ ShellRoot {
                 // and when the theme has nothing, the file /usr/lib/udaya/icon-map found for it
                 icon: !e.icon ? "" : root.iconMap[e.icon] ? "file://" + root.iconMap[e.icon]
                       : e.icon.indexOf("/") === 0 ? "file://" + e.icon : Quickshell.iconPath(e.icon, true),
+                own: root.ownIcons.indexOf(e.icon) >= 0,   // drawn by the Udaya set: fills its place
                 color: colorFor(e.id), cats: e.categories || [],
                 keywords: (e.keywords || []).join(" "),
                 actions: (e.actions || []).map(a => a.name)
@@ -1283,6 +1284,20 @@ ShellRoot {
         }
     }
     // the clock, date and animations on the lock screen (Settings > Lock screen > Customize)
+    // Udaya icons: the names the Udaya set draws, and this user's icon style
+    property var ownIcons: []
+    FileView {
+        path: "/usr/share/udaya/icon-own.json"; printErrors: false
+        onLoaded: { try { root.ownIcons = JSON.parse(text()).icons || [] } catch (e) { root.ownIcons = [] } }
+    }
+    property var iconStyle: ({})
+    FileView {
+        path: root.conf + "/icon-style.json"; printErrors: false; watchChanges: true; onFileChanged: reload()
+        onLoaded: { try { root.iconStyle = JSON.parse(text()) } catch (e) { root.iconStyle = {} } }
+        onLoadFailed: root.iconStyle = {}
+    }
+    readonly property bool iconPlate: root.iconStyle.plate !== false
+    readonly property bool iconPlateDark: root.iconStyle.look === "dark" || root.iconStyle.look === "tinted"
     property var lockLook: ({})
     FileView {
         path: root.conf + "/lock-clock.json"; printErrors: false; watchChanges: true; onFileChanged: reload()
@@ -1837,6 +1852,9 @@ ShellRoot {
                     theme: root.theme
                     showStatus: false               // the top bar shows it
                     fieldApps: root.dockApps
+                    ownIcons: root.ownIcons
+                    plate: root.iconPlate
+                    plateDark: root.iconPlateDark
                     onAppMenu: (appId, pinned, winIds, x, y) => {
                         const sx = (perScreen.modelData.width - dockWin.width) / 2 + x
                         const sy = perScreen.modelData.height - dockWin.height + y
@@ -1882,6 +1900,8 @@ ShellRoot {
             loc: root.loc
             anchors.fill: parent
             apps: root.apps
+            plate: root.iconPlate
+            plateDark: root.iconPlateDark
             pinned: root.dockIds
             onTogglePin: (id) => root.togglePin(id)
             favourites: root.favourites

@@ -1,0 +1,89 @@
+#!/usr/bin/env python3
+"""Udaya icon style for this user, like macOS 26 Settings › Appearance › Icon style.
+
+  udaya-icon-style get                    print {"look", "tint", "plate"}
+  udaya-icon-style set LOOK [TINT]        LOOK: default dark clear tinted
+                                          TINT: blue purple pink orange green graphite
+  udaya-icon-style plate on|off           other apps' icons on a matching plate in the dock
+
+The chosen look is laid over the Udaya themes in ~/.local/share/icons (same theme names,
+so every app picks it up), then the shell restarts to draw the new icons.
+"""
+import json
+import os
+import shutil
+import subprocess
+import sys
+
+CONF = os.path.expanduser("~/.config/udaya/icon-style.json")
+LOOKS = "/usr/share/udaya/icon-looks"
+USER_ICONS = os.path.expanduser("~/.local/share/icons")
+TINTS = ("blue", "purple", "pink", "orange", "green", "graphite")
+
+
+def read():
+    try:
+        v = json.load(open(CONF))
+    except (OSError, ValueError):
+        v = {}
+    look = v.get("look") if v.get("look") in ("default", "dark", "clear", "tinted") else "default"
+    tint = v.get("tint") if v.get("tint") in TINTS else "blue"
+    return {"look": look, "tint": tint, "plate": v.get("plate", True) is not False}
+
+
+def write(v):
+    os.makedirs(os.path.dirname(CONF), exist_ok=True)
+    tmp = CONF + ".tmp"
+    json.dump(v, open(tmp, "w"))
+    os.replace(tmp, CONF)
+
+
+def apply(v):
+    folder = "tinted-" + v["tint"] if v["look"] == "tinted" else v["look"]
+    for theme in ("Udaya", "Udaya-Light"):
+        mine = os.path.join(USER_ICONS, theme)
+        if os.path.islink(mine) or os.path.isfile(mine):
+            os.remove(mine)
+        else:
+            shutil.rmtree(mine, ignore_errors=True)
+        if folder == "default" or not os.path.isdir(os.path.join(LOOKS, folder)):
+            continue
+        os.makedirs(mine)
+        shutil.copy(os.path.join("/usr/share/icons", theme, "index.theme"), os.path.join(mine, "index.theme"))
+        for size in sorted(os.listdir(os.path.join(LOOKS, folder))):
+            os.symlink(os.path.join(LOOKS, folder, size), os.path.join(mine, size))
+
+
+def restart_shell():
+    shell = "qs -p /usr/share/udaya-shell"
+    subprocess.run(["pkill", "-f", shell], check=False)
+    subprocess.Popen(["sh", "-c", f"sleep 0.4; hyprctl dispatch exec '{shell}'"],
+                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def main(argv):
+    v = read()
+    if not argv or argv[0] == "get":
+        print(json.dumps(v))
+        return 0
+    if argv[0] == "set" and len(argv) >= 2 and argv[1] in ("default", "dark", "clear", "tinted"):
+        v["look"] = argv[1]
+        if len(argv) > 2 and argv[2] in TINTS:
+            v["tint"] = argv[2]
+        write(v)
+        apply(v)
+        restart_shell()
+        return 0
+    if argv[0] == "plate" and len(argv) >= 2 and argv[1] in ("on", "off"):
+        v["plate"] = argv[1] == "on"
+        write(v)          # the shell watches the file: no restart needed
+        return 0
+    if argv[0] == "apply":   # at login: make sure the files match the saved choice
+        apply(v)
+        return 0
+    print(__doc__.strip(), file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

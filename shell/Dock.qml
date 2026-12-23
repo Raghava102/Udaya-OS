@@ -12,8 +12,8 @@ Item {
         { id: "firefox-esr", name: "Firefox", color: "#e0573f", icon: "firefox-esr" },
         { id: "org.udaya.store", name: tr("d_store"), color: "#2f9de0", icon: "org.udaya.store" },
         { id: "libreoffice-writer", name: tr("d_writer"), color: "#2f7fd0", icon: "libreoffice-writer" },
-        { id: "foot", name: tr("d_terminal"), color: "#3a3155", icon: "utilities-terminal" },
-        { id: "org.udaya.settings", name: tr("d_settings"), color: "#7a7090", icon: "preferences-system" }
+        { id: "foot", name: tr("d_terminal"), color: "#3a3155", icon: "foot" },
+        { id: "org.udaya.settings", name: tr("d_settings"), color: "#7a7090", icon: "org.udaya.settings" }
     ]
     // A field theme's apps (Developer, Student, ...) replace the default set
     property var fieldApps: null
@@ -22,6 +22,12 @@ Item {
     property var iconSource: function (name) { return ""; }
     property bool lite: false
     property var theme: null
+    // Udaya icons (Pro line): names the Udaya set draws fill the whole tile; any other
+    // app's icon sits on a plate (or as it is, if the user turned the plate off)
+    property var ownIcons: []
+    property bool plate: true
+    property bool plateDark: false
+    function kindFor(name) { return dock.ownIcons.indexOf(name) >= 0 ? 1 : (dock.plate ? 2 : 3) }
     readonly property color pillColor: theme ? Qt.alpha(theme.dock.pill, theme.dock.pillAlpha) : Qt.rgba(28 / 255, 23 / 255, 48 / 255, 0.78)
     readonly property color borderColor: theme ? Qt.alpha(theme.dock.border, 0.35) : Qt.rgba(1, 0.86, 0.75, 0.18)
     readonly property color textColor: theme ? theme.dock.text : "#fff5eb"
@@ -118,14 +124,18 @@ Item {
             anchors.centerIn: parent
             spacing: 10
 
-            // Sunrise launcher button: the Udaya sun
+            // the Udaya logo: opens Apps (drawn by hand only if the icon theme is missing)
             DockTile {
+                id: logoTile
+                kind: 1
                 tileColor: dock.launcherTile
+                iconUrl: dock.iconSource("udaya-logo")
                 label: "Udaya"
                 lite: dock.lite
                 onClicked: dock.launcherRequested()
                 Item {
                     anchors.fill: parent
+                    visible: !logoTile.iconReady
                     Rectangle { // half sun
                         width: 30; height: 15; radius: 0
                         anchors.horizontalCenter: parent.horizontalCenter; y: 13
@@ -143,6 +153,7 @@ Item {
                     }
                 }
             }
+            Rectangle { width: 1; height: 34; anchors.verticalCenter: parent.verticalCenter; color: Qt.rgba(1, 1, 1, 0.16) }
 
             Repeater {
                 model: dock.shownApps
@@ -152,6 +163,7 @@ Item {
                     tileColor: modelData.color
                     label: modelData.name
                     iconUrl: dock.iconSource(modelData.icon)
+                    kind: dock.kindFor(modelData.icon)
                     lite: dock.lite
                     running: ws.length
                     bouncing: dock.launching[modelData.id] !== undefined && ws.length === 0
@@ -172,6 +184,7 @@ Item {
                     tileColor: modelData.color
                     label: modelData.name
                     iconUrl: dock.iconSource(modelData.icon)
+                    kind: dock.kindFor(modelData.icon)
                     lite: dock.lite
                     running: ws.length
                     bouncing: dock.launching[modelData.id] !== undefined && ws.length === 0
@@ -240,6 +253,8 @@ Item {
     component DockTile: Item {
         id: tile
         property color tileColor: "#3a3155"
+        property int kind: 0        // 1 Udaya icon (fills the tile) · 2 on a plate · 3 as it is · 0 colour tile
+        readonly property bool iconReady: img.status === Image.Ready
         property string label: ""
         property url iconUrl: ""
         property bool lite: false
@@ -266,8 +281,18 @@ Item {
 
         Rectangle {
             id: face
-            width: 48; height: 48; radius: 14
-            color: tile.tileColor
+            width: 48; height: 48; radius: tile.kind === 2 ? 13 : 14
+            color: tile.kind === 1 ? (tile.iconReady ? "transparent" : tile.tileColor)
+                 : tile.kind === 2 ? (dock.plateDark ? "#2b2d35" : "#eceef3")
+                 : tile.kind === 3 ? "transparent" : tile.tileColor
+            border.width: tile.kind === 2 ? 1 : 0
+            border.color: dock.plateDark ? Qt.rgba(1, 1, 1, 0.14) : Qt.rgba(1, 1, 1, 0.7)
+            gradient: tile.kind === 2 ? plateGrad : null
+            Gradient {
+                id: plateGrad
+                GradientStop { position: 0; color: dock.plateDark ? "#3a3c46" : "#f7f8fb" }
+                GradientStop { position: 1; color: dock.plateDark ? "#1d1e24" : "#d8dce4" }
+            }
             y: mouse.containsMouse ? -8 : 0
             scale: mouse.pressed ? 0.92 : (mouse.containsMouse ? 1.12 : 1)
             Behavior on y { enabled: !tile.lite; NumberAnimation { duration: 180; easing.type: Easing.OutBack } }
@@ -276,8 +301,9 @@ Item {
             Image {
                 id: img
                 anchors.centerIn: parent
-                width: 32; height: 32
-                sourceSize: Qt.size(64, 64)
+                width: tile.kind === 1 ? 48 : tile.kind === 2 ? 34 : tile.kind === 3 ? 44 : 32
+                height: width
+                sourceSize: Qt.size(96, 96)
                 source: tile.iconUrl
                 visible: status === Image.Ready
                 smooth: true
@@ -286,7 +312,7 @@ Item {
                 anchors.centerIn: parent
                 visible: !img.visible && holder.children.length === 0
                 text: tile.label.charAt(0)
-                color: "white"; font.pixelSize: 20; font.weight: Font.Bold; font.family: "Inter"
+                color: tile.kind === 2 && !dock.plateDark ? "#3a3d46" : "white"; font.pixelSize: 20; font.weight: Font.Bold; font.family: "Inter"
             }
             Item { id: holder; anchors.fill: parent }
         }

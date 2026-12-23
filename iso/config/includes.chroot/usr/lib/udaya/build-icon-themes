@@ -1,0 +1,122 @@
+#!/usr/bin/env python3
+"""Build the Udaya icon themes from /usr/share/udaya/icon-src (run once while the ISO is made).
+
+  /usr/share/udaya/icon-looks/<look>/<N>x<N>/apps/<icon>.png   every look, as PNG
+  /usr/share/icons/Udaya        the default look, falls back to Papirus-Dark
+  /usr/share/icons/Udaya-Light  the default look, falls back to Papirus
+  /usr/share/udaya/icon-own.json  every icon name the Udaya set draws
+
+PNG (made here with rsvg-convert) so every toolkit shows the same picture: Qt's SVG
+renderer leaves out gradients and filters that librsvg draws.
+Apps installed from Debian are matched by their .desktop file, so the icon lands under
+the exact name the app asks for (Icon=...).
+"""
+import json
+import os
+import shutil
+import subprocess
+import sys
+
+SRC = "/usr/share/udaya/icon-src"
+LOOKS = "/usr/share/udaya/icon-looks"
+SIZES = (16, 22, 24, 32, 48, 64, 96, 128, 256)
+APPS = ["/usr/share/applications", "/usr/local/share/applications"]
+
+# our drawing -> the .desktop files of the apps it stands for
+DESKTOP = {
+    "foot": ["foot.desktop", "footclient.desktop", "foot-server.desktop"],
+    "org.gnome.clocks": ["org.gnome.clocks.desktop"],
+    "org.gnome.Cheese": ["org.gnome.Cheese.desktop", "cheese.desktop"],
+    "vlc": ["vlc.desktop"],
+    "libreoffice-writer": ["libreoffice-writer.desktop"],
+    "libreoffice-calc": ["libreoffice-calc.desktop"],
+    "libreoffice-impress": ["libreoffice-impress.desktop"],
+    "pavucontrol-qt": ["pavucontrol-qt.desktop", "pavucontrol.desktop", "org.pulseaudio.pavucontrol.desktop"],
+    "blueman": ["blueman-manager.desktop", "blueman-adapters.desktop"],
+    "nm-connection-editor": ["nm-connection-editor.desktop"],
+    "system-config-printer": ["system-config-printer.desktop"],
+    "timeshift": ["timeshift-gtk.desktop"],
+    "fcitx": ["org.fcitx.fcitx5-config-qt.desktop", "fcitx5-configtool.desktop", "org.fcitx.Fcitx5.desktop",
+              "fcitx5-config-qt.desktop", "org.fcitx.fcitx5-qt5-gui-wrapper.desktop"],
+    "org.udaya.calculator": ["org.gnome.Calculator.desktop", "gnome-calculator.desktop"],
+}
+# names these apps may ask for without a .desktop file of their own (only app names: a
+# general name like "bluetooth" or "printer" is also a status icon and must stay Papirus's)
+EXTRA = {
+    "foot": ["foot"], "org.gnome.Cheese": ["cheese"], "pavucontrol-qt": ["pavucontrol"],
+    "blueman": ["blueman"], "fcitx": ["fcitx", "org.fcitx.Fcitx5", "fcitx5"],
+    "org.udaya.calculator": ["org.gnome.Calculator"],
+}
+
+
+def icon_of(desktop):
+    for d in APPS:
+        p = os.path.join(d, desktop)
+        if os.path.isfile(p):
+            try:
+                for line in open(p, encoding="utf-8", errors="replace"):
+                    if line.startswith("Icon="):
+                        v = line[5:].strip()
+                        return v if v and "/" not in v else None
+            except OSError:
+                return None
+    return None
+
+
+def names_for(src):
+    out = {src}
+    for d in DESKTOP.get(src, []):
+        n = icon_of(d)
+        if n:
+            out.add(n)
+    out.update(EXTRA.get(src, []))
+    return sorted(out)
+
+
+def index_theme(name, inherits):
+    dirs = ",".join(f"{s}x{s}/apps" for s in SIZES)
+    body = [f"[Icon Theme]\nName={name}\nComment=Udaya app icons\nInherits={inherits}\nDirectories={dirs}\n"]
+    for s in SIZES:
+        body.append(f"\n[{s}x{s}/apps]\nSize={s}\nContext=Applications\nType=Fixed\n")
+    return "".join(body)
+
+
+def main():
+    if not shutil.which("rsvg-convert"):
+        sys.exit("build-icon-themes: rsvg-convert is missing (librsvg2-bin)")
+    looks = sorted(d for d in os.listdir(SRC) if os.path.isdir(os.path.join(SRC, d)))
+    own = {}
+    for look in looks:
+        for f in sorted(os.listdir(os.path.join(SRC, look))):
+            if not f.endswith(".svg"):
+                continue
+            src = f[:-4]
+            names = own.setdefault(src, names_for(src))
+            for s in SIZES:
+                d = os.path.join(LOOKS, look, f"{s}x{s}", "apps")
+                os.makedirs(d, exist_ok=True)
+                first = os.path.join(d, names[0] + ".png")
+                subprocess.run(["rsvg-convert", "-w", str(s), "-h", str(s), os.path.join(SRC, look, f), "-o", first],
+                               check=True)
+                for n in names[1:]:
+                    link = os.path.join(d, n + ".png")
+                    if os.path.lexists(link):
+                        os.remove(link)
+                    os.symlink(names[0] + ".png", link)
+    for theme, parent in (("Udaya", "Papirus-Dark,hicolor"), ("Udaya-Light", "Papirus,hicolor")):
+        t = os.path.join("/usr/share/icons", theme)
+        shutil.rmtree(t, ignore_errors=True)
+        os.makedirs(t)
+        open(os.path.join(t, "index.theme"), "w").write(index_theme(theme, parent))
+        for s in SIZES:
+            os.symlink(os.path.join(LOOKS, "default", f"{s}x{s}"), os.path.join(t, f"{s}x{s}"))
+        subprocess.run(["gtk-update-icon-cache", "-f", "-q", t], check=False)
+    allnames = sorted({n for v in own.values() for n in v})
+    json.dump({"icons": allnames, "looks": looks}, open("/usr/share/udaya/icon-own.json", "w"), indent=1)
+    print(f"build-icon-themes: {len(own)} drawings, {len(allnames)} names, {len(looks)} looks")
+    for src, names in sorted(own.items()):
+        print(f"  {src}: {' '.join(names)}")
+
+
+if __name__ == "__main__":
+    main()

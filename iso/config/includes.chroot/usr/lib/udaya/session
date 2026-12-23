@@ -14,6 +14,8 @@ export XDG_CURRENT_DESKTOP=Hyprland XDG_SESSION_DESKTOP=Hyprland XDG_SESSION_TYP
 # menu entries and icons live here. Made now so the launcher can watch them for new apps.
 DATA="${XDG_DATA_HOME:-$HOME/.local/share}"
 mkdir -p "$DATA/applications" "$DATA/flatpak/exports/share/applications" "$DATA/icons"
+# this user's app icon style (Settings › Appearance › Icon style) laid over the Udaya themes
+[ -x /usr/bin/udaya-icon-style ] && /usr/bin/udaya-icon-style apply >/dev/null 2>&1
 case ":${XDG_DATA_DIRS:=/usr/local/share:/usr/share}:" in
     *flatpak/exports*) ;;
     *) XDG_DATA_DIRS="$DATA/flatpak/exports/share:/var/lib/flatpak/exports/share:$XDG_DATA_DIRS" ;;

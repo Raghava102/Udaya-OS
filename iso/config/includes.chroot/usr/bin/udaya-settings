@@ -918,6 +918,7 @@ class AppearancePage(Page):
         top.addWidget(button(tr("st_ownpic"), cb=self.own_picture))
         top.addStretch(1)
         self.lay.addLayout(top)
+        self.add(self.icon_style())
         self.filter = QtWidgets.QButtonGroup(self)
         frow = QtWidgets.QHBoxLayout()
         for i, key in enumerate(("lg_all", "dark", "light")):
@@ -960,6 +961,79 @@ class AppearancePage(Page):
 
     def apply(self, tid):
         self.job(["udaya-theme", "set", tid], lambda *_: self.fill())
+
+    # ---- Icon style: like macOS 26 (Default, Dark, Clear, Tinted), and a plate for other apps
+    TINTS = (("blue", "#0a84ff"), ("purple", "#8e5cff"), ("pink", "#ff375f"),
+             ("orange", "#ff9f0a"), ("green", "#30d158"), ("graphite", "#8e8e93"))
+
+    def icon_style(self):
+        try:
+            cur = json.loads((Path.home() / ".config/udaya/icon-style.json").read_text())
+        except (OSError, ValueError):
+            cur = {}
+        self.ist = {"look": cur.get("look", "default"), "tint": cur.get("tint", "blue"), "plate": cur.get("plate", True) is not False}
+        box = QtWidgets.QWidget()
+        v = QtWidgets.QVBoxLayout(box)
+        v.setContentsMargins(0, 8, 0, 4)
+        v.setSpacing(8)
+        v.addWidget(label(tr("is_title"), "cardTitle"))
+        v.addWidget(label(tr("is_sub"), "note"))
+        row = QtWidgets.QHBoxLayout()
+        self.look_group = QtWidgets.QButtonGroup(self)
+        for i, key in enumerate(("default", "dark", "clear", "tinted")):
+            b = QtWidgets.QPushButton(tr("is_" + key))
+            b.setObjectName("switch")
+            b.setCheckable(True)
+            b.setChecked(self.ist["look"] == key)
+            b.setCursor(Qt.CursorShape.PointingHandCursor)
+            self.look_group.addButton(b, i)
+            row.addWidget(b)
+        row.addSpacing(12)
+        self.tint_buttons = []
+        for name, colour in self.TINTS:
+            t = QtWidgets.QPushButton()
+            t.setFixedSize(26, 26)
+            t.setCursor(Qt.CursorShape.PointingHandCursor)
+            t.setToolTip(tr("is_tint"))
+            t.setAccessibleName(f"{tr('is_tint')} {name}")
+            t.clicked.connect(lambda _c, n=name: self.set_icons(self.ist["look"], n))
+            self.tint_buttons.append((name, colour, t))
+            row.addWidget(t)
+        row.addStretch(1)
+        v.addLayout(row)
+        self.look_group.idClicked.connect(lambda i: self.set_icons(("default", "dark", "clear", "tinted")[i], self.ist["tint"]))
+        prow = QtWidgets.QHBoxLayout()
+        prow.addWidget(label(tr("is_other"), wrap=False))
+        self.plate_group = QtWidgets.QButtonGroup(self)
+        for i, key in enumerate(("is_plate", "is_asis")):
+            b = QtWidgets.QPushButton(tr(key))
+            b.setObjectName("switch")
+            b.setCheckable(True)
+            b.setChecked(self.ist["plate"] == (i == 0))
+            b.setCursor(Qt.CursorShape.PointingHandCursor)
+            self.plate_group.addButton(b, i)
+            prow.addWidget(b)
+        prow.addStretch(1)
+        v.addLayout(prow)
+        self.plate_group.idClicked.connect(lambda i: self.set_plate(i == 0))
+        self.show_tints()
+        return box
+
+    def show_tints(self):
+        on = self.ist["look"] == "tinted"
+        for name, colour, t in self.tint_buttons:
+            t.setVisible(on)
+            ring = "#ffffff" if name == self.ist["tint"] else "transparent"
+            t.setStyleSheet(f"QPushButton {{ background: {colour}; border-radius: 13px; border: 3px solid {ring}; }}")
+
+    def set_icons(self, look, tint):
+        self.ist.update(look=look, tint=tint)
+        self.show_tints()
+        detach("udaya-icon-style", "set", look, tint)
+
+    def set_plate(self, on):
+        self.ist["plate"] = on
+        detach("udaya-icon-style", "plate", "on" if on else "off")
 
     def own_picture(self):
         f, _ = QtWidgets.QFileDialog.getOpenFileName(self, tr("st_ownpic"), str(Path.home() / "Pictures"),

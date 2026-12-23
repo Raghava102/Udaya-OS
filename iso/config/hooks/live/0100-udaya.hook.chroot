@@ -149,6 +149,8 @@ Path("/etc/xdg/mimeapps.list").write_text("[Default Applications]\n" + "".join(f
 print(len(defaults), "file types open in Udaya apps")
 PYEOF
 gtk-update-icon-cache -f -q /usr/share/icons/hicolor 2>/dev/null || true
+# Udaya app icons (Pro line): PNG themes Udaya / Udaya-Light over Papirus
+/usr/lib/udaya/build-icon-themes
 update-desktop-database -q /usr/share/applications 2>/dev/null || true
 # the "Udaya" pointer theme: drawn here, then the drawing tools go again
 apt-get install -y -q --no-install-recommends x11-apps >/dev/null 2>&1 || diag "cursors" "no xcursorgen"
