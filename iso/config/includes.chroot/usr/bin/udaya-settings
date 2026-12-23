@@ -15,6 +15,7 @@ import json
 import re
 import shutil
 import subprocess
+import time
 import sys
 from pathlib import Path
 
@@ -46,9 +47,64 @@ def detach(*cmd):
         QtCore.QProcess.startDetached(cmd[0], list(cmd[1:]))
 
 
-def save(name, text):
+# ---- every change is remembered, with Undo (Settings shows the last one at the top of
+# each page, and all of them under "All changes"). Kept in ~/.config/udaya/changes.json.
+CHANGES = U.UDAYA / "changes.json"
+NAMES = {"lite": "sx_motion", "contrast": "sx_contrast", "textscale": "sx_text", "battery-percent": "sx_batpct",
+         "silent": "uc_silent", "warm": "uc_night", "stage-manager": "sx_stage", "power-button": "sx_powerbtn",
+         "icon-style": "is_title", "theme": "st_appearance"}
+
+
+def changes():
+    try:
+        return json.loads(CHANGES.read_text())
+    except (OSError, ValueError):
+        return []
+
+
+def log_change(what, old, new, undo):
+    """undo: ["file", name, old text] or a command to run."""
+    if old == new:
+        return
+    items = [c for c in changes() if c.get("when", 0) > time.time() - 7 * 86400][-49:]
+    items.append({"when": time.time(), "what": what, "old": old, "new": new, "undo": undo})
     U.UDAYA.mkdir(parents=True, exist_ok=True)
+    CHANGES.write_text(json.dumps(items, ensure_ascii=False))
+
+
+def undo_change(c):
+    u = c.get("undo") or []
+    if u and u[0] == "file":
+        save(u[1], u[2], remember=False) if u[2] is not None else (U.UDAYA / u[1]).unlink(missing_ok=True)
+    elif u:
+        detach(*u)
+    items = [x for x in changes() if x.get("when") != c.get("when")]
+    CHANGES.write_text(json.dumps(items, ensure_ascii=False))
+
+
+def save(name, text, remember=True):
+    U.UDAYA.mkdir(parents=True, exist_ok=True)
+    old = read(name, None)
     (U.UDAYA / name).write_text(text + "\n")
+    if remember and old != text:
+        log_change(name, old, text, ["file", name, old])
+
+
+def change_title(c):
+    w = c.get("what", "")
+    key = NAMES.get(w)
+    name = tr(key) if key and tr(key) != key else w.replace("-", " ").capitalize()
+    show = lambda v: {"1": tr("cc_on"), "0": tr("cc_off"), None: "—"}.get(v, str(v))
+    return f"{name}: {show(c.get('old'))} → {show(c.get('new'))}"
+
+
+def ago(ts):
+    s = int(time.time() - ts)
+    if s < 60:
+        return tr("ch_now")
+    if s < 3600:
+        return tr("ch_min").replace("{n}", str(s // 60))
+    return time.strftime("%I:%M %p", time.localtime(ts)).lstrip("0")
 
 
 def read(name, default=""):
@@ -100,8 +156,8 @@ def card():
     f = QtWidgets.QFrame()
     f.setObjectName("card")
     lay = QtWidgets.QHBoxLayout(f)
-    lay.setContentsMargins(18, 14, 18, 14)
-    lay.setSpacing(14)
+    lay.setContentsMargins(12, 8, 12, 8)
+    lay.setSpacing(12)
     return f, lay
 
 
@@ -275,14 +331,17 @@ class Page(QtWidgets.QScrollArea):
     def __init__(self, title, sub=""):
         super().__init__()
         self.setWidgetResizable(True)
+        self.setFrameShape(QtWidgets.QFrame.Shape.NoFrame)
+        self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         inner = QtWidgets.QWidget()
+        inner.setObjectName("pageInner")
         self.lay = QtWidgets.QVBoxLayout(inner)
-        self.lay.setContentsMargins(40, 34, 40, 30)
-        self.lay.setSpacing(12)
+        self.lay.setContentsMargins(14, 12, 14, 18)
+        self.lay.setSpacing(8)
         self.lay.addWidget(label(title, "title"))
         if sub:
             self.lay.addWidget(label(sub, "sub"))
-        self.lay.addSpacing(6)
+        self.lay.addSpacing(2)
         self.setWidget(inner)
         self.job = Job(self)
 
@@ -960,6 +1019,8 @@ class AppearancePage(Page):
         QtCore.QTimer.singleShot(0, self.fill)
 
     def apply(self, tid):
+        old = read("theme", "udaya")
+        log_change("theme", old, tid, ["udaya-theme", "set", old])
         self.job(["udaya-theme", "set", tid], lambda *_: self.fill())
 
     # ---- Icon style: like macOS 26 (Default, Dark, Clear, Tinted), and a plate for other apps
@@ -1027,6 +1088,8 @@ class AppearancePage(Page):
             t.setStyleSheet(f"QPushButton {{ background: {colour}; border-radius: 13px; border: 3px solid {ring}; }}")
 
     def set_icons(self, look, tint):
+        old = self.ist.get("look", "default"), self.ist.get("tint", "blue")
+        log_change("icon-style", old[0], look, ["udaya-icon-style", "set", old[0], old[1]])
         self.ist.update(look=look, tint=tint)
         self.show_tints()
         detach("udaya-icon-style", "set", look, tint)
@@ -1485,64 +1548,296 @@ PAGES = ["sx_g_connect", ("wifi", None, "wifi"), ("bluetooth", None, "bluetooth"
 PAGE_LIST = [x for x in PAGES if not isinstance(x, str)]
 
 
+# ---------------------------------------------------------------- the frame: sections | settings | now + changes
+SEC_DOT = {"wifi": "#7aa2f7", "bluetooth": "#7dcfff", "display": "#e0af68", "sound": "#f7768e", "power": "#9ece6a",
+           "input": "#a9b1d6", "storage": "#565f89", "dock": "#7aa2f7", "appearance": "#ff9e64", "widgets": "#e0af68",
+           "lock": "#bb9af7", "screensaver": "#bb9af7", "notifications": "#f7768e", "language": "#73daca",
+           "a11y": "#7dcfff", "users": "#9ece6a", "apps": "#ff9e64", "privacy": "#73daca", "safety": "#9ece6a",
+           "about": "#565f89"}
+MONO = "JetBrains Mono"
+
+
+def _battery():
+    for b in sorted(Path("/sys/class/power_supply").glob("BAT*")):
+        try:
+            cap = int((b / "capacity").read_text())
+            st = (b / "status").read_text().strip().lower()
+            return cap, st
+        except (OSError, ValueError):
+            continue
+    return None, ""
+
+
+def live_states():
+    """A few words for each section: how it is right now (runs in the background)."""
+    s = {}
+    radio = run("nmcli", "-t", "radio", "wifi", timeout=3).strip()
+    if radio == "disabled":
+        s["wifi"] = tr("cc_off")
+    else:
+        ssid = ""
+        for line in run("nmcli", "-t", "-f", "ACTIVE,SSID", "dev", "wifi", timeout=4).splitlines():
+            if line.startswith("yes:"):
+                ssid = line[4:]
+                break
+        s["wifi"] = ssid or (tr("cc_on") if radio else "")
+    bt = run("bluetoothctl", "show", timeout=3)
+    if "Powered: yes" in bt:
+        conn = [ln for ln in run("bluetoothctl", "devices", "Connected", timeout=3).splitlines() if ln.startswith("Device")]
+        s["bluetooth"] = (conn[0].split(" ", 2)[2][:14] if conn else tr("cc_on"))
+    elif bt:
+        s["bluetooth"] = tr("cc_off")
+    m = run("brightnessctl", "-m", timeout=3).split(",")
+    if len(m) > 3:
+        s["display"] = m[3] + (" · warm" if read("warm") == "1" else "")
+    vol = run("wpctl", "get-volume", "@DEFAULT_AUDIO_SINK@", timeout=3)
+    mv = re.search(r"([\d.]+)", vol)
+    if mv:
+        s["sound"] = f"{round(float(mv.group(1)) * 100)}%" + (" · muted" if "MUTED" in vol else "")
+    cap, st = _battery()
+    mode = run("/usr/lib/udaya/power-mode", "status", timeout=3).split("\n")[0].strip().split(" ")[0] if os.path.exists("/usr/lib/udaya/power-mode") else ""
+    if cap is not None:
+        s["power"] = f"{cap}%" + (" · " + mode if mode else "") + (" ⚡" if st == "charging" else "")
+    elif mode:
+        s["power"] = mode
+    try:
+        s["storage"] = f"{shutil.disk_usage('/').free // (1 << 30)} GB free"
+    except OSError:
+        pass
+    s["appearance"] = read("theme", "udaya")
+    w = read("widgets", "clock").split() if (U.UDAYA / "widgets").exists() else ["clock"]
+    s["widgets"] = f"{len(w)} on"
+    s["notifications"] = "silent" if read("silent") == "1" else ""
+    lang = read("language", "")
+    s["language"] = {"te": "తెలుగు", "hi": "हिन्दी", "ta": "தமிழ்", "kn": "ಕನ್ನಡ", "ml": "മലയാളം", "mr": "मराठी", "bn": "বাংলা"}.get(lang.split(":")[0].split("_")[0], "English")
+    s["a11y"] = "on" if read("contrast") == "1" or read("textscale", "100") not in ("", "100") else tr("cc_off")
+    try:
+        import pwd as _pwd
+        people = [p for p in _pwd.getpwall() if 1000 <= p.pw_uid < 60000]
+        s["users"] = "just you" if len(people) <= 1 else f"{len(people)} people"
+    except Exception:
+        pass
+    br = run("xdg-settings", "get", "default-web-browser", timeout=3).strip()
+    if br:
+        s["apps"] = br.replace(".desktop", "").split(".")[-1].replace("-esr", "").capitalize()
+    try:
+        for line in Path("/etc/os-release").read_text().splitlines():
+            if line.startswith("VERSION_ID="):
+                s["about"] = "Udaya " + line.split("=", 1)[1].strip('"')
+    except OSError:
+        pass
+    return s
+
+
+class StateWorker(QtCore.QThread):
+    done = QtCore.pyqtSignal(dict)
+
+    def run(self):
+        try:
+            self.done.emit(live_states())
+        except Exception:
+            self.done.emit({})
+
+
+class SectionDelegate(QtWidgets.QStyledItemDelegate):
+    """Left pane rows: a coloured dot, the name, the live state in mono on the right."""
+
+    def sizeHint(self, opt, idx):
+        head = idx.data(Qt.ItemDataRole.UserRole + 1)
+        return QtCore.QSize(opt.rect.width(), 28 if head else 27)
+
+    def paint(self, q, opt, idx):
+        p = U.palette()
+        q.save()
+        q.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing)
+        r = opt.rect
+        head = idx.data(Qt.ItemDataRole.UserRole + 1)
+        mono = QtGui.QFont(MONO)
+        mono.setPixelSize(11)
+        if head:
+            q.setFont(mono)
+            q.setPen(QtGui.QColor(p["note"]))
+            q.drawText(r.adjusted(12, 6, 0, 0), Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter, idx.data())
+            q.restore()
+            return
+        sel = bool(opt.state & QtWidgets.QStyle.StateFlag.State_Selected)
+        if sel:
+            q.fillRect(r, QtGui.QColor(U.mix(p["bg"], p["accent"], 0.18)))
+            q.fillRect(QtCore.QRect(r.left(), r.top(), 3, r.height()), QtGui.QColor(p["accent"]))
+        elif opt.state & QtWidgets.QStyle.StateFlag.State_MouseOver:
+            q.fillRect(r, QtGui.QColor(p["hover"]))
+        pid = idx.data(Qt.ItemDataRole.UserRole)
+        q.setPen(Qt.PenStyle.NoPen)
+        q.setBrush(QtGui.QColor(SEC_DOT.get(pid, p["note"])))
+        q.drawRoundedRect(QtCore.QRectF(r.left() + 14, r.center().y() - 3.5, 7, 7), 2, 2)
+        state = idx.data(Qt.ItemDataRole.UserRole + 2) or ""
+        q.setFont(mono)
+        fm = QtGui.QFontMetrics(mono)
+        state = fm.elidedText(state, Qt.TextElideMode.ElideRight, 96)
+        sw = fm.horizontalAdvance(state)
+        q.setPen(QtGui.QColor(p["note"]))
+        q.drawText(r.adjusted(0, 0, -12, 0), Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter, state)
+        f = QtGui.QFont(opt.font)
+        f.setPixelSize(13)
+        if sel:
+            f.setWeight(QtGui.QFont.Weight.DemiBold)
+        q.setFont(f)
+        q.setPen(QtGui.QColor(p["text"]))
+        name = QtGui.QFontMetrics(f).elidedText(idx.data(), Qt.TextElideMode.ElideRight, r.width() - 46 - sw)
+        q.drawText(r.adjusted(30, 0, 0, 0), Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter, name)
+        q.restore()
+
+
+class NowView(QtWidgets.QWidget):
+    """The right pane's picture of how this section is right now."""
+
+    def __init__(self):
+        super().__init__()
+        self.setFixedHeight(112)
+        self.pid, self.name, self.state = "", "", ""
+
+    def show_for(self, pid, name, state):
+        self.pid, self.name, self.state = pid, name, state
+        self.update()
+
+    def paintEvent(self, _e):
+        p = U.palette()
+        q = QtGui.QPainter(self)
+        q.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing)
+        w, h = self.width(), self.height()
+        rect = QtCore.QRectF(0, 0, w, h)
+        mono = QtGui.QFont(MONO)
+        colour = QtGui.QColor(SEC_DOT.get(self.pid, p["accent"]))
+        if self.pid == "power":
+            num = re.match(r"(\d+)%", self.state or "")
+            v = int(num.group(1)) if num else 0
+            ring = QtCore.QRectF(6, 14, 84, 84)
+            q.setPen(QtGui.QPen(QtGui.QColor(p["line"]), 8))
+            q.drawEllipse(ring)
+            pen = QtGui.QPen(QtGui.QColor("#ffb547" if read("power-saver") == "1" else "#9ece6a"), 8)
+            pen.setCapStyle(Qt.PenCapStyle.RoundCap)
+            q.setPen(pen)
+            q.drawArc(ring, 90 * 16, -int(360 * 16 * v / 100))
+            mono.setPixelSize(16)
+            mono.setBold(True)
+            q.setFont(mono)
+            q.setPen(QtGui.QColor(p["text"]))
+            q.drawText(ring, Qt.AlignmentFlag.AlignCenter, f"{v}%" if num else "—")
+            mono.setPixelSize(11)
+            mono.setBold(False)
+            q.setFont(mono)
+            q.setPen(QtGui.QColor(p["note"]))
+            q.drawText(QtCore.QRectF(104, 30, w - 104, 60), Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter | Qt.TextFlag.TextWordWrap,
+                       (self.state or "").replace(" · ", "\n"))
+            return
+        if self.pid == "appearance":
+            cols = [p["bg"], p["side"], p["card"], p["accent"], p["text"]]
+            q.setPen(Qt.PenStyle.NoPen)
+            bw = (w - 4 * 6) / 5
+            for i, c in enumerate(cols):
+                q.setBrush(QtGui.QColor(c))
+                q.drawRoundedRect(QtCore.QRectF(i * (bw + 6), 10, bw, h - 40), 8, 8)
+            q.setPen(QtGui.QPen(QtGui.QColor(p["line"]), 1))
+            q.setBrush(Qt.BrushStyle.NoBrush)
+            q.drawRoundedRect(QtCore.QRectF(0.5, 10.5, bw - 1, h - 41), 8, 8)
+            mono.setPixelSize(12)
+            q.setFont(mono)
+            q.setPen(QtGui.QColor(p["sub"]))
+            q.drawText(QtCore.QRectF(0, h - 24, w, 20), Qt.AlignmentFlag.AlignLeft, self.state)
+            return
+        g = QtGui.QLinearGradient(0, 0, w, h)
+        g.setColorAt(0, QtGui.QColor(U.mix(p["bg"], colour.name(), 0.28)))
+        g.setColorAt(1, QtGui.QColor(U.mix(p["bg"], colour.name(), 0.08)))
+        q.setPen(Qt.PenStyle.NoPen)
+        q.setBrush(g)
+        q.drawRoundedRect(rect, 10, 10)
+        if self.pid == "display" and "warm" in (self.state or ""):
+            q.setBrush(QtGui.QColor(255, 150, 60, 40))
+            q.drawRoundedRect(rect, 10, 10)
+        num = re.match(r"(\d+)%", self.state or "")
+        if num and self.pid in ("display", "sound"):
+            q.setBrush(QtGui.QColor(p["line"]))
+            q.drawRoundedRect(QtCore.QRectF(14, h - 24, w - 28, 6), 3, 3)
+            q.setBrush(colour)
+            q.drawRoundedRect(QtCore.QRectF(14, h - 24, (w - 28) * int(num.group(1)) / 100, 6), 3, 3)
+        f = QtGui.QFont()
+        f.setPixelSize(14)
+        f.setBold(True)
+        q.setFont(f)
+        q.setPen(QtGui.QColor(p["text"]))
+        q.drawText(QtCore.QRectF(14, 12, w - 28, 22), Qt.AlignmentFlag.AlignLeft, self.name)
+        mono.setPixelSize(13)
+        q.setFont(mono)
+        q.setPen(QtGui.QColor(p["sub"]))
+        q.drawText(QtCore.QRectF(14, 38, w - 28, 40), Qt.AlignmentFlag.AlignLeft | Qt.TextFlag.TextWordWrap, self.state or "—")
+
+
+def dense_qss():
+    p = U.palette()
+    sel = U.mix(p["bg"], p["accent"], 0.18)
+    return f"""
+#frameHead {{ background: {p['bg']}; border-bottom: 1px solid {p['line']}; }}
+#frameTitle {{ font-size: 15px; font-weight: 700; background: transparent; }}
+#monoNote {{ font-family: '{MONO}'; font-size: 11px; color: {p['note']}; background: transparent; }}
+QLineEdit#askBar {{ font-family: '{MONO}'; font-size: 12px; border: 1.5px solid {p['accent']}; border-radius: 8px;
+                    padding: 5px 10px; background: {p['side']}; color: {p['text']}; }}
+#leftPane, #rightPane {{ background: {p['side']}; }}
+#paneLine {{ background: {p['line']}; }}
+QListWidget#sections {{ background: transparent; border: none; outline: 0; }}
+#pageInner {{ background: {p['bg']}; }}
+#title {{ font-size: 18px; font-weight: 700; padding: 2px 0 0 0; }}
+#sub {{ font-size: 12px; color: {p['note']}; }}
+QFrame#card {{ background: transparent; border: none; border-radius: 0; }}
+QFrame#group {{ background: transparent; border: 1px solid {p['line']}; border-radius: 8px; }}
+QFrame#groupRow[first="false"] {{ border-top: 1px solid {p['line']}; }}
+QLabel#cardTitle {{ font-size: 13px; font-weight: 600; }}
+QLabel#cardSub {{ font-size: 11.5px; color: {p["note"]}; background: transparent; }}
+QFrame#keyBar {{ background: {p['bg']}; border-top: 1px solid {p['line']}; }}
+QLabel#key {{ font-family: '{MONO}'; font-size: 11px; color: {p['text']}; background: {p['side']};
+             border: 1px solid {p['line']}; border-radius: 5px; padding: 1px 6px; }}
+QPushButton#undoBtn {{ font-family: '{MONO}'; font-size: 11px; color: {p['accent']}; background: transparent; border: none; padding: 0 4px; }}
+QPushButton#undoBtn:hover {{ background: {sel}; border-radius: 4px; }}
+"""
+
+
 class Settings(QtWidgets.QWidget):
+    # words people use (English, Tenglish, Telugu) -> the page that has it
+    WORDS = {
+        "wifi": "wifi internet net network hotspot password router నెట్ వైఫై ఇంటర్నెట్",
+        "bluetooth": "bluetooth earbuds headphones airdopes mouse speaker బ్లూటూత్",
+        "display": "brightness dim screen display night light warm projector hdmi velugu veluturu వెలుగు వెలుతురు స్క్రీన్",
+        "sound": "sound volume mic speaker audio saundu awaaz సౌండ్ శబ్దం",
+        "power": "battery charge power saver sleep shut lid బ్యాటరీ ఛార్జ్",
+        "input": "keyboard mouse touchpad typing telugu typing కీబోర్డ్",
+        "storage": "storage space disk full memory gb స్టోరేజ్",
+        "appearance": "theme wallpaper colour color dark light icons rangu look థీమ్ రంగు వాల్‌పేపర్",
+        "widgets": "widgets desktop clock weather calendar",
+        "lock": "lock password pin login లాక్ పాస్‌వర్డ్",
+        "screensaver": "screensaver saver idle",
+        "notifications": "notifications alerts silent dnd notification నోటిఫికేషన్",
+        "language": "language bhasha telugu hindi english tamil city time zone clock భాష",
+        "a11y": "text size font big small chinnaga peddaga zoom read motion contrast అక్షరాలు చిన్నగా పెద్దగా",
+        "users": "user account family guest name photo password యూజర్",
+        "apps": "default apps browser open with",
+        "privacy": "privacy camera mic location ప్రైవసీ",
+        "safety": "safety update backup virus antivirus security",
+        "about": "about version computer ram processor gurinchi",
+        "dock": "dock bar taskbar stage",
+    }
+
     def __init__(self, start="wifi"):
         super().__init__()
         self.setWindowTitle(tr("d_settings"))
         self.start = start
+        self.states = {}
+        self._worker = None
         self.build()
-
-    def account(self):
-        """You, at the top of the list (your picture, name, "Udaya account"): opens Users."""
-        import pwd as _pwd
-        me = _pwd.getpwuid(os.getuid())
-        full = me.pw_gecos.split(",")[0] or me.pw_name
-        b = QtWidgets.QPushButton()
-        b.setObjectName("account")
-        b.setCursor(Qt.CursorShape.PointingHandCursor)
-        h = QtWidgets.QHBoxLayout(b)
-        h.setContentsMargins(8, 6, 8, 6)
-        h.setSpacing(10)
-        pic = QtWidgets.QLabel()
-        size = 40
-        pm = QtGui.QPixmap(size * 2, size * 2)
-        pm.fill(Qt.GlobalColor.transparent)
-        qp = QtGui.QPainter(pm)
-        qp.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing)
-        path = QtGui.QPainterPath()
-        path.addEllipse(0, 0, size * 2, size * 2)
-        qp.setClipPath(path)
-        face = QtGui.QPixmap(str(Path.home() / ".face"))
-        if not face.isNull():
-            qp.drawPixmap(0, 0, face.scaled(size * 2, size * 2, Qt.AspectRatioMode.KeepAspectRatioByExpanding,
-                                            Qt.TransformationMode.SmoothTransformation))
-        else:
-            qp.fillRect(0, 0, size * 2, size * 2, QtGui.QColor("#8e8e93"))
-            f = QtGui.QFont("Inter")
-            f.setPixelSize(30)
-            f.setBold(True)
-            qp.setFont(f)
-            qp.setPen(QtGui.QColor("#ffffff"))
-            qp.drawText(QtCore.QRect(0, 0, size * 2, size * 2), Qt.AlignmentFlag.AlignCenter,
-                        "".join(w[0] for w in full.split()[:2]).upper())
-        qp.end()
-        pm.setDevicePixelRatio(2)
-        pic.setPixmap(pm)
-        pic.setFixedSize(size, size)
-        h.addWidget(pic)
-        col = QtWidgets.QVBoxLayout()
-        col.setSpacing(0)
-        n = label(full, "cardTitle")
-        sub = label(tr("sx_account"), "cardSub")
-        for w_ in (pic, n, sub):
-            w_.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
-            w_.setStyleSheet("background: transparent;")
-        col.addWidget(n)
-        col.addWidget(sub)
-        h.addLayout(col, 1)
-        b.setMinimumHeight(56)
-        b.clicked.connect(lambda: self.go_id("users"))
-        return b
+        self.poll = QtCore.QTimer(self, interval=4000, timeout=self.refresh_states)
+        self.poll.start()
+        self.refresh_states()
+        self.ch_timer = QtCore.QTimer(self, interval=1500, timeout=self.fill_changes)
+        self.ch_timer.start()
+        QtWidgets.QApplication.instance().installEventFilter(self)
 
     def go_id(self, pid):
         for i, (p_, *_r) in enumerate(PAGE_LIST):
@@ -1553,77 +1848,135 @@ class Settings(QtWidgets.QWidget):
     def build(self):
         if self.layout():
             QtWidgets.QWidget().setLayout(self.layout())     # drop the old one
-        lay = QtWidgets.QHBoxLayout(self)
-        lay.setContentsMargins(0, 0, 0, 0)
-        lay.setSpacing(0)
-        side = QtWidgets.QFrame()
-        side.setObjectName("sidebar")
-        side.setFixedWidth(250)
-        sl = QtWidgets.QVBoxLayout(side)
-        sl.setContentsMargins(16, 22, 16, 16)
-        sl.setSpacing(4)
-        t = label(tr("d_settings"), "title")
-        t.setStyleSheet("font-size: 24px; padding: 0 8px 12px 8px;")
-        sl.addWidget(t)
+        root = QtWidgets.QVBoxLayout(self)
+        root.setContentsMargins(0, 0, 0, 0)
+        root.setSpacing(0)
+        # header: Settings · 21 sections · ask
+        head = QtWidgets.QFrame()
+        head.setObjectName("frameHead")
+        head.setFixedHeight(50)
+        hl = QtWidgets.QHBoxLayout(head)
+        hl.setContentsMargins(16, 0, 14, 0)
+        hl.setSpacing(12)
+        hl.addWidget(label(tr("d_settings"), "frameTitle", wrap=False))
+        hl.addWidget(label(f"{len(PAGE_LIST)} " + U.tr("sx_sections") if U.tr("sx_sections") != "sx_sections" else f"{len(PAGE_LIST)} sections",
+                           "monoNote", wrap=False))
+        hl.addStretch(1)
         self.search = QtWidgets.QLineEdit()
-        self.search.setPlaceholderText("🔍  " + tr("st_search"))
+        self.search.setObjectName("askBar")
+        self.search.setFixedWidth(380)
+        self.search.setPlaceholderText("› " + tr("ch_ask"))
         self.search.textChanged.connect(self.filter)
-        sl.addWidget(self.search)
-        sl.addSpacing(10)
-        sl.addWidget(self.account())
-        sl.addSpacing(6)
-        # the list scrolls when the window is short
-        scroll = QtWidgets.QScrollArea()
-        scroll.setWidgetResizable(True)
-        scroll.setFrameShape(QtWidgets.QFrame.Shape.NoFrame)
-        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        scroll.setStyleSheet("QScrollArea, QScrollArea > QWidget > QWidget { background: transparent; }")
-        navw = QtWidgets.QWidget()
-        nl = QtWidgets.QVBoxLayout(navw)
-        nl.setContentsMargins(0, 0, 0, 0)
-        nl.setSpacing(2)
+        self.search.returnPressed.connect(self.go_first)
+        hl.addWidget(self.search)
+        root.addWidget(head)
+
+        panes = QtWidgets.QHBoxLayout()
+        panes.setSpacing(0)
+        # left: every section, in its group, with how it is now
+        left = QtWidgets.QFrame()
+        left.setObjectName("leftPane")
+        left.setFixedWidth(272)
+        lv = QtWidgets.QVBoxLayout(left)
+        lv.setContentsMargins(0, 4, 0, 6)
+        self.sections = QtWidgets.QListWidget()
+        self.sections.setObjectName("sections")
+        self.sections.setItemDelegate(SectionDelegate(self.sections))
+        self.sections.setMouseTracking(True)
+        self.sections.setVerticalScrollMode(QtWidgets.QAbstractItemView.ScrollMode.ScrollPerPixel)
+        self.sections.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        lv.addWidget(self.sections)
+        panes.addWidget(left)
+        panes.addWidget(self._line())
+
         self.stack = QtWidgets.QStackedWidget()
-        self.navs = QtWidgets.QButtonGroup(self)
         self.pages = []
+        self.items = []          # list item for each page, in PAGE_LIST order
         self.groups = []
         makers = {"wifi": WifiPage, "bluetooth": BluetoothPage, "display": DisplayPage, "sound": SoundPage,
                   "power": M.PowerPage, "input": M.InputPage, "storage": M.StoragePage,
-                  "appearance": AppearancePage, "widgets": WidgetsPage, "lock": M.LockPage, "screensaver": M.SaverPage, "notifications": M.NotifyPage, "dock": M.DockPage,
+                  "appearance": AppearancePage, "widgets": WidgetsPage, "lock": M.LockPage, "screensaver": M.SaverPage,
+                  "notifications": M.NotifyPage, "dock": M.DockPage,
                   "language": lambda: LanguagePage(self.restyle), "a11y": M.A11yPage,
                   "users": M.UsersPage, "apps": M.AppsPage, "privacy": M.PrivacyPage,
                   "safety": SafetyPage, "about": AboutPage}
-        i = 0
         for entry in PAGES:
             if isinstance(entry, str):
-                g = label(tr(entry).upper(), "note")
-                g.setStyleSheet("font-size: 11px; font-weight: 700; letter-spacing: 1px; padding: 12px 14px 4px 14px;")
-                self.groups.append(g)
-                nl.addWidget(g)
+                it = QtWidgets.QListWidgetItem(tr(entry).lower())
+                it.setData(Qt.ItemDataRole.UserRole + 1, True)
+                it.setFlags(Qt.ItemFlag.NoItemFlags)
+                self.sections.addItem(it)
+                self.groups.append(it)
                 continue
-            pid, key, icon = entry
-            b = QtWidgets.QPushButton("  " + (tr(key) if key else ('Wi-Fi' if pid == 'wifi' else 'Bluetooth')))
-            b.setIcon(tile_icon(icon))
-            b.setIconSize(QtCore.QSize(26, 26))
-            b.setObjectName("nav")
-            b.setCheckable(True)
-            b.setCursor(Qt.CursorShape.PointingHandCursor)
-            b.pid = pid
-            self.navs.addButton(b, i)
-            nl.addWidget(b)
+            pid, key, _icon = entry
+            name = tr(key) if key else ("Wi-Fi" if pid == "wifi" else "Bluetooth")
+            it = QtWidgets.QListWidgetItem(name)
+            it.setData(Qt.ItemDataRole.UserRole, pid)
+            self.sections.addItem(it)
+            self.items.append(it)
             # a page is built the first time it's opened: Settings opens at once
             page = QtWidgets.QWidget()
             page.maker = makers[pid]
             self.pages.append(page)
             self.stack.addWidget(page)
-            i += 1
-        nl.addStretch(1)
-        scroll.setWidget(navw)
-        sl.addWidget(scroll, 1)
-        self.navs.idClicked.connect(self.go)
-        lay.addWidget(side)
-        lay.addWidget(self.stack, 1)
+        self.sections.currentItemChanged.connect(self.section_picked)
+        panes.addWidget(self.stack, 1)
+        panes.addWidget(self._line())
+
+        # right: how it is now, and the changes (with undo)
+        right = QtWidgets.QFrame()
+        right.setObjectName("rightPane")
+        right.setFixedWidth(250)
+        rv = QtWidgets.QVBoxLayout(right)
+        rv.setContentsMargins(14, 14, 14, 14)
+        rv.setSpacing(8)
+        rv.addWidget(label(tr("sx_now") if tr("sx_now") != "sx_now" else "now", "monoNote"))
+        self.now = NowView()
+        rv.addWidget(self.now)
+        rv.addSpacing(8)
+        rv.addWidget(label(tr("ch_all").lower(), "monoNote"))
+        self.ch_box = QtWidgets.QVBoxLayout()
+        self.ch_box.setSpacing(0)
+        rv.addLayout(self.ch_box)
+        rv.addStretch(1)
+        panes.addWidget(right)
+        root.addLayout(panes, 1)
+
+        # the key bar
+        bar = QtWidgets.QFrame()
+        bar.setObjectName("keyBar")
+        bar.setFixedHeight(34)
+        bl = QtWidgets.QHBoxLayout(bar)
+        bl.setContentsMargins(14, 0, 14, 0)
+        bl.setSpacing(14)
+        for k, what in (("j k", "move"), ("tab", "sections ⇄ settings"), ("h l", "change"), ("space", "on / off"),
+                        ("/", "ask"), ("u", "undo")):
+            kl = QtWidgets.QLabel(k)
+            kl.setObjectName("key")
+            bl.addWidget(kl)
+            bl.addWidget(label(what, "monoNote", wrap=False))
+        bl.addStretch(1)
+        bl.addWidget(label(f"all {len(PAGE_LIST)} sections", "monoNote", wrap=False))
+        root.addWidget(bar)
+
+        self._last_ch = None
         ids = [p for p, *_ in PAGE_LIST]
         self.go(ids.index(self.start) if self.start in ids else 0)
+        self.paint_states()
+        self.fill_changes()
+        QtCore.QTimer.singleShot(0, self.sections.setFocus)
+
+    def _line(self):
+        f = QtWidgets.QFrame()
+        f.setObjectName("paneLine")
+        f.setFixedWidth(1)
+        return f
+
+    def section_picked(self, it, _prev=None):
+        if it is not None and it in self.items:
+            i = self.items.index(it)
+            if self.stack.currentIndex() != i or getattr(self.pages[i], "maker", None):
+                self.go(i)
 
     def go(self, i):
         if getattr(self.pages[i], "maker", None):
@@ -1636,24 +1989,169 @@ class Settings(QtWidgets.QWidget):
         cur = self.stack.currentWidget()
         if cur and cur is not self.pages[i] and hasattr(cur, "hidden"):
             cur.hidden()
-        self.navs.button(i).setChecked(True)
         self.stack.setCurrentIndex(i)
+        if self.sections.currentItem() is not self.items[i]:
+            self.sections.blockSignals(True)
+            self.sections.setCurrentItem(self.items[i])
+            self.sections.blockSignals(False)
         self.start = PAGE_LIST[i][0]
         pg = self.pages[i]
         if not getattr(pg, "_grouped", False) and hasattr(pg, "lay"):
             pg._grouped = True
             group_rows(pg.lay)
         pg.shown()
+        self.paint_now()
+
+    # ---- live states
+    def refresh_states(self):
+        if self._worker is not None and self._worker.isRunning():
+            return
+        self._worker = StateWorker(self)
+        self._worker.done.connect(self.got_states)
+        self._worker.start()
+
+    def got_states(self, s):
+        self.states = s
+        self.paint_states()
+
+    def paint_states(self):
+        for it in self.items:
+            it.setData(Qt.ItemDataRole.UserRole + 2, self.states.get(it.data(Qt.ItemDataRole.UserRole), ""))
+        self.paint_now()
+
+    def paint_now(self):
+        it = self.items[self.stack.currentIndex()] if self.items else None
+        if it is not None:
+            pid = it.data(Qt.ItemDataRole.UserRole)
+            self.now.show_for(pid, it.text(), self.states.get(pid, ""))
+
+    # ---- changes, with undo
+    def fill_changes(self):
+        items = list(reversed(changes()))[:8]
+        key = [(c.get("when"), c.get("what")) for c in items]
+        if key == self._last_ch:
+            return
+        self._last_ch = key
+        while self.ch_box.count():
+            w = self.ch_box.takeAt(0).widget()
+            if w:
+                w.deleteLater()
+        if not items:
+            self.ch_box.addWidget(label(tr("ch_none"), "cardSub"))
+        p = U.palette()
+        for c in items:
+            row = QtWidgets.QFrame()
+            row.setStyleSheet(f"QFrame {{ border-top: 1px solid {p['line']}; background: transparent; }} QLabel {{ border: none; }}")
+            h = QtWidgets.QHBoxLayout(row)
+            h.setContentsMargins(0, 5, 0, 5)
+            h.setSpacing(8)
+            when = label(time.strftime("%H:%M", time.localtime(c.get("when", 0))), "monoNote", wrap=False)
+            h.addWidget(when)
+            what = label(change_title(c), None)
+            what.setStyleSheet(f"font-family: '{MONO}'; font-size: 11px; color: {p['text']}; border: none;")
+            h.addWidget(what, 1)
+            u = QtWidgets.QPushButton("u")
+            u.setObjectName("undoBtn")
+            u.setToolTip(tr("uc_undo"))
+            u.setCursor(Qt.CursorShape.PointingHandCursor)
+            u.clicked.connect(lambda _c=False, c=c: self.undo(c))
+            h.addWidget(u)
+            self.ch_box.addWidget(row)
+
+    def undo(self, c=None):
+        if c is None:
+            items = changes()
+            if not items:
+                return
+            c = items[-1]
+        undo_change(c)
+        self._last_ch = None
+        self.fill_changes()
+        self.refresh_states()
+        pg = self.stack.currentWidget()
+        if hasattr(pg, "shown"):
+            pg.shown()
+
+    # ---- keys: j k move, tab between panes, / ask, u undo
+    def eventFilter(self, obj, ev):
+        if ev.type() != QtCore.QEvent.Type.KeyPress or not self.isActiveWindow():
+            return False
+        fw = QtWidgets.QApplication.focusWidget()
+        typing = isinstance(fw, (QtWidgets.QLineEdit, QtWidgets.QTextEdit, QtWidgets.QPlainTextEdit, QtWidgets.QAbstractSpinBox)) \
+            or (isinstance(fw, QtWidgets.QComboBox) and fw.isEditable())
+        k = ev.key()
+        if fw is self.search and k == Qt.Key.Key_Escape:
+            self.search.clear()
+            self.sections.setFocus()
+            return True
+        if typing or ev.modifiers() & (Qt.KeyboardModifier.ControlModifier | Qt.KeyboardModifier.AltModifier):
+            return False
+        if k == Qt.Key.Key_Slash:
+            self.search.setFocus()
+            return True
+        if k == Qt.Key.Key_U:
+            self.undo()
+            return True
+        if k in (Qt.Key.Key_J, Qt.Key.Key_K) and (fw is self.sections or fw is None or fw is self):
+            self.step(1 if k == Qt.Key.Key_J else -1)
+            return True
+        if k in (Qt.Key.Key_J, Qt.Key.Key_K):
+            # inside the settings: next / previous control
+            self.focusNextPrevChild(k == Qt.Key.Key_J)
+            return True
+        if k == Qt.Key.Key_Tab and fw is self.sections:
+            pg = self.stack.currentWidget()
+            pg.setFocus()
+            pg.focusNextChild()
+            return True
+        if k == Qt.Key.Key_Backtab or (k == Qt.Key.Key_Tab and ev.modifiers() & Qt.KeyboardModifier.ShiftModifier):
+            self.sections.setFocus()
+            return True
+        if k in (Qt.Key.Key_H, Qt.Key.Key_L) and fw is not None and fw is not self.sections:
+            fake = QtGui.QKeyEvent(QtCore.QEvent.Type.KeyPress, Qt.Key.Key_Left if k == Qt.Key.Key_H else Qt.Key.Key_Right,
+                                   Qt.KeyboardModifier.NoModifier)
+            QtWidgets.QApplication.sendEvent(fw, fake)
+            return True
+        return False
+
+    def step(self, d):
+        i = self.stack.currentIndex() + d
+        visible = [n for n, it in enumerate(self.items) if not it.isHidden()]
+        if not visible:
+            return
+        cands = [n for n in visible if (n > self.stack.currentIndex() if d > 0 else n < self.stack.currentIndex())]
+        i = (cands[0] if d > 0 else cands[-1]) if cands else self.stack.currentIndex()
+        self.go(i)
+        self.sections.setFocus()
+
+    # ---- ask
+    def matches(self, text):
+        words = [w for w in text.lower().replace("?", " ").split() if len(w) > 1]
+        hits = []
+        for it in self.items:
+            pid = it.data(Qt.ItemDataRole.UserRole)
+            hay = (it.text() + " " + self.WORDS.get(pid, "")).lower()
+            score = sum(1 for w in words if w in hay)
+            if score:
+                hits.append((score, it))
+        return [it for _s, it in sorted(hits, key=lambda x: -x[0])]
 
     def filter(self, text):
-        text = text.lower().strip()
-        for b in self.navs.buttons():
-            b.setVisible(not text or text in b.text().lower())
+        text = text.strip()
+        hits = self.matches(text) if text else []
+        for it in self.items:
+            it.setHidden(bool(text) and it not in hits)
         for g in self.groups:
-            g.setVisible(not text)
+            g.setHidden(bool(text))
+
+    def go_first(self):
+        hits = self.matches(self.search.text())
+        if hits:
+            self.go(self.items.index(hits[0]))
+            self.sections.setFocus()
 
     def restyle(self, rebuild=False):
-        QtWidgets.QApplication.instance().setStyleSheet(U.qss())
+        QtWidgets.QApplication.instance().setStyleSheet(U.qss() + dense_qss())
         if rebuild:
             QtCore.QTimer.singleShot(0, self.build)
 
@@ -1666,11 +2164,16 @@ def main():
     app = QtWidgets.QApplication(sys.argv)
     app.setApplicationName("Udaya Settings")
     app.setDesktopFileName("org.udaya.settings")
-    app.setStyleSheet(U.qss())
+    app.setStyleSheet(U.qss() + dense_qss())
     w = Settings(start)
-    U.watch_theme(app, lambda: [p.fill() for p in w.pages if isinstance(p, AppearancePage)])
+    U.watch_theme(app, lambda: (app.setStyleSheet(U.qss() + dense_qss()), [p.fill() for p in w.pages if isinstance(p, AppearancePage)]))
     scr = app.primaryScreen().availableGeometry()
-    w.resize(min(1100, int(scr.width() * 0.8)), min(760, int(scr.height() - 150)))
+    w.resize(min(1240, int(scr.width() * 0.9)), min(760, int(scr.height() - 150)))
+    if os.environ.get("UDAYA_SHOT_SIZE"):         # checks: a laptop-sized window
+        w.resize(*map(int, os.environ["UDAYA_SHOT_SIZE"].split("x")))
+    if os.environ.get("UDAYA_SHOT_SIZE"):       # CI previews: a laptop-sized window
+        sw, sh = map(int, os.environ["UDAYA_SHOT_SIZE"].split("x"))
+        w.resize(sw, sh)
     w.show()
     if os.environ.get("UDAYA_SHOT"):              # a picture of the window, then quit (checks)
         QtCore.QTimer.singleShot(1500, lambda: (w.grab().save(os.environ["UDAYA_SHOT"]), app.quit()))
