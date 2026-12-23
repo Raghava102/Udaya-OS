@@ -374,9 +374,9 @@ Item {
                         SequentialAnimation on opacity { running: cc.recording && !cc.lite; loops: Animation.Infinite
                             NumberAnimation { to: 0.3; duration: 600 } NumberAnimation { to: 1; duration: 600 } } }
                     Text { x: 28; anchors.verticalCenter: parent.verticalCenter; width: parent.width - x - (lineBtn.visible ? lineBtn.width + 16 : 12)
-                           text: cc.line ? cc.line.text : ""; color: cc.ink; font.family: cc.font_; font.pixelSize: 12.5; elide: Text.ElideRight }
+                           text: cc.line ? cc.line.text : ""; color: cc.ink; font.family: cc.font_; font.pixelSize: 12; elide: Text.ElideRight }
                     Pill { id: lineBtn; anchors.right: parent.right; anchors.rightMargin: 6; anchors.verticalCenter: parent.verticalCenter
-                           visible: cc.line && cc.line.act !== ""; label: cc.line ? cc.line.act : ""; strong: true
+                           visible: !!(cc.line && cc.line.act !== ""); label: cc.line ? cc.line.act : ""; strong: true
                            onTap: if (cc.line && cc.line.go) cc.line.go() }
                 }
             }
@@ -410,7 +410,7 @@ Item {
                     Column {
                         x: 40; anchors.verticalCenter: parent.verticalCenter; width: parent.width - x - (undo.visible ? undo.width + 16 : 12)
                         Text { width: parent.width; text: cc.answer ? cc.answer.text : ""; color: cc.ink; font.family: cc.font_; font.pixelSize: 13; font.weight: Font.DemiBold; elide: Text.ElideRight }
-                        Text { width: parent.width; text: cc.answer ? cc.answer.sub : ""; color: cc.ink_(0.62); font.family: cc.font_; font.pixelSize: 11.5; elide: Text.ElideRight }
+                        Text { width: parent.width; text: cc.answer ? cc.answer.sub : ""; color: cc.ink_(0.62); font.family: cc.font_; font.pixelSize: 11; elide: Text.ElideRight }
                     }
                     Pill { id: undo; anchors.right: parent.right; anchors.rightMargin: 10; anchors.verticalCenter: parent.verticalCenter
                            visible: !!(cc.answer && cc.answer.undo); label: cc.tr("uc_undo")
@@ -434,7 +434,7 @@ Item {
                         Column {
                             x: 32; anchors.verticalCenter: parent.verticalCenter; width: parent.width - x - privBtn.width - 18
                             Text { text: cam ? cc.tr("uc_camon") : cc.tr("uc_micon"); color: cc.ink; font.family: cc.font_; font.pixelSize: 13; font.weight: Font.DemiBold }
-                            Text { width: parent.width; elide: Text.ElideRight; text: modelData.app || cc.tr("uc_someapp"); color: cc.ink_(0.62); font.family: cc.font_; font.pixelSize: 11.5 }
+                            Text { width: parent.width; elide: Text.ElideRight; text: modelData.app || cc.tr("uc_someapp"); color: cc.ink_(0.62); font.family: cc.font_; font.pixelSize: 11 }
                         }
                         Pill {
                             id: privBtn
@@ -481,8 +481,8 @@ Item {
                                 Column {
                                     anchors.centerIn: parent; spacing: 3; width: parent.width - 8
                                     LineIcon { anchors.horizontalCenter: parent.horizontalCenter; width: 20; height: 20; d: modelData.d; color: modelData.on ? cc.ink : cc.ink_(0.55) }
-                                    Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: modelData.name; color: cc.ink; font.family: cc.font_; font.pixelSize: 11.5; font.weight: Font.DemiBold; elide: Text.ElideRight }
-                                    Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: modelData.sub; color: cc.ink_(0.6); font.family: cc.font_; font.pixelSize: 10.5; elide: Text.ElideRight }
+                                    Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: modelData.name; color: cc.ink; font.family: cc.font_; font.pixelSize: 11; font.weight: Font.DemiBold; elide: Text.ElideRight }
+                                    Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: modelData.sub; color: cc.ink_(0.6); font.family: cc.font_; font.pixelSize: 10; elide: Text.ElideRight }
                                 }
                                 Rectangle { anchors.bottom: parent.bottom; anchors.horizontalCenter: parent.horizontalCenter; width: parent.width * 0.52; height: 3; radius: 1.5
                                             color: modelData.on ? cc.amber : "transparent" }
@@ -523,7 +523,7 @@ Item {
                             }
                         }
                         Text { visible: cc.busy && cc.nets.length === 0 && cc.wifi; x: 10; height: 34; verticalAlignment: Text.AlignVCenter
-                               text: cc.tr("uc_looking"); color: cc.ink_(0.6); font.family: cc.font_; font.pixelSize: 12.5 }
+                               text: cc.tr("uc_looking"); color: cc.ink_(0.6); font.family: cc.font_; font.pixelSize: 12 }
 
                         // the internet: speed, and Fix internet
                         Rectangle { visible: cc.wifi && !cc.flight; x: 4; width: parent.width - 8; height: 1; color: cc.wellEdge }
@@ -534,7 +534,7 @@ Item {
                                 x: 10; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 20 - netBtns.width
                                 Text { text: cc.tr("uc_internet"); color: cc.ink; font.family: cc.font_; font.pixelSize: 13; font.weight: Font.DemiBold }
                                 Text {
-                                    width: parent.width; elide: Text.ElideRight; font.family: cc.font_; font.pixelSize: 11.5
+                                    width: parent.width; elide: Text.ElideRight; font.family: cc.font_; font.pixelSize: 11
                                     color: cc.slow ? "#ff8a7a" : cc.ink_(0.62)
                                     text: cc.fixing ? cc.tr("uc_fixing")
                                         : cc.speed === "checking" ? cc.tr("uc_checking")
@@ -591,7 +591,7 @@ Item {
                             }
                         }
                         Text { visible: cc.bt && !cc.busy && cc.devs.length === 0; x: 10; height: 34; verticalAlignment: Text.AlignVCenter
-                               text: cc.tr("uc_nopaired"); color: cc.ink_(0.6); font.family: cc.font_; font.pixelSize: 12.5 }
+                               text: cc.tr("uc_nopaired"); color: cc.ink_(0.6); font.family: cc.font_; font.pixelSize: 12 }
                         ListRow { label: cc.tr("uc_adddev"); dim: true; onTap: cc.action("open:bluetooth") }
                     }
                 }
@@ -632,7 +632,7 @@ Item {
             }
             Rise {
                 n: 4; visible: cc.saver || cc.silent; height: 16
-                Text { width: parent.width; elide: Text.ElideRight; font.family: cc.font_; font.pixelSize: 11.5; color: cc.ink_(0.65)
+                Text { width: parent.width; elide: Text.ElideRight; font.family: cc.font_; font.pixelSize: 11; color: cc.ink_(0.65)
                        text: [cc.silent ? cc.tr("uc_silentnote") : "", cc.saver ? cc.tr("uc_savernote") : ""].filter(s => s).join("  ·  ") }
             }
 
@@ -664,8 +664,8 @@ Item {
                                     border.color: on ? cc.amber : cc.wellEdge
                                     Column {
                                         anchors.centerIn: parent; width: parent.width - 10; spacing: 2
-                                        Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: modelData.name; color: cc.ink; font.family: cc.font_; font.pixelSize: 12.5; font.weight: Font.DemiBold; elide: Text.ElideRight }
-                                        Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: modelData.sub; color: cc.ink_(0.6); font.family: cc.font_; font.pixelSize: 10.5; elide: Text.ElideRight }
+                                        Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: modelData.name; color: cc.ink; font.family: cc.font_; font.pixelSize: 12; font.weight: Font.DemiBold; elide: Text.ElideRight }
+                                        Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: modelData.sub; color: cc.ink_(0.6); font.family: cc.font_; font.pixelSize: 10; elide: Text.ElideRight }
                                     }
                                     MouseArea { id: pM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: cc.action("screens:" + modelData.id) }
                                 }
@@ -702,7 +702,7 @@ Item {
                     Column {
                         x: 58; anchors.verticalCenter: parent.verticalCenter; width: parent.width - x - 104
                         Text { width: parent.width; elide: Text.ElideRight; text: cc.media ? (cc.media.title || "") : ""; color: cc.ink; font.family: cc.font_; font.pixelSize: 13; font.weight: Font.DemiBold }
-                        Text { width: parent.width; elide: Text.ElideRight; text: cc.media ? (cc.media.artist || "") : ""; color: cc.ink_(0.6); font.family: cc.font_; font.pixelSize: 11.5 }
+                        Text { width: parent.width; elide: Text.ElideRight; text: cc.media ? (cc.media.artist || "") : ""; color: cc.ink_(0.6); font.family: cc.font_; font.pixelSize: 11 }
                     }
                     Row {
                         anchors.right: parent.right; anchors.rightMargin: 10; anchors.verticalCenter: parent.verticalCenter; spacing: 4
@@ -748,7 +748,7 @@ Item {
                             }
                         }
                         Text { x: 10; width: parent.width - 20; wrapMode: Text.WordWrap; bottomPadding: 4
-                               text: cc.tr("uc_capnote"); color: cc.ink_(0.6); font.family: cc.font_; font.pixelSize: 11.5 }
+                               text: cc.tr("uc_capnote"); color: cc.ink_(0.6); font.family: cc.font_; font.pixelSize: 11 }
                     }
                 }
             }
@@ -869,7 +869,7 @@ Item {
         property string d: ""
         signal moved(real v)
         signal iconTap()
-        readonly property real shown: drag.pressed ? drag.v : value
+        readonly property real shown: dragArea.pressed ? dragArea.v : value
         opacity: enabled ? 1 : 0.4
         LineIcon { id: si; anchors.verticalCenter: parent.verticalCenter; width: 18; height: 18; d: ss.d; color: cc.ink_(0.8); stroke: 2
                    MouseArea { anchors.fill: parent; anchors.margins: -6; cursorShape: Qt.PointingHandCursor; onClicked: ss.iconTap() } }
@@ -891,12 +891,12 @@ Item {
             }
             Rectangle {
                 x: track.width * ss.shown - width / 2; anchors.verticalCenter: parent.verticalCenter
-                width: drag.pressed ? 18 : 16; height: width; radius: width / 2
+                width: dragArea.pressed ? 18 : 16; height: width; radius: width / 2
                 color: "#fff7ea"; border.color: Qt.rgba(1, 0.71, 0.28, 0.9); border.width: 2
                 Behavior on width { NumberAnimation { duration: 90 } }
             }
             MouseArea {
-                id: drag
+                id: dragArea
                 property real v: 0
                 anchors.fill: parent; anchors.topMargin: -4; anchors.bottomMargin: -4
                 cursorShape: Qt.PointingHandCursor
