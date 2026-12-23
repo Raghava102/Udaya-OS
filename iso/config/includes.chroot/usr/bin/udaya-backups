@@ -1,0 +1,502 @@
+#!/usr/bin/python3
+"""Udaya Backups: is the system safe, back up now, undo the last update, and put the
+system back to an earlier day. Timeshift does the work (/usr/lib/udaya/backups)."""
+import json
+import os
+import re
+import subprocess
+import sys
+from datetime import datetime
+from pathlib import Path
+
+sys.path.insert(0, "/usr/lib/udaya/python")
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib/udaya/python"))
+import udaya_app as K  # noqa: E402
+import udaya_tiles as T  # noqa: E402
+import udaya_ui as U  # noqa: E402
+from PyQt6 import QtCore, QtGui, QtWidgets  # noqa: E402
+from PyQt6.QtCore import Qt  # noqa: E402
+
+t = K.t
+HELPER = "/usr/lib/udaya/backups"
+LISTER = "/usr/lib/udaya/backups-list"
+KINDS = {"O": t("bk_k_you", "By you"), "D": t("bk_k_daily", "Daily"), "W": t("bk_k_weekly", "Weekly"),
+         "M": t("bk_k_monthly", "Monthly"), "H": t("bk_k_hourly", "Hourly"), "B": t("bk_k_boot", "At start")}
+
+
+def when_of(name):
+    try:
+        return datetime.strptime(name, "%Y-%m-%d_%H-%M-%S")
+    except ValueError:
+        return None
+
+
+def nice_day(d):
+    now = datetime.now()
+    if d.date() == now.date():
+        return t("bk_today", "Today") + ", " + T.hm(d, with_ampm=True)
+    if (now.date() - d.date()).days == 1:
+        return t("bk_yesterday", "Yesterday") + ", " + T.hm(d, with_ampm=True)
+    return d.strftime("%a %d %b").replace(" 0", " ")
+
+
+def kind_of(s):
+    if "before" in (s.get("desc") or "").lower():
+        return t("bk_k_update", "Before update")
+    for c in s.get("tags") or "":
+        if c in KINDS:
+            return KINDS[c]
+    return ""
+
+
+def since(d):
+    """What changed since a backup: apps installed or updated, settings changed."""
+    lines = []
+    installed, upgraded, system = [], [], []
+    try:
+        block_time = None
+        for ln in Path("/var/log/apt/history.log").read_text(errors="replace").splitlines():
+            if ln.startswith("Start-Date:"):
+                try:
+                    block_time = datetime.strptime(ln.split(":", 1)[1].strip(), "%Y-%m-%d  %H:%M:%S")
+                except ValueError:
+                    block_time = None
+            elif block_time and block_time > d and ln.startswith(("Install:", "Upgrade:")):
+                pk = [x.split(":")[0] for x in re.findall(r"([\w.+-]+:\w+) \(", ln)]
+                for name in pk:
+                    if name.startswith(("linux-image", "systemd", "libc6")):
+                        system.append(name)
+                    elif ln.startswith("Install:"):
+                        installed.append(name)
+                    else:
+                        upgraded.append(name)
+    except OSError:
+        pass
+    if installed:
+        lines.append(("+", t("bk_installed", "{n} apps installed: {w}").replace("{n}", str(len(installed)))
+                      .replace("{w}", ", ".join(installed[:3]) + ("…" if len(installed) > 3 else ""))))
+    if upgraded:
+        lines.append(("~", t("bk_updated", "{n} updated: {w}").replace("{n}", str(len(upgraded)))
+                      .replace("{w}", ", ".join(upgraded[:3]) + ("…" if len(upgraded) > 3 else ""))))
+    if system:
+        lines.append(("~", t("bk_system", "System update: {w}").replace("{w}", ", ".join(sorted(set(system))[:2]))))
+    try:
+        ch = json.loads((U.UDAYA / "changes.json").read_text())
+        n = sum(1 for c in ch if c.get("when", 0) > d.timestamp())
+        if n:
+            lines.append(("~", t("bk_settings", "{n} settings changed").replace("{n}", str(n))))
+    except (OSError, ValueError):
+        pass
+    return lines
+
+
+class Lister(QtCore.QThread):
+    done = QtCore.pyqtSignal(dict)
+
+    def run(self):
+        info = {}
+        try:
+            if os.environ.get("UDAYA_BACKUPS_DEMO"):         # screenshots in CI
+                info = json.loads(os.environ["UDAYA_BACKUPS_DEMO"])
+            elif os.path.exists(LISTER):
+                r = subprocess.run(["pkexec", LISTER], capture_output=True, text=True, timeout=90)
+                info = json.loads(r.stdout or "{}")
+        except (OSError, ValueError, subprocess.SubprocessError):
+            info = {}
+        self.done.emit(info)
+
+
+class SafeRing(QtWidgets.QWidget):
+    def __init__(self):
+        super().__init__()
+        self.setFixedSize(156, 156)
+        self.state = "busy"         # safe | old | none | busy
+
+    def paintEvent(self, _e):
+        c = T.p()
+        q = QtGui.QPainter(self)
+        q.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing)
+        col = {"safe": T.AMBER, "old": "#f7768e", "none": c["line"], "busy": c["line"]}[self.state]
+        q.setPen(QtGui.QPen(QtGui.QColor(col), 9))
+        q.drawEllipse(QtCore.QRectF(8, 8, 140, 140))
+        q.setPen(QtGui.QPen(QtGui.QColor(col if self.state != "none" else c["note"]), 3,
+                            cap=Qt.PenCapStyle.RoundCap, join=Qt.PenJoinStyle.RoundJoin))
+        if self.state == "safe":
+            path = QtGui.QPainterPath(QtCore.QPointF(66, 66))
+            path.lineTo(76, 76)
+            path.lineTo(92, 58)
+            q.drawPath(path)
+        elif self.state in ("old", "none"):
+            q.drawLine(QtCore.QPointF(78, 54), QtCore.QPointF(78, 72))
+            q.drawPoint(QtCore.QPointF(78, 80))
+        q.setPen(QtGui.QColor(c["note"]))
+        f = QtGui.QFont()
+        f.setPixelSize(12)
+        q.setFont(f)
+        word = {"safe": t("bk_allsafe", "All safe"), "old": t("bk_old", "Back up soon"), "none": t("bk_none", "No backup yet"),
+                "busy": t("bk_looking", "Looking…")}[self.state]
+        q.drawText(QtCore.QRectF(0, 86, 156, 20), Qt.AlignmentFlag.AlignCenter, word)
+
+
+def card():
+    f = QtWidgets.QFrame()
+    f.setObjectName("bkCard")
+    return f
+
+
+class Backups(K.AppWindow):
+    APP_ID = "org.udaya.backups"
+    APP_NAME = t("bk_name", "Backups")
+    APP_ICON = "shield"
+    APP_ABOUT = t("bk_about", "Keeps copies of the system so a bad update or setting can be undone. Your files in Home are not touched.")
+    SIDEBAR = False
+    SEARCH = False
+    KEYS = [("b", t("bk_k_now", "Back up now")), ("u", t("bk_k_undo", "Undo the last update")), ("F5", t("bk_k_reload", "Look again"))]
+
+    def __init__(self):
+        super().__init__()
+        self.info = {}
+        self.busy = False
+        self.set_title("")
+        body = QtWidgets.QWidget()
+        h = QtWidgets.QHBoxLayout(body)
+        h.setContentsMargins(24, 18, 24, 22)
+        h.setSpacing(24)
+
+        # left: the ring, the line, Back up now, Undo the last update; settings under it
+        left = QtWidgets.QVBoxLayout()
+        left.setSpacing(16)
+        top = card()
+        tv = QtWidgets.QVBoxLayout(top)
+        tv.setContentsMargins(22, 22, 22, 22)
+        tv.setSpacing(10)
+        self.ring = SafeRing()
+        tv.addWidget(self.ring, 0, Qt.AlignmentFlag.AlignHCenter)
+        self.big = T.label("", 17, bold=True)
+        self.big.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        tv.addWidget(self.big)
+        self.next = T.label("", 12, T.p()["note"])
+        self.next.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.next.setWordWrap(True)
+        tv.addWidget(self.next)
+        self.now_btn = QtWidgets.QPushButton(t("bk_now", "Back up now"))
+        self.now_btn.setObjectName("bkPrimary")
+        self.now_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.now_btn.clicked.connect(self.back_up)
+        tv.addWidget(self.now_btn)
+        self.undo_btn = QtWidgets.QPushButton(t("bk_undo", "Undo the last update"))
+        self.undo_btn.setObjectName("bkGhost")
+        self.undo_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.undo_btn.clicked.connect(self.undo_update)
+        tv.addWidget(self.undo_btn)
+        left.addWidget(top)
+
+        sets = card()
+        sv = QtWidgets.QVBoxLayout(sets)
+        sv.setContentsMargins(0, 0, 0, 0)
+        sv.setSpacing(0)
+        self.often = QtWidgets.QButtonGroup(self)
+        seg = QtWidgets.QHBoxLayout()
+        seg.setSpacing(2)
+        for i, (key, word) in enumerate((("daily", t("bk_daily", "Daily")), ("weekly", t("bk_weekly", "Weekly")))):
+            b = QtWidgets.QPushButton(word)
+            b.setObjectName("chip")
+            b.setCheckable(True)
+            b.key = key
+            self.often.addButton(b, i)
+            seg.addWidget(b)
+        self.often.buttonClicked.connect(lambda b: self.set_("schedule", b.key))
+        self.keep = QtWidgets.QComboBox()
+        for n in (3, 5, 10):
+            self.keep.addItem(t("bk_keepn", "{n} backups").replace("{n}", str(n)), n)
+        self.keep.activated.connect(lambda i: self.set_("keep", str(self.keep.itemData(i))))
+        self.where_btn = QtWidgets.QPushButton(t("bk_change", "Change"))
+        self.where_btn.setObjectName("chip")
+        self.where_btn.clicked.connect(lambda: QtCore.QProcess.startDetached("timeshift-launcher", []))
+        self.before = T.Switch(True)
+        self.before.clicked.connect(lambda on: self.set_("before-update", "on" if on else "off"))
+        self.where_sub = None
+        for i, (title, sub, w) in enumerate(((t("bk_often", "How often"), "", seg), (t("bk_keep", "Keep"), t("bk_keep_sub", "Older ones go"), self.keep),
+                                             (t("bk_where", "Where"), "…", self.where_btn),
+                                             (t("bk_before", "Before every update"), "", self.before))):
+            r = QtWidgets.QFrame()
+            r.setObjectName("bkRow" if i else "bkRowFirst")
+            rl = QtWidgets.QHBoxLayout(r)
+            rl.setContentsMargins(16, 10, 14, 10)
+            col = QtWidgets.QVBoxLayout()
+            col.setSpacing(1)
+            col.addWidget(T.label(title, 13, bold=True))
+            if sub:
+                s = T.label(sub, 11.5, T.p()["note"])
+                col.addWidget(s)
+                if title == t("bk_where", "Where"):
+                    self.where_sub = s
+            rl.addLayout(col, 1)
+            if isinstance(w, QtWidgets.QLayout):
+                rl.addLayout(w)
+            else:
+                rl.addWidget(w)
+            sv.addWidget(r)
+        left.addWidget(sets)
+        left.addStretch(1)
+        lw = QtWidgets.QWidget()
+        lw.setLayout(left)
+        lw.setFixedWidth(340)
+        h.addWidget(lw)
+
+        # right: the list, and what changed since the picked one
+        right = QtWidgets.QVBoxLayout()
+        right.setSpacing(12)
+        head = QtWidgets.QHBoxLayout()
+        head.addWidget(T.label(t("bk_name", "Backups"), 22, bold=True), 1)
+        self.count = T.label("", 12, T.p()["note"])
+        head.addWidget(self.count)
+        right.addLayout(head)
+        self.list_card = card()
+        self.list_lay = QtWidgets.QVBoxLayout(self.list_card)
+        self.list_lay.setContentsMargins(0, 0, 0, 0)
+        self.list_lay.setSpacing(0)
+        right.addWidget(self.list_card)
+        self.since_card = card()
+        self.since_lay = QtWidgets.QVBoxLayout(self.since_card)
+        self.since_lay.setContentsMargins(16, 12, 16, 12)
+        self.since_lay.setSpacing(6)
+        right.addWidget(self.since_card)
+        right.addStretch(1)
+        h.addLayout(right, 1)
+        self.content.addWidget(body)
+        self.picked = None
+        self.restyle_bk()
+        QtGui.QShortcut(QtGui.QKeySequence("b"), self, self.back_up)
+        QtGui.QShortcut(QtGui.QKeySequence("u"), self, self.undo_update)
+        QtGui.QShortcut(QtGui.QKeySequence("F5"), self, self.load)
+        self.add_menu(t("bk_k_reload", "Look again"), self.load, "undo", "F5")
+        self.add_menu(t("bk_advanced", "Timeshift (advanced)…"), lambda: QtCore.QProcess.startDetached("timeshift-launcher", []))
+        self.load()
+
+    def restyle_bk(self):
+        c = T.p()
+        self.setStyleSheet(T.tiles_qss() + f"""
+QFrame#bkCard {{ background: {c['card']}; border: 1px solid {c['line']}; border-radius: 14px; }}
+QFrame#bkRow {{ border: none; border-top: 1px solid {c['line']}; background: transparent; }}
+QFrame#bkRowFirst {{ border: none; background: transparent; }}
+QFrame#bkItem {{ border: none; border-top: 1px solid {c['line']}; background: transparent; }}
+QFrame#bkItemFirst {{ border: none; background: transparent; border-top-left-radius: 14px; border-top-right-radius: 14px; }}
+QFrame#bkItem[picked="true"], QFrame#bkItemFirst[picked="true"] {{ background: {U.mix(c['card'], c['accent'], 0.14)}; }}
+QPushButton#bkPrimary {{ background: {T.AMBER}; color: #16121f; border: none; border-radius: 18px; padding: 10px; font-weight: 700; font-size: 13px; }}
+QPushButton#bkPrimary:disabled {{ background: {c['line']}; color: {c['note']}; }}
+QPushButton#bkGhost {{ background: transparent; color: {c['text']}; border: 1px solid {c['line']}; border-radius: 18px; padding: 9px; font-size: 13px; }}
+QPushButton#bkGhost:hover, QPushButton#restore:hover {{ background: {c['hover']}; }}
+QPushButton#restore {{ background: transparent; border: 1px solid {c['line']}; border-radius: 15px; padding: 5px 14px; color: {c['text']}; }}
+""")
+
+    def on_theme(self):
+        if hasattr(self, "list_lay"):
+            self.restyle_bk()
+            self.show_info()
+
+    # ---- the list
+    def load(self):
+        if self.busy:
+            return
+        self.ring.state = "busy"
+        self.ring.update()
+        self.lister = Lister(self)
+        self.lister.done.connect(self.got)
+        self.lister.start()
+
+    def got(self, info):
+        self.info = info
+        snaps = info.get("snapshots") or []
+        if snaps and (self.picked is None or self.picked not in [s["name"] for s in snaps]):
+            self.picked = snaps[0]["name"]
+        self.show_info()
+
+    def show_info(self):
+        info = dict(self.info)
+        if (info.get("device") or "").startswith("/dev/"):
+            info["device"] = t("bk_thisdisk", "this computer's disk")
+        c = T.p()
+        snaps = info.get("snapshots") or []
+        ready = info.get("ready", False)
+        newest = when_of(snaps[0]["name"]) if snaps else None
+        if not ready:
+            self.ring.state = "none"
+            self.big.setText(t("bk_notready", "Backups start once Udaya is installed"))
+            self.next.setText(t("bk_notready_sub", "They need a disk to keep them on (set up when you install)."))
+        elif newest is None:
+            self.ring.state = "none"
+            self.big.setText(t("bk_none_big", "No backup yet"))
+            self.next.setText(t("bk_none_sub", "Make the first one now: it takes a minute."))
+        else:
+            age = (datetime.now() - newest).days
+            limit = 8 if info.get("schedule") == "weekly" else 2
+            self.ring.state = "safe" if age < limit else "old"
+            self.big.setText(t("bk_lastline", "Backed up {w}").replace("{w}", nice_day(newest).lower()
+                             if newest.date() != datetime.now().date() else t("bk_today", "Today").lower() + ", " + T.hm(newest, True)))
+            nxt = t("bk_next_daily", "Next: every day") if info.get("schedule") != "weekly" else t("bk_next_weekly", "Next: every week")
+            dev = info.get("device", "")
+            self.next.setText(nxt + (f' · {t("bk_on", "on")} "{dev}"' if dev else ""))
+        self.ring.update()
+        self.now_btn.setEnabled(ready and not self.busy)
+        last_update = next((s for s in snaps if "before" in (s.get("desc") or "").lower()), None)
+        self.undo_btn.setEnabled(bool(last_update) and not self.busy)
+        self.undo_btn.setVisible(ready)
+        for b in self.often.buttons():
+            b.setChecked(b.key == info.get("schedule", "daily"))
+        k = self.keep.findData(int(info.get("keep", 5)))
+        self.keep.setCurrentIndex(k if k >= 0 else 1)
+        self.before.setChecked(bool(info.get("before_update", True)))
+        if self.where_sub is not None:
+            self.where_sub.setText((info.get("device") or "—") + (f" · {info['free']} {t('files_free', 'free')}" if info.get("free") else ""))
+        self.count.setText(t("bk_kept", "{n} kept").replace("{n}", str(len(snaps))) + (f" · {info['free']} {t('files_free', 'free')}" if info.get("free") else ""))
+
+        while self.list_lay.count():
+            w = self.list_lay.takeAt(0).widget()
+            if w:
+                w.deleteLater()
+        if not snaps:
+            e = T.label(t("bk_empty", "Backups you make show here. Restore puts the system back to that day."), 13, c["note"])
+            e.setWordWrap(True)
+            e.setContentsMargins(16, 16, 16, 16)
+            self.list_lay.addWidget(e)
+        for i, s in enumerate(snaps[:12]):
+            d = when_of(s["name"])
+            r = QtWidgets.QFrame()
+            r.setObjectName("bkItemFirst" if i == 0 else "bkItem")
+            r.setProperty("picked", s["name"] == self.picked)
+            r.setCursor(Qt.CursorShape.PointingHandCursor)
+            r.mousePressEvent = lambda _e, n=s["name"]: self.pick(n)
+            rl = QtWidgets.QHBoxLayout(r)
+            rl.setContentsMargins(18, 10, 14, 10)
+            rl.setSpacing(12)
+            dot = QtWidgets.QLabel()
+            dot.setFixedSize(9, 9)
+            dot.setStyleSheet(f"background: {T.AMBER if i == 0 else c['note']}; border-radius: 4px;")
+            rl.addWidget(dot)
+            col = QtWidgets.QVBoxLayout()
+            col.setSpacing(1)
+            col.addWidget(T.label(nice_day(d) if d else s["name"], 13, bold=True))
+            col.addWidget(T.label(kind_of(s) or (s.get("desc") or ""), 11.5, c["note"]))
+            rl.addLayout(col, 1)
+            b = QtWidgets.QPushButton("⟲  " + t("bk_restore", "Restore"))
+            b.setObjectName("restore")
+            b.setCursor(Qt.CursorShape.PointingHandCursor)
+            b.setEnabled(not self.busy)
+            b.clicked.connect(lambda _c, sn=s: self.restore(sn))
+            rl.addWidget(b)
+            more = QtWidgets.QPushButton("···")
+            more.setObjectName("small")
+            more.clicked.connect(lambda _c, sn=s, btn=more: self.more_menu(sn, btn))
+            rl.addWidget(more)
+            self.list_lay.addWidget(r)
+        self.show_since()
+
+    def pick(self, name):
+        self.picked = name
+        self.show_info()
+
+    def show_since(self):
+        while self.since_lay.count():
+            it = self.since_lay.takeAt(0)
+            if it.widget():
+                it.widget().deleteLater()
+            elif it.layout():
+                while it.layout().count():
+                    w = it.layout().takeAt(0).widget()
+                    if w:
+                        w.deleteLater()
+        c = T.p()
+        d = when_of(self.picked) if self.picked else None
+        self.since_card.setVisible(d is not None)
+        if d is None:
+            return
+        self.since_lay.addWidget(T.label(t("bk_since", "Since {w}, this changed").replace("{w}", nice_day(d)), 13, bold=True))
+        lines = since(d)
+        if not lines:
+            self.since_lay.addWidget(T.label(t("bk_nothing", "Nothing installed or changed since then."), 12.5, c["sub"]))
+        for sign, text in lines:
+            h = QtWidgets.QHBoxLayout()
+            h.setSpacing(12)
+            s = T.label(sign, 13, "#9ece6a" if sign == "+" else T.AMBER, bold=True, is_mono=True)
+            s.setFixedWidth(12)
+            h.addWidget(s)
+            h.addWidget(T.label(text, 12.5), 1)
+            box = QtWidgets.QWidget()
+            box.setLayout(h)
+            self.since_lay.addWidget(box)
+        note = T.label(t("bk_note", "Restore puts the system back to that day. Your files in Home are not changed."), 11.5, c["note"])
+        note.setWordWrap(True)
+        self.since_lay.addWidget(note)
+
+    # ---- doing things (each asks for the password once)
+    def helper(self, args, done_text, then=None):
+        self.busy = True
+        self.show_info()
+        self.show_status(t("bk_working", "Working… keep the computer on"))
+        p = QtCore.QProcess(self)
+
+        def finished(code, _st):
+            self.busy = False
+            self.show_status("")
+            out = bytes(p.readAllStandardOutput()).decode(errors="replace")
+            if code == 0:
+                self.notify(done_text)
+                if then:
+                    then()
+            elif code in (126, 127):
+                self.notify(t("bk_cancel", "Cancelled"))
+            else:
+                self.notify(t("bk_failed", "That didn't work: ") + (out.strip().splitlines() or ["?"])[-1][:120])
+            self.load()
+        p.finished.connect(finished)
+        p.start("pkexec", [HELPER, *args])
+
+    def back_up(self):
+        if self.busy or not self.info.get("ready"):
+            return
+        self.helper(["create"], t("bk_made", "Backed up. All safe."))
+
+    def undo_update(self):
+        snaps = self.info.get("snapshots") or []
+        last = next((s for s in snaps if "before" in (s.get("desc") or "").lower()), None)
+        if last and not self.busy:
+            self.restore(last, undo=True)
+
+    def restore(self, s, undo=False):
+        d = when_of(s["name"])
+        title = t("bk_undo", "Undo the last update") if undo else t("bk_restore", "Restore")
+        text = t("bk_restore_q", "Put the system back to {w}? The computer restarts after. Your files in Home are not changed.") \
+            .replace("{w}", nice_day(d) if d else s["name"])
+        if not K.confirm(self, title, text, t("bk_restore_yes", "Restore and restart"), danger=True):
+            return
+        self.helper(["restore", s["name"]], t("bk_restored", "Restored. Restarting…"),
+                    then=lambda: QtCore.QTimer.singleShot(2500, lambda: QtCore.QProcess.startDetached("systemctl", ["reboot"])))
+
+    def more_menu(self, s, btn):
+        m = QtWidgets.QMenu(self)
+        m.addAction(K.icon("trash2"), t("bk_delete", "Delete this backup"), lambda: self.delete(s))
+        m.exec(btn.mapToGlobal(QtCore.QPoint(0, btn.height())))
+
+    def delete(self, s):
+        d = when_of(s["name"])
+        if K.confirm(self, t("bk_delete", "Delete this backup"), t("bk_delete_q", "Delete the backup from {w}?").replace("{w}", nice_day(d) if d else s["name"]),
+                     t("bk_delete", "Delete this backup"), danger=True):
+            self.helper(["delete", s["name"]], t("bk_deleted", "Deleted"))
+
+    def set_(self, key, val):
+        if not self.info.get("ready"):
+            return
+        p = QtCore.QProcess(self)
+        p.finished.connect(lambda *_: self.load())
+        p.start("pkexec", [HELPER, "set", key, val])
+
+    def _fit_screen(self):
+        scr = QtGui.QGuiApplication.primaryScreen()
+        a = scr.availableGeometry() if scr else QtCore.QRect(0, 0, 1366, 768)
+        self.resize(min(1100, int(a.width() * 0.85)), min(690, int(a.height() - 150)))
+        self.setMinimumSize(min(860, int(a.width() * 0.9)), min(520, int(a.height() * 0.8)))
+
+
+if __name__ == "__main__":
+    sys.exit(K.run(Backups))

@@ -1,0 +1,108 @@
+#!/usr/bin/python3
+"""Udaya Backups' helper (runs as root through pkexec): Timeshift underneath.
+
+  backups list                 JSON: where, free space, the backups, the settings
+  backups create               back up now
+  backups restore NAME         put the system back to that backup (restart after)
+  backups delete NAME
+  backups set schedule daily|weekly
+  backups set keep N
+  backups set before-update on|off
+"""
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+
+CONF = "/etc/timeshift/timeshift.json"
+HOOK = "/etc/apt/apt.conf.d/80udaya-snapshot"
+NAME = re.compile(r"^\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}$")
+
+
+def ts(*args, timeout=600):
+    if not shutil.which("timeshift"):
+        return 127, "timeshift is not installed"
+    r = subprocess.run(["timeshift", *args], capture_output=True, text=True, timeout=timeout)
+    return r.returncode, r.stdout + r.stderr
+
+
+def conf():
+    try:
+        return json.load(open(CONF))
+    except (OSError, ValueError):
+        return {}
+
+
+def list_():
+    c = conf()
+    out = {"ready": bool(c.get("backup_device_uuid")), "snapshots": [], "device": "", "free": "",
+           "schedule": "weekly" if c.get("schedule_daily") == "false" and c.get("schedule_weekly") == "true" else "daily",
+           "keep": int(c.get("count_daily", "5") or 5), "before_update": os.path.exists(HOOK), "mode": ""}
+    if not out["ready"]:
+        print(json.dumps(out))
+        return 0
+    rc, text = ts("--list", "--scripted", timeout=60)
+    for line in text.splitlines():
+        m = re.match(r"^\s*(Device|Mode|Status)\s*:\s*(.*)$", line)
+        if m:
+            out[m.group(1).lower()] = m.group(2).strip()
+        m = re.match(r"^\s*\d+\s+>\s+(\S+)\s+(\S*)\s*(.*)$", line)
+        if m and NAME.match(m.group(1)):
+            out["snapshots"].append({"name": m.group(1), "tags": m.group(2), "desc": m.group(3).strip()})
+        m = re.search(r"([\d.]+\s*[KMGT]?B)\s+free", line)
+        if m:
+            out["free"] = m.group(1)
+    out["snapshots"].sort(key=lambda s: s["name"], reverse=True)
+    print(json.dumps(out))
+    return 0
+
+
+def set_(key, val):
+    c = conf()
+    if key == "schedule" and val in ("daily", "weekly"):
+        c["schedule_daily"] = "true" if val == "daily" else "false"
+        c["schedule_weekly"] = "true"
+    elif key == "keep" and val.isdigit() and 1 <= int(val) <= 30:
+        c["count_daily"] = val
+        c["count_weekly"] = str(max(2, int(val) // 2))
+    elif key == "before-update" and val in ("on", "off"):
+        off = HOOK + ".off"
+        if val == "on" and os.path.exists(off):
+            os.replace(off, HOOK)
+        elif val == "off" and os.path.exists(HOOK):
+            os.replace(HOOK, off)
+        return 0
+    else:
+        print("bad setting", file=sys.stderr)
+        return 2
+    tmp = CONF + ".udaya"
+    with open(tmp, "w") as f:
+        json.dump(c, f, indent=2)
+    os.replace(tmp, CONF)
+    return 0
+
+
+def main(a):
+    if not a or a[0] == "list":
+        return list_()
+    if a[0] == "create":
+        rc, text = ts("--create", "--scripted", "--tags", "O", "--comments", "Backed up by you")
+        print(text[-2000:])
+        return rc
+    if a[0] in ("restore", "delete") and len(a) == 2 and NAME.match(a[1]):
+        if a[0] == "restore":
+            rc, text = ts("--restore", "--snapshot", a[1], "--scripted", "--yes", timeout=3600)
+        else:
+            rc, text = ts("--delete", "--snapshot", a[1], "--scripted")
+        print(text[-2000:])
+        return rc
+    if a[0] == "set" and len(a) == 3:
+        return set_(a[1], a[2])
+    print(__doc__, file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

@@ -1320,7 +1320,7 @@ class SafetyPage(Page):
             card = row_card(tr(t), tr(t + "_sub"), b)
             self.subs[what] = card.findChildren(QtWidgets.QLabel)[-1]
             self.add(card)
-        self.add(row_card(tr("snapshot"), tr("snapshot_sub"), button(tr("setup"), cb=lambda: detach("timeshift-launcher"))))
+        self.add(row_card(tr("snapshot"), tr("snapshot_sub"), button(tr("setup"), cb=lambda: detach("udaya-backups"))))
         self.add(label(tr("sf_tries"), "note"))
         self.add(label(tr("safe_pw"), "note"))
         self.add(label(tr("st_updates"), "h2"))

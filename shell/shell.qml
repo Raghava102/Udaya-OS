@@ -150,7 +150,7 @@ ShellRoot {
         "libreoffice-draw": "Draw", "libreoffice-math": "Math", "libreoffice-base": "Base",
         "firefox-esr": "Firefox", "vlc": "Media Player", "pavucontrol-qt": "Sound", "system-config-printer": "Printers",
         "foot": "Terminal", "org.gnome.Cheese": "Camera", "org.gnome.clocks": "Clocks", "org.udaya.clocks": "Clocks", "yelp": "Help", "org.gnome.Yelp": "Help",
-        "blueman-manager": "Bluetooth", "nm-connection-editor": "Network", "timeshift-gtk": "Backups"
+        "blueman-manager": "Bluetooth", "nm-connection-editor": "Network", "timeshift-gtk": "Timeshift", "org.udaya.backups": "Backups"
     })
     readonly property var apps: {
         const out = []

@@ -1,0 +1,17 @@
+[Desktop Entry]
+Type=Application
+Name=Backups
+Name[te]=బ్యాకప్‌లు
+Name[hi]=बैकअप
+Name[ta]=காப்புகள்
+Name[kn]=ಬ್ಯಾಕಪ್‌ಗಳು
+Name[ml]=ബാക്കപ്പുകൾ
+Name[mr]=बॅकअप
+Name[bn]=ব্যাকআপ
+Comment=Back up the system, undo the last update, go back to an earlier day
+Exec=udaya-backups
+Icon=timeshift
+Categories=System;Utility;
+Keywords=backup;restore;snapshot;timeshift;undo;update;
+StartupWMClass=org.udaya.backups
+Terminal=false

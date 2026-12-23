@@ -278,6 +278,13 @@ XB
  "focus":{"work":25,"rest":5,"rounds":4,"label":"Study · DBMS"}}
 CK
     appshot clocks python3 "$INC/usr/bin/udaya-clocks"
+    export UDAYA_BACKUPS_DEMO="$(python3 -c "
+import json,datetime as d
+n=d.datetime.now(); ago=[d.timedelta(hours=1),d.timedelta(days=1,hours=2),d.timedelta(days=3),d.timedelta(days=4),d.timedelta(days=11)]
+print(json.dumps({'ready':True,'device':'/dev/sda2','free':'212 GB','schedule':'daily','keep':5,'before_update':True,
+ 'snapshots':[{'name':(n-a).strftime('%Y-%m-%d_%H-%M-%S'),'tags':tg,'desc':ds} for a,tg,ds in zip(ago,'ODDWW',['Before software changes','','','',''])]}))")"
+    appshot backups python3 "$INC/usr/bin/udaya-backups"
+    unset UDAYA_BACKUPS_DEMO
     appshot monitor python3 "$INC/usr/bin/udaya-monitor"
     printf 'catppuccin-latte\n' > "$HOME/.config/udaya/theme"
     appshot files-light python3 "$INC/usr/bin/udaya-files" "$HOME/Pictures"

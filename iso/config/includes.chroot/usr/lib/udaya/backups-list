@@ -1,0 +1,3 @@
+#!/bin/sh
+# Udaya Backups: just the list (no password needed to look)
+exec /usr/lib/udaya/backups list
