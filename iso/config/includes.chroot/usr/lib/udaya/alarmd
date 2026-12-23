@@ -1,0 +1,124 @@
+#!/usr/bin/python3
+"""Rings Udaya Clocks' alarms and timers, even when the Clocks window is closed.
+Reads ~/.config/udaya/clocks.json every few seconds. An alarm shows a notification with
+Stop and Snooze (5 min) and plays a sound until it is stopped (or for 2 minutes)."""
+import json
+import os
+import subprocess
+import sys
+import time
+from datetime import datetime, timedelta
+from pathlib import Path
+
+STORE = Path.home() / ".config/udaya/clocks.json"
+SOUND = "/usr/share/sounds/freedesktop/stereo/alarm-clock-elapsed.oga"
+DONE = "/usr/share/sounds/freedesktop/stereo/complete.oga"
+
+
+def load():
+    try:
+        return json.loads(STORE.read_text())
+    except (OSError, ValueError):
+        return {}
+
+
+def save(d):
+    tmp = STORE.with_suffix(".tmpd")
+    tmp.write_text(json.dumps(d, indent=1, ensure_ascii=False))
+    tmp.replace(STORE)
+
+
+def play(path):
+    for cmd in (["pw-play", path], ["paplay", path]):
+        try:
+            return subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        except OSError:
+            continue
+    return None
+
+
+def ring(title, body, snooze=True):
+    """Notify with Stop / Snooze and loop the sound until one is pressed (2 min at most).
+    Returns 'snooze' or 'stop'."""
+    acts = ["-A", "stop=Stop"] + (["-A", "snooze=Snooze 5 min"] if snooze else [])
+    try:
+        n = subprocess.Popen(["notify-send", "-a", "Clocks", "-i", "org.udaya.clocks", "-u", "critical", "-w", *acts, title, body],
+                             stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+    except OSError:
+        n = None
+    end = time.time() + 120
+    snd = None
+    while time.time() < end:
+        if snd is None or snd.poll() is not None:
+            snd = play(SOUND)
+        if n is not None and n.poll() is not None:
+            break
+        time.sleep(0.4)
+    if snd and snd.poll() is None:
+        snd.terminate()
+    ans = (n.stdout.read().strip() if n is not None and n.poll() is not None else "")
+    if n is not None and n.poll() is None:
+        n.terminate()
+    return "snooze" if ans == "snooze" else "stop"
+
+
+def main():
+    if "--once" not in sys.argv:
+        # one alarmd per user
+        me = os.getpid()
+        try:
+            out = subprocess.run(["pgrep", "-u", str(os.getuid()), "-f", "/usr/lib/udaya/alarmd"], capture_output=True, text=True).stdout.split()
+            if any(int(x) != me for x in out):
+                return
+        except OSError:
+            pass
+    fired = set()
+    while True:
+        d = load()
+        now = datetime.now()
+        key_min = now.strftime("%Y%m%d%H%M")
+        changed = False
+        for a in d.get("alarms", []):
+            if not a.get("on", True):
+                continue
+            hm = a.get("snooze_to") or a["time"]
+            h, m = map(int, hm.split(":"))
+            days = a.get("days") or []
+            if now.hour == h and now.minute == m and (a.get("snooze_to") or not days or now.weekday() in days):
+                k = f"{a.get('id')}-{key_min}"
+                if k in fired:
+                    continue
+                fired.add(k)
+                ans = ring(a.get("name") or "Alarm", now.strftime("%H:%M"))
+                d = load()
+                for x in d.get("alarms", []):
+                    if x.get("id") == a.get("id"):
+                        if ans == "snooze":
+                            x["snooze_to"] = (datetime.now() + timedelta(minutes=5)).strftime("%H:%M")
+                        else:
+                            x.pop("snooze_to", None)
+                            if not x.get("days"):
+                                x["on"] = False          # a one-time alarm turns itself off
+                changed = True
+        if changed:
+            d2 = load()
+            d2["alarms"] = d.get("alarms", [])
+            save(d2)
+        # timers: take the due ones out first (so a crash never rings one twice), then ring
+        due = [x for x in d.get("timers", []) if x.get("end", 0) <= time.time()]
+        if due:
+            d2 = load()
+            ids = {x.get("id") for x in due}
+            d2["timers"] = [x for x in d2.get("timers", []) if x.get("id") not in ids]
+            save(d2)
+            for tm in due:
+                ring("⏲ " + (tm.get("name") or "Timer"), "Time's up", snooze=False)
+        if "--once" in sys.argv:
+            return
+        if len(fired) > 200:
+            fired.clear()
+        time.sleep(5)
+
+
+if __name__ == "__main__":
+    main()

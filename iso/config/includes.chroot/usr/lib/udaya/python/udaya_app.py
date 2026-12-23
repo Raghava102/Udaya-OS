@@ -48,6 +48,9 @@ def _icon_paths():
 
 # icons the apps need beyond the shell's set (24x24 line paths)
 EXTRA_ICONS = {
+    "clock": "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2",
+    "camera": "M3 8h3l2-3h8l2 3h3v11H3zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z",
+    "shield": "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z",
     "back": "M15 18l-6-6 6-6",
     "forward": "M9 18l6-6-6-6",
     "up": "M12 19V5M5 12l7-7 7 7",

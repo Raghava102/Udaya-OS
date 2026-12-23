@@ -48,7 +48,7 @@ grim
 wf-recorder
 gnome-calculator
 # Control Center controls: Timer, Stopwatch and Alarm; Colour Picker; Camera; Read Aloud
-gnome-clocks
+sound-theme-freedesktop
 cheese
 espeak-ng
 slurp

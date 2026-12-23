@@ -272,6 +272,12 @@ XB
     appshot reader python3 "$INC/usr/bin/udaya-reader" "$HOME/Documents/Udaya notes.pdf"
     appshot archive python3 "$INC/usr/bin/udaya-archive" "$HOME/Downloads/project.zip"
     appshot calculator python3 "$INC/usr/bin/udaya-calculator"
+    cat > "$HOME/.config/udaya/clocks.json" <<'CK'
+{"alarms":[{"id":"a1","time":"06:30","name":"Wake up","days":[0,1,2,3,4],"on":true},{"id":"a2","time":"07:15","name":"College bus","days":[0,1,2,3,4,5],"on":true},{"id":"a3","time":"21:00","name":"Study","days":[0,1,2,3,4],"on":false}],
+ "timers":[],"family":[{"name":"Amma","city":"dubai","tz":"Asia/Dubai"},{"name":"Ravi","city":"london","tz":"Europe/London"},{"name":"Sai","city":"new york","tz":"America/New_York"}],
+ "focus":{"work":25,"rest":5,"rounds":4,"label":"Study · DBMS"}}
+CK
+    appshot clocks python3 "$INC/usr/bin/udaya-clocks"
     appshot monitor python3 "$INC/usr/bin/udaya-monitor"
     printf 'catppuccin-latte\n' > "$HOME/.config/udaya/theme"
     appshot files-light python3 "$INC/usr/bin/udaya-files" "$HOME/Pictures"

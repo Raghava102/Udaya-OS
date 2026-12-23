@@ -149,7 +149,7 @@ ShellRoot {
         "libreoffice-writer": "Writer", "libreoffice-calc": "Calc Sheets", "libreoffice-impress": "Impress",
         "libreoffice-draw": "Draw", "libreoffice-math": "Math", "libreoffice-base": "Base",
         "firefox-esr": "Firefox", "vlc": "Media Player", "pavucontrol-qt": "Sound", "system-config-printer": "Printers",
-        "foot": "Terminal", "org.gnome.Cheese": "Camera", "org.gnome.clocks": "Clocks", "yelp": "Help", "org.gnome.Yelp": "Help",
+        "foot": "Terminal", "org.gnome.Cheese": "Camera", "org.gnome.clocks": "Clocks", "org.udaya.clocks": "Clocks", "yelp": "Help", "org.gnome.Yelp": "Help",
         "blueman-manager": "Bluetooth", "nm-connection-editor": "Network", "timeshift-gtk": "Backups"
     })
     readonly property var apps: {
@@ -845,7 +845,7 @@ ShellRoot {
             ctlLater.restart(); break
         case "mic": root.micMuted = !root.micMuted; run("wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"); break
         case "timer": case "stopwatch": case "alarm":
-            shut(); run("gnome-clocks || notify-send 'Clocks' 'The Clocks app is not installed'"); break
+            shut(); run("udaya-clocks"); break
         case "picker":
             shut(); run("sleep 0.4; /usr/lib/udaya/colour-pick"); break
         case "camera": shut(); run("cheese || notify-send 'Camera' 'No camera app is installed'"); break

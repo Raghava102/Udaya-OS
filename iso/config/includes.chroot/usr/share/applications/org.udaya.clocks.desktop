@@ -1,0 +1,17 @@
+[Desktop Entry]
+Type=Application
+Name=Clocks
+Name[te]=గడియారాలు
+Name[hi]=घड़ियाँ
+Name[ta]=கடிகாரங்கள்
+Name[kn]=ಗಡಿಯಾರಗಳು
+Name[ml]=ഘടികാരങ്ങൾ
+Name[mr]=घड्याळे
+Name[bn]=ঘড়ি
+Comment=A big clock, easy alarms, Focus timer and family's time
+Exec=udaya-clocks
+Icon=org.gnome.clocks
+Categories=Utility;Clock;
+Keywords=clock;alarm;timer;pomodoro;focus;world;
+StartupWMClass=org.udaya.clocks
+Terminal=false

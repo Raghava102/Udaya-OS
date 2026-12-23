@@ -1,0 +1,912 @@
+#!/usr/bin/python3
+"""Udaya Clocks: a big clock under today's sun, alarms in one tap (or typed in Tenglish),
+a Focus timer for study (25 + 5, rounds), other timers, and family's time.
+
+Alarms and timers are kept in ~/.config/udaya/clocks.json and rung by
+/usr/lib/udaya/alarmd, so they ring even when this window is closed."""
+import json
+import math
+import os
+import re
+import subprocess
+import sys
+import time
+from datetime import datetime, timedelta
+from pathlib import Path
+from zoneinfo import ZoneInfo, available_timezones
+
+sys.path.insert(0, "/usr/lib/udaya/python")
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib/udaya/python"))
+import udaya_app as K  # noqa: E402
+import udaya_tiles as T  # noqa: E402
+import udaya_ui as U  # noqa: E402
+from PyQt6 import QtCore, QtGui, QtWidgets  # noqa: E402
+from PyQt6.QtCore import Qt  # noqa: E402
+
+t = K.t
+STORE = Path.home() / ".config/udaya/clocks.json"
+DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
+FACE = ["#ff9e64", "#7aa2f7", "#9ece6a", "#bb9af7", "#7dcfff", "#e0af68"]
+
+# cities people type, and their time zone (anything else: a zone name like Asia/Dubai)
+CITIES = {
+    "hyderabad": "Asia/Kolkata", "vijayawada": "Asia/Kolkata", "chennai": "Asia/Kolkata", "bengaluru": "Asia/Kolkata",
+    "bangalore": "Asia/Kolkata", "mumbai": "Asia/Kolkata", "delhi": "Asia/Kolkata", "kolkata": "Asia/Kolkata",
+    "dubai": "Asia/Dubai", "abu dhabi": "Asia/Dubai", "doha": "Asia/Qatar", "riyadh": "Asia/Riyadh", "muscat": "Asia/Muscat",
+    "kuwait": "Asia/Kuwait", "singapore": "Asia/Singapore", "kuala lumpur": "Asia/Kuala_Lumpur", "tokyo": "Asia/Tokyo",
+    "london": "Europe/London", "dublin": "Europe/Dublin", "berlin": "Europe/Berlin", "paris": "Europe/Paris",
+    "amsterdam": "Europe/Amsterdam", "new york": "America/New_York", "new jersey": "America/New_York",
+    "boston": "America/New_York", "chicago": "America/Chicago", "dallas": "America/Chicago", "houston": "America/Chicago",
+    "denver": "America/Denver", "san francisco": "America/Los_Angeles", "los angeles": "America/Los_Angeles",
+    "seattle": "America/Los_Angeles", "toronto": "America/Toronto", "sydney": "Australia/Sydney",
+    "melbourne": "Australia/Melbourne", "auckland": "Pacific/Auckland",
+}
+
+
+# ---------------------------------------------------------------- the store
+def load():
+    try:
+        d = json.loads(STORE.read_text())
+    except (OSError, ValueError):
+        d = {}
+    d.setdefault("alarms", [])
+    d.setdefault("timers", [])
+    d.setdefault("family", [])
+    d.setdefault("focus", {"work": 25, "rest": 5, "rounds": 4, "label": ""})
+    return d
+
+
+def save(d):
+    STORE.parent.mkdir(parents=True, exist_ok=True)
+    tmp = STORE.with_suffix(".tmp")
+    tmp.write_text(json.dumps(d, indent=1, ensure_ascii=False))
+    tmp.replace(STORE)
+
+
+def next_ring(a, now=None):
+    """When alarm `a` rings next (a datetime), or None when it is off."""
+    if not a.get("on", True):
+        return None
+    now = now or datetime.now()
+    h, m = map(int, a["time"].split(":"))
+    days = a.get("days") or []
+    for add in range(0, 8):
+        d = (now + timedelta(days=add)).replace(hour=h, minute=m, second=0, microsecond=0)
+        if d <= now:
+            continue
+        if not days or d.weekday() in days:
+            return d
+    return None
+
+
+def span(sec):
+    sec = max(0, int(sec))
+    h, m = sec // 3600, (sec % 3600) // 60
+    return f"{h}h {m}m" if h else f"{m}m"
+
+
+def days_text(days):
+    if not days:
+        return t("ck_once", "once")
+    s = sorted(days)
+    if s == list(range(7)):
+        return t("ck_daily", "every day")
+    if s == list(range(5)):
+        return "mon–fri"
+    if s == list(range(6)):
+        return "mon–sat"
+    if s == [5, 6]:
+        return t("ck_weekend", "weekends")
+    return " ".join(DAYS[i] for i in s)
+
+
+# ---------------------------------------------------------------- typed in Tenglish
+def understand(text):
+    """'6.30 ki lepu weekdays', 'timer 10 min', 'maggi 3 min', '7 am daily', 'focus' →
+    ("alarm", {...}) / ("timer", {...}) / ("focus", {}) / (None, None)."""
+    s = " " + text.lower().strip() + " "
+    if re.search(r"\b(focus|pomodoro|study|chaduvu)\b", s) and not re.search(r"\d", s):
+        return "focus", {}
+    tm = re.search(r"(\d+)\s*(min|mins|minutes|nimishalu|nimi|m|sec|secs|seconds|s|hour|hours|hr|hrs|ganta|gantalu|h)\b", s)
+    if tm and (re.search(r"\b(timer|after|tarvata|lo|in)\b", s) or not re.search(r"\b(lepu|alarm|wake|am|pm)\b", s)):
+        n = int(tm.group(1))
+        unit = tm.group(2)
+        secs = n * (3600 if unit[0] in "hg" else 1 if unit[0] == "s" else 60)
+        name = re.sub(r"\b(timer|set|pettu|after|tarvata|in|lo|for|of|\d+|" + re.escape(unit) + r")\b", " ", s)
+        name = " ".join(name.split()) or t("ck_timer", "Timer")
+        return "timer", {"secs": secs, "name": name[:24]}
+    m = re.search(r"\b(\d{1,2})(?:\s*[:.]\s*(\d{2}))?\s*(am|pm|ki|ku|ke)?\b", s)
+    if not m:
+        return None, None
+    h, mi, ap = int(m.group(1)), int(m.group(2) or 0), m.group(3)
+    if ap == "pm" and h < 12:
+        h += 12
+    if ap == "am" and h == 12:
+        h = 0
+    if re.search(r"\b(night|raatri|ratri|evening|saayantram|sayantram)\b", s) and h < 12:
+        h += 12
+    if h > 23 or mi > 59:
+        return None, None
+    days = []
+    if re.search(r"\b(weekdays?|mon\s*-\s*fri|working days)\b", s):
+        days = [0, 1, 2, 3, 4]
+    elif re.search(r"\b(daily|every ?day|roju|rojoo|prati roju)\b", s):
+        days = list(range(7))
+    elif re.search(r"\b(weekends?|sat\s*sun)\b", s):
+        days = [5, 6]
+    else:
+        days = [i for i, d in enumerate(DAYS) if re.search(r"\b" + d, s)]
+    name = t("ck_alarm", "Alarm")
+    if re.search(r"\b(lepu|wake|nidra)\b", s):
+        name = t("ck_wake", "Wake up")
+    named = re.search(r"\bfor ([a-z ]+)$", s.strip())
+    if named:
+        name = named.group(1).strip().capitalize()
+    return "alarm", {"time": f"{h:02d}:{mi:02d}", "days": days, "name": name, "on": True}
+
+
+# ---------------------------------------------------------------- the sun and the time
+class SunClock(QtWidgets.QWidget):
+    """Today's sun path as a dotted arc over the horizon, the sun on it by day,
+    the moon and a few stars at night; the big time underneath."""
+
+    def __init__(self, big=False):
+        super().__init__()
+        self.big = big
+        self.setMinimumHeight(330 if not big else 400)
+        self.now = datetime.now()
+        self.rise, self.set_ = T.sun_times()
+
+    def tick(self):
+        self.now = datetime.now()
+        if self.now.minute == 0 and self.now.second < 2:
+            self.rise, self.set_ = T.sun_times()
+        self.update()
+
+    def paintEvent(self, _e):
+        c = T.p()
+        q = QtGui.QPainter(self)
+        q.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing)
+        w, h = self.width(), self.height()
+        s = 1.6 if self.big else 1.0
+        R = min(170 * s, w * 0.38)
+        cx, cy = w / 2, 24 + R
+        now = self.now.astimezone()
+        rise, sset = self.rise, self.set_
+        day = rise <= now <= sset
+        # stars
+        if not day:
+            q.setPen(Qt.PenStyle.NoPen)
+            q.setBrush(QtGui.QColor(255, 255, 255, 150))
+            for fx, fy in [(.18, .2), (.31, .08), (.72, .14), (.86, .3), (.57, .04), (.44, .27), (.12, .45), (.9, .52)]:
+                q.drawEllipse(QtCore.QPointF(cx - R + fx * 2 * R, 24 + fy * R), 1.4, 1.4)
+        # the arc
+        g = QtGui.QLinearGradient(cx - R, 0, cx + R, 0)
+        g.setColorAt(0, QtGui.QColor("#ff9a62"))
+        g.setColorAt(.5, QtGui.QColor("#ffd28a"))
+        g.setColorAt(1, QtGui.QColor("#ff8a5c"))
+        pen = QtGui.QPen(QtGui.QBrush(g), 2)
+        pen.setDashPattern([1.5, 3])
+        q.setPen(pen)
+        q.setOpacity(0.75)
+        q.drawArc(QtCore.QRectF(cx - R, cy - R, 2 * R, 2 * R), 0, 180 * 16)
+        q.setOpacity(1)
+        q.setPen(QtGui.QPen(QtGui.QColor(c["line"]), 1.5))
+        q.drawLine(QtCore.QPointF(cx - R - 30, cy), QtCore.QPointF(cx + R + 30, cy))
+        q.setFont(T.mono(int(11 * s)))
+        q.setPen(QtGui.QColor(c["note"]))
+        q.drawText(QtCore.QRectF(cx - R - 60, cy + 4, 120, 18), Qt.AlignmentFlag.AlignCenter, "rise " + T.hm(rise))
+        q.drawText(QtCore.QRectF(cx + R - 60, cy + 4, 120, 18), Qt.AlignmentFlag.AlignCenter, "set " + T.hm(sset))
+        if day:
+            f = (now - rise).total_seconds() / max(1, (sset - rise).total_seconds())
+            a = math.pi * (1 - f)
+            x, y = cx + R * math.cos(a), cy - R * math.sin(a)
+            glow = QtGui.QRadialGradient(x, y, 30 * s)
+            glow.setColorAt(0, QtGui.QColor(255, 200, 110, 140))
+            glow.setColorAt(1, QtGui.QColor(255, 200, 110, 0))
+            q.setPen(Qt.PenStyle.NoPen)
+            q.setBrush(glow)
+            q.drawEllipse(QtCore.QPointF(x, y), 30 * s, 30 * s)
+            q.setBrush(QtGui.QColor(T.AMBER))
+            q.drawEllipse(QtCore.QPointF(x, y), 11 * s, 11 * s)
+        else:
+            # the moon walks the same arc through the night
+            nrise = rise + timedelta(days=1) if now > sset else rise
+            nset = sset if now > sset else sset - timedelta(days=1)
+            f = (now - nset).total_seconds() / max(1, (nrise - nset).total_seconds())
+            a = math.pi * (1 - f)
+            x, y = cx + R * 0.86 * math.cos(a), cy - R * 0.86 * math.sin(a)
+            q.setPen(Qt.PenStyle.NoPen)
+            q.setBrush(QtGui.QColor("#e8ecff"))
+            q.drawEllipse(QtCore.QPointF(x, y), 13 * s, 13 * s)
+            q.setBrush(QtGui.QColor(c["bg"]))
+            q.drawEllipse(QtCore.QPointF(x + 6 * s, y - 4 * s), 13 * s, 13 * s)
+        # the time
+        q.setPen(QtGui.QColor(c["text"]))
+        f = T.mono(int(96 * s), True)
+        f.setLetterSpacing(QtGui.QFont.SpacingType.AbsoluteSpacing, -4 * s)
+        q.setFont(f)
+        top = cy + 30 * s
+        q.drawText(QtCore.QRectF(0, top, w, 110 * s), Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop, T.hm(now))
+        q.setFont(T.mono(int(13 * s)))
+        q.setPen(QtGui.QColor(c["note"]))
+        if day:
+            more = t("ck_sunsets", "sun sets in {t}").replace("{t}", span((sset - now).total_seconds()))
+        else:
+            nrise = rise + timedelta(days=1) if now > sset else rise
+            more = t("ck_sunrises", "moon up, sun in {t}").replace("{t}", span((nrise - now).total_seconds()))
+        q.drawText(QtCore.QRectF(0, top + 108 * s, w, 22 * s), Qt.AlignmentFlag.AlignHCenter,
+                   now.strftime("%A %d %B").lower() + " · " + more)
+
+
+# ---------------------------------------------------------------- the focus ring
+class Ring(QtWidgets.QWidget):
+    def __init__(self):
+        super().__init__()
+        self.setFixedSize(88, 88)
+        self.frac, self.big, self.small = 0.0, "25:00", ""
+
+    def paintEvent(self, _e):
+        c = T.p()
+        q = QtGui.QPainter(self)
+        q.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing)
+        r = QtCore.QRectF(5, 5, 78, 78)
+        q.setPen(QtGui.QPen(QtGui.QColor(c["line"]), 7))
+        q.drawEllipse(r)
+        pen = QtGui.QPen(QtGui.QColor(c["accent"]), 7)
+        pen.setCapStyle(Qt.PenCapStyle.RoundCap)
+        q.setPen(pen)
+        q.drawArc(r, 90 * 16, -int(360 * 16 * self.frac))
+        q.setPen(QtGui.QColor(c["text"]))
+        q.setFont(T.mono(17, True))
+        q.drawText(QtCore.QRectF(0, 26, 88, 24), Qt.AlignmentFlag.AlignCenter, self.big)
+        q.setPen(QtGui.QColor(c["note"]))
+        q.setFont(T.mono(10))
+        q.drawText(QtCore.QRectF(0, 48, 88, 16), Qt.AlignmentFlag.AlignCenter, self.small)
+
+
+class Section(QtWidgets.QFrame):
+    """A titled block of the right pane: small mono title, its key, a + button."""
+
+    def __init__(self, title, key, add=None):
+        super().__init__()
+        v = QtWidgets.QVBoxLayout(self)
+        v.setContentsMargins(14, 10, 14, 12)
+        v.setSpacing(6)
+        head = QtWidgets.QHBoxLayout()
+        head.addWidget(T.muted(title, 11), 1)
+        if add:
+            b = QtWidgets.QPushButton("+")
+            b.setObjectName("small")
+            b.setCursor(Qt.CursorShape.PointingHandCursor)
+            b.clicked.connect(add)
+            head.addWidget(b)
+        k = QtWidgets.QLabel(key)
+        k.setObjectName("key")
+        head.addWidget(k)
+        v.addLayout(head)
+        self.body = QtWidgets.QVBoxLayout()
+        self.body.setSpacing(2)
+        v.addLayout(self.body)
+
+    def clear(self):
+        while self.body.count():
+            it = self.body.takeAt(0)
+            if it.widget():
+                it.widget().deleteLater()
+            elif it.layout():
+                while it.layout().count():
+                    w = it.layout().takeAt(0).widget()
+                    if w:
+                        w.deleteLater()
+
+
+def row(*parts, height=40):
+    w = QtWidgets.QWidget()
+    w.setFixedHeight(height)
+    h = QtWidgets.QHBoxLayout(w)
+    h.setContentsMargins(0, 0, 0, 0)
+    h.setSpacing(10)
+    for p_ in parts:
+        if isinstance(p_, int):
+            h.addStretch(p_)
+        elif isinstance(p_, QtWidgets.QLayout):
+            h.addLayout(p_, 1)
+        else:
+            h.addWidget(p_)
+    return w
+
+
+def two_lines(top, bottom):
+    v = QtWidgets.QVBoxLayout()
+    v.setSpacing(0)
+    v.addWidget(T.label(top, 13, bold=True))
+    v.addWidget(T.muted(bottom, 10))
+    return v
+
+
+# ---------------------------------------------------------------- dialogs
+class AlarmDialog(QtWidgets.QDialog):
+    def __init__(self, parent, a=None):
+        super().__init__(parent)
+        self.setWindowTitle(t("ck_alarm", "Alarm"))
+        a = a or {"time": "06:30", "name": t("ck_wake", "Wake up"), "days": [0, 1, 2, 3, 4], "on": True}
+        f = QtWidgets.QFormLayout(self)
+        self.when = QtWidgets.QTimeEdit(QtCore.QTime.fromString(a["time"], "HH:mm"))
+        self.when.setDisplayFormat("HH:mm" if T.h24() else "h:mm ap")
+        self.when.setStyleSheet("font-size: 22px;")
+        f.addRow(t("ck_time", "Time"), self.when)
+        self.name = QtWidgets.QLineEdit(a.get("name", ""))
+        f.addRow(t("ck_name", "Name"), self.name)
+        days = QtWidgets.QHBoxLayout()
+        self.dayb = []
+        for i, d in enumerate(DAYS):
+            b = QtWidgets.QPushButton(d)
+            b.setObjectName("chip")
+            b.setCheckable(True)
+            b.setChecked(i in a.get("days", []))
+            days.addWidget(b)
+            self.dayb.append(b)
+        f.addRow(t("ck_days", "Days"), days)
+        bb = QtWidgets.QDialogButtonBox(QtWidgets.QDialogButtonBox.StandardButton.Save | QtWidgets.QDialogButtonBox.StandardButton.Cancel)
+        self.delete = None
+        if a.get("id"):
+            self.delete = bb.addButton(t("ck_delete", "Delete"), QtWidgets.QDialogButtonBox.ButtonRole.DestructiveRole)
+            self.delete.clicked.connect(lambda: self.done(2))
+        bb.accepted.connect(self.accept)
+        bb.rejected.connect(self.reject)
+        f.addRow(bb)
+        self.setStyleSheet(T.tiles_qss())
+
+    def value(self):
+        return {"time": self.when.time().toString("HH:mm"), "name": self.name.text().strip() or t("ck_alarm", "Alarm"),
+                "days": [i for i, b in enumerate(self.dayb) if b.isChecked()], "on": True}
+
+
+class FamilyDialog(QtWidgets.QDialog):
+    def __init__(self, parent):
+        super().__init__(parent)
+        self.setWindowTitle(t("ck_addfam", "Add family or a friend"))
+        f = QtWidgets.QFormLayout(self)
+        self.name = QtWidgets.QLineEdit()
+        self.name.setPlaceholderText("Amma")
+        f.addRow(t("ck_name", "Name"), self.name)
+        self.city = QtWidgets.QComboBox()
+        self.city.setEditable(True)
+        self.city.addItems(sorted(c.title() for c in CITIES) + sorted(z for z in available_timezones() if "/" in z))
+        self.city.setCurrentText("Dubai")
+        f.addRow(t("ck_city", "City"), self.city)
+        bb = QtWidgets.QDialogButtonBox(QtWidgets.QDialogButtonBox.StandardButton.Save | QtWidgets.QDialogButtonBox.StandardButton.Cancel)
+        bb.accepted.connect(self.accept)
+        bb.rejected.connect(self.reject)
+        f.addRow(bb)
+
+    def value(self):
+        city = self.city.currentText().strip()
+        tz = CITIES.get(city.lower()) or (city if city in available_timezones() else None)
+        if not tz:
+            return None
+        name = self.name.text().strip() or city.split("/")[-1].replace("_", " ")
+        return {"name": name, "city": city.split("/")[-1].replace("_", " ").lower(), "tz": tz}
+
+
+# ---------------------------------------------------------------- the window
+class Clocks(K.AppWindow):
+    APP_ID = "org.udaya.clocks"
+    APP_NAME = t("ck_name_app", "Clocks")
+    APP_ICON = "clock"
+    APP_ABOUT = t("ck_about", "A big clock, easy alarms, a study Focus timer, and your family's time.")
+    SIDEBAR = False
+    SEARCH = False
+    KEYS = [("a", t("ck_k_alarm", "New alarm")), ("t", t("ck_k_timer", "Timer / Focus")), ("w", t("ck_k_fam", "Add family")),
+            ("space", t("ck_k_space", "Start / pause Focus")), ("f", t("ck_k_desk", "Full-screen desk clock")),
+            ("/", t("ck_k_type", "Type an alarm or timer"))]
+
+    def __init__(self):
+        super().__init__()
+        self.d = load()
+        self.focus = {"running": False, "phase": "work", "round": 1, "left": self.d["focus"]["work"] * 60}
+        self.set_title(self.APP_NAME)
+        self.next_pill = QtWidgets.QLabel("")
+        self.head_right.addWidget(self.next_pill)
+
+        body = QtWidgets.QWidget()
+        outer = QtWidgets.QVBoxLayout(body)
+        outer.setContentsMargins(0, 0, 0, 0)
+        outer.setSpacing(0)
+        panes = QtWidgets.QHBoxLayout()
+        panes.setSpacing(0)
+        outer.addLayout(panes, 1)
+
+        # left: the clock, quick alarms, the typing box
+        left = QtWidgets.QWidget()
+        lv = QtWidgets.QVBoxLayout(left)
+        lv.setContentsMargins(0, 0, 0, 18)
+        lv.setSpacing(8)
+        self.sun = SunClock()
+        lv.addWidget(self.sun, 1)
+        box = QtWidgets.QVBoxLayout()
+        box.setContentsMargins(40, 0, 40, 0)
+        box.setSpacing(8)
+        box.addWidget(T.muted(t("ck_wakeat", "wake me at"), 11))
+        chips = QtWidgets.QHBoxLayout()
+        chips.setSpacing(6)
+        self.quick = []
+        for hm in ["05:30", "06:00", "06:30", "07:00"]:
+            b = QtWidgets.QPushButton(hm)
+            b.setObjectName("chip")
+            b.setCheckable(True)
+            b.setCursor(Qt.CursorShape.PointingHandCursor)
+            b.clicked.connect(lambda on, x=hm: self.quick_alarm(x, on))
+            chips.addWidget(b)
+            self.quick.append(b)
+        other = QtWidgets.QPushButton("+ " + t("ck_other", "other"))
+        other.setObjectName("chip")
+        other.clicked.connect(self.new_alarm)
+        chips.addWidget(other)
+        chips.addStretch(1)
+        box.addLayout(chips)
+        self.ask = QtWidgets.QLineEdit()
+        self.ask.setObjectName("ask")
+        self.ask.setPlaceholderText("› " + t("ck_ask", "or type: \"6.30 ki lepu weekdays\", \"timer 10 min\""))
+        self.ask.returnPressed.connect(self.typed)
+        box.addWidget(self.ask)
+        lv.addLayout(box)
+        panes.addWidget(left, 1)
+        panes.addWidget(T.vline())
+
+        # right: alarms, focus and timers, family
+        right = QtWidgets.QFrame()
+        right.setObjectName("pane")
+        right.setFixedWidth(400)
+        rv = QtWidgets.QVBoxLayout(right)
+        rv.setContentsMargins(0, 0, 0, 0)
+        rv.setSpacing(0)
+        self.s_alarms = Section(t("ck_alarms", "alarms"), "a", self.new_alarm)
+        self.s_focus = Section(t("ck_focus", "focus & timers"), "t", self.new_timer)
+        self.s_fam = Section(t("ck_family", "family"), "w", self.new_family)
+        for i, s in enumerate((self.s_alarms, self.s_focus, self.s_fam)):
+            if i:
+                rv.addWidget(T.hline())
+            rv.addWidget(s)
+        rv.addStretch(1)
+        panes.addWidget(right)
+
+        self.focus_box = None
+        self.bars = []
+
+        keys = [("a", t("ck_kb_alarm", "alarm")), ("t", t("ck_kb_timer", "timer / focus")), ("w", t("ck_kb_fam", "add family")),
+                ("space", t("ck_kb_space", "start / pause")), ("f", t("ck_kb_desk", "full-screen desk clock"))]
+        self.kbar = T.KeyBar(keys, "")
+        outer.addWidget(self.kbar)
+        self.content.addWidget(body)
+
+        for k, slot in (("a", self.new_alarm), ("t", self.new_timer), ("w", self.new_family), ("Space", self.focus_toggle),
+                        ("f", self.desk), ("/", self.ask.setFocus)):
+            sc = QtGui.QShortcut(QtGui.QKeySequence(k), self, slot)
+            sc.setContext(Qt.ShortcutContext.WindowShortcut)
+        self.ask.installEventFilter(self)
+
+        self.watch = QtCore.QFileSystemWatcher([str(STORE)] if STORE.exists() else [])
+        self.watch.fileChanged.connect(self.reload)
+        self.clock = QtCore.QTimer(self)
+        self.clock.timeout.connect(self.tick)
+        self.clock.start(1000)
+        self.restyle_tiles()
+        self.fill()
+        self.tick()
+        ensure_daemon()
+
+    # letters typed in the box are words, not shortcuts
+    def eventFilter(self, obj, ev):
+        if obj is self.ask and ev.type() == QtCore.QEvent.Type.ShortcutOverride:
+            if ev.key() != Qt.Key.Key_Escape:
+                ev.accept()
+                return True
+        if obj is self.ask and ev.type() == QtCore.QEvent.Type.KeyPress and ev.key() == Qt.Key.Key_Escape:
+            self.ask.clear()
+            self.setFocus()
+            return True
+        return super().eventFilter(obj, ev)
+
+    def restyle_tiles(self):
+        self.setStyleSheet(self.styleSheet() + T.tiles_qss())
+
+    def on_theme(self):
+        if hasattr(self, "s_alarms"):
+            self.restyle_tiles()
+            self.fill()
+
+    # ---- the store
+    def commit(self):
+        save(self.d)
+        if str(STORE) not in self.watch.files():
+            self.watch.addPath(str(STORE))
+        self.fill()
+
+    def reload(self):
+        self.d = load()
+        self.fill()
+        if str(STORE) not in self.watch.files() and STORE.exists():
+            self.watch.addPath(str(STORE))
+
+    # ---- fill the right pane
+    def fill(self):
+        c = T.p()
+        self.s_alarms.clear()
+        alarms = sorted(self.d["alarms"], key=lambda a: a["time"])
+        if not alarms:
+            self.s_alarms.body.addWidget(T.muted(t("ck_noalarm", "no alarms yet: tap a time on the left"), 11, is_mono=False))
+        now = datetime.now()
+        for a in alarms:
+            nr = next_ring(a, now)
+            when = T.label(T.hm(datetime.strptime(a["time"], "%H:%M")), 20, c["text"] if a.get("on", True) else c["note"], is_mono=True)
+            when.setFixedWidth(74)
+            sub = days_text(a.get("days")) + (f" · in {span((nr - now).total_seconds())}" if nr else "")
+            sw = T.Switch(a.get("on", True))
+            sw.clicked.connect(lambda on, x=a: self.flip(x, on))
+            r = row(when, two_lines(a.get("name", ""), sub), sw)
+            r.setCursor(Qt.CursorShape.PointingHandCursor)
+            r.mouseDoubleClickEvent = lambda _e, x=a: self.edit_alarm(x)
+            r.setToolTip(t("ck_dbl", "Double-click to change"))
+            self.s_alarms.body.addWidget(r)
+        for b in self.quick:
+            b.setChecked(any(a["time"] == b.text() and a.get("on", True) for a in self.d["alarms"]))
+
+        # focus + timers
+        self.s_focus.clear()
+        self.focus_box = QtWidgets.QWidget()
+        QtWidgets.QHBoxLayout(self.focus_box)
+        self.build_focus()
+        self.s_focus.body.addWidget(self.focus_box)
+        for tm in self.d["timers"]:
+            left = tm["end"] - time.time()
+            nm = T.label("⏲ " + tm.get("name", t("ck_timer", "Timer")), 13, bold=True)
+            val = T.label(self.mmss(left), 15, is_mono=True)
+            x = QtWidgets.QPushButton("×")
+            x.setObjectName("small")
+            x.clicked.connect(lambda _c, tt=tm: self.drop_timer(tt))
+            self.s_focus.body.addWidget(row(nm, 1, val, x, height=30))
+
+        # family
+        self.s_fam.clear()
+        if not self.d["family"]:
+            self.s_fam.body.addWidget(T.muted(t("ck_nofam", "add Amma, Nanna, friends abroad: see their time at a glance"), 11, is_mono=False))
+        for i, f in enumerate(self.d["family"]):
+            try:
+                there = datetime.now(ZoneInfo(f["tz"]))
+            except Exception:
+                continue
+            here = datetime.now().astimezone()
+            off = (there.utcoffset() - here.utcoffset()).total_seconds() / 3600
+            sign = "+" if off >= 0 else "-"
+            offs = f"{sign}{int(abs(off))}:{int(round(abs(off) % 1 * 60)):02d}"
+            hr = there.hour + there.minute / 60
+            if 22 <= hr or hr < 6.5:
+                state = "☾ " + t("ck_asleep", "asleep")
+            elif 9 <= hr < 18 and there.weekday() < 5:
+                state = "⌂ " + t("ck_atwork", "at work")
+            else:
+                state = "☀ " + t("ck_goodcall", "good to call")
+            face = QtWidgets.QLabel(f["name"][:1].upper())
+            face.setFixedSize(26, 26)
+            face.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            face.setStyleSheet(f"background: {FACE[i % len(FACE)]}; color: #111; border-radius: 13px; font-weight: 700; font-size: 11px;")
+            st = T.label(state, 11, c["sub"])
+            tm = T.label(T.hm(there), 15, is_mono=True)
+            r = row(face, two_lines(f["name"], f"{f.get('city', '')} · {offs}"), st, tm, height=38)
+            r.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+            r.customContextMenuRequested.connect(lambda _p, x=f: self.drop_family(x))
+            r.setToolTip(t("ck_rmfam", "Right-click to remove"))
+            self.s_fam.body.addWidget(r)
+        self.tick()
+
+    def build_focus(self):
+        lay = self.focus_box.layout()
+        while lay.count():
+            it = lay.takeAt(0)
+            if it.widget():
+                it.widget().setParent(None)
+        fo = self.d["focus"]
+        lay.setContentsMargins(0, 4, 0, 4)
+        lay.setSpacing(14)
+        self.ring = Ring()
+        lay.addWidget(self.ring)
+        fv = QtWidgets.QVBoxLayout()
+        fv.setSpacing(4)
+        self.f_title = T.label(fo.get("label") or t("ck_study", "Study"), 13, bold=True)
+        fv.addWidget(self.f_title)
+        fv.addWidget(T.muted(f"{fo['work']} focus · {fo['rest']} break · {fo['rounds']} rounds", 11))
+        bars = QtWidgets.QHBoxLayout()
+        bars.setSpacing(4)
+        self.bars = []
+        for _i in range(fo["rounds"]):
+            b = QtWidgets.QFrame()
+            b.setFixedHeight(5)
+            bars.addWidget(b)
+            self.bars.append(b)
+        fv.addLayout(bars)
+        btns = QtWidgets.QHBoxLayout()
+        btns.setSpacing(6)
+        self.f_go = QtWidgets.QPushButton("")
+        for b, slot in ((self.f_go, self.focus_toggle), (QtWidgets.QPushButton(t("ck_skip", "skip")), self.focus_skip),
+                        (QtWidgets.QPushButton("+5"), self.focus_more)):
+            b.setObjectName("small")
+            b.setCursor(Qt.CursorShape.PointingHandCursor)
+            b.clicked.connect(slot)
+            btns.addWidget(b)
+        btns.addStretch(1)
+        fv.addLayout(btns)
+        holder = QtWidgets.QWidget()
+        holder.setLayout(fv)
+        lay.addWidget(holder, 1)
+        self.paint_focus()
+
+    def paint_focus(self):
+        c = T.p()
+        fo, st = self.d["focus"], self.focus
+        total = (fo["work"] if st["phase"] == "work" else fo["rest"]) * 60
+        self.ring.frac = 1 - st["left"] / max(1, total)
+        self.ring.big = self.mmss(st["left"])
+        self.ring.small = (t("ck_focusword", "focus") if st["phase"] == "work" else t("ck_breakword", "break")) + f" {st['round']}/{fo['rounds']}"
+        self.ring.update()
+        for i, b in enumerate(self.bars):
+            on = i < st["round"] - 1 or (i == st["round"] - 1 and st["phase"] == "rest")
+            b.setStyleSheet(f"background: {c['accent'] if on else c['line']}; border-radius: 2px;")
+        self.f_go.setText(t("ck_pause", "pause") if st["running"] else t("ck_start", "start"))
+
+    @staticmethod
+    def mmss(sec):
+        sec = max(0, int(sec))
+        return f"{sec // 3600}:{sec % 3600 // 60:02d}:{sec % 60:02d}" if sec >= 3600 else f"{sec // 60:02d}:{sec % 60:02d}"
+
+    # ---- every second
+    def tick(self):
+        self.sun.tick()
+        now = datetime.now()
+        rings = [(next_ring(a, now), a) for a in self.d["alarms"]]
+        rings = [x for x in rings if x[0]]
+        if rings:
+            nr, a = min(rings, key=lambda x: x[0])
+            self.next_pill.setText(f"  ⏰ {T.hm(nr)} · in {span((nr - now).total_seconds())}  ")
+            c = T.p()
+            self.next_pill.setStyleSheet(f"background: {c['cardOn']}; color: {c['accent']}; border-radius: 6px; padding: 3px 4px; font-family: '{T.MONO}', monospace; font-size: 12px;")
+            self.next_pill.show()
+        else:
+            self.next_pill.hide()
+        st = self.focus
+        if st["running"]:
+            st["left"] -= 1
+            if st["left"] <= 0:
+                self.focus_next(ring=True)
+        self.paint_focus()
+        # timers: the numbers count down; alarmd rings them
+        for i in range(self.s_focus.body.count()):
+            w = self.s_focus.body.itemAt(i).widget()
+            if w is not None and i >= 1 and i - 1 < len(self.d["timers"]):
+                labs = w.findChildren(QtWidgets.QLabel)
+                if len(labs) >= 2:
+                    labs[1].setText(self.mmss(self.d["timers"][i - 1]["end"] - time.time()))
+        if now.second == 0:
+            self.fill_soft()
+
+    def fill_soft(self):
+        # once a minute: "in 7h 48m" and family times move on
+        if not self.ask.hasFocus():
+            self.fill()
+
+    # ---- focus
+    def focus_toggle(self):
+        self.focus["running"] = not self.focus["running"]
+        self.paint_focus()
+
+    def focus_skip(self):
+        self.focus_next(ring=False)
+
+    def focus_more(self):
+        self.focus["left"] += 300
+        self.paint_focus()
+
+    def focus_next(self, ring):
+        fo, st = self.d["focus"], self.focus
+        if st["phase"] == "work":
+            if st["round"] >= fo["rounds"]:
+                st.update(running=False, phase="work", round=1, left=fo["work"] * 60)
+                msg = t("ck_focusdone", "All rounds done. Well studied!")
+            else:
+                st.update(phase="rest", left=fo["rest"] * 60)
+                msg = t("ck_breaknow", "Break time: {n} minutes").replace("{n}", str(fo["rest"]))
+        else:
+            st.update(phase="work", round=st["round"] + 1, left=fo["work"] * 60)
+            msg = t("ck_focusnow", "Back to focus: round {n}").replace("{n}", str(st["round"]))
+        if ring:
+            subprocess.Popen(["notify-send", "-a", "Clocks", "-i", "org.udaya.clocks", t("ck_focus_t", "Focus"), msg],
+                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            chime()
+        self.paint_focus()
+
+    # ---- alarms
+    def quick_alarm(self, hm, on):
+        same = [a for a in self.d["alarms"] if a["time"] == hm]
+        if same:
+            for a in same:
+                a["on"] = on
+        else:
+            self.d["alarms"].append({"id": new_id(), "time": hm, "name": t("ck_wake", "Wake up"), "days": [0, 1, 2, 3, 4], "on": True})
+        self.commit()
+        if on:
+            a = next(a for a in self.d["alarms"] if a["time"] == hm)
+            nr = next_ring(a)
+            if nr:
+                self.notify(t("ck_set", "Alarm set for {t}, in {n}").replace("{t}", T.hm(nr)).replace("{n}", span((nr - datetime.now()).total_seconds())))
+
+    def flip(self, a, on):
+        a["on"] = on
+        self.commit()
+
+    def new_alarm(self):
+        dlg = AlarmDialog(self)
+        if dlg.exec() == QtWidgets.QDialog.DialogCode.Accepted:
+            v = dlg.value()
+            v["id"] = new_id()
+            self.d["alarms"].append(v)
+            self.commit()
+
+    def edit_alarm(self, a):
+        dlg = AlarmDialog(self, a)
+        r = dlg.exec()
+        if r == 2:
+            self.d["alarms"] = [x for x in self.d["alarms"] if x is not a]
+            self.commit()
+            self.notify(t("ck_deleted", "Alarm deleted"))
+        elif r == QtWidgets.QDialog.DialogCode.Accepted:
+            a.update(dlg.value())
+            self.commit()
+
+    # ---- timers
+    def new_timer(self):
+        menu = QtWidgets.QMenu(self)
+        menu.addAction(t("ck_focus_t", "Focus") + f" ({self.d['focus']['work']} + {self.d['focus']['rest']})", self.focus_toggle)
+        menu.addAction(t("ck_focus_set", "Focus settings…"), self.focus_settings)
+        menu.addSeparator()
+        for n in (1, 3, 5, 10, 15, 30):
+            menu.addAction(f"⏲ {n} min", lambda m=n: self.add_timer(m * 60, f"{m} min"))
+        menu.addAction(t("ck_other_t", "Other…"), self.ask_timer)
+        menu.exec(QtGui.QCursor.pos())
+
+    def ask_timer(self):
+        txt = K.ask(self, t("ck_timer", "Timer"), t("ck_timer_q", "How long? (10 min, 1 hour, maggi 3 min)"))
+        if txt:
+            kind, v = understand(txt if re.search(r"[a-z]", txt.lower()) else txt + " min")
+            if kind == "timer":
+                self.add_timer(v["secs"], v["name"])
+
+    def add_timer(self, secs, name):
+        self.d["timers"].append({"id": new_id(), "name": name, "end": time.time() + secs})
+        self.commit()
+        self.notify(t("ck_timer_set", "Timer: {n}").replace("{n}", span(secs) if secs >= 60 else f"{secs}s"))
+
+    def drop_timer(self, tm):
+        self.d["timers"] = [x for x in self.d["timers"] if x.get("id") != tm.get("id")]
+        self.commit()
+
+    def focus_settings(self):
+        fo = self.d["focus"]
+        dlg = QtWidgets.QDialog(self)
+        dlg.setWindowTitle(t("ck_focus_t", "Focus"))
+        f = QtWidgets.QFormLayout(dlg)
+        lab = QtWidgets.QLineEdit(fo.get("label", ""))
+        lab.setPlaceholderText(t("ck_study", "Study") + " · DBMS")
+        f.addRow(t("ck_what", "What"), lab)
+        sp = []
+        for key, txt, lo, hi in (("work", t("ck_work", "Focus minutes"), 5, 120), ("rest", t("ck_rest", "Break minutes"), 1, 60),
+                                 ("rounds", t("ck_rounds", "Rounds"), 1, 12)):
+            s = QtWidgets.QSpinBox()
+            s.setRange(lo, hi)
+            s.setValue(fo[key])
+            f.addRow(txt, s)
+            sp.append((key, s))
+        bb = QtWidgets.QDialogButtonBox(QtWidgets.QDialogButtonBox.StandardButton.Save | QtWidgets.QDialogButtonBox.StandardButton.Cancel)
+        bb.accepted.connect(dlg.accept)
+        bb.rejected.connect(dlg.reject)
+        f.addRow(bb)
+        if dlg.exec() == QtWidgets.QDialog.DialogCode.Accepted:
+            fo["label"] = lab.text().strip()
+            for key, s in sp:
+                fo[key] = s.value()
+            self.focus.update(running=False, phase="work", round=1, left=fo["work"] * 60)
+            self.commit()
+
+    # ---- family
+    def new_family(self):
+        dlg = FamilyDialog(self)
+        if dlg.exec() == QtWidgets.QDialog.DialogCode.Accepted:
+            v = dlg.value()
+            if not v:
+                self.notify(t("ck_nocity", "I don't know that city: try a bigger one nearby"))
+                return
+            self.d["family"].append(v)
+            self.commit()
+
+    def drop_family(self, f):
+        if K.confirm(self, t("ck_family", "family"), t("ck_rmq", "Remove {n}?").replace("{n}", f["name"]), t("ck_remove", "Remove")):
+            self.d["family"] = [x for x in self.d["family"] if x is not f]
+            self.commit()
+
+    # ---- typed
+    def typed(self):
+        txt = self.ask.text().strip()
+        kind, v = understand(txt)
+        if kind == "alarm":
+            v["id"] = new_id()
+            self.d["alarms"].append(v)
+            self.commit()
+            nr = next_ring(v)
+            self.notify(t("ck_set", "Alarm set for {t}, in {n}").replace("{t}", T.hm(nr)).replace("{n}", span((nr - datetime.now()).total_seconds())))
+        elif kind == "timer":
+            self.add_timer(v["secs"], v["name"])
+        elif kind == "focus":
+            if not self.focus["running"]:
+                self.focus_toggle()
+        else:
+            self.notify(t("ck_noidea", "Try \"6.30 ki lepu\" or \"timer 10 min\""))
+            return
+        self.ask.clear()
+        self.setFocus()
+
+    # ---- desk clock
+    def desk(self):
+        w = QtWidgets.QWidget()
+        w.setWindowTitle(t("ck_desk", "Desk clock"))
+        w.setStyleSheet(f"background: {T.p()['bg']};")
+        v = QtWidgets.QVBoxLayout(w)
+        sc = SunClock(big=True)
+        v.addStretch(1)
+        v.addWidget(sc, 4)
+        v.addStretch(1)
+        timer = QtCore.QTimer(w)
+        timer.timeout.connect(sc.tick)
+        timer.start(1000)
+        for k in ("Escape", "f", "q"):
+            QtGui.QShortcut(QtGui.QKeySequence(k), w, w.close)
+        w.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+        w.showFullScreen()
+        self._desk = w
+
+    def _fit_screen(self):
+        scr = QtGui.QGuiApplication.primaryScreen()
+        a = scr.availableGeometry() if scr else QtCore.QRect(0, 0, 1366, 768)
+        self.resize(min(1060, int(a.width() * 0.85)), min(680, int(a.height() - 150)))
+        self.setMinimumSize(min(860, int(a.width() * 0.9)), min(520, int(a.height() * 0.8)))
+
+
+def new_id():
+    return os.urandom(4).hex()
+
+
+def chime():
+    for cmd in (["pw-play", "/usr/share/sounds/freedesktop/stereo/complete.oga"],
+                ["paplay", "/usr/share/sounds/freedesktop/stereo/complete.oga"]):
+        try:
+            subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            return
+        except OSError:
+            continue
+
+
+def ensure_daemon():
+    """alarmd starts with the desktop; start it here too in case it isn't running."""
+    if os.environ.get("UDAYA_SHOT"):
+        return
+    try:
+        if subprocess.run(["pgrep", "-f", "/usr/lib/udaya/alarmd"], capture_output=True).returncode != 0 and os.path.exists("/usr/lib/udaya/alarmd"):
+            subprocess.Popen(["/usr/lib/udaya/alarmd"], start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except OSError:
+        pass
+
+
+if __name__ == "__main__":
+    if "--understand" in sys.argv:        # for tests: print what a typed line means
+        print(json.dumps(understand(" ".join(sys.argv[2:]))))
+        sys.exit(0)
+    sys.exit(K.run(Clocks))
