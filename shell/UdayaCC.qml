@@ -58,7 +58,7 @@ Item {
     // ---- look
     readonly property bool light: theme ? theme.dark === false : false
     readonly property color amber: "#ffb547"
-    readonly property color onAmber: "#1b1c22"
+    readonly property color amberInk: "#1b1c22"
     readonly property color ink: light ? "#1b1c22" : "#f2f3f7"
     function ink_(a) { return Qt.rgba(ink.r, ink.g, ink.b, a) }
     readonly property color glass: lite ? (light ? "#f3f3f5" : "#16171d") : (light ? Qt.rgba(0.965, 0.965, 0.975, 0.9) : Qt.rgba(18 / 255, 19 / 255, 25 / 255, 0.86))
@@ -616,7 +616,7 @@ Item {
                             border.color: modelData.on ? cc.amber : (cc.light ? Qt.rgba(0, 0, 0, 0.12) : Qt.rgba(1, 1, 1, 0.12))
                             Behavior on color { enabled: !cc.lite; ColorAnimation { duration: 140 } }
                             Text { anchors.centerIn: parent; width: parent.width - 8; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight
-                                   text: modelData.name; color: modelData.on ? cc.onAmber : cc.ink; font.family: cc.font_; font.pixelSize: 12; font.weight: Font.DemiBold }
+                                   text: modelData.name; color: modelData.on ? cc.amberInk : cc.ink; font.family: cc.font_; font.pixelSize: 12; font.weight: Font.DemiBold }
                             MouseArea {
                                 id: qM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                                 onClicked: {
@@ -793,7 +793,7 @@ Item {
         width: pt.implicitWidth + 24; height: 28; radius: 14
         color: strong ? (pm.containsMouse ? Qt.lighter(cc.amber, 1.08) : cc.amber) : (pm.containsMouse ? cc.hover : "transparent")
         border.color: strong ? cc.amber : (cc.light ? Qt.rgba(0, 0, 0, 0.2) : Qt.rgba(1, 1, 1, 0.25))
-        Text { id: pt; anchors.centerIn: parent; text: pill.label; color: pill.strong ? cc.onAmber : cc.ink; font.family: cc.font_; font.pixelSize: 12; font.weight: Font.DemiBold }
+        Text { id: pt; anchors.centerIn: parent; text: pill.label; color: pill.strong ? cc.amberInk : cc.ink; font.family: cc.font_; font.pixelSize: 12; font.weight: Font.DemiBold }
         MouseArea { id: pm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: pill.tap() }
     }
     component RoundBtn: Rectangle {
