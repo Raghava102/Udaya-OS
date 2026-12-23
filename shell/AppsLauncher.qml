@@ -63,7 +63,7 @@ Item {
         { id: "other", key: "lm_other", has: [] }
     ]
     // little helpers people never open by hand stay out of the grid (search still finds them)
-    readonly property var helperRe: /^(org\.fcitx|fcitx|im-config|nm-connection-editor|blueman-manager|blueman-adapters|kbd-layout-viewer|org\.freedesktop\.IBus|ibus-setup|display-im6|debian-|xdg-|qv4l2|qvidcap|(vim|htop|nvtop)$|org\.gnome\.Calculator$)/i
+    readonly property var helperRe: /^(org\.fcitx|fcitx|im-config|nm-connection-editor|blueman-manager|blueman-adapters|kbd-layout-viewer|org\.freedesktop\.IBus|ibus-setup|display-im6|debian-|xdg-|qv4l2|qvidcap|(vim|htop|nvtop)$|org\.gnome\.Calculator$|.*foot-?(client|server)$)/i
     readonly property var usable: apps.filter(a => !helperRe.test(a.id))
     function fits(a, c) { return (a.cats || []).some(x => c.has.indexOf(x) >= 0) }
     function inCat(a, c) {
