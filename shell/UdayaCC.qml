@@ -61,7 +61,7 @@ Item {
     readonly property color amberInk: "#1b1c22"
     readonly property color ink: light ? "#1b1c22" : "#f2f3f7"
     function ink_(a) { return Qt.rgba(ink.r, ink.g, ink.b, a) }
-    readonly property color glass: lite ? (light ? "#f3f3f5" : "#16171d") : (light ? Qt.rgba(0.965, 0.965, 0.975, 0.9) : Qt.rgba(18 / 255, 19 / 255, 25 / 255, 0.86))
+    readonly property color glass: lite ? (light ? "#f3f3f5" : "#16171d") : (light ? Qt.rgba(0.965, 0.965, 0.975, 0.95) : Qt.rgba(18 / 255, 19 / 255, 25 / 255, 0.86))
     readonly property color well: light ? Qt.rgba(0, 0, 0, 0.05) : Qt.rgba(1, 1, 1, 0.06)
     readonly property color wellEdge: light ? Qt.rgba(0, 0, 0, 0.08) : Qt.rgba(1, 1, 1, 0.08)
     readonly property color hover: light ? Qt.rgba(0, 0, 0, 0.06) : Qt.rgba(1, 1, 1, 0.08)
@@ -315,7 +315,7 @@ Item {
         property real dy: 0
         anchors.right: parent.right; anchors.rightMargin: 10
         y: 38 + dy
-        width: 380
+        width: 400
         height: Math.min(body.implicitHeight + 28, cc.height - 50)
         radius: 26
         color: cc.glass
@@ -340,13 +340,15 @@ Item {
                 GradientStop { position: 1; color: Qt.rgba(1, 0.71, 0.28, 0) }
             }
         }
-        Rectangle {    // its glow, which fades once the light has run across
+        Rectangle {    // its glow: a wider, softer line under it that fades once the light has run across
             anchors.horizontalCenter: parent.horizontalCenter
-            y: -40; width: 220; height: 80; radius: 40
-            opacity: cc.lite ? 0 : 0.22 * Math.max(0, 1 - Math.abs(cc.clock - 500) / 600)
+            y: -3; height: 8; radius: 4
+            width: horizon.width * 0.8
+            opacity: cc.lite ? 0 : 0.35 * Math.max(0, 1 - Math.max(0, cc.clock - 700) / 500)
             gradient: Gradient {
-                GradientStop { position: 0.45; color: Qt.rgba(1, 0.65, 0.3, 0) }
-                GradientStop { position: 0.55; color: Qt.rgba(1, 0.65, 0.3, 1) }
+                orientation: Gradient.Horizontal
+                GradientStop { position: 0; color: Qt.rgba(1, 0.65, 0.3, 0) }
+                GradientStop { position: 0.5; color: Qt.rgba(1, 0.65, 0.3, 1) }
                 GradientStop { position: 1; color: Qt.rgba(1, 0.65, 0.3, 0) }
             }
         }
@@ -616,7 +618,7 @@ Item {
                             border.color: modelData.on ? cc.amber : (cc.light ? Qt.rgba(0, 0, 0, 0.12) : Qt.rgba(1, 1, 1, 0.12))
                             Behavior on color { enabled: !cc.lite; ColorAnimation { duration: 140 } }
                             Text { anchors.centerIn: parent; width: parent.width - 8; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight
-                                   text: modelData.name; color: modelData.on ? cc.amberInk : cc.ink; font.family: cc.font_; font.pixelSize: 12; font.weight: Font.DemiBold }
+                                   text: modelData.name; color: modelData.on ? cc.amberInk : cc.ink; font.family: cc.font_; font.pixelSize: 12; font.weight: Font.DemiBold; font.letterSpacing: -0.2 }
                             MouseArea {
                                 id: qM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                                 onClicked: {

@@ -128,11 +128,11 @@ ipc launcher move 0.5 0.06
 ipc launcher toggle; sleep 1.5
 ipc control toggle; sleep 0.25; shot control-opening
 sleep 1.3; shot control-center
-ipc control show wifi; sleep 1.5; shot control-wifi
-ipc control show bluetooth; sleep 1.5; shot control-bluetooth
-ipc control show projector; sleep 1; shot control-projector
-ipc control show capture; sleep 1; shot control-capture
-ipc control show capture; ipc control ask "konchem dim"; sleep 1; shot control-ask
+ipc control expand wifi; sleep 1.5; shot control-wifi
+ipc control expand bluetooth; sleep 1.5; shot control-bluetooth
+ipc control expand projector; sleep 1; shot control-projector
+ipc control expand capture; sleep 1; shot control-capture
+ipc control expand capture; ipc control ask "konchem dim"; sleep 1; shot control-ask
 ipc control ask "make it fly"; sleep 1; shot control-ask-unknown
 ipc control toggle; sleep 1
 # Edit Controls: the gallery, a control added, a size changed, and the result saved

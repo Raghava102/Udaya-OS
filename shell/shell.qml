@@ -1050,7 +1050,7 @@ ShellRoot {
         // Control Center > Edit Controls (also Settings > Desktop and Dock)
         function edit(): void { if (!ccWin.visible) root.toggleControl(); root.editCc() }
         function ask(q: string): void { if (!ccWin.visible) root.toggleControl(); pro.askText(q) }
-        function show(what: string): void { if (!ccWin.visible) root.toggleControl(); pro.toggleOpen(what) }
+        function expand(what: string): void { if (!ccWin.visible) root.toggleControl(); pro.toggleOpen(what) }
         function size(id: string, size: string): void { classic.sel = id; classic.setSize(id, size) }
         function add(id: string): void { classic.add(id, false) }
         function done(): void { classic.done() }
