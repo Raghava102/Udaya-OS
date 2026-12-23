@@ -1,0 +1,77 @@
+#!/usr/bin/python3 -I
+# Which apps use the camera and the microphone right now (Control Center).
+# One line each:  cam|mic <TAB> id <TAB> app name <TAB> window address (or -)
+#   cam: id is the process; mic: id is the PipeWire stream (wpctl set-mute <id> 1 mutes only it)
+import json, os, subprocess
+
+def run(*cmd):
+    try:
+        return subprocess.run(cmd, capture_output=True, text=True, timeout=3).stdout
+    except Exception:
+        return ""
+
+def parent(pid):
+    try:
+        with open(f"/proc/{pid}/stat") as f:
+            return int(f.read().rsplit(")", 1)[1].split()[1])
+    except Exception:
+        return 0
+
+def comm(pid):
+    try:
+        with open(f"/proc/{pid}/comm") as f:
+            return f.read().strip()
+    except Exception:
+        return "?"
+
+try:
+    wins = {c["pid"]: c for c in json.loads(run("hyprctl", "clients", "-j") or "[]")}
+except Exception:
+    wins = {}
+
+def window(pid):
+    # the app's window: this process or the nearest parent that has one
+    p, n = pid, 0
+    while p > 1 and n < 12:
+        if p in wins:
+            return wins[p]
+        p, n = parent(p), n + 1
+    return None
+
+def name_of(pid, fallback=""):
+    w = window(pid)
+    if w:
+        return (w.get("initialTitle") or w.get("class") or fallback or comm(pid)).strip(), w.get("address", "-")
+    return (fallback or comm(pid)), "-"
+
+seen = set()
+for d in os.listdir("/proc"):
+    if not d.isdigit():
+        continue
+    try:
+        fds = os.listdir(f"/proc/{d}/fd")
+    except Exception:
+        continue
+    for fd in fds:
+        try:
+            if os.readlink(f"/proc/{d}/fd/{fd}").startswith("/dev/video"):
+                n, a = name_of(int(d))
+                if (n, a) not in seen:
+                    seen.add((n, a))
+                    print(f"cam\t{d}\t{n}\t{a}")
+                break
+        except Exception:
+            pass
+
+try:
+    for o in json.loads(run("pw-dump") or "[]"):
+        p = ((o.get("info") or {}).get("props") or {})
+        if p.get("media.class") != "Stream/Input/Audio":
+            continue
+        if (o.get("info") or {}).get("state") not in ("running", None):
+            continue
+        pid = int(p.get("application.process.id") or 0)
+        n, a = name_of(pid, p.get("application.name", "")) if pid else (p.get("application.name", "?"), "-")
+        print(f"mic\t{o.get('id')}\t{n}\t{a}")
+except Exception:
+    pass

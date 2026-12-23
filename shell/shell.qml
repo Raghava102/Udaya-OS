@@ -792,7 +792,7 @@ ShellRoot {
     // a click on a control (in the Control Center or the menu bar)
     function controlHit(id) {
         const run = (c) => Quickshell.execDetached(["sh", "-c", c])
-        const shut = () => { if (ccWin.visible) cc.close() }
+        const shut = () => { if (ccWin.visible) root.closeCc() }
         switch (id) {
         case "wifi": toggle("wifi"); break
         case "bt": toggle("bluetooth"); break
@@ -915,12 +915,12 @@ ShellRoot {
         case "screenshot": shotDelay.restart(); break       // after the panel has gone
         case "logout": Hyprland.dispatch("exit"); break
 
-        case "record": Quickshell.execDetached(["/usr/lib/udaya/screen-record"]); if (ccWin.visible) cc.close(); break
-        case "calculator": Quickshell.execDetached(["sh", "-c", "gnome-calculator || galculator || kcalc"]); if (ccWin.visible) cc.close(); break
+        case "record": Quickshell.execDetached(["/usr/lib/udaya/screen-record"]); if (ccWin.visible) root.closeCc(); break
+        case "calculator": Quickshell.execDetached(["sh", "-c", "gnome-calculator || galculator || kcalc"]); if (ccWin.visible) root.closeCc(); break
         case "dark": Quickshell.execDetached(["udaya-theme", "set", root.theme && root.theme.dark === false ? "udaya" : "flexoki-light"]); break
-        case "settings-cc": Quickshell.execDetached(["udaya-settings", "--page", "dock"]); if (ccWin.visible) cc.close(); break
+        case "settings-cc": Quickshell.execDetached(["udaya-settings", "--page", "dock"]); if (ccWin.visible) root.closeCc(); break
         case "menu:wifi": case "menu:bluetooth": case "menu:sound":
-            if (ccWin.visible) cc.close()
+            if (ccWin.visible) root.closeCc()
             root.openMenu(what.slice(5), -1); break
         case "about": Quickshell.execDetached(["udaya-settings", "--page", "about"]); break
         case "store": Quickshell.execDetached(["udaya-store"]); break
@@ -1048,10 +1048,12 @@ ShellRoot {
         target: "control"
         function toggle(): void { root.toggleControl() }
         // Control Center > Edit Controls (also Settings > Desktop and Dock)
-        function edit(): void { if (!ccWin.visible) root.toggleControl(); cc.edit() }
-        function size(id: string, size: string): void { cc.sel = id; cc.setSize(id, size) }
-        function add(id: string): void { cc.add(id, false) }
-        function done(): void { cc.done() }
+        function edit(): void { if (!ccWin.visible) root.toggleControl(); root.editCc() }
+        function ask(q: string): void { if (!ccWin.visible) root.toggleControl(); pro.askText(q) }
+        function show(what: string): void { if (!ccWin.visible) root.toggleControl(); pro.toggleOpen(what) }
+        function size(id: string, size: string): void { classic.sel = id; classic.setSize(id, size) }
+        function add(id: string): void { classic.add(id, false) }
+        function done(): void { classic.done() }
     }
     IpcHandler {
         target: "keys"
@@ -1149,14 +1151,14 @@ ShellRoot {
     function toggleKeys() {
         if (keysWin.visible) { keys.close(); return }
         if (launcherWin.visible) launcher.close()
-        if (ccWin.visible) cc.close()
+        if (ccWin.visible) root.closeCc()
         keysWin.visible = true
         keys.open()
     }
     function toggleThemes() {
         if (themesWin.visible) { themes.close(); return }
         if (launcherWin.visible) launcher.close()
-        if (ccWin.visible) cc.close()
+        if (ccWin.visible) root.closeCc()
         if (keysWin.visible) keys.close()
         themesWin.visible = true
         themes.open()
@@ -1333,13 +1335,13 @@ ShellRoot {
     }
     function lockNow() {
         if (launcherWin.visible) launcher.close()
-        if (ccWin.visible) cc.close()
+        if (ccWin.visible) root.closeCc()
         if (keysWin.visible) keys.close()
         sessionLock.locked = true
     }
     function toggleLauncher() {
         if (launcherWin.visible) { launcher.close(); return }
-        if (ccWin.visible) cc.close()
+        if (ccWin.visible) root.closeCc()
         launcherWin.visible = true
         launcher.open()
     }
@@ -1410,7 +1412,7 @@ ShellRoot {
     }
     function openMenu(kind, x) {
         if (launcherWin.visible) launcher.close()
-        if (ccWin.visible) cc.close()
+        if (ccWin.visible) root.closeCc()
         barMenu.kind = kind
         barMenu.atX = x
         menuWin.visible = true
@@ -1472,15 +1474,69 @@ ShellRoot {
         for (const s_ of root.sinks) if (s_.id === id) Pipewire.preferredDefaultAudioSink = s_.node
     }
 
+    // ---- the Control Center (UdayaCC.qml); Edit Controls opens the classic one (MacControl.qml)
+    property bool ccEditing: false
+    function closeCc() { if (root.ccEditing) classic.close(); else pro.close() }
+    function editCc() {
+        pro.phase = "hidden"
+        root.ccEditing = true
+        classic.open(); classic.edit()
+        classic.forceActiveFocus()
+    }
+    // screen recording: Silent while recording, back as it was after
+    property bool recording: false
+    property real recSince: 0
+    property bool silentBeforeRec: false
+    Process {
+        id: recProbe
+        command: ["pgrep", "-x", "wf-recorder"]
+        onExited: (code) => {
+            const on = code === 0
+            if (on === root.recording) return
+            if (on) { root.recSince = Date.now(); root.silentBeforeRec = root.silent; if (!root.silent) root.setSilent(true) }
+            else if (!root.silentBeforeRec && root.silent) root.setSilent(false)
+            root.recording = on
+        }
+    }
+    Timer { interval: 2000; running: true; repeat: true; onTriggered: recProbe.running = true }
+    Timer { id: shotScreen; interval: 450; onTriggered: Quickshell.execDetached(["/usr/lib/udaya/screenshot", "screen"]) }
+    function ccAction(w) {
+        const run = (c) => Quickshell.execDetached(["sh", "-c", c])
+        const arg = w.indexOf(":") > 0 ? w.slice(w.indexOf(":") + 1) : ""
+        switch (w.split(":")[0]) {
+        case "edit": root.editCc(); return
+        case "screenshot": root.closeCc(); shotDelay.restart(); return
+        case "screenshot-screen": root.closeCc(); shotScreen.restart(); return
+        case "record": root.closeCc(); Quickshell.execDetached(["/usr/lib/udaya/screen-record"]); recLater.restart(); return
+        case "saver":
+            root.powerNow = arg === "on" ? "saver" : "balanced"
+            run("pkexec /usr/lib/udaya/power-mode " + root.powerNow); return
+        case "screens":
+            if (arg) root.setScreens(arg)
+            else { root.closeCc(); root.openScreens() }
+            return
+        case "open":
+            root.closeCc()
+            Quickshell.execDetached(arg === "settings" ? ["udaya-settings"] : ["udaya-settings", "--page", arg]); return
+        case "closewin": Quickshell.execDetached(["/usr/lib/udaya/close-window", "address", arg]); return
+        case "killpid": if (/^[0-9]+$/.test(arg)) Quickshell.execDetached(["kill", arg]); return
+        case "mutestream": if (/^[0-9]+$/.test(arg)) Quickshell.execDetached(["wpctl", "set-mute", arg, "1"]); return
+        case "mutemic": root.micMuted = true; Quickshell.execDetached(["wpctl", "set-mute", "@DEFAULT_AUDIO_SOURCE@", "1"]); return
+        default: root.action(w)
+        }
+    }
+    Timer { id: recLater; interval: 900; onTriggered: recProbe.running = true }
+
     function toggleControl() {
-        if (ccWin.visible) { cc.close(); return }
+        if (ccWin.visible) { root.closeCc(); return }
         if (launcherWin.visible) launcher.close()
         reprobe()
         ctlProbe.running = true
         if (root.layoutHas("btbatt")) { btList.running = false; btList.running = true }
         ccWin.visible = true
-        cc.open()
-        cc.forceActiveFocus()
+        root.ccEditing = false
+        btList.running = false; btList.running = true
+        pro.open()
     }
 
     // ---- per screen: wallpaper, clock card, dock ------------------------------------
@@ -1998,14 +2054,64 @@ ShellRoot {
         exclusionMode: ExclusionMode.Ignore
         anchors { top: true; bottom: true; left: true; right: true }
         color: "transparent"
+        UdayaCC {
+            id: pro
+            anchors.fill: parent
+            visible: !root.ccEditing
+            focus: !root.ccEditing
+            Keys.onEscapePressed: pro.close()
+            tr: root.tr
+            theme: root.overlayTheme
+            lite: root.lite
+            brightness: root.brightness
+            volume: root.volume
+            muted: root.muted
+            media: root.media
+            wifi: root.wifi
+            bt: root.bluetooth
+            flight: root.flight
+            hotspot: root.hotspot
+            network: root.network
+            nets: root.wifiNets
+            devs: root.btDevs
+            busy: root.menuBusy
+            silent: root.silent
+            warm: root.warm
+            saver: root.powerNow === "saver"
+            screens: root.screensCount
+            screensMode: root.screensMode
+            battery: root.battery
+            charging: root.charging
+            battLeft: root.bat ? root.bat.timeToEmpty : 0
+            camOn: root.camOn
+            micOn: root.micOn
+            recording: root.recording
+            recSince: root.recSince
+            onHit: (id) => root.controlHit(id)
+            onPickNet: (ssid, secure, known) => { if (secure && !known) pro.close(); root.pickNet(ssid, secure, known) }
+            onPickDev: (mac, c) => root.pickDev(mac, c)
+            onRefresh: (k) => root.refreshMenu(k)
+            onSetBrightness: (v) => root.setBrightness(v)
+            onSetVolume: (v) => root.setVolume(v)
+            onSetMute: (on) => { if (root.sink && root.sink.audio) root.sink.audio.muted = on }
+            onMedia_: (w) => {
+                if (!root.player) return
+                if (w === "toggle") root.player.togglePlaying()
+                else if (w === "next") root.player.next()
+                else root.player.previous()
+            }
+            onAction: (w) => root.ccAction(w)
+            onClosed: if (!root.ccEditing) ccWin.visible = false
+        }
         MacControl {
-            id: cc
+            id: classic
+            visible: root.ccEditing
             face: "file://" + root.home + "/.face"
             tr: root.tr
             loc: root.loc
             anchors.fill: parent
-            focus: true
-            Keys.onEscapePressed: cc.close()
+            focus: root.ccEditing
+            Keys.onEscapePressed: classic.close()
             userName: root.userName
             now: root.now
             theme: root.overlayTheme
@@ -2029,7 +2135,7 @@ ShellRoot {
             }
             onAction: (w) => root.action(w)
             onSaveLayout: (items, barIds) => root.saveCc(items, barIds)
-            onClosed: ccWin.visible = false
+            onClosed: { ccWin.visible = false; root.ccEditing = false }
         }
     }
 

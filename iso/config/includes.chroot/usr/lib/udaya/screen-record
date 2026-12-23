@@ -1,15 +1,16 @@
 #!/bin/sh
 # Screen recording (Control Center): press once to start, again to stop.
-# Saved in ~/Videos/Screen Recordings.
-dir="$(xdg-user-dir VIDEOS 2>/dev/null || echo "$HOME/Videos")/Screen Recordings"
+# Saved in ~/Videos/Recordings.  "screen-record stop" only stops.
+dir="$(xdg-user-dir VIDEOS 2>/dev/null || echo "$HOME/Videos")/Recordings"
 if pgrep -x wf-recorder >/dev/null; then
     pkill -INT -x wf-recorder
     sleep 0.6
     notify-send -a "Screen recording" -i media-record "Recording saved" "In $dir" 2>/dev/null
     exit 0
 fi
+[ "$1" = stop ] && exit 0
 command -v wf-recorder >/dev/null || { notify-send -a "Screen recording" "Screen recording isn't installed" 2>/dev/null; exit 1; }
 mkdir -p "$dir"
 f="$dir/Screen Recording $(date '+%Y-%m-%d %H-%M-%S').mp4"
-notify-send -a "Screen recording" -i media-record "Recording the screen" "Open Control Center and press the record button again to stop." 2>/dev/null
+notify-send -a "Screen recording" -i media-record "Recording the screen" "Press Super+Shift+R, or Stop in Control Center, to stop." 2>/dev/null
 exec wf-recorder -f "$f" >/dev/null 2>&1

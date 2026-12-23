@@ -126,7 +126,14 @@ ipc launcher find "fire"; sleep 1.5; shot launcher-search
 ipc launcher find ""; ipc launcher move 0.05 0.9; sleep 1; shot launcher-moved
 ipc launcher move 0.5 0.06
 ipc launcher toggle; sleep 1.5
-ipc control toggle; sleep 1.5; shot control-center
+ipc control toggle; sleep 0.25; shot control-opening
+sleep 1.3; shot control-center
+ipc control show wifi; sleep 1.5; shot control-wifi
+ipc control show bluetooth; sleep 1.5; shot control-bluetooth
+ipc control show projector; sleep 1; shot control-projector
+ipc control show capture; sleep 1; shot control-capture
+ipc control show capture; ipc control ask "konchem dim"; sleep 1; shot control-ask
+ipc control ask "make it fly"; sleep 1; shot control-ask-unknown
 ipc control toggle; sleep 1
 # Edit Controls: the gallery, a control added, a size changed, and the result saved
 ipc control edit; sleep 1.5; shot control-edit

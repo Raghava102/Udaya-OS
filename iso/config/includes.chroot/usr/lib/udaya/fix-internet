@@ -1,0 +1,27 @@
+#!/bin/sh
+# Fix internet (Control Center): tries the safe fixes one by one and says each step.
+# Lines: "ok TEXT", "fail TEXT", "step TEXT", and at the end "done ok" or "done fail".
+online() { timeout 4 curl -s -o /dev/null -m 4 https://deb.debian.org/ 2>/dev/null || ping -c1 -W2 1.1.1.1 >/dev/null 2>&1; }
+names() { getent hosts debian.org >/dev/null 2>&1; }
+if online && names; then echo "ok Internet works"; echo "done ok"; exit 0; fi
+dev=$(nmcli -t -f DEVICE,TYPE,STATE d 2>/dev/null | awk -F: '$2=="wifi"&&$3=="connected"{print $1;exit}')
+con=$(nmcli -t -f NAME,DEVICE c show --active 2>/dev/null | awk -F: -v d="$dev" '$2==d{print $1;exit}')
+echo "step dns"
+resolvectl flush-caches 2>/dev/null; nmcli general reload dns-rc 2>/dev/null
+sleep 1
+if online && names; then echo "ok dns"; echo "done ok"; exit 0; fi
+echo "ok dns"
+if [ -n "$con" ]; then
+    echo "step reconnect"
+    nmcli -w 20 connection down "$con" >/dev/null 2>&1; sleep 1
+    nmcli -w 25 connection up "$con" >/dev/null 2>&1
+    sleep 2
+    if online; then echo "ok reconnect"; echo "done ok"; exit 0; fi
+    echo "ok reconnect"
+fi
+echo "step wifi"
+nmcli radio wifi off; sleep 2; nmcli radio wifi on; sleep 6
+[ -n "$con" ] && nmcli -w 25 connection up "$con" >/dev/null 2>&1
+if online; then echo "ok wifi"; echo "done ok"; exit 0; fi
+echo "fail wifi"
+echo "done fail"

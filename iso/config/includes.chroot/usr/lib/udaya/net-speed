@@ -1,0 +1,4 @@
+#!/bin/sh
+# Internet speed (Control Center): downloads a few MB and prints megabits a second, or "none".
+s=$(curl -s -o /dev/null -m 8 -w '%{speed_download}' 'https://speed.cloudflare.com/__down?bytes=8000000' 2>/dev/null)
+[ -n "$s" ] && [ "${s%.*}" -gt 0 ] 2>/dev/null && awk -v s="$s" 'BEGIN{printf "%.1f\n", s*8/1000000}' || echo none
