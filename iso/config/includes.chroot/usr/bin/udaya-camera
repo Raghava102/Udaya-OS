@@ -744,7 +744,7 @@ class Camera(K.AppWindow):
         scr = QtGui.QGuiApplication.primaryScreen()
         a = scr.availableGeometry() if scr else QtCore.QRect(0, 0, 1366, 768)
         self.resize(min(1100, int(a.width() * 0.85)), min(690, int(a.height() - 150)))
-        self.setMinimumSize(min(640, int(a.width() * 0.9)), min(460, int(a.height() * 0.8)))
+        self.setMinimumSize(420, 360)      # windows share the screen when two or more are open
 
 
 def QtMultimediaFormat():

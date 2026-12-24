@@ -670,6 +670,17 @@ ShellRoot {
                   "timeout 2 busctl get-property org.bluez /org/bluez/$a org.bluez.Adapter1 Powered 2>/dev/null"]
         stdout: StdioCollector { onStreamFinished: if (!root.btBusy) root.bluetooth = text.indexOf("true") >= 0 }
     }
+    // Bluetooth turned on or off anywhere (Settings, a key, another app): BlueZ says so on the
+    // system bus, and the Control Center follows at once instead of at the next check
+    Process {
+        id: btWatch
+        command: ["dbus-monitor", "--system", "type='signal',sender='org.bluez',interface='org.freedesktop.DBus.Properties',member='PropertiesChanged'"]
+        running: true
+        stdout: SplitParser { onRead: (l) => { if (l.indexOf("Powered") >= 0 || l.indexOf("Adapter1") >= 0) btSoon.restart() } }
+        onExited: btWatchAgain.restart()
+    }
+    Timer { id: btWatchAgain; interval: 5000; onTriggered: btWatch.running = true }
+    Timer { id: btSoon; interval: 150; onTriggered: { btProbe.running = false; btProbe.running = true } }
     Process {
         id: netWatch
         command: ["nmcli", "monitor"]
@@ -710,16 +721,22 @@ ShellRoot {
     // The switch shows the new state straight away and keeps it while Bluetooth is being
     // switched (it can take a second or two); then the real state is read back.
     property bool btBusy: false
+    property var btWant: null          // tapped again while it was still switching: do this next
     function setBluetooth(on) {
-        if (btBusy) return
         root.bluetooth = on
+        if (btBusy) { btWant = on; return }
         btBusy = true
         btSwitch.command = ["/usr/lib/udaya/bluetooth-power", on ? "on" : "off"]
         btSwitch.running = true
     }
     Process {
         id: btSwitch
-        onExited: { root.btBusy = false; probe.running = true }
+        onExited: {
+            root.btBusy = false
+            if (root.btWant !== null) { const w = root.btWant; root.btWant = null; root.setBluetooth(w); return }
+            btProbe.running = false; btProbe.running = true
+            probe.running = true
+        }
     }
     function setWifi(on) { root.wifi = on; sh("nmcli radio wifi " + (on ? "on" : "off")); reprobe() }
     function setFlight(on) {
@@ -1597,7 +1614,8 @@ ShellRoot {
     function toggleControl() {
         if (ccWin.visible) { root.closeCc(); return }
         if (launcherWin.visible) launcher.close()
-        reprobe()
+        btProbe.running = false; btProbe.running = true     // right now, not after a second
+        probe.running = true
         ctlProbe.running = true
         if (root.layoutHas("btbatt")) { btList.running = false; btList.running = true }
         ccWin.visible = true
@@ -1871,7 +1889,7 @@ ShellRoot {
                         }
                     }
                 }
-                ContextMenu { id: deskCm; theme: root.theme }
+                ContextMenu { id: deskCm; theme: root.theme; bottomRoom: root.showDock ? 96 : 0 }
                 // previews (CI): qs ipc call menu dock|desktop|widget
                 Connections {
                     target: root
@@ -1957,12 +1975,14 @@ ShellRoot {
 
             PanelWindow {
                 id: dockWin
-                visible: root.showDock
+                // a maximised or full-screen window: the dock tucks away (like a Mac) and comes
+                // back while the mouse is at the bottom edge
+                visible: root.showDock && (!perScreen.fs || perScreen.peekDock)
                 screen: perScreen.modelData
                 WlrLayershell.layer: perScreen.fs && perScreen.peekDock ? WlrLayer.Overlay : WlrLayer.Top
                 WlrLayershell.namespace: "udaya-dock"
                 anchors { bottom: true }
-                exclusiveZone: 84
+                exclusiveZone: perScreen.fs ? 0 : 84
                 implicitWidth: dock.implicitWidth
                 implicitHeight: dock.implicitHeight
                 color: "transparent"

@@ -249,7 +249,9 @@ class Backups(K.AppWindow):
         ls.setFrameShape(QtWidgets.QFrame.Shape.NoFrame)
         ls.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         ls.setWidget(lw)
-        ls.setFixedWidth(352)
+        ls.setMinimumWidth(260)
+        ls.setMaximumWidth(352)
+        self.left_scroll = ls
         lw.setObjectName("bkLeft")
         ls.setObjectName("bkLeftScroll")
         h.addWidget(ls)
@@ -502,11 +504,16 @@ QPushButton#restore {{ background: transparent; border: 1px solid {c['line']}; b
         p.finished.connect(lambda *_: self.load())
         p.start("pkexec", [HELPER, "set", key, val])
 
+    def resizeEvent(self, e):
+        super().resizeEvent(e)
+        if hasattr(self, "left_scroll"):
+            self.left_scroll.setMaximumWidth(352 if self.width() >= 900 else max(260, int(self.width() * 0.45)))
+
     def _fit_screen(self):
         scr = QtGui.QGuiApplication.primaryScreen()
         a = scr.availableGeometry() if scr else QtCore.QRect(0, 0, 1366, 768)
         self.resize(min(1100, int(a.width() * 0.85)), min(690, int(a.height() - 150)))
-        self.setMinimumSize(min(860, int(a.width() * 0.9)), min(520, int(a.height() * 0.8)))
+        self.setMinimumSize(420, 360)      # windows share the screen when two or more are open
 
 
 if __name__ == "__main__":

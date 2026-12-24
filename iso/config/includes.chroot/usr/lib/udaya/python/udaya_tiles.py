@@ -50,7 +50,7 @@ QFrame#paneLine {{ background: {c['line']}; border: none; }}
 QFrame#keyBar {{ background: {c['bg']}; border-top: 1px solid {c['line']}; }}
 QLabel#key {{ font-family: '{MONO}'; font-size: 11px; color: {c['text']}; background: {c['side']};
              border: 1px solid {c['line']}; border-radius: 5px; padding: 1px 6px; }}
-QPushButton#chip {{ font-family: '{MONO}'; font-size: 12px; padding: 5px 10px; min-width: 44px; border-radius: 7px;
+QPushButton#chip {{ font-family: '{MONO}'; font-size: 12px; padding: 5px 8px; border-radius: 7px;
                     border: 1px solid {c['line']}; background: transparent; color: {c['text']}; }}
 QPushButton#chip:hover {{ background: {c['hover']}; }}
 QPushButton#chip:checked, QPushButton#chipOn {{ background: {c['accent']}; color: {c['onAccent']}; border-color: {c['accent']}; font-weight: 600; }}
@@ -93,6 +93,8 @@ class KeyBar(QtWidgets.QFrame):
         super().__init__()
         self.setObjectName("keyBar")
         self.setFixedHeight(34)
+        # in a narrow window the last keys are cut off instead of making the window wider
+        self.setSizePolicy(QtWidgets.QSizePolicy.Policy.Ignored, QtWidgets.QSizePolicy.Policy.Fixed)
         h = QtWidgets.QHBoxLayout(self)
         h.setContentsMargins(14, 0, 14, 0)
         h.setSpacing(14)

@@ -162,3 +162,5 @@ innoextract
 intel-media-va-driver
 i965-va-driver
 mesa-va-drivers
+# Bluetooth on/off shows at once in the Control Center (dbus-monitor)
+dbus-bin

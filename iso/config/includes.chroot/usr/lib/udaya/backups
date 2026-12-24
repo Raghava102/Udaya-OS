@@ -88,7 +88,8 @@ def main(a):
     if not a or a[0] == "list":
         return list_()
     if a[0] == "create":
-        rc, text = ts("--create", "--scripted", "--tags", "O", "--comments", "Backed up by you")
+        # no --tags: Timeshift rejects "O" (its own default, a known bug) and on-demand is the default
+        rc, text = ts("--create", "--scripted", "--comments", "Backed up by you")
         print(text[-2000:])
         return rc
     if a[0] in ("restore", "delete") and len(a) == 2 and NAME.match(a[1]):

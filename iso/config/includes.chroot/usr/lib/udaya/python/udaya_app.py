@@ -496,7 +496,7 @@ class AppWindow(QtWidgets.QMainWindow):
         a = scr.availableGeometry() if scr else QtCore.QRect(0, 0, 1366, 768)
         # stay between the top bar and the dock (~130 px together)
         self.resize(min(1180, int(a.width() * 0.8)), min(760, int(a.height() - 150)))
-        self.setMinimumSize(min(560, int(a.width() * 0.9)), min(400, int(a.height() * 0.8)))
+        self.setMinimumSize(min(420, int(a.width() * 0.9)), min(340, int(a.height() * 0.8)))
 
     # ---- building blocks for subclasses
     def add_tool(self, icon_name, tip, slot=None, left=False, checkable=False):

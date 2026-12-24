@@ -426,7 +426,7 @@ class Clocks(K.AppWindow):
         self.sun = SunClock()
         lv.addWidget(self.sun, 1)
         box = QtWidgets.QVBoxLayout()
-        box.setContentsMargins(40, 0, 40, 0)
+        box.setContentsMargins(20, 0, 20, 0)
         box.setSpacing(8)
         box.addWidget(T.muted(t("ck_wakeat", "wake me at"), 11))
         chips = QtWidgets.QHBoxLayout()
@@ -452,13 +452,17 @@ class Clocks(K.AppWindow):
         self.ask.returnPressed.connect(self.typed)
         box.addWidget(self.ask)
         lv.addLayout(box)
+        left.setSizePolicy(QtWidgets.QSizePolicy.Policy.Ignored, QtWidgets.QSizePolicy.Policy.Preferred)
+        left.setMinimumWidth(300)
         panes.addWidget(left, 1)
         panes.addWidget(T.vline())
 
         # right: alarms, focus and timers, family
         right = QtWidgets.QFrame()
         right.setObjectName("pane")
-        right.setFixedWidth(400)
+        right.setMinimumWidth(280)
+        right.setMaximumWidth(400)
+        self.right_pane = right
         rv = QtWidgets.QVBoxLayout(right)
         rv.setContentsMargins(0, 0, 0, 0)
         rv.setSpacing(0)
@@ -470,7 +474,7 @@ class Clocks(K.AppWindow):
                 rv.addWidget(T.hline())
             rv.addWidget(s)
         rv.addStretch(1)
-        panes.addWidget(right)
+        panes.addWidget(right, 0)
 
         self.focus_box = None
         self.bars = []
@@ -873,11 +877,17 @@ class Clocks(K.AppWindow):
         w.showFullScreen()
         self._desk = w
 
+    def resizeEvent(self, e):
+        super().resizeEvent(e)
+        if hasattr(self, "right_pane"):
+            # side by side with another app: the lists get narrower, the clock smaller
+            self.right_pane.setMaximumWidth(400 if self.width() >= 900 else max(280, int(self.width() * 0.46)))
+
     def _fit_screen(self):
         scr = QtGui.QGuiApplication.primaryScreen()
         a = scr.availableGeometry() if scr else QtCore.QRect(0, 0, 1366, 768)
         self.resize(min(1060, int(a.width() * 0.85)), min(680, int(a.height() - 150)))
-        self.setMinimumSize(min(860, int(a.width() * 0.9)), min(520, int(a.height() * 0.8)))
+        self.setMinimumSize(420, 360)      # windows share the screen when two or more are open
 
 
 def new_id():

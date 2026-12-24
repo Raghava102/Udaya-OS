@@ -14,6 +14,8 @@ Item {
     property var theme: null
     property real mx: 0
     property real my: 0
+    // room kept free at the bottom (the dock sits there, above this menu's layer)
+    property real bottomRoom: 0
     // as wide as the longest line (so nothing is cut), within limits
     readonly property real widest: {
         let w = 0
@@ -48,7 +50,7 @@ Item {
         width: Math.min(320, Math.max(220, widest + 56))
         height: col.implicitHeight + 12
         x: Math.max(8, Math.min(cm.mx, cm.width - width - 8))
-        y: cm.my + height + 8 > cm.height ? Math.max(8, cm.my - height) : cm.my
+        y: cm.my + height + 8 > cm.height - cm.bottomRoom ? Math.max(8, Math.min(cm.my, cm.height - cm.bottomRoom - 8) - height) : cm.my
         radius: 12
         color: cm.bg
         border.color: Qt.rgba(1, 1, 1, 0.14)

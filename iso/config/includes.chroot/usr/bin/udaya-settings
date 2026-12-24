@@ -1581,12 +1581,15 @@ def live_states():
                 ssid = line[4:]
                 break
         s["wifi"] = ssid or (tr("cc_on") if radio else "")
-    bt = run("bluetoothctl", "show", timeout=3)
-    if "Powered: yes" in bt:
-        conn = [ln for ln in run("bluetoothctl", "devices", "Connected", timeout=3).splitlines() if ln.startswith("Device")]
-        s["bluetooth"] = (conn[0].split(" ", 2)[2][:14] if conn else tr("cc_on"))
-    elif bt:
-        s["bluetooth"] = tr("cc_off")
+    # Bluetooth straight from the system bus: milliseconds (bluetoothctl takes a second to start)
+    hci = next((h.name for h in sorted(Path("/sys/class/bluetooth").glob("hci[0-9]*"))), "") if Path("/sys/class/bluetooth").exists() else ""
+    if hci:
+        on = "true" in run("busctl", "get-property", "org.bluez", f"/org/bluez/{hci}", "org.bluez.Adapter1", "Powered", timeout=2)
+        if on:
+            conn = [ln for ln in run("bluetoothctl", "devices", "Connected", timeout=3).splitlines() if ln.startswith("Device")]
+            s["bluetooth"] = conn[0].split(" ", 2)[2][:14] if conn else tr("cc_on")
+        else:
+            s["bluetooth"] = tr("cc_off")
     m = run("brightnessctl", "-m", timeout=3).split(",")
     if len(m) > 3:
         s["display"] = m[3] + (" · warm" if read("warm") == "1" else "")
@@ -1832,7 +1835,7 @@ class Settings(QtWidgets.QWidget):
         self.states = {}
         self._worker = None
         self.build()
-        self.poll = QtCore.QTimer(self, interval=4000, timeout=self.refresh_states)
+        self.poll = QtCore.QTimer(self, interval=2000, timeout=self.refresh_states)
         self.poll.start()
         self.refresh_states()
         self.ch_timer = QtCore.QTimer(self, interval=1500, timeout=self.fill_changes)
@@ -1877,6 +1880,7 @@ class Settings(QtWidgets.QWidget):
         left = QtWidgets.QFrame()
         left.setObjectName("leftPane")
         left.setFixedWidth(272)
+        self.left_pane = left
         lv = QtWidgets.QVBoxLayout(left)
         lv.setContentsMargins(0, 4, 0, 6)
         self.sections = QtWidgets.QListWidget()
@@ -1921,12 +1925,14 @@ class Settings(QtWidgets.QWidget):
             self.stack.addWidget(page)
         self.sections.currentItemChanged.connect(self.section_picked)
         panes.addWidget(self.stack, 1)
-        panes.addWidget(self._line())
+        self.right_line = self._line()
+        panes.addWidget(self.right_line)
 
         # right: how it is now, and the changes (with undo)
         right = QtWidgets.QFrame()
         right.setObjectName("rightPane")
         right.setFixedWidth(250)
+        self.right_pane = right
         rv = QtWidgets.QVBoxLayout(right)
         rv.setContentsMargins(14, 14, 14, 14)
         rv.setSpacing(8)
@@ -1965,6 +1971,22 @@ class Settings(QtWidgets.QWidget):
         self.paint_states()
         self.fill_changes()
         QtCore.QTimer.singleShot(0, self.sections.setFocus)
+        self.fit_panes()
+
+    def resizeEvent(self, e):
+        super().resizeEvent(e)
+        self.fit_panes()
+
+    def fit_panes(self):
+        """Narrow windows (side by side with another app, small screens): the "now" pane goes
+        first, then the section list gets slimmer, so the settings themselves always fit."""
+        if not hasattr(self, "right_pane"):
+            return
+        w = self.width()
+        self.right_pane.setVisible(w >= 1080)
+        self.right_line.setVisible(w >= 1080)
+        self.left_pane.setFixedWidth(272 if w >= 900 else 210)
+        self.search.setFixedWidth(380 if w >= 900 else max(160, w - 330))
 
     def _line(self):
         f = QtWidgets.QFrame()

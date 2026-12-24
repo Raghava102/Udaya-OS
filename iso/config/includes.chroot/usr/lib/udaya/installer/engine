@@ -386,7 +386,7 @@ stamp=/var/lib/udaya/last-snapshot
 mkdir -p /var/lib/udaya
 [ -f "$stamp" ] && [ $(( $(date +%s) - $(stat -c %Y "$stamp") )) -lt 1800 ] && exit 0
 touch "$stamp"
-timeshift --create --scripted --tags O --comments "Before software changes" >/dev/null 2>&1 || true
+timeshift --create --scripted --comments "Before software changes" >/dev/null 2>&1 || true
 exit 0
 """, 0o755)
     write("/etc/apt/apt.conf.d/80udaya-snapshot",
