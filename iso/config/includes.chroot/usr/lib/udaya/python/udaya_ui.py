@@ -102,7 +102,33 @@ def luminance(h):
     return (0.299 * r + 0.587 * g + 0.114 * b) / 255
 
 
+_PAL = {"at": 0.0, "key": None, "val": None}
+
+
 def palette(theme=None):
+    """The colours of the current theme. Read from disk at most every half second: widgets
+    ask for it on every paint, and reading three files per paint made apps lag (and flicker
+    while switching themes)."""
+    if theme is not None:
+        return _palette(theme)
+    import time as _t
+    now = _t.monotonic()
+    if _PAL["val"] is not None and now - _PAL["at"] < 0.5:
+        return dict(_PAL["val"])
+    try:
+        tid = current_theme_id()
+        st = (theme_dir() / f"{tid}.json").stat().st_mtime
+    except OSError:
+        tid, st = "", 0
+    key = (tid, st, _flag("contrast"))
+    if key != _PAL["key"] or _PAL["val"] is None:
+        _PAL["val"] = _palette(None)
+        _PAL["key"] = key
+    _PAL["at"] = now
+    return dict(_PAL["val"])
+
+
+def _palette(theme=None):
     t = theme or load_theme()
     dark = bool(t.get("dark", True))
     bg, text, acc = t["bg"], t["text"], t["accent"]

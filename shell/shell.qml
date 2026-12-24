@@ -651,7 +651,7 @@ ShellRoot {
         stdout: StdioCollector {
             onStreamFinished: {
                 const l = text.split("\n")
-                root.wifi = (l[0] || "").trim() === "enabled"
+                if (!wifiHold.running) root.wifi = (l[0] || "").trim() === "enabled"
                 root.network = (l[1] || "").trim()
                 const b = parseInt((l[2] || "").replace("%", ""))
                 root.brightness = isNaN(b) ? -1 : b / 100
@@ -738,7 +738,21 @@ ShellRoot {
             probe.running = true
         }
     }
-    function setWifi(on) { root.wifi = on; sh("nmcli radio wifi " + (on ? "on" : "off")); reprobe() }
+    // the switch shows the new state at once and holds it while NetworkManager catches up
+    // (a check in between used to flip it back for a moment: it looked slow)
+    function setWifi(on) { root.wifi = on; wifiHold.restart(); sh("nmcli radio wifi " + (on ? "on" : "off")); reprobe() }
+    Timer { id: wifiHold; interval: 2500; onTriggered: reprobe() }
+    // Wi-Fi switched or joined anywhere (Settings, a key): NetworkManager says so, and the
+    // Control Center follows at once
+    Process {
+        id: nmWatch
+        command: ["nmcli", "monitor"]
+        running: true
+        stdout: SplitParser { onRead: (_l) => nmSoon.restart() }
+        onExited: nmWatchAgain.restart()
+    }
+    Timer { id: nmWatchAgain; interval: 5000; onTriggered: nmWatch.running = true }
+    Timer { id: nmSoon; interval: 300; onTriggered: if (!wifiHold.running) probe.running = true }
     function setFlight(on) {
         root.flight = on
         sh(on ? "nmcli radio all off; rfkill block bluetooth" : "nmcli radio all on; rfkill unblock bluetooth")
@@ -1206,7 +1220,7 @@ ShellRoot {
                 root.saverClock = c.clock !== false
                 root.saverOn = c.on !== false
                 root.saverKind = "text"        // the only screensaver now (the scenes were taken out)
-                root.saverAfter = Math.max(30, parseInt(c.after === undefined ? 150 : c.after) || 0)
+                root.saverAfter = Math.max(30, parseInt(c.after === undefined ? 60 : c.after) || 0)
                 if (parseInt(c.after) === 0) root.saverOn = false
             } catch (e) {}
         }
@@ -1216,7 +1230,7 @@ ShellRoot {
     // when the idle helper isn't running. A video or call that asks the screen to stay on
     // (an idle inhibitor) holds it off.
     property bool saverOn: true
-    property int saverAfter: 150
+    property int saverAfter: 60
     property string saverKind: "text"
     // a file made after the shell started isn't watched yet: read it again now and then
     Timer { interval: 20000; running: true; repeat: true; onTriggered: saverFile.reload() }
@@ -1276,9 +1290,12 @@ ShellRoot {
             return
         }
         if (screenOff <= 0 || busy || root.keepAwake) return
-        const lockAt = Math.max(Math.min(screenOff, 30), screenOff - 30)
+        let lockAt = Math.max(Math.min(screenOff, 30), screenOff - 30)
+        let offAt = screenOff
+        // the screensaver has its turn first, whatever time was chosen for it
+        if (root.saverOn) { lockAt = Math.max(lockAt, root.saverAfter + 30); offAt = Math.max(offAt, lockAt + 30) }
         if (lockOnOff && idle >= lockAt && !lockFired && !sessionLock.locked) { lockFired = true; root.lockNow() }
-        if (idle >= screenOff && !dpmsFired) { dpmsFired = true; Hyprland.dispatch("dpms off") }
+        if (idle >= offAt && !dpmsFired) { dpmsFired = true; Hyprland.dispatch("dpms off") }
     }
     Process {
         id: lastInput

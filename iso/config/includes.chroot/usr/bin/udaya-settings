@@ -93,9 +93,18 @@ def save(name, text, remember=True):
 def change_title(c):
     w = c.get("what", "")
     key = NAMES.get(w)
-    name = tr(key) if key and tr(key) != key else w.replace("-", " ").capitalize()
-    show = lambda v: {"1": tr("cc_on"), "0": tr("cc_off"), None: "—"}.get(v, str(v))
-    return f"{name}: {show(c.get('old'))} → {show(c.get('new'))}"
+    base = w[:-5] if w.endswith(".json") else w
+    name = tr(key) if key and tr(key) != key else base.replace("-", " ").replace("_", " ").capitalize()
+
+    def show(v):
+        v = {"1": tr("cc_on"), "0": tr("cc_off"), None: "—"}.get(v, v)
+        v = " ".join(str(v).split())
+        return v if len(v) <= 14 else v[:13] + "…"
+    old, new = c.get("old"), c.get("new")
+    # a whole settings file (lock screen, widgets…): just say it changed, not its insides
+    if w.endswith(".json") or any(isinstance(x, str) and x.lstrip().startswith(("{", "[")) for x in (old, new)):
+        return f"{name}: {tr('ch_changed') if tr('ch_changed') != 'ch_changed' else 'changed'}"
+    return f"{name}: {show(old)} → {show(new)}"
 
 
 def ago(ts):
@@ -276,7 +285,10 @@ def row_card(title, sub, widget):
     if widget is not None:
         # like macOS: the control stays compact so the label keeps its line
         if isinstance(widget, QtWidgets.QComboBox):
-            widget.setMaximumWidth(190)
+            # every choice box the same width, so they line up down the page and the
+            # words fit ("From my time zone" was cut)
+            widget.setMinimumWidth(0)
+            widget.setFixedWidth(230)
             widget.setSizeAdjustPolicy(QtWidgets.QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
             widget.setMinimumContentsLength(10)
         lay.addWidget(widget, 0, Qt.AlignmentFlag.AlignVCenter)
@@ -402,27 +414,70 @@ class WifiPage(Page):
         self.add(button(tr("st_advanced"), cb=lambda: detach("nm-connection-editor")))
         self.end()
         self.timer = QtCore.QTimer(self, interval=8000, timeout=lambda: self.scan(False))
+        # on/off from anywhere (Control Center, a key) shows here within a second
+        self.radio_timer = QtCore.QTimer(self, interval=1000, timeout=self.read_radio)
+        self.switching = False
 
     def shown(self):
         self.scan(True)
         self.timer.start()
+        self.radio_timer.start()
 
     def hidden(self):
         self.timer.stop()
+        self.radio_timer.stop()
 
     def set_radio(self, on):
-        self.job(["nmcli", "radio", "wifi", "on" if on else "off"], lambda *_: QtCore.QTimer.singleShot(1500, lambda: self.scan(True)))
+        # the switch and the list follow at once; nmcli catches up in the background
+        self.switching = True
+        self.list.setEnabled(on)
+        if not on:
+            self.list.clear()
+            self.status.setText(tr("cc_off"))
+
+        def done(*_):
+            self.switching = False
+            self.scan(on)
+        self.job(["nmcli", "radio", "wifi", "on" if on else "off"], done)
+
+    def read_radio(self):
+        if self.switching:
+            return
+
+        def got(_c, out):
+            if self.switching:
+                return
+            on = out.strip() == "enabled"
+            if on != self.radio.isChecked():
+                self.radio.blockSignals(True)
+                self.radio.setChecked(on)
+                self.radio.blockSignals(False)
+                self.list.setEnabled(on)
+                if on:
+                    self.scan(True)
+                else:
+                    self.list.clear()
+                    self.status.setText(tr("cc_off"))
+        self.job(["nmcli", "-t", "-f", "WIFI", "g"], got)
 
     def scan(self, rescan):
-        radio = run("nmcli", "-t", "-f", "WIFI", "g").strip()
-        self.radio.blockSignals(True)
-        self.radio.setChecked(radio == "enabled")
-        self.radio.blockSignals(False)
-        self.list.setEnabled(radio == "enabled")
-        conn = run("nmcli", "-t", "networking", "connectivity", "check").strip()
-        if conn == "full" and self.portal.isVisible():      # signed in: close the sign-in page
-            detach("/usr/lib/udaya/signin-page", "close")
-        self.portal.setVisible(conn == "portal")
+        # nothing here waits: a connectivity check can take seconds, and the window froze
+        def radio(_c, out):
+            if self.switching:
+                return
+            on = out.strip() == "enabled"
+            self.radio.blockSignals(True)
+            self.radio.setChecked(on)
+            self.radio.blockSignals(False)
+            self.list.setEnabled(on)
+        self.job(["nmcli", "-t", "-f", "WIFI", "g"], radio)
+
+        def conn(_c, out):
+            c = out.strip()
+            if c == "full" and self.portal.isVisible():      # signed in: close the sign-in page
+                detach("/usr/lib/udaya/signin-page", "close")
+            self.portal.setVisible(c == "portal")
+        self.job(["nmcli", "-t", "networking", "connectivity", "check"], conn)
         self.job(["nmcli", "-t", "-f", "IN-USE,SSID,SIGNAL,SECURITY", "dev", "wifi", "list", "--rescan", "yes" if rescan else "auto"],
                  self.fill)
 
@@ -562,7 +617,7 @@ class BluetoothPage(Page):
         self.end()
         self.devices = []
         self.scanning = None
-        self.timer = QtCore.QTimer(self, interval=2500, timeout=self.refresh)
+        self.timer = QtCore.QTimer(self, interval=1200, timeout=self.refresh)
 
     def shown(self):
         self.refresh()
@@ -659,8 +714,10 @@ class BluetoothPage(Page):
                 why = run("/usr/lib/udaya/bluetooth-power", "why").strip()
                 self.state.setText(tr({"hard": "st_bt_hard", "service": "st_bt_service"}.get(why, "st_bt_none")))
             return
-        show = run("timeout", "4", "bluetoothctl", "show")
-        on = "Powered: yes" in show
+        hci = next((h for h in sorted(os.listdir("/sys/class/bluetooth")) if h.startswith("hci")), "hci0")
+        pw = run("busctl", "get-property", "org.bluez", f"/org/bluez/{hci}", "org.bluez.Adapter1", "Powered", timeout=2)
+        on = "true" in pw
+        show = "Controller" if pw.strip() else ""
         if on:
             self.diag.hide()
         self.power.blockSignals(True)
@@ -1000,28 +1057,37 @@ class AppearancePage(Page):
         self.tiles = []
         self.fill()
 
-    def fill(self):
-        for t in self.tiles:
-            t.setParent(None)
-        self.tiles = []
+    def fill(self, force=True):
         cur = U.current_theme_id()
         f = self.filter.checkedId()
-        themes = [t for t in U.all_themes() if f == 0 or (f == 1) == bool(t.get("dark", True))]
         cols = max(2, (self.viewport().width() - 80) // 190)
+        key = (cur, f, cols)
+        if not force and key == getattr(self, "_key", None):
+            return                       # nothing changed: don't rebuild (that flickered)
+        self._key = key
+        themes = [t for t in U.all_themes() if f == 0 or (f == 1) == bool(t.get("dark", True))]
+        self.grid_box.setUpdatesEnabled(False)          # swap the tiles in one go
+        for t in self.tiles:
+            t.setParent(None)
+            t.deleteLater()
+        self.tiles = []
         for i, t in enumerate(themes):
             tile = ThemeTile({**U.load_theme(t["id"]), **t}, cur)
             tile.clicked.connect(lambda _c, tid=t["id"]: self.apply(tid))
             self.grid.addWidget(tile, i // cols, i % cols)
             self.tiles.append(tile)
+        self.grid_box.setUpdatesEnabled(True)
 
     def resizeEvent(self, e):
         super().resizeEvent(e)
-        QtCore.QTimer.singleShot(0, self.fill)
+        if not hasattr(self, "_relayout"):
+            self._relayout = QtCore.QTimer(self, singleShot=True, interval=120, timeout=lambda: self.fill(False))
+        self._relayout.start()
 
     def apply(self, tid):
         old = read("theme", "udaya")
         log_change("theme", old, tid, ["udaya-theme", "set", old])
-        self.job(["udaya-theme", "set", tid], lambda *_: self.fill())
+        self.job(["udaya-theme", "set", tid], lambda *_: self.fill(False))
 
     # ---- Icon style: like macOS 26 (Default, Dark, Clear, Tinted), and a plate for other apps
     TINTS = (("blue", "#0a84ff"), ("purple", "#8e5cff"), ("pink", "#ff375f"),
@@ -1259,7 +1325,6 @@ class LanguagePage(Page):
         self.add(row_card(tr("st_24h"), tr("st_24h_sub"), self.h24))
         self.tz = QtWidgets.QComboBox()
         self.tz.setEditable(True)
-        self.tz.setMinimumWidth(240)
         zones = run("timedatectl", "list-timezones").split()
         curtz = run("timedatectl", "show", "-p", "Timezone", "--value").strip()
         self.tz.addItems(zones or [curtz or "Asia/Kolkata"])
@@ -1576,9 +1641,9 @@ def live_states():
         s["wifi"] = tr("cc_off")
     else:
         ssid = ""
-        for line in run("nmcli", "-t", "-f", "ACTIVE,SSID", "dev", "wifi", timeout=4).splitlines():
-            if line.startswith("yes:"):
-                ssid = line[4:]
+        for line in run("nmcli", "-t", "-f", "NAME,TYPE", "connection", "show", "--active", timeout=3).splitlines():
+            if line.endswith(":802-11-wireless"):
+                ssid = line.rsplit(":", 1)[0]
                 break
         s["wifi"] = ssid or (tr("cc_on") if radio else "")
     # Bluetooth straight from the system bus: milliseconds (bluetoothctl takes a second to start)
@@ -1620,9 +1685,6 @@ def live_states():
         s["users"] = "just you" if len(people) <= 1 else f"{len(people)} people"
     except Exception:
         pass
-    br = run("xdg-settings", "get", "default-web-browser", timeout=3).strip()
-    if br:
-        s["apps"] = br.replace(".desktop", "").split(".")[-1].replace("-esr", "").capitalize()
     try:
         for line in Path("/etc/os-release").read_text().splitlines():
             if line.startswith("VERSION_ID="):
@@ -1819,7 +1881,8 @@ class Settings(QtWidgets.QWidget):
         "screensaver": "screensaver saver idle",
         "notifications": "notifications alerts silent dnd notification నోటిఫికేషన్",
         "language": "language bhasha telugu hindi english tamil city time zone clock భాష",
-        "a11y": "text size font big small chinnaga peddaga zoom read motion contrast అక్షరాలు చిన్నగా పెద్దగా",
+        "a11y": "text size font big small too chinnaga peddaga zoom read motion contrast అక్షరాలు చిన్నగా పెద్దగా "
+                "अक्षर छोटे बड़े எழுத்துகள் சிறியவை ಅಕ್ಷರಗಳು ಚಿಕ್ಕದಾಗಿವೆ അക്ഷരങ്ങൾ ചെറുതാണ് अक्षरे लहान লেখা ছোট",
         "users": "user account family guest name photo password యూజర్",
         "apps": "default apps browser open with",
         "privacy": "privacy camera mic location ప్రైవసీ",
@@ -2049,7 +2112,7 @@ class Settings(QtWidgets.QWidget):
 
     # ---- changes, with undo
     def fill_changes(self):
-        items = list(reversed(changes()))[:8]
+        items = list(reversed(changes()))[:6]
         key = [(c.get("when"), c.get("what")) for c in items]
         if key == self._last_ch:
             return
@@ -2069,8 +2132,13 @@ class Settings(QtWidgets.QWidget):
             h.setSpacing(8)
             when = label(time.strftime("%H:%M", time.localtime(c.get("when", 0))), "monoNote", wrap=False)
             h.addWidget(when)
-            what = label(change_title(c), None)
-            what.setStyleSheet(f"font-family: '{MONO}'; font-size: 11px; color: {p['text']}; border: none;")
+            full = change_title(c)
+            what = QtWidgets.QLabel()
+            what.setStyleSheet(f"font-family: '{MONO}'; font-size: 11px; color: {p['text']}; border: none; background: transparent;")
+            what.setToolTip(full)
+            what.setMinimumWidth(10)
+            what.setSizePolicy(QtWidgets.QSizePolicy.Policy.Ignored, QtWidgets.QSizePolicy.Policy.Preferred)
+            what.setText(QtGui.QFontMetrics(QtGui.QFont(MONO, 8)).elidedText(full, Qt.TextElideMode.ElideRight, 150))
             h.addWidget(what, 1)
             u = QtWidgets.QPushButton("u")
             u.setObjectName("undoBtn")
@@ -2188,7 +2256,7 @@ def main():
     app.setDesktopFileName("org.udaya.settings")
     app.setStyleSheet(U.qss() + dense_qss())
     w = Settings(start)
-    U.watch_theme(app, lambda: (app.setStyleSheet(U.qss() + dense_qss()), [p.fill() for p in w.pages if isinstance(p, AppearancePage)]))
+    U.watch_theme(app, lambda: (app.setStyleSheet(U.qss() + dense_qss()), [p.fill(False) for p in w.pages if isinstance(p, AppearancePage)]))
     scr = app.primaryScreen().availableGeometry()
     w.resize(min(1240, int(scr.width() * 0.9)), min(760, int(scr.height() - 150)))
     if os.environ.get("UDAYA_SHOT_SIZE"):         # checks: a laptop-sized window

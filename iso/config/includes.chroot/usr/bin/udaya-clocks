@@ -448,7 +448,7 @@ class Clocks(K.AppWindow):
         box.addLayout(chips)
         self.ask = QtWidgets.QLineEdit()
         self.ask.setObjectName("ask")
-        self.ask.setPlaceholderText("› " + t("ck_ask", "or type: \"6.30 ki lepu weekdays\", \"timer 10 min\""))
+        self.ask.setPlaceholderText("› " + t("ck_ask", "or type: \"6:30 am weekdays\", \"timer 10 min\""))
         self.ask.returnPressed.connect(self.typed)
         box.addWidget(self.ask)
         lv.addLayout(box)
@@ -853,7 +853,7 @@ class Clocks(K.AppWindow):
             if not self.focus["running"]:
                 self.focus_toggle()
         else:
-            self.notify(t("ck_noidea", "Try \"6.30 ki lepu\" or \"timer 10 min\""))
+            self.notify(t("ck_noidea", "Try \"6:30 am\" or \"timer 10 min\""))
             return
         self.ask.clear()
         self.setFocus()

@@ -101,7 +101,7 @@ def set_pref(key, value):
 
 
 SAVER = U.UDAYA / "screensaver.json"
-SAVER_DEFAULTS = {"on": True, "after": 150, "kind": "text", "clock": True, "effect": "random", "art": "udaya", "words": "",
+SAVER_DEFAULTS = {"on": True, "after": 60, "kind": "text", "clock": True, "effect": "random", "art": "udaya", "words": "",
                   "colours": "theme"}
 # what VR kept (Dec 2026): the Mac-like ones; the scene backgrounds were taken out
 LOCK_STYLES = ["tahoe", "reflection", "desktop", "waves", "photos"]
@@ -129,12 +129,18 @@ def write_idle(p):
     # the screensaver: the desktop shell starts it too (screensaver.json); this is the
     # second way, so it comes even if one of them misses the idle time
     saver = saver_conf()
-    if saver.get("on", True) and int(saver.get("after", 150)) > 0:
-        out += ["# the screensaver (Settings > Screensaver)", "listener {", f"    timeout = {int(saver.get('after', 150))}",
+    sav = int(saver.get("after", 60)) if saver.get("on", True) else 0
+    if sav > 0:
+        out += ["# the screensaver (Settings > Screensaver)", "listener {", f"    timeout = {sav}",
                 "    on-timeout = udaya-screensaver", "    on-resume = udaya-screensaver stop", "}"]
     if off > 0:
+        lock_at = max(min(off, 30), off - 30)
+        if sav > 0:
+            # the screensaver comes first, whatever time was chosen for it
+            lock_at = max(lock_at, sav + 30)
+            off = max(off, lock_at + 30)
         if lock:
-            out += ["listener {", f"    timeout = {max(min(off, 30), off - 30)}", "    on-timeout = loginctl lock-session", "}"]
+            out += ["listener {", f"    timeout = {lock_at}", "    on-timeout = loginctl lock-session", "}"]
         out += ["listener {", f"    timeout = {off}", "    on-timeout = hyprctl dispatch dpms off",
                 "    on-resume = hyprctl dispatch dpms on", "}"]
     if sleep > 0:
@@ -1342,6 +1348,7 @@ class LockPage(S.Page):
                                   cur_p if cur_p in ("always", "unlocked", "never") else "unlocked",
                                   lambda v: S.save("lock-previews", v))))
         self.customize()
+        self.mark()          # show the chosen font and colour from the start
         self.add(S.row_card(tr("lk_try"), tr("lk_try_sub"), S.button(tr("lk_lock_now"), True,
                                                                         lambda: S.detach(*S.SHELL, "lock", "lock"))))
         self.add(S.label(tr("lk_when"), "note"))
@@ -1384,6 +1391,10 @@ class LockPage(S.Page):
             b.setCheckable(True)
             b.setCursor(Qt.CursorShape.PointingHandCursor)
             b.setMinimumSize(62, 54)
+            # the chosen font is coloured in, like every other choice in Settings
+            pal = U.palette()
+            b.setStyleSheet(f"QPushButton {{ border-radius: 12px; border: 2px solid transparent; }}"
+                            f"QPushButton:checked {{ background: {pal['accent']}; color: {pal['onAccent']}; border: 2px solid {pal['accent']}; }}")
             f = QtGui.QFont(fam, 20)
             f.setWeight(QtGui.QFont.Weight(w))
             b.setFont(f)
@@ -1527,10 +1538,13 @@ class SaverPage(S.Page):
         on = S.switch(bool(c.get("on", True)))
         on.clicked.connect(lambda v: self.set("on", bool(v), idle=True))
         self.add(S.row_card(tr("ss_on"), tr("ss_on_sub"), on))
-        after = [(60, tr("ss_min").replace("{n}", "1")), (150, tr("ss_min").replace("{n}", "2.5")),
-                 (300, tr("ss_min").replace("{n}", "5")), (600, tr("ss_min").replace("{n}", "10")),
-                 (900, tr("ss_min").replace("{n}", "15"))]
-        self.add(S.row_card(tr("ss_after"), tr("ss_after_sub"), combo(after, int(c.get("after", 150)), lambda v: self.set("after", v, idle=True))))
+        # 1 minute unless you choose more; whatever you choose, the lock and the screen
+        # turning off wait until the screensaver has had its turn
+        after = [(60, tr("ss_1min"))] + [(n * 60, tr("ss_min").replace("{n}", str(n))) for n in (2, 5, 10, 15, 30)]
+        cur = int(c.get("after", 60))
+        if cur not in [a for a, _ in after]:
+            after.append((cur, tr("ss_min").replace("{n}", f"{cur / 60:g}")))
+        self.add(S.row_card(tr("ss_after"), tr("ss_after_sub"), combo(after, cur, lambda v: self.set("after", v, idle=True))))
 
         # which screensaver: the letters (like Omarchy), or one of the scenes
         self.add(S.label(tr("ss_which"), "h2"))
