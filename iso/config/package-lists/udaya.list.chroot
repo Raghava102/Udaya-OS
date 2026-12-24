@@ -61,12 +61,11 @@ system-config-printer
 
 # --- Everyday apps ---
 firefox-esr
-# Firefox in every Udaya language (it follows the language picked in Settings)
+# Firefox in every Udaya language Debian has a pack for (Malayalam has none)
 firefox-esr-l10n-te
 firefox-esr-l10n-hi-in
 firefox-esr-l10n-ta
 firefox-esr-l10n-kn
-firefox-esr-l10n-ml
 firefox-esr-l10n-mr
 firefox-esr-l10n-bn
 vlc
