@@ -241,8 +241,18 @@ class Backups(K.AppWindow):
         left.addStretch(1)
         lw = QtWidgets.QWidget()
         lw.setLayout(left)
-        lw.setFixedWidth(340)
-        h.addWidget(lw)
+        top.setSizePolicy(QtWidgets.QSizePolicy.Policy.Preferred, QtWidgets.QSizePolicy.Policy.Minimum)
+        sets.setSizePolicy(QtWidgets.QSizePolicy.Policy.Preferred, QtWidgets.QSizePolicy.Policy.Minimum)
+        # short screens: the left side scrolls instead of squeezing the ring onto the words
+        ls = QtWidgets.QScrollArea()
+        ls.setWidgetResizable(True)
+        ls.setFrameShape(QtWidgets.QFrame.Shape.NoFrame)
+        ls.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        ls.setWidget(lw)
+        ls.setFixedWidth(352)
+        lw.setObjectName("bkLeft")
+        ls.setObjectName("bkLeftScroll")
+        h.addWidget(ls)
 
         # right: the list, and what changed since the picked one
         right = QtWidgets.QVBoxLayout()
@@ -277,6 +287,7 @@ class Backups(K.AppWindow):
     def restyle_bk(self):
         c = T.p()
         self.setStyleSheet(T.tiles_qss() + f"""
+QWidget#bkLeft, QScrollArea#bkLeftScroll, QScrollArea#bkLeftScroll > QWidget > QWidget {{ background: transparent; }}
 QFrame#bkCard {{ background: {c['card']}; border: 1px solid {c['line']}; border-radius: 14px; }}
 QFrame#bkRow {{ border: none; border-top: 1px solid {c['line']}; background: transparent; }}
 QFrame#bkRowFirst {{ border: none; background: transparent; }}

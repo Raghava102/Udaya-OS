@@ -112,7 +112,7 @@ def main():
             d2["timers"] = [x for x in d2.get("timers", []) if x.get("id") not in ids]
             save(d2)
             for tm in due:
-                ring("⏲ " + (tm.get("name") or "Timer"), "Time's up", snooze=False)
+                ring((tm.get("name") or "Timer"), "Time's up", snooze=False)
         if "--once" in sys.argv:
             return
         if len(fired) > 200:

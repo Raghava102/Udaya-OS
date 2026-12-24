@@ -561,7 +561,7 @@ class Clocks(K.AppWindow):
         self.s_focus.body.addWidget(self.focus_box)
         for tm in self.d["timers"]:
             left = tm["end"] - time.time()
-            nm = T.label("⏲ " + tm.get("name", t("ck_timer", "Timer")), 13, bold=True)
+            nm = T.label(tm.get("name", t("ck_timer", "Timer")), 13, bold=True)
             val = T.label(self.mmss(left), 15, is_mono=True)
             x = QtWidgets.QPushButton("×")
             x.setObjectName("small")
@@ -668,7 +668,7 @@ class Clocks(K.AppWindow):
         rings = [x for x in rings if x[0]]
         if rings:
             nr, a = min(rings, key=lambda x: x[0])
-            self.next_pill.setText(f"  ⏰ {T.hm(nr)} · in {span((nr - now).total_seconds())}  ")
+            self.next_pill.setText(f"  {T.hm(nr)} · in {span((nr - now).total_seconds())}  ")
             c = T.p()
             self.next_pill.setStyleSheet(f"background: {c['cardOn']}; color: {c['accent']}; border-radius: 6px; padding: 3px 4px; font-family: '{T.MONO}', monospace; font-size: 12px;")
             self.next_pill.show()
@@ -770,7 +770,7 @@ class Clocks(K.AppWindow):
         menu.addAction(t("ck_focus_set", "Focus settings…"), self.focus_settings)
         menu.addSeparator()
         for n in (1, 3, 5, 10, 15, 30):
-            menu.addAction(f"⏲ {n} min", lambda m=n: self.add_timer(m * 60, f"{m} min"))
+            menu.addAction(f"{n} min", lambda m=n: self.add_timer(m * 60, f"{m} min"))
         menu.addAction(t("ck_other_t", "Other…"), self.ask_timer)
         menu.exec(QtGui.QCursor.pos())
 
