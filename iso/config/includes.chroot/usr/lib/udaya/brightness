@@ -3,7 +3,13 @@
 case "$1" in
     up) brightnessctl -q set 5%+ ;;
     down) brightnessctl -q -n2 set 5%- ;;
-    *) echo "usage: $0 up|down" >&2; exit 2 ;;
+    # the keyboard's own light (Fn+Space on Lenovo): steps through its levels
+    kbd|kbd-up|kbd-down)
+        d=$(brightnessctl -l -m 2>/dev/null | cut -d, -f1 | grep -m1 kbd_backlight) || exit 0
+        cur=$(brightnessctl -d "$d" -m | cut -d, -f3); max=$(brightnessctl -d "$d" -m | cut -d, -f5)
+        case "$1" in kbd-up) n=$((cur < max ? cur + 1 : max)) ;; kbd-down) n=$((cur > 0 ? cur - 1 : 0)) ;; *) n=$(((cur + 1) % (max + 1))) ;; esac
+        brightnessctl -q -d "$d" set "$n"; exit 0 ;;
+    *) echo "usage: $0 up|down|kbd|kbd-up|kbd-down" >&2; exit 2 ;;
 esac
 pct=$(brightnessctl -m | cut -d, -f4 | tr -d %)
 dbus-send --session --type=method_call --dest=org.udaya.Shell /org/udaya/Osd \

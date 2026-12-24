@@ -5,7 +5,13 @@ case "$1" in
     up)   wpctl set-mute @DEFAULT_AUDIO_SINK@ 0; wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%+ ;;
     down) wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%- ;;
     mute) wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle ;;
-    *) echo "usage: $0 up|down|mute" >&2; exit 2 ;;
+    mic)  # the microphone key (Fn+F4 on most laptops): on the screen as a toast, not the volume
+        wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle
+        case "$(wpctl get-volume @DEFAULT_AUDIO_SOURCE@ 2>/dev/null)" in *MUTED*) on=false ;; *) on=true ;; esac
+        brightnessctl -q -d platform::micmute set "$([ $on = true ] && echo 0 || echo 1)" 2>/dev/null
+        notify-send -a Udaya -t 1500 -h string:x-canonical-private-synchronous:mic "$([ $on = true ] && echo "🎙 Microphone on" || echo "🎙 Microphone off")" 2>/dev/null
+        exit 0 ;;
+    *) echo "usage: $0 up|down|mute|mic" >&2; exit 2 ;;
 esac
 out=$(wpctl get-volume @DEFAULT_AUDIO_SINK@ 2>/dev/null)          # "Volume: 0.45 [MUTED]"
 pct=$(printf '%s' "$out" | awk '{ printf "%d", $2 * 100 + 0.5 }')

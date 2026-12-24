@@ -1,0 +1,20 @@
+#!/usr/bin/python3
+# Super+D: show the desktop (every window on this workspace steps aside); press again to bring them back.
+import json, subprocess
+
+def hc(*a):
+    return subprocess.run(["hyprctl", *a], capture_output=True, text=True).stdout
+
+ws = json.loads(hc("activeworkspace", "-j"))["id"]
+hidden = f"special:desktop-{ws}"
+wins = [c for c in json.loads(hc("clients", "-j")) if c["workspace"]["id"] == ws and c.get("mapped", True)]
+batch = []
+if wins:
+    batch = [f"dispatch movetoworkspacesilent {hidden},address:{c['address']}" for c in wins]
+else:
+    back = [c for c in json.loads(hc("clients", "-j")) if c["workspace"]["name"] == hidden]
+    batch = [f"dispatch movetoworkspacesilent {ws},address:{c['address']}" for c in back]
+    if back:
+        batch.append(f"dispatch focuswindow address:{back[-1]['address']}")
+if batch:
+    hc("--batch", " ; ".join(batch))

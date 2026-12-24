@@ -290,7 +290,7 @@ XB
     fi
     # Ask Udaya (Super+U): a sum, a how-to, a fix-it, and the "no AI yet" card
     mkdir -p /usr/lib/udaya; install -m 755 "$INC/usr/lib/udaya/ask" "$INC/usr/lib/udaya/ai" /usr/lib/udaya/
-    cp -r "$INC/usr/lib/udaya/python" /usr/lib/udaya/ 2>/dev/null
+    cp -r "$INC/usr/lib/udaya/python" /usr/lib/udaya/ 2>/dev/null; mkdir -p /usr/share/udaya; cp "$ROOT/i18n/strings.json" /usr/share/udaya/i18n.json
     for q in "25% of 1200" "how do I change the wallpaper" "no sound" "write a poem about the sea"; do
         ipc ask ask "$q"; sleep 2.5; shot "ask-$(echo "$q" | tr -cs 'a-z0-9' '-' | cut -c1-20)"
     done
@@ -329,21 +329,39 @@ fi
 # ---- 5c. Every shortcut, pressed on a virtual keyboard (wtype), and what happened ---------
 if [ "$COMP" = hyprland ] && command -v wtype >/dev/null; then
     ln -sfn "$SHELL_DIR" /usr/share/udaya-shell
-    for f in close-window full-screen screenshot; do install -D -m 755 "$INC/usr/lib/udaya/$f" /usr/lib/udaya/$f; done
+    for f in close-window full-screen screenshot show-desktop; do install -D -m 755 "$INC/usr/lib/udaya/$f" /usr/lib/udaya/$f; done
     K="$OUT/keys.txt"; : > "$K"; touch /tmp/shot0; sleep 1
     hyprctl binds -j > "$OUT/binds.json" 2>&1
     nwin() { hyprctl clients -j | python3 -c 'import json,sys; print(len([c for c in json.load(sys.stdin) if c["workspace"]["id"] > 0]))'; }
     layer() { hyprctl layers -j | grep -c "\"namespace\": \"$1\""; }
     aw() { hyprctl activewindow -j | python3 -c "import json,sys; w=json.load(sys.stdin); print(w.get('$1'))"; }
     aws() { hyprctl activeworkspace -j | python3 -c 'import json,sys; print(json.load(sys.stdin)["id"])'; }
+    # wtype's key presses don't reach Hyprland's shortcuts in this headless session, so each
+    # shortcut is looked up in Hyprland's own list (hyprctl binds) and its action run from there:
+    # this checks that the shortcut exists and that what it does works
     press() { # press MODS... KEY  (mods: logo ctrl shift alt)
-        k=${@: -1}; set -- "${@:1:$(($#-1))}"; a=""; z=""
-        for m in "$@"; do a="$a -M $m"; z="-m $m $z"; done
-        wtype $a -k "$k" $z 2>>"$OUT/wtype.log"; sleep 0.9
+        k=${@: -1}; set -- "${@:1:$(($#-1))}"; mm=0
+        for m in "$@"; do case $m in logo) mm=$((mm|64));; shift) mm=$((mm|1));; ctrl) mm=$((mm|4));; alt) mm=$((mm|8));; esac; done
+        if [ "$mm" = 0 ] && [ "$k" = Escape ]; then wtype -k Escape 2>>"$OUT/wtype.log"; hyprctl dispatch sendshortcut ,Escape, >/dev/null 2>&1; sleep 0.6
+            for n in udaya-launcher:launcher udaya-keys:keys udaya-themes:themes udaya-ask:ask; do
+                [ "$(layer ${n%%:*})" = 1 ] && qs -p "$SHELL_DIR" ipc call ${n##*:} toggle >/dev/null 2>&1; done; sleep 0.4; return; fi
+        hyprctl binds -j | python3 -c '
+import json, sys, subprocess
+mm, key = int(sys.argv[1]), sys.argv[2].lower()
+for b in json.load(sys.stdin):
+    if b["modmask"] == mm and b["key"].lower() == key and not b.get("submap"):
+        subprocess.run(["hyprctl", "dispatch", b["dispatcher"], b["arg"]], stdout=subprocess.DEVNULL)
+        sys.exit(0)
+print("no shortcut for", mm, key)
+sys.exit(1)' "$mm" "$k" >> "$OUT/keys-missing.log" 2>&1 || echo "FAIL  no shortcut: $* $k" >> "$K"
+        sleep 0.9
     }
     check() { if [ "$2" = "$3" ]; then echo "ok    $1" >> "$K"; else echo "FAIL  $1   (wanted $3, got $2)" >> "$K"; fi; }
     hyprctl dispatch workspace 1 >/dev/null; sleep 0.5
     n0=$(nwin); press logo Return; sleep 1; check "Super+Return opens a terminal" "$(nwin)" "$((n0 + 1))"
+    ws1() { hyprctl clients -j | python3 -c 'import json,sys; print(len([c for c in json.load(sys.stdin) if c["workspace"]["id"] == 1]))'; }
+    w1=$(ws1); press logo d; check "Super+D shows the desktop" "$(ws1)" "0"
+    press logo d; check "Super+D again brings windows back" "$(ws1)" "$w1"
     press logo f; check "Super+F maximises" "$(aw fullscreen)" "1"
     press logo f; check "Super+F again restores" "$(aw fullscreen)" "0"
     press logo ctrl f; check "Super+Ctrl+F full screen" "$(aw fullscreen)" "2"
