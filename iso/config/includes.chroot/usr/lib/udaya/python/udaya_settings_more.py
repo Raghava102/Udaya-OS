@@ -102,7 +102,7 @@ def set_pref(key, value):
 
 
 SAVER = U.UDAYA / "screensaver.json"
-SAVER_DEFAULTS = {"on": True, "after": 60, "kind": "text", "clock": True, "effect": "random", "art": "udaya", "words": "",
+SAVER_DEFAULTS = {"on": True, "after": 30, "kind": "text", "clock": True, "effect": "random", "art": "udaya", "words": "",
                   "colours": "theme"}
 # what VR kept (Dec 2026): the Mac-like ones; the scene backgrounds were taken out
 LOCK_STYLES = ["tahoe", "reflection", "desktop", "waves", "photos"]
@@ -130,7 +130,7 @@ def write_idle(p):
     # the screensaver: the desktop shell starts it too (screensaver.json); this is the
     # second way, so it comes even if one of them misses the idle time
     saver = saver_conf()
-    sav = int(saver.get("after", 60)) if saver.get("on", True) else 0
+    sav = int(saver.get("after", 30)) if saver.get("on", True) else 0
     if sav > 0:
         out += ["# the screensaver (Settings > Screensaver)", "listener {", f"    timeout = {sav}",
                 "    on-timeout = udaya-screensaver", "    on-resume = udaya-screensaver stop", "}"]
@@ -1547,8 +1547,8 @@ class SaverPage(S.Page):
         self.add(S.row_card(tr("ss_on"), tr("ss_on_sub"), on))
         # 1 minute unless you choose more; whatever you choose, the lock and the screen
         # turning off wait until the screensaver has had its turn
-        after = [(60, tr("ss_1min"))] + [(n * 60, tr("ss_min").replace("{n}", str(n))) for n in (2, 5, 10, 15, 30)]
-        cur = int(c.get("after", 60))
+        after = [(30, tr("ss_30sec")), (60, tr("ss_1min"))] + [(n * 60, tr("ss_min").replace("{n}", str(n))) for n in (2, 5, 10, 15, 30)]
+        cur = int(c.get("after", 30))
         if cur not in [a for a, _ in after]:
             after.append((cur, tr("ss_min").replace("{n}", f"{cur / 60:g}")))
         self.add(S.row_card(tr("ss_after"), tr("ss_after_sub"), combo(after, cur, lambda v: self.set("after", v, idle=True))))

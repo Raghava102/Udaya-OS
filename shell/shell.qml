@@ -139,7 +139,12 @@ ShellRoot {
         return d
     }
     property date now: clockNow()
-    Timer { interval: 15000; running: true; repeat: true; onTriggered: root.now = root.clockNow() }
+    // checked every second, changed when the minute changes: the clock was up to 15 s late,
+    // and after waking from sleep it showed the old time until the next check
+    Timer {
+        interval: 1000; running: true; repeat: true
+        onTriggered: { const d = root.clockNow(); if (d.getMinutes() !== root.now.getMinutes() || Math.abs(d - root.now) > 61000) root.now = d }
+    }
 
     // ---- apps -----------------------------------------------------------------
     readonly property var palette: ["#6b5bd6", "#e0573f", "#2f9de0", "#2f7fd0", "#f08a24", "#1f9a60", "#d94f7a", "#3a6fd6", "#b8463c", "#2c7a5a", "#8a5bd6", "#c2457a"]
@@ -395,6 +400,7 @@ ShellRoot {
     readonly property var activeWin: ToplevelManager.activeToplevel
     // the window in front is really full screen (no bar, no dock): only then the top bar carries its buttons
     property bool activeFull: false
+    property bool filmOn: false
     // every window has its own title bar with the buttons (hyprbars); without it
     // the top bar shows them for the window in front
     readonly property bool titlebars: Quickshell.env("UDAYA_TITLEBARS") === "1"
@@ -431,6 +437,8 @@ ShellRoot {
                     const w = JSON.parse(text)
                     // 1 = maximised (fills the space between bar and dock); 2 = full screen
                     root.activeFull = w.fullscreen === 2
+                    // a film or game in real full screen (not a maximised app, not the screensaver)
+                    root.filmOn = w.fullscreen === 2 && w.class !== "org.udaya.screensaver"
                 } catch (e) {}
             }
         }
@@ -1223,7 +1231,7 @@ ShellRoot {
                 root.saverClock = c.clock !== false
                 root.saverOn = c.on !== false
                 root.saverKind = "text"        // the only screensaver now (the scenes were taken out)
-                root.saverAfter = Math.max(30, parseInt(c.after === undefined ? 60 : c.after) || 0)
+                root.saverAfter = Math.max(30, parseInt(c.after === undefined ? 30 : c.after) || 0)
                 if (parseInt(c.after) === 0) root.saverOn = false
             } catch (e) {}
         }
@@ -1233,7 +1241,7 @@ ShellRoot {
     // when the idle helper isn't running. A video or call that asks the screen to stay on
     // (an idle inhibitor) holds it off.
     property bool saverOn: true
-    property int saverAfter: 60
+    property int saverAfter: 30
     property string saverKind: "text"
     // a file made after the shell started isn't watched yet: read it again now and then
     Timer { interval: 20000; running: true; repeat: true; onTriggered: saverFile.reload() }
@@ -1262,7 +1270,9 @@ ShellRoot {
     }
     function startSaver() {
         if (saverFired || !saverOn || sessionLock.locked || root.keepAwake) return
-        if (Hyprland.focusedWorkspace && Hyprland.focusedWorkspace.hasFullscreen) return
+        // only a film or game in real full screen holds it off: a maximised app counts as
+        // "full screen" to Hyprland too, so with one open the screensaver never came
+        if (root.filmOn) return
         saverFired = true
         // a scene is drawn right here; the letters run in terminals (the script)
         if (saverKind !== "text") saverScene = saverKind
@@ -1281,16 +1291,28 @@ ShellRoot {
     property bool lockOnOff: true
     property bool dpmsFired: false
     property bool lockFired: false
+    property int sleepAfter: 0          // Settings > Battery and power: sleep after this long
+    property bool sleepFired: false
     FileView {
         path: root.conf + "/prefs.json"; printErrors: false; watchChanges: true; onFileChanged: reload()
-        onLoaded: { try { const p = JSON.parse(text()); root.screenOff = p.screen_off === undefined ? 330 : parseInt(p.screen_off) || 0; root.lockOnOff = p.lock !== false } catch (e) {} }
+        onLoaded: { try { const p = JSON.parse(text()); root.screenOff = p.screen_off === undefined ? 330 : parseInt(p.screen_off) || 0; root.lockOnOff = p.lock !== false
+                                   root.sleepAfter = parseInt(p.sleep) || 0 } catch (e) {} }
     }
     function idleTick(idle) {
-        const busy = Hyprland.focusedWorkspace && Hyprland.focusedWorkspace.hasFullscreen
+        // a film or game in real full screen holds it off. Not a maximised app, and not the
+        // screensaver itself (it is full screen too: the lock and screen-off never came after it)
+        const busy = root.filmOn
         if (idle < 5) {
             if (dpmsFired) Hyprland.dispatch("dpms on")
-            dpmsFired = false; lockFired = false
+            dpmsFired = false; lockFired = false; sleepFired = false
             return
+        }
+        // sleep: here as well as in hypridle, which an app asking to stay awake (a browser
+        // tab, a music player left paused) held off now and then. Music playing keeps it awake.
+        const playing = root.player && root.player.isPlaying
+        if (sleepAfter > 0 && idle >= sleepAfter && !sleepFired && !root.filmOn && !root.keepAwake && !playing) {
+            sleepFired = true
+            sh("systemctl suspend")
         }
         if (screenOff <= 0 || busy || root.keepAwake) return
         let lockAt = Math.max(Math.min(screenOff, 30), screenOff - 30)

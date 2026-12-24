@@ -61,6 +61,14 @@ system-config-printer
 
 # --- Everyday apps ---
 firefox-esr
+# Firefox in every Udaya language (it follows the language picked in Settings)
+firefox-esr-l10n-te
+firefox-esr-l10n-hi-in
+firefox-esr-l10n-ta
+firefox-esr-l10n-kn
+firefox-esr-l10n-ml
+firefox-esr-l10n-mr
+firefox-esr-l10n-bn
 vlc
 libreoffice-writer
 libreoffice-calc
@@ -164,3 +172,5 @@ i965-va-driver
 mesa-va-drivers
 # Bluetooth on/off shows at once in the Control Center (dbus-monitor)
 dbus-bin
+# the clock sets itself from the internet (it ran slow or wrong without it)
+systemd-timesyncd

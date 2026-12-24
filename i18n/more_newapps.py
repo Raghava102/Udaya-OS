@@ -173,7 +173,7 @@ S = {
 # ---- Camera
 "cam_name": ["Camera", "కెమెరా", "कैमरा", "கேமரா", "ಕ್ಯಾಮೆರಾ", "ക്യാമറ", "कॅमेरा", "ক্যামেরা"],
 "cam_about": ["Photos, videos and a Mirror check before your calls.", "ఫోటోలు, వీడియోలు, కాల్ ముందు Mirror check.", "फ़ोटो, वीडियो और कॉल से पहले Mirror check।", "புகைப்படங்கள், வீடியோக்கள், அழைப்புக்கு முன் Mirror check.", "ಫೋಟೋ, ವೀಡಿಯೊ ಮತ್ತು ಕರೆ ಮೊದಲು Mirror check.", "ഫോട്ടോ, വീഡിയോ, കോളിന് മുമ്പ് Mirror check.", "फोटो, व्हिडिओ आणि कॉलपूर्वी Mirror check.", "ছবি, ভিডিও আর কলের আগে Mirror check।"],
-"cam_mirror": ["Mirror check", "Mirror check", "Mirror check", "Mirror check", "Mirror check", "Mirror check", "Mirror check", "Mirror check"],
+"cam_mirror": ["Mirror check", "అద్దం చూపు", "आईना जाँच", "கண்ணாடிச் சோதனை", "ಕನ್ನಡಿ ಪರಿಶೀಲನೆ", "കണ്ണാടി പരിശോധന", "आरसा तपासणी", "আয়না যাচাই"],
 "cam_face": ["Face", "ముఖం", "चेहरा", "முகம்", "ಮುಖ", "മുഖം", "चेहरा", "মুখ"],
 "cam_light": ["Light", "వెలుతురు", "रोशनी", "ஒளி", "ಬೆಳಕು", "വെളിച്ചം", "प्रकाश", "আলো"],
 "cam_mic": ["Mic", "మైక్", "माइक", "மைக்", "ಮೈಕ್", "മൈക്ക്", "माइक", "মাইক"],

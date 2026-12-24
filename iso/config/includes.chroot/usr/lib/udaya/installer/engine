@@ -299,7 +299,9 @@ def configure(cfg, parts, root):
     write("/etc/timezone", tz + "\n")
 
     progress("setup", 78, "Language and keyboard")
-    gen = {"en_US.UTF-8", "en_IN.UTF-8", "te_IN UTF-8", "hi_IN UTF-8", locale}
+    # every language Udaya speaks: switching later in Settings needs its locale ready
+    gen = {"en_US.UTF-8", "en_IN.UTF-8", "te_IN UTF-8", "hi_IN UTF-8", "ta_IN UTF-8", "kn_IN UTF-8",
+           "ml_IN UTF-8", "mr_IN UTF-8", "bn_IN UTF-8", locale}
     lines = []
     for g in sorted(gen):
         lines.append(g if " " in g else f"{g} UTF-8")

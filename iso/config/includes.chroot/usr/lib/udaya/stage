@@ -157,8 +157,7 @@ def refill():
 def off():
     clients, active, ws, mon = state()
     cmds = [f"movetoworkspacesilent {ws.get('id', 1)},address:{c['address']}" for c in clients if c["workspace"]["name"] == SPECIAL]
-    if active.get("address"):
-        cmds.append(f"focuswindow address:{active['address']}")
+    # (no focuswindow: the window in front already has focus, and focusing it moved the pointer)
     batch(cmds)
     save_order([])
 

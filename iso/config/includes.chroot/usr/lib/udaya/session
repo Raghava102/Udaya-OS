@@ -9,6 +9,12 @@ done
 [ "$(/usr/lib/udaya/titlebars)" = on ] && export UDAYA_TITLEBARS=1
 # language picked in Udaya Welcome
 [ -s "$CONF/udaya/language" ] && export LANGUAGE="$(cat "$CONF/udaya/language")"
+# other apps (Firefox, LibreOffice, GTK and Qt apps) take their words from the locale, not
+# only LANGUAGE: use that language's Indian locale for messages when it is installed
+lc="${LANGUAGE%%:*}"; lc="${lc%%_*}"
+if [ -n "$lc" ] && [ "$lc" != en ] && locale -a 2>/dev/null | grep -qi "^${lc}_IN\.utf-\?8$"; then
+    export LC_MESSAGES="${lc}_IN.UTF-8"
+fi
 export XDG_CURRENT_DESKTOP=Hyprland XDG_SESSION_DESKTOP=Hyprland XDG_SESSION_TYPE=wayland
 # Apps from the App Store / Welcome (Flatpak) and AppImages added to your apps: their
 # menu entries and icons live here. Made now so the launcher can watch them for new apps.

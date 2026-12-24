@@ -82,7 +82,8 @@ def next_ring(a, now=None):
 def span(sec):
     sec = max(0, int(sec))
     h, m = sec // 3600, (sec % 3600) // 60
-    return f"{h}h {m}m" if h else f"{m}m"
+    return (t("ck_hm", "{h}h {m}m").replace("{h}", str(h)).replace("{m}", str(m)) if h
+            else t("ck_m", "{m}m").replace("{m}", str(m)))
 
 
 def days_text(days):
@@ -92,12 +93,14 @@ def days_text(days):
     if s == list(range(7)):
         return t("ck_daily", "every day")
     if s == list(range(5)):
-        return "mon–fri"
+        return t("ck_monfri", "mon–fri")
     if s == list(range(6)):
-        return "mon–sat"
+        return t("ck_monsat", "mon–sat")
     if s == [5, 6]:
         return t("ck_weekend", "weekends")
-    return " ".join(DAYS[i] for i in s)
+    names = t("ck_days7", " ".join(DAYS)).split()
+    names = names if len(names) == 7 else DAYS
+    return " ".join(names[i] for i in s)
 
 
 # ---------------------------------------------------------------- typed in Tenglish
@@ -546,7 +549,7 @@ class Clocks(K.AppWindow):
             nr = next_ring(a, now)
             when = T.label(T.hm(datetime.strptime(a["time"], "%H:%M")), 20, c["text"] if a.get("on", True) else c["note"], is_mono=True)
             when.setFixedWidth(74)
-            sub = days_text(a.get("days")) + (f" · in {span((nr - now).total_seconds())}" if nr else "")
+            sub = days_text(a.get("days")) + (" · " + t("ck_in", "in {t}").replace("{t}", span((nr - now).total_seconds())) if nr else "")
             sw = T.Switch(a.get("on", True))
             sw.clicked.connect(lambda on, x=a: self.flip(x, on))
             r = row(when, two_lines(a.get("name", ""), sub), sw)
@@ -672,7 +675,7 @@ class Clocks(K.AppWindow):
         rings = [x for x in rings if x[0]]
         if rings:
             nr, a = min(rings, key=lambda x: x[0])
-            self.next_pill.setText(f"  {T.hm(nr)} · in {span((nr - now).total_seconds())}  ")
+            self.next_pill.setText(f"  {T.hm(nr)} · " + t("ck_in", "in {t}").replace("{t}", span((nr - now).total_seconds())) + "  ")
             c = T.p()
             self.next_pill.setStyleSheet(f"background: {c['cardOn']}; color: {c['accent']}; border-radius: 6px; padding: 3px 4px; font-family: '{T.MONO}', monospace; font-size: 12px;")
             self.next_pill.show()
