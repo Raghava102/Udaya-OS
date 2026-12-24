@@ -19,6 +19,7 @@ from pathlib import Path
 
 import __main__ as S
 import udaya_ui as U
+import udaya_tiles as T
 from PyQt6 import QtCore, QtGui, QtWidgets
 
 Qt = QtCore.Qt
@@ -547,10 +548,9 @@ class UsersPage(S.Page):
         self.full.editingFinished.connect(self.rename)
         col.addWidget(self.full)
         col.addWidget(S.label(f"{self.me.pw_name}  ·  " + (tr("sx_admin") if any(p['name'] == self.me.pw_name and p['admin'] for p in people()) else tr("sx_standard")), "cardSub"))
-        btns = QtWidgets.QHBoxLayout()
+        btns = T.FlowLayout()
         btns.addWidget(S.button(tr("sx_photo"), cb=self.photo))
         btns.addWidget(S.button(tr("sx_chpw"), True, self.password))
-        btns.addStretch(1)
         col.addLayout(btns)
         lay.addLayout(col, 1)
         self.add(f)
@@ -1323,6 +1323,15 @@ def lock_thumb(style, w=232, h=130, clock=True):
     return rounded(img, w, h)
 
 
+def today_or(text, fmt):
+    """The date samples show today's date (they said "Tuesday, 22 December" every day).
+    In English only: the other languages' samples are written out in their own words."""
+    if U.language() != "en":
+        return text
+    import time
+    return time.strftime(fmt)
+
+
 class LockPage(S.Page):
     def __init__(self):
         super().__init__(tr("sx_lockscr"), tr("sx_lockscr_sub"))
@@ -1383,8 +1392,7 @@ class LockPage(S.Page):
         card, fl = S.card()
         col = QtWidgets.QVBoxLayout()
         col.addWidget(S.label(tr("lc_font"), "cardTitle"))
-        row = QtWidgets.QHBoxLayout()
-        row.setSpacing(8)
+        row = T.FlowLayout(spacing=8)       # two lines in a narrow window
         self.font_btns = {}
         for key, fam, w in self.FONTS:
             b = QtWidgets.QPushButton("12")
@@ -1402,7 +1410,6 @@ class LockPage(S.Page):
             b.clicked.connect(lambda _c=False, k=key, w=w: (self.set_look("font", k), self.set_look("weight", w), self.weight.setValue(w)))
             self.font_btns[key] = b
             row.addWidget(b)
-        row.addStretch(1)
         col.addLayout(row)
         fl.addLayout(col, 1)
         self.add(card)
@@ -1438,7 +1445,7 @@ class LockPage(S.Page):
         secs.clicked.connect(lambda on: self.set_look("secs", bool(on)))
         self.add(S.row_card(tr("lc_secs"), "", secs))
         # day and date
-        self.add(S.row_card(tr("lc_date"), "", combo([("long", tr("lc_d_long")), ("short", tr("lc_d_short")), ("day", tr("lc_d_day")), ("none", tr("lc_d_none"))],
+        self.add(S.row_card(tr("lc_date"), "", combo([("long", today_or(tr("lc_d_long"), "%A, %-d %B")), ("short", today_or(tr("lc_d_short"), "%a %-d %b")), ("day", tr("lc_d_day")), ("none", tr("lc_d_none"))],
                                                     d.get("date", "long"), lambda v: self.set_look("date", v))))
         self.add(S.row_card(tr("lc_place"), "", combo([("above", tr("lc_above")), ("below", tr("lc_below"))],
                                                      d.get("place", "above"), lambda v: self.set_look("place", v))))

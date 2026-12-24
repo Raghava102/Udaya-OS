@@ -169,3 +169,70 @@ def hm(dt, with_ampm=None):
         return dt.strftime("%H:%M")
     s = dt.strftime("%I:%M").lstrip("0")
     return s + (dt.strftime(" %p").lower() if with_ampm else "")
+
+
+class FlowLayout(QtWidgets.QLayout):
+    """Buttons in a row that go on to a new line when the window is narrow, instead of
+    making the window wider than the screen (or being cut off at the right)."""
+
+    def __init__(self, parent=None, spacing=8):
+        super().__init__(parent)
+        self._items = []
+        self._gap = spacing
+        self.setContentsMargins(0, 0, 0, 0)
+
+    def addItem(self, item):
+        self._items.append(item)
+
+    def addSpacing(self, w):
+        self.addItem(QtWidgets.QSpacerItem(w, 1))
+
+    def count(self):
+        return len(self._items)
+
+    def itemAt(self, i):
+        return self._items[i] if 0 <= i < len(self._items) else None
+
+    def takeAt(self, i):
+        return self._items.pop(i) if 0 <= i < len(self._items) else None
+
+    def expandingDirections(self):
+        return Qt.Orientation(0)
+
+    def hasHeightForWidth(self):
+        return True
+
+    def heightForWidth(self, w):
+        return self._place(QtCore.QRect(0, 0, w, 0), True)
+
+    def setGeometry(self, r):
+        super().setGeometry(r)
+        self._place(r, False)
+
+    def sizeHint(self):
+        return self.minimumSize()
+
+    def minimumSize(self):
+        s = QtCore.QSize()
+        for it in self._items:
+            s = s.expandedTo(it.minimumSize())
+        m = self.contentsMargins()
+        return s + QtCore.QSize(m.left() + m.right(), m.top() + m.bottom())
+
+    def _place(self, r, test):
+        m = self.contentsMargins()
+        x0, y = r.x() + m.left(), r.y() + m.top()
+        right = r.right() - m.right()
+        x, line = x0, 0
+        for it in self._items:
+            w = it.widget()
+            if w is not None and not w.isVisibleTo(w.parentWidget()) and w.parentWidget() is not None:
+                continue
+            sz = it.sizeHint()
+            if x > x0 and x + sz.width() > right + 1:
+                x, y, line = x0, y + line + self._gap, 0
+            if not test:
+                it.setGeometry(QtCore.QRect(QtCore.QPoint(x, y), sz))
+            x += sz.width() + self._gap
+            line = max(line, sz.height())
+        return y + line - r.y() + m.bottom()

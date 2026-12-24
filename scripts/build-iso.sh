@@ -44,6 +44,27 @@ if [ -f "$WPSRC/index.json" ]; then
         find "$d" -maxdepth 1 -name '*.webp' | sort | head -n 7 | xargs -r cp -t "$WP/$t/"
     done
     cp "$WPSRC/CREDITS.md" "$WP/" 2>/dev/null || true
+    # a small picture of each theme for the theme picker: decoding 4K wallpapers there made
+    # it slow to open and its cards came in one by one
+    TH="$ISO/config/includes.chroot/usr/share/udaya/wallpaper-thumbs"
+    rm -rf "$TH"; mkdir -p "$TH"
+    python3 - "$WP" "$TH" <<'PY' || echo "::warning::theme picker thumbnails not made (python3-pil?)"
+import os, sys
+from PIL import Image, ImageOps
+src, dst = sys.argv[1:3]
+n = 0
+for t in sorted(os.listdir(src)):
+    d = os.path.join(src, t)
+    if not os.path.isdir(d):
+        continue
+    pics = sorted(f for f in os.listdir(d) if f.lower().endswith((".webp", ".jpg", ".jpeg", ".png")))
+    if not pics:
+        continue
+    im = Image.open(os.path.join(d, pics[0])).convert("RGB")
+    ImageOps.fit(im, (640, 400), Image.LANCZOS).save(os.path.join(dst, t + ".jpg"), quality=84)
+    n += 1
+print(f"::notice::theme picker thumbnails: {n}")
+PY
     echo "::notice::wallpapers: $(find "$WP" -name '*.webp' | wc -l) files, $(du -sh "$WP" | cut -f1)"
 else
     echo "::warning::no wallpapers branch yet: themes fall back to the living sky"

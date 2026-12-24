@@ -271,8 +271,58 @@ def tile_icon(name, size=26):
     return ic
 
 
+class RowFrame(QtWidgets.QFrame):
+    """A setting's row: words on the left, its control on the right. In a narrow window
+    (side by side with another app) the control goes under the words, so nothing is cut
+    off at the right and the page never needs to be wider than the window."""
+
+    def __init__(self):
+        super().__init__()
+        self.setObjectName("card")
+        self.lay = QtWidgets.QBoxLayout(QtWidgets.QBoxLayout.Direction.LeftToRight, self)
+        self.lay.setContentsMargins(12, 8, 12, 8)
+        self.lay.setSpacing(12)
+        self.lay.setSizeConstraint(QtWidgets.QLayout.SizeConstraint.SetNoConstraint)
+        self.ctl = None
+        self.col = None
+
+    def _side_by_side(self, w):
+        if self.ctl is None:
+            return True
+        m = self.lay.contentsMargins()
+        return w >= 170 + self.lay.spacing() + self.ctl.sizeHint().width() + m.left() + m.right()
+
+    def minimumSizeHint(self):
+        m = self.lay.contentsMargins()
+        parts = [self.col.minimumSize()] if self.col is not None else []
+        if self.ctl is not None:
+            parts.append(self.ctl.minimumSizeHint().expandedTo(self.ctl.minimumSize()))
+        w = max([p.width() for p in parts] + [0]) + m.left() + m.right()
+        return QtCore.QSize(min(w, 300), super().minimumSizeHint().height())
+
+    def hasHeightForWidth(self):
+        return True
+
+    def heightForWidth(self, w):
+        self._arrange(w)
+        return self.lay.heightForWidth(w) if self.lay.hasHeightForWidth() else self.lay.sizeHint().height()
+
+    def _arrange(self, w):
+        side = self._side_by_side(w)
+        want = QtWidgets.QBoxLayout.Direction.LeftToRight if side else QtWidgets.QBoxLayout.Direction.TopToBottom
+        if self.lay.direction() != want:
+            self.lay.setDirection(want)
+            if self.ctl is not None:
+                self.lay.setAlignment(self.ctl, Qt.AlignmentFlag.AlignVCenter if side else Qt.AlignmentFlag.AlignLeft)
+
+    def resizeEvent(self, e):
+        self._arrange(e.size().width())
+        super().resizeEvent(e)
+
+
 def row_card(title, sub, widget):
-    f, lay = card()
+    f = RowFrame()
+    lay = f.lay
     f.setProperty("row", True)      # rows next to each other join into one box (group_rows)
     col = QtWidgets.QVBoxLayout()
     col.setSpacing(2)
@@ -292,6 +342,8 @@ def row_card(title, sub, widget):
             widget.setSizeAdjustPolicy(QtWidgets.QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
             widget.setMinimumContentsLength(10)
         lay.addWidget(widget, 0, Qt.AlignmentFlag.AlignVCenter)
+        f.ctl = widget
+    f.col = col
     return f
 
 
@@ -437,15 +489,16 @@ class WifiPage(Page):
 
         def done(*_):
             self.switching = False
+            self.hold = time.monotonic() + 2.5     # NetworkManager may still say the old state
             self.scan(on)
         self.job(["nmcli", "radio", "wifi", "on" if on else "off"], done)
 
     def read_radio(self):
-        if self.switching:
+        if self.switching or time.monotonic() < getattr(self, "hold", 0):
             return
 
         def got(_c, out):
-            if self.switching:
+            if self.switching or time.monotonic() < getattr(self, "hold", 0):
                 return
             on = out.strip() == "enabled"
             if on != self.radio.isChecked():
@@ -463,7 +516,7 @@ class WifiPage(Page):
     def scan(self, rescan):
         # nothing here waits: a connectivity check can take seconds, and the window froze
         def radio(_c, out):
-            if self.switching:
+            if self.switching or time.monotonic() < getattr(self, "hold", 0):
                 return
             on = out.strip() == "enabled"
             self.radio.blockSignals(True)
@@ -643,6 +696,7 @@ class BluetoothPage(Page):
 
         def done(_c, out):
             self.busy = False
+            self.hold = time.monotonic() + 2.5     # BlueZ may still say the old state for a moment
             came_on = out.strip().endswith("on")
             self.state.setText("")
             self.refresh()
@@ -702,10 +756,24 @@ class BluetoothPage(Page):
         self.diag.show()
 
     def refresh(self):
-        if getattr(self, "busy", False):      # being switched: keep what the person chose
+        """Read the real state in the background: the checks used to run on the window's own
+        thread every second, and a click on the switch waited for them."""
+        if getattr(self, "busy", False):
+            return                            # being switched: keep the choice
+        if getattr(self, "_reading", False):
             return
-        # no chip, or no service: bluetoothctl would wait for ever, so don't ask it
-        if not self.has_chip() or subprocess.run(["systemctl", "is-active", "-q", "bluetooth"]).returncode != 0:
+        self._reading = True
+        cmd = ("a=$(ls /sys/class/bluetooth/ 2>/dev/null | grep -m1 '^hci[0-9]*$'); [ -n \"$a\" ] || { echo nochip; exit 0; }; "
+               "systemctl is-active -q bluetooth || { echo noservice; exit 0; }; "
+               "timeout 2 busctl get-property org.bluez /org/bluez/$a org.bluez.Adapter1 Powered")
+        self.job(["sh", "-c", cmd], self._got_power)
+
+    def _got_power(self, _code, out):
+        self._reading = False
+        if getattr(self, "busy", False) or time.monotonic() < getattr(self, "hold", 0):
+            self.job(["sh", "-c", BT_LIST], self.fill)      # the devices, but the switch stays
+            return
+        if out.strip() in ("nochip", "noservice"):
             self.power.blockSignals(True)
             self.power.setChecked(False)
             self.power.blockSignals(False)
@@ -714,8 +782,7 @@ class BluetoothPage(Page):
                 why = run("/usr/lib/udaya/bluetooth-power", "why").strip()
                 self.state.setText(tr({"hard": "st_bt_hard", "service": "st_bt_service"}.get(why, "st_bt_none")))
             return
-        hci = next((h for h in sorted(os.listdir("/sys/class/bluetooth")) if h.startswith("hci")), "hci0")
-        pw = run("busctl", "get-property", "org.bluez", f"/org/bluez/{hci}", "org.bluez.Adapter1", "Powered", timeout=2)
+        pw = out
         on = "true" in pw
         show = "Controller" if pw.strip() else ""
         if on:
@@ -861,7 +928,9 @@ class DisplayPage(Page):
             b.setObjectName("choice")
             b.setCheckable(True)
             b.setMinimumHeight(64)
-            b.setSizePolicy(QtWidgets.QSizePolicy.Policy.Expanding, QtWidgets.QSizePolicy.Policy.Preferred)
+            # Ignored: the long words never make the page wider than the window
+            b.setSizePolicy(QtWidgets.QSizePolicy.Policy.Ignored, QtWidgets.QSizePolicy.Policy.Preferred)
+            b.setMinimumWidth(120)
             b.clicked.connect(lambda _c, m=mode: self.set_mode(m))
             grid.addWidget(b, i // 2, i % 2)
             self.mode_btns[mode] = b
@@ -1028,15 +1097,14 @@ class ThemeTile(QtWidgets.QPushButton):
 class AppearancePage(Page):
     def __init__(self):
         super().__init__(tr("st_appearance"), tr("st_appearance_sub"))
-        top = QtWidgets.QHBoxLayout()
+        top = T.FlowLayout()           # goes on to a second line in a narrow window
         top.addWidget(button(tr("st_picker"), True, lambda: detach(*SHELL, "themes", "toggle")))
         top.addWidget(button(tr("k_wall"), cb=lambda: detach("udaya-theme", "bg", "next")))
         top.addWidget(button(tr("st_ownpic"), cb=self.own_picture))
-        top.addStretch(1)
         self.lay.addLayout(top)
         self.add(self.icon_style())
         self.filter = QtWidgets.QButtonGroup(self)
-        frow = QtWidgets.QHBoxLayout()
+        frow = T.FlowLayout()
         for i, key in enumerate(("lg_all", "dark", "light")):
             b = QtWidgets.QPushButton(tr(key))
             b.setObjectName("switch")
@@ -1044,7 +1112,6 @@ class AppearancePage(Page):
             b.setChecked(i == 0)
             self.filter.addButton(b, i)
             frow.addWidget(b)
-        frow.addStretch(1)
         self.filter.idClicked.connect(lambda _i: self.fill())
         self.lay.addLayout(frow)
         self.grid_box = QtWidgets.QWidget()
@@ -1105,7 +1172,7 @@ class AppearancePage(Page):
         v.setSpacing(8)
         v.addWidget(label(tr("is_title"), "cardTitle"))
         v.addWidget(label(tr("is_sub"), "note"))
-        row = QtWidgets.QHBoxLayout()
+        row = T.FlowLayout()
         self.look_group = QtWidgets.QButtonGroup(self)
         for i, key in enumerate(("default", "dark", "clear", "tinted")):
             b = QtWidgets.QPushButton(tr("is_" + key))
@@ -1126,11 +1193,12 @@ class AppearancePage(Page):
             t.clicked.connect(lambda _c, n=name: self.set_icons(self.ist["look"], n))
             self.tint_buttons.append((name, colour, t))
             row.addWidget(t)
-        row.addStretch(1)
         v.addLayout(row)
         self.look_group.idClicked.connect(lambda i: self.set_icons(("default", "dark", "clear", "tinted")[i], self.ist["tint"]))
-        prow = QtWidgets.QHBoxLayout()
-        prow.addWidget(label(tr("is_other"), wrap=False))
+        prow = T.FlowLayout()
+        other = label(tr("is_other"), wrap=False)
+        other.setMinimumHeight(34)
+        prow.addWidget(other)
         self.plate_group = QtWidgets.QButtonGroup(self)
         for i, key in enumerate(("is_plate", "is_asis")):
             b = QtWidgets.QPushButton(tr(key))
@@ -1140,7 +1208,6 @@ class AppearancePage(Page):
             b.setCursor(Qt.CursorShape.PointingHandCursor)
             self.plate_group.addButton(b, i)
             prow.addWidget(b)
-        prow.addStretch(1)
         v.addLayout(prow)
         self.plate_group.idClicked.connect(lambda i: self.set_plate(i == 0))
         self.show_tints()
@@ -1337,6 +1404,7 @@ class LanguagePage(Page):
     def set_lang(self, i):
         code = self.langs.itemData(i)
         save("language", U.LANG_ENV[code])
+        U._LANG[0] = None              # read the new language now, not after its 2 s cache
         items = ["keyboard-us"] + ([FCITX_IM[code]] if code in FCITX_IM else [FCITX_IM["te"], FCITX_IM["hi"]])
         lines = ["[Groups/0]", "Name=Default", "Default Layout=us", "DefaultIM=keyboard-us", ""]
         for n, im in enumerate(items):
@@ -1597,6 +1665,7 @@ class AboutPage(Page):
 
 
 # ---------------------------------------------------------------- the window
+import udaya_tiles as T  # noqa: E402
 import udaya_settings_more as M  # noqa: E402  (uses the helpers above)
 
 # (page id, name key, sign); a string alone starts a group in the sidebar
@@ -1657,11 +1726,11 @@ def live_states():
             s["bluetooth"] = tr("cc_off")
     m = run("brightnessctl", "-m", timeout=3).split(",")
     if len(m) > 3:
-        s["display"] = m[3] + (" · warm" if read("warm") == "1" else "")
+        s["display"] = m[3] + (" · " + tr("sx_warm") if read("warm") == "1" else "")
     vol = run("wpctl", "get-volume", "@DEFAULT_AUDIO_SINK@", timeout=3)
     mv = re.search(r"([\d.]+)", vol)
     if mv:
-        s["sound"] = f"{round(float(mv.group(1)) * 100)}%" + (" · muted" if "MUTED" in vol else "")
+        s["sound"] = f"{round(float(mv.group(1)) * 100)}%" + (" · " + tr("sx_muted") if "MUTED" in vol else "")
     cap, st = _battery()
     mode = run("/usr/lib/udaya/power-mode", "status", timeout=3).split("\n")[0].strip().split(" ")[0] if os.path.exists("/usr/lib/udaya/power-mode") else ""
     if cap is not None:
@@ -1669,20 +1738,22 @@ def live_states():
     elif mode:
         s["power"] = mode
     try:
-        s["storage"] = f"{shutil.disk_usage('/').free // (1 << 30)} GB free"
+        s["storage"] = tr("sx_gbfree").replace("{n}", str(shutil.disk_usage('/').free // (1 << 30)))
     except OSError:
         pass
     s["appearance"] = read("theme", "udaya")
     w = read("widgets", "clock").split() if (U.UDAYA / "widgets").exists() else ["clock"]
-    s["widgets"] = f"{len(w)} on"
-    s["notifications"] = "silent" if read("silent") == "1" else ""
+    s["widgets"] = tr("sx_n_on").replace("{n}", str(len(w)))
+    s["notifications"] = tr("sx_silent") if read("silent") == "1" else ""
     lang = read("language", "")
     s["language"] = {"te": "తెలుగు", "hi": "हिन्दी", "ta": "தமிழ்", "kn": "ಕನ್ನಡ", "ml": "മലയാളം", "mr": "मराठी", "bn": "বাংলা"}.get(lang.split(":")[0].split("_")[0], "English")
-    s["a11y"] = "on" if read("contrast") == "1" or read("textscale", "100") not in ("", "100") else tr("cc_off")
+    # not a switch, so never "Off": say whether anything is set apart from the usual
+    n = (read("contrast") == "1") + (read("textscale", "100") not in ("", "100")) + (read("lite") == "1")
+    s["a11y"] = tr("a11y_n").replace("{n}", str(n)) if n else tr("a11y_std")
     try:
         import pwd as _pwd
         people = [p for p in _pwd.getpwall() if 1000 <= p.pw_uid < 60000]
-        s["users"] = "just you" if len(people) <= 1 else f"{len(people)} people"
+        s["users"] = tr("sx_justyou") if len(people) <= 1 else tr("sx_people").replace("{n}", str(len(people)))
     except Exception:
         pass
     try:
@@ -1925,8 +1996,7 @@ class Settings(QtWidgets.QWidget):
         hl.setContentsMargins(16, 0, 14, 0)
         hl.setSpacing(12)
         hl.addWidget(label(tr("d_settings"), "frameTitle", wrap=False))
-        hl.addWidget(label(f"{len(PAGE_LIST)} " + U.tr("sx_sections") if U.tr("sx_sections") != "sx_sections" else f"{len(PAGE_LIST)} sections",
-                           "monoNote", wrap=False))
+        hl.addWidget(label(tr("sx_sections").replace("{n}", str(len(PAGE_LIST))), "monoNote", wrap=False))
         hl.addStretch(1)
         self.search = QtWidgets.QLineEdit()
         self.search.setObjectName("askBar")
@@ -1999,7 +2069,7 @@ class Settings(QtWidgets.QWidget):
         rv = QtWidgets.QVBoxLayout(right)
         rv.setContentsMargins(14, 14, 14, 14)
         rv.setSpacing(8)
-        rv.addWidget(label(tr("sx_now") if tr("sx_now") != "sx_now" else "now", "monoNote"))
+        rv.addWidget(label(tr("sx_now"), "monoNote"))
         self.now = NowView()
         rv.addWidget(self.now)
         rv.addSpacing(8)
@@ -2018,14 +2088,20 @@ class Settings(QtWidgets.QWidget):
         bl = QtWidgets.QHBoxLayout(bar)
         bl.setContentsMargins(14, 0, 14, 0)
         bl.setSpacing(14)
-        for k, what in (("j k", "move"), ("tab", "sections ⇄ settings"), ("h l", "change"), ("space", "on / off"),
-                        ("/", "ask"), ("u", "undo")):
+        # the hints never make the window wider than the screen: fit_panes shows as many as fit
+        bar.setSizePolicy(QtWidgets.QSizePolicy.Policy.Ignored, QtWidgets.QSizePolicy.Policy.Fixed)
+        self.key_hints = []
+        for k, what in (("j k", "sx_k_move"), ("tab", "sx_k_tab"), ("h l", "sx_k_change"), ("space", "sx_k_onoff"),
+                        ("/", "sx_k_ask"), ("u", "sx_k_undo")):
             kl = QtWidgets.QLabel(k)
             kl.setObjectName("key")
+            wl = label(tr(what), "monoNote", wrap=False)
             bl.addWidget(kl)
-            bl.addWidget(label(what, "monoNote", wrap=False))
+            bl.addWidget(wl)
+            self.key_hints.append((kl, wl))
         bl.addStretch(1)
-        bl.addWidget(label(f"all {len(PAGE_LIST)} sections", "monoNote", wrap=False))
+        self.key_all = label(tr("sx_all").replace("{n}", str(len(PAGE_LIST))), "monoNote", wrap=False)
+        bl.addWidget(self.key_all)
         root.addWidget(bar)
 
         self._last_ch = None
@@ -2041,15 +2117,31 @@ class Settings(QtWidgets.QWidget):
         self.fit_panes()
 
     def fit_panes(self):
+        try:
+            self._fit_panes()
+        except RuntimeError:          # mid-rebuild (a new language): the old panes are gone
+            pass
+
+    def _fit_panes(self):
         """Narrow windows (side by side with another app, small screens): the "now" pane goes
         first, then the section list gets slimmer, so the settings themselves always fit."""
-        if not hasattr(self, "right_pane"):
+        if not hasattr(self, "key_all"):
             return
         w = self.width()
         self.right_pane.setVisible(w >= 1080)
         self.right_line.setVisible(w >= 1080)
         self.left_pane.setFixedWidth(272 if w >= 900 else 210)
-        self.search.setFixedWidth(380 if w >= 900 else max(160, w - 330))
+        self.search.setFixedWidth(380 if w >= 900 else max(140, w - 330))
+        # key hints: as many as fit, the rest wait for a wider window
+        room = w - 28 - self.key_all.sizeHint().width() - 14
+        for kl, wl in self.key_hints:
+            need = kl.sizeHint().width() + wl.sizeHint().width() + 28
+            show = room >= need
+            kl.setVisible(show)
+            wl.setVisible(show)
+            room -= need if show else 0
+            if not show:
+                room = -1
 
     def _line(self):
         f = QtWidgets.QFrame()
@@ -2243,7 +2335,20 @@ class Settings(QtWidgets.QWidget):
     def restyle(self, rebuild=False):
         QtWidgets.QApplication.instance().setStyleSheet(U.qss() + dense_qss())
         if rebuild:
-            QtCore.QTimer.singleShot(0, self.build)
+            QtCore.QTimer.singleShot(0, self.rebuild)
+
+    def rebuild(self):
+        """A new language: every word again, in place. Drawn once when it's ready, and the
+        window keeps its size (it jumped and showed half-built panes)."""
+        size = self.size()
+        self.setUpdatesEnabled(False)
+        try:
+            self.build()
+            self.resize(size)
+            self.refresh_states()        # the sidebar's words too, in the new language
+        finally:
+            self.setUpdatesEnabled(True)
+        self.update()
 
 
 def main():

@@ -668,7 +668,7 @@ ShellRoot {
         id: btProbe
         command: ["sh", "-c", "a=$(ls /sys/class/bluetooth/ 2>/dev/null | grep -m1 '^hci[0-9]*$'); [ -n \"$a\" ] && " +
                   "timeout 2 busctl get-property org.bluez /org/bluez/$a org.bluez.Adapter1 Powered 2>/dev/null"]
-        stdout: StdioCollector { onStreamFinished: if (!root.btBusy) root.bluetooth = text.indexOf("true") >= 0 }
+        stdout: StdioCollector { onStreamFinished: if (!root.btBusy && !btHold.running) root.bluetooth = text.indexOf("true") >= 0 }
     }
     // Bluetooth turned on or off anywhere (Settings, a key, another app): BlueZ says so on the
     // system bus, and the Control Center follows at once instead of at the next check
@@ -734,10 +734,13 @@ ShellRoot {
         onExited: {
             root.btBusy = false
             if (root.btWant !== null) { const w = root.btWant; root.btWant = null; root.setBluetooth(w); return }
-            btProbe.running = false; btProbe.running = true
+            btHold.restart()
             probe.running = true
         }
     }
+    // BlueZ can still report the old state for a moment after switching: the switch keeps the
+    // person's choice meanwhile (it flipped back, then on again a second later), then reads it
+    Timer { id: btHold; interval: 2000; onTriggered: { btProbe.running = false; btProbe.running = true } }
     // the switch shows the new state at once and holds it while NetworkManager catches up
     // (a check in between used to flip it back for a moment: it looked slow)
     function setWifi(on) { root.wifi = on; wifiHold.restart(); sh("nmcli radio wifi " + (on ? "on" : "off")); reprobe() }

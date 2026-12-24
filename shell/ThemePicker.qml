@@ -32,11 +32,17 @@ Item {
             tp.selectCurrent()
         }
     }
+    // each theme's picture: the small ready-made one (/usr/share/udaya/wallpaper-thumbs, made
+    // when the ISO is built) if there is one, else its first wallpaper. Read once when the
+    // desktop starts, not each time the picker opens: the cards are drawn at once.
     Process {
         id: wallProbe
+        running: true
         command: ["sh", "-c", "for d in /usr/share/udaya/wallpapers/*/ \"$HOME\"/.local/share/udaya/wallpapers/*/; do " +
-                  "[ -d \"$d\" ] || continue; f=$(ls \"$d\" 2>/dev/null | grep -Ei '\\.(webp|jpe?g|png)$' | sort | head -n1); " +
-                  "[ -n \"$f\" ] && echo \"$(basename \"$d\") $d$f\"; done"]
+                  "[ -d \"$d\" ] || continue; t=$(basename \"$d\"); th=/usr/share/udaya/wallpaper-thumbs/$t.jpg; " +
+                  "if [ -f \"$th\" ]; then echo \"$t $th\"; continue; fi; " +
+                  "f=$(ls \"$d\" 2>/dev/null | grep -Ei '\\.(webp|jpe?g|png)$' | sort | head -n1); " +
+                  "[ -n \"$f\" ] && echo \"$t $d$f\"; done"]
         stdout: StdioCollector {
             onStreamFinished: {
                 const w = {}
@@ -53,7 +59,7 @@ Item {
         for (let i = 0; i < themes.length; i++) if (themes[i].id === current) { sel = i; break }
     }
     function open() {
-        wallProbe.running = true
+        if (Object.keys(walls).length === 0) wallProbe.running = true
         selectCurrent()
         forceActiveFocus()
         sheet.opacity = 1
@@ -135,7 +141,11 @@ Item {
                     y: strip.cy - strip.ch / 2
                     z: 100 - Math.abs(d)
                     scale: Math.max(0.6, 1 - Math.abs(d) * 0.16)
-                    opacity: Math.max(0, 1 - Math.abs(d) * 0.28)
+                    // solid cards, dimmed by a dark veil: see-through cards showed the ones
+                    // behind them while sliding (two pictures, two names on top of each other)
+                    opacity: Math.min(1, Math.max(0, 3.6 - Math.abs(d)))
+                    property bool everNear: false
+                    onNearChanged: if (near) everNear = true
 
                     Rectangle {          // the preview
                         id: shot
@@ -147,7 +157,9 @@ Item {
                         border.color: card.index === tp.sel ? card.modelData.accent : Qt.rgba(1, 1, 1, 0.16)
                         Image {
                             anchors.fill: parent; anchors.margins: shot.border.width
-                            source: tp.walls[card.modelData.id] || ""
+                            // only cards on screen load their picture (all 50 at once made the
+                            // ones in view wait their turn)
+                            source: card.near || card.everNear ? (tp.walls[card.modelData.id] || "") : ""
                             fillMode: Image.PreserveAspectCrop
                             sourceSize: Qt.size(640, 400)
                             asynchronous: true
@@ -182,6 +194,11 @@ Item {
                             color: Qt.rgba(0, 0, 0, 0.5)
                             Text { id: badge; anchors.centerIn: parent; text: card.modelData.dark ? tp.tr("th_dark") : tp.tr("th_light"); color: "white"; font.family: "Inter"; font.pixelSize: 11 }
                         }
+                        Rectangle {    // the veil on cards to the side
+                            anchors.fill: parent; radius: shot.radius
+                            color: "black"; opacity: Math.min(0.62, Math.abs(card.d) * 0.4)
+                            visible: opacity > 0.01
+                        }
                         Rectangle {    // ✓ on the theme in use
                             visible: card.modelData.id === tp.current
                             anchors.left: parent.left; anchors.bottom: parent.bottom; anchors.margins: 10
@@ -193,8 +210,12 @@ Item {
                         anchors.horizontalCenter: parent.horizontalCenter
                         y: strip.ch + 16
                         text: card.modelData.name
-                        color: card.index === tp.sel ? "#ffffff" : Qt.rgba(1, 1, 1, 0.6)
-                        font.family: "Inter"; font.pixelSize: card.index === tp.sel ? 22 : 18; font.weight: Font.DemiBold
+                        color: "#ffffff"
+                        // the name of the card in the middle only: the side ones' names ran
+                        // into each other while the cards slid
+                        opacity: Math.max(0, 1 - Math.abs(card.d) * 1.6)
+                        visible: opacity > 0.01
+                        font.family: "Inter"; font.pixelSize: 22; font.weight: Font.DemiBold
                     }
                     MouseArea {
                         anchors.fill: parent; cursorShape: Qt.PointingHandCursor

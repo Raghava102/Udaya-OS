@@ -46,9 +46,18 @@ fi
 # The shell: bar, dock, launcher, control center, notifications, lock screen.
 # Its messages go to ~/.cache/udaya/shell.log. If it can't start, open a
 # terminal that says so (there is no notification pop-up without the shell).
+# A restart asked for on purpose (a new icon style) writes $CACHE/shell-restart first: that
+# is not a failure. Three quick failures in a row show the message; a shell that ran for a
+# while and then stopped starts again with a clean count.
 fails=0
 while :; do
+    started=$(date +%s)
     qs -p /usr/share/udaya-shell >> "$CACHE/shell.log" 2>&1 && break
+    if [ -e "$CACHE/shell-restart" ]; then
+        rm -f "$CACHE/shell-restart"
+        continue
+    fi
+    [ $(( $(date +%s) - started )) -ge 30 ] && fails=0
     fails=$((fails + 1))
     if [ "$fails" -ge 3 ]; then
         foot -T "Udaya" sh -c 'echo "The Udaya desktop could not start. Its log:"; echo; tail -n 30 ~/.cache/udaya/shell.log;

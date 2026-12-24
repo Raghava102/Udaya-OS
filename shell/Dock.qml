@@ -166,7 +166,10 @@ Item {
                     kind: dock.kindFor(modelData.icon)
                     lite: dock.lite
                     running: ws.length
-                    bouncing: dock.launching[modelData.id] !== undefined && ws.length === 0
+                    // hops while it opens, until its window shows; never again when it closes
+                    // (the launch was remembered for 12 s, so closing an app soon after
+                    // opening it made its icon jump up and down)
+                    launchedAt: dock.launching[modelData.id] || 0
                     active: ws.some(w => w.active && !w.minimized)
                     accent: dock.accent
                     onClicked: dock.clickApp(modelData.id)
@@ -187,7 +190,10 @@ Item {
                     kind: dock.kindFor(modelData.icon)
                     lite: dock.lite
                     running: ws.length
-                    bouncing: dock.launching[modelData.id] !== undefined && ws.length === 0
+                    // hops while it opens, until its window shows; never again when it closes
+                    // (the launch was remembered for 12 s, so closing an app soon after
+                    // opening it made its icon jump up and down)
+                    launchedAt: dock.launching[modelData.id] || 0
                     active: ws.some(w => w.active && !w.minimized)
                     accent: dock.accent
                     onClicked: dock.clickApp(modelData.id)
@@ -260,7 +266,10 @@ Item {
         property bool lite: false
         property int running: 0
         property bool active: false
-        property bool bouncing: false
+        property real launchedAt: 0         // when it was started from the dock or Apps
+        property real shownAt: 0            // when its window last appeared
+        onRunningChanged: if (running > 0) shownAt = Date.now()
+        readonly property bool bouncing: launchedAt > 0 && running === 0 && shownAt < launchedAt
         property color accent: "#ff8a4c"
         default property alias content: holder.data
         // opening: the icon hops until the window shows

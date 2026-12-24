@@ -55,10 +55,19 @@ def apply(v):
 
 
 def restart_shell():
+    """The dock and the Apps grid read icons once, so the shell starts again. Udaya's desktop
+    loop (/usr/lib/udaya/desktop) starts it; the note tells the loop this was on purpose,
+    not a crash (three icon changes in a row showed "The Udaya desktop could not start", and
+    a second shell was started beside the loop's own)."""
     shell = "qs -p /usr/share/udaya-shell"
-    subprocess.run(["pkill", "-f", shell], check=False)
-    subprocess.Popen(["sh", "-c", f"sleep 0.4; hyprctl dispatch exec '{shell}'"],
-                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    cache = os.path.join(os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache"), "udaya")
+    try:
+        os.makedirs(cache, exist_ok=True)
+        open(os.path.join(cache, "shell-restart"), "w").close()
+    except OSError:
+        pass
+    # only the shell itself: not "qs -p /usr/share/udaya-shell ipc call ..." helpers
+    subprocess.run(["pkill", "-x", "-f", shell], check=False)
 
 
 def main(argv):
