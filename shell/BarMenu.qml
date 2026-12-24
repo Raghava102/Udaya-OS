@@ -40,7 +40,9 @@ Item {
     property bool shown: false
     function open() { shown = true; keys.forceActiveFocus() }
     function close() { if (!shown) return; shown = false; gone.restart() }
-    Timer { id: gone; interval: bm.lite ? 0 : 140; onTriggered: bm.closed() }
+    // gone at once: Hyprland's layer fade fades the menu and its blur together (a fade here
+    // left the blur behind, smearing the app under the menu)
+    Timer { id: gone; interval: 0; onTriggered: bm.closed() }
 
     MouseArea { anchors.fill: parent; onClicked: bm.close() }
     Item { id: keys; focus: true; Keys.onEscapePressed: bm.close() }

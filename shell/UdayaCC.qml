@@ -88,9 +88,10 @@ Item {
     }
     function close() {
         if (phase !== "open") return
-        phase = "closing"
-        if (lite) { phase = "hidden"; closed(); return }
-        closeFx.restart()
+        // hide at once: Hyprland's own layer fade then fades the panel and its blur together.
+        // Fading the panel here left the blur behind it at full strength, so the app under
+        // it looked smeared and see-through (with a dark band from the top bar) until it went
+        phase = "hidden"; closed()
     }
     function toggleOpen(what) {
         opened = opened === what ? "" : what
