@@ -1,6 +1,9 @@
 #!/bin/sh
 # Screenshot to ~/Pictures/Screenshots and the clipboard.  area | screen
-dir="$(xdg-user-dir PICTURES 2>/dev/null || echo "$HOME/Pictures")/Screenshots"
+pics=$(xdg-user-dir PICTURES 2>/dev/null)
+# xdg-user-dir answers the home folder itself when Pictures was never set up
+[ -z "$pics" ] || [ "$pics" = "$HOME" ] && pics="$HOME/Pictures"
+dir="$pics/Screenshots"
 mkdir -p "$dir"
 f="$dir/Screenshot $(date '+%Y-%m-%d %H-%M-%S').png"
 case "$1" in

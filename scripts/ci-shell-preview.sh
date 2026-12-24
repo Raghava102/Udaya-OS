@@ -350,10 +350,12 @@ import json, sys, subprocess
 mm, key = int(sys.argv[1]), sys.argv[2].lower()
 for b in json.load(sys.stdin):
     if b["modmask"] == mm and b["key"].lower() == key and not b.get("submap"):
-        subprocess.run(["hyprctl", "dispatch", b["dispatcher"], b["arg"]], stdout=subprocess.DEVNULL)
+        # the shell runs from the checkout here, not /usr/share/udaya-shell
+        arg = b["arg"].replace("qs -p /usr/share/udaya-shell", "qs -p " + sys.argv[3])
+        subprocess.run(["hyprctl", "dispatch", b["dispatcher"], arg], stdout=subprocess.DEVNULL)
         sys.exit(0)
 print("no shortcut for", mm, key)
-sys.exit(1)' "$mm" "$k" >> "$OUT/keys-missing.log" 2>&1 || echo "FAIL  no shortcut: $* $k" >> "$K"
+sys.exit(1)' "$mm" "$k" "$SHELL_DIR" >> "$OUT/keys-missing.log" 2>&1 || echo "FAIL  no shortcut: $* $k" >> "$K"
         sleep 0.9
     }
     check() { if [ "$2" = "$3" ]; then echo "ok    $1" >> "$K"; else echo "FAIL  $1   (wanted $3, got $2)" >> "$K"; fi; }
@@ -378,8 +380,9 @@ sys.exit(1)' "$mm" "$k" >> "$OUT/keys-missing.log" 2>&1 || echo "FAIL  no shortc
     press logo m; check "Super+M minimise" "$(nwin)" "$n0"
     press logo shift m; sleep 0.5; hyprctl dispatch togglespecialworkspace minimized >/dev/null; sleep 0.5
     hyprctl dispatch movetoworkspace 1,class:foot >/dev/null 2>&1; sleep 0.5
-    press logo shift 3; check "Super+Shift+3 sends to workspace 3" "$(hyprctl clients -j | grep -c '"name": "3"')" "1"
-    press logo 3; press logo w; sleep 1; check "Super+W closes" "$(hyprctl clients -j | grep -c '"name": "3"')" "0"
+    on3() { hyprctl clients -j | python3 -c 'import json,sys; print(len([c for c in json.load(sys.stdin) if c["workspace"]["id"] == 3]))'; }
+    c3=$(on3); press logo shift 3; check "Super+Shift+3 sends to workspace 3" "$(on3)" "$((c3 + 1))"
+    press logo 3; c3=$(on3); press logo w; sleep 1; check "Super+W closes" "$(on3)" "$((c3 - 1))"
     press logo 1
     s0=$(find "$HOME/Pictures" -newer /tmp/shot0 -name '*.png' 2>/dev/null | wc -l)
     press shift Print; sleep 1.5
