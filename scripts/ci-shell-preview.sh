@@ -276,6 +276,18 @@ XB
     appshot files python3 "$INC/usr/bin/udaya-files" "$HOME/Pictures"
     appshot files-list sh -c "printf '[General]\nview=list\n' > $HOME/.config/udaya/files.conf; exec python3 $INC/usr/bin/udaya-files $HOME/Documents"
     appshot store python3 "$INC/usr/bin/udaya-store"
+    # a real glass app maximised: open and close Control Center and the Udaya menu over it, with
+    # pictures taken while they close (on the laptop a dark band showed through the app)
+    if [ "$COMP" = hyprland ]; then
+        QT_QPA_PLATFORM=wayland UDAYA_STORE_APPSTREAM=$AS python3 "$INC/usr/bin/udaya-store" >> "$OUT/apps.log" 2>&1 &
+        AP=$!; sleep 5; "$INC/usr/lib/udaya/full-screen" >> "$OUT/hyprland.log" 2>&1; sleep 1.5
+        hyprctl cursorpos >> "$OUT/maximise.log" 2>&1
+        ipc control toggle; sleep 1; shot "glass-cc-open"
+        ipc control toggle; for t in 05 15 30 60 120; do sleep 0.$t 2>/dev/null || sleep 1.2; shot "glass-cc-closing-$t"; done
+        ipc barmenu open udaya; sleep 1; shot "glass-menu-open"
+        ipc barmenu close; for t in 05 15 30 60; do sleep 0.$t; shot "glass-menu-closing-$t"; done
+        kill $AP 2>/dev/null; wait $AP 2>/dev/null
+    fi
     appshot text python3 "$INC/usr/bin/udaya-text" "$HOME/Documents/hello.py"
     appshot photos python3 "$INC/usr/bin/udaya-photos"
     appshot photo-one python3 "$INC/usr/bin/udaya-photos" "$HOME/Pictures/photo-2.jpg"
