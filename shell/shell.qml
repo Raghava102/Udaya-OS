@@ -393,6 +393,8 @@ ShellRoot {
     // in a hidden workspace ("special:minimized") until you bring them back from
     // the dock or the top bar. The keys still work: Super+W, Super+M, Super+F.
     readonly property var activeWin: ToplevelManager.activeToplevel
+    // the window in front is really full screen (no bar, no dock): only then the top bar carries its buttons
+    property bool activeFull: false
     // every window has its own title bar with the buttons (hyprbars); without it
     // the top bar shows them for the window in front
     readonly property bool titlebars: Quickshell.env("UDAYA_TITLEBARS") === "1"
@@ -414,7 +416,7 @@ ShellRoot {
             onStreamFinished: {
                 try {
                     const w = JSON.parse(text)
-                    Hyprland.dispatch(w.fullscreen === 2 ? "fullscreenstate 0 0" : "fullscreenstate 2 1")
+                    Hyprland.dispatch(w.fullscreen ? "fullscreenstate 0 0" : "fullscreenstate 1 1")
                 } catch (e) {}
             }
         }
@@ -428,7 +430,7 @@ ShellRoot {
                 try {
                     const w = JSON.parse(text)
                     // 1 = maximised (fills the space between bar and dock); 2 = full screen
-                    if (w.fullscreen === 1) Hyprland.dispatch("fullscreenstate 2 1")
+                    root.activeFull = w.fullscreen === 2
                 } catch (e) {}
             }
         }
@@ -458,8 +460,8 @@ ShellRoot {
     // twice for every new window, right when the app itself is starting: now done here, no
     // new process). A window bigger than the space between the top bar and the dock, or off
     // the screen, is made to fit and centred.
-    Timer { id: fitTimer; interval: 350; onTriggered: { Hyprland.refreshToplevels(); Hyprland.refreshMonitors(); fitNow.restart(); fitAgain.restart() } }
-    Timer { id: fitNow; interval: 120; onTriggered: root.fitWindows() }
+    Timer { id: fitTimer; interval: 40; onTriggered: { Hyprland.refreshToplevels(); Hyprland.refreshMonitors(); fitNow.restart(); fitAgain.restart() } }
+    Timer { id: fitNow; interval: 30; onTriggered: root.fitWindows() }
     Timer { id: fitAgain; interval: 1300; onTriggered: { Hyprland.refreshToplevels(); fitNow.restart() } }
     function fitWindows() {
         const bar = root.titlebars ? 30 : 0
@@ -500,9 +502,10 @@ ShellRoot {
                 else if (ev.name === "closewindow") stageRefillLater.restart()
                 else if (ev.name === "activespecial" && ev.data.indexOf("special:stage") === 0) Hyprland.dispatch("togglespecialworkspace stage")
             }
+            if (ev.name === "activewindowv2") { maxProbe.running = false; maxProbe.running = true }
             if (ev.name === "fullscreen") {
                 Hyprland.refreshWorkspaces()
-                if (ev.data === "1") { maxProbe.running = false; maxProbe.running = true }
+                maxProbe.running = false; maxProbe.running = true
             }
             // windows bigger than the screen (small laptops, a new monitor) are made to fit
             if (["openwindow", "monitoradded", "monitoraddedv2", "monitorremoved", "changefloatingmode", "configreloaded", "fullscreen"].indexOf(ev.name) >= 0) fitTimer.restart()
@@ -1909,7 +1912,7 @@ ShellRoot {
                     // controls put in the menu bar (Edit Controls > Add to: Menu bar)
                     barCtls: root.ccBar.filter(id => id !== "wifi" && id !== "bt" && Ctl.BY[id]).map(id => ({ id: id, d: Ctl.BY[id].d, on: (root.ctlStates[id] || {}).on || false, name: root.tr("ctl_" + id) }))
                     onBarHit: (id) => root.controlHit(id)
-                    winTitle: root.hasWin && (!root.titlebars || perScreen.fs) ? (root.activeWin.title || root.activeWin.appId || "") : ""
+                    winTitle: root.hasWin && (!root.titlebars || (perScreen.fs && root.activeFull)) ? (root.activeWin.title || root.activeWin.appId || "") : ""
                     minimized: root.minimized
                     onWinClose: root.winClose()
                     onWinMinimize: root.winMinimize()

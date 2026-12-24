@@ -121,11 +121,18 @@ Item {
     readonly property real iconSize: Math.round(Math.max(48, Math.min(72, cellW * 0.6)))
     readonly property real cellH: Math.round(iconSize + 38 * k)
     readonly property real pillH: Math.round(54 * k)
-    readonly property real panelH: Math.min(Math.round(4.6 * cellH + 80 * k), height - pillH - 60)
+    // room it may use: below the top bar, above the dock
+    readonly property real topRoom: 40
+    readonly property real bottomRoom: 100
+    readonly property real chromeH: Math.round(56 * k) + 12          // the category pills and the bottom edge
+    readonly property real headH: suggested.length ? cellH + 18 : 0  // the most-used row
+    // whole rows only: the panel never ends half-way through a row of apps
+    readonly property int rows: Math.max(2, Math.min(4, Math.floor((height - topRoom - bottomRoom - pillH - Math.round(12 * k) - chromeH - headH) / cellH)))
+    readonly property real panelH: chromeH + headH + rows * cellH
     readonly property real totalH: pillH + Math.round(12 * k) + panelH
-    // the window's top-left corner, from where you left it
+    // the window's top-left corner, from where you left it (never over the top bar or the dock)
     readonly property real winX: Math.round(Math.max(0, Math.min(1, fx)) * Math.max(0, width - panelW))
-    readonly property real winY: Math.round(Math.max(0, Math.min(1, fy)) * Math.max(0, height - totalH))
+    readonly property real winY: Math.round(topRoom + Math.max(0, Math.min(1, fy)) * Math.max(0, height - topRoom - bottomRoom - totalH))
     // back to the top, the row of most-used apps included (it's the grid's header)
     onItemsChanged: { sel = 0; Qt.callLater(() => grid.contentY = grid.originY) }
     function move(d) {
@@ -211,9 +218,9 @@ Item {
                 const g = mapToItem(lx, m.x, m.y)
                 if (!moving && Math.abs(g.x - sx) + Math.abs(g.y - sy) < 6) return
                 moving = true
-                const fw = Math.max(1, lx.width - lx.panelW), fh = Math.max(1, lx.height - lx.totalH)
+                const fw = Math.max(1, lx.width - lx.panelW), fh = Math.max(1, lx.height - lx.topRoom - lx.bottomRoom - lx.totalH)
                 lx.fx = Math.max(0, Math.min(1, (ox + g.x - sx) / fw))
-                lx.fy = Math.max(0, Math.min(1, (oy + g.y - sy) / fh))
+                lx.fy = Math.max(0, Math.min(1, (oy + g.y - sy - lx.topRoom) / fh))
             }
             onReleased: (m) => {
                 if (moving) { lx.moved(lx.fx, lx.fy); moving = false; return }
@@ -372,17 +379,6 @@ Item {
                 height: Math.max(30, grid.visibleArea.heightRatio * grid.height)
                 color: lx.ink_(grid.moving ? 0.35 : 0.16)
                 Behavior on color { ColorAnimation { duration: 200 } }
-            }
-        }
-
-        // more apps below: the last row fades out, so it reads as "scroll", not as cut off
-        Rectangle {
-            visible: grid.contentHeight > grid.height && !grid.atYEnd
-            x: 1; width: parent.width - 2
-            y: grid.y + grid.height - height; height: Math.round(lx.cellH * 0.55)
-            gradient: Gradient {
-                GradientStop { position: 0; color: Qt.rgba(panel.color.r, panel.color.g, panel.color.b, 0) }
-                GradientStop { position: 1; color: Qt.rgba(panel.color.r, panel.color.g, panel.color.b, 0.95) }
             }
         }
 

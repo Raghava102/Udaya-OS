@@ -1,7 +1,6 @@
 #!/bin/sh
-# Full screen on/off for the active window, like a Mac's green button.
-# The window fills the screen (Hyprland state 2) but the app is told it is only
-# maximised (state 1), so apps that draw their own title bar keep their
-# minimise / maximise / close buttons.
+# The green button / Super+F: maximise on and off. The window fills the space between
+# the top bar and the dock and keeps its own title bar (close, minimise, maximise), so
+# nothing hides under the top bar. Real full screen (no bar, no dock) is Super+Ctrl+F.
 st=$(hyprctl activewindow -j 2>/dev/null | sed -n 's/^ *"fullscreen": *\([0-9]\).*/\1/p' | head -n1)
-if [ "$st" = 2 ]; then hyprctl dispatch fullscreenstate 0 0; else hyprctl dispatch fullscreenstate 2 1; fi >/dev/null
+if [ -n "$st" ] && [ "$st" != 0 ]; then hyprctl dispatch fullscreenstate 0 0; else hyprctl dispatch fullscreenstate 1 1; fi >/dev/null
