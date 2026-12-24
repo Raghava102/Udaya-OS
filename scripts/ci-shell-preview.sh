@@ -115,6 +115,12 @@ if [ "$COMP" = hyprland ]; then
     # the green button: maximised between the top bar and the dock, its own title bar kept
     "$INC/usr/lib/udaya/full-screen" >> "$OUT/hyprland.log" 2>&1; sleep 1.5; shot "window-maximised"
     hyprctl activewindow -j | grep -E '"(fullscreen|fullscreenClient|at|size)"' >> "$OUT/maximise.log" 2>&1
+    # opening Control Center over a maximised app must not resize the app (it went see-through)
+    echo "--- with Control Center open:" >> "$OUT/maximise.log"
+    ipc control toggle; sleep 1.2; shot "window-maximised-cc"
+    hyprctl activewindow -j | grep -E '"(at|size)"' >> "$OUT/maximise.log" 2>&1
+    hyprctl layers -j > "$OUT/layers-cc.json" 2>&1
+    ipc control toggle; sleep 0.8
     "$INC/usr/lib/udaya/full-screen" >> "$OUT/hyprland.log" 2>&1; sleep 1.2; shot "window-unmaximised"
     hyprctl dispatch movetoworkspacesilent special:minimized >> "$OUT/hyprland.log" 2>&1; sleep 1.5; shot "window-minimized"
     hyprctl clients >> "$OUT/hyprland.log" 2>&1
