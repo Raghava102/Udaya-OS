@@ -112,6 +112,10 @@ if [ "$COMP" = hyprland ]; then
     sleep 1.5
     hyprctl dispatch exec "foot -T Notes" >> "$OUT/hyprland.log" 2>&1
     sleep 2; shot "tiled-windows"
+    # the green button: maximised between the top bar and the dock, its own title bar kept
+    "$INC/usr/lib/udaya/full-screen" >> "$OUT/hyprland.log" 2>&1; sleep 1.5; shot "window-maximised"
+    hyprctl activewindow -j | grep -E '"(fullscreen|fullscreenClient|at|size)"' >> "$OUT/maximise.log" 2>&1
+    "$INC/usr/lib/udaya/full-screen" >> "$OUT/hyprland.log" 2>&1; sleep 1.2; shot "window-unmaximised"
     hyprctl dispatch movetoworkspacesilent special:minimized >> "$OUT/hyprland.log" 2>&1; sleep 1.5; shot "window-minimized"
     hyprctl clients >> "$OUT/hyprland.log" 2>&1
     hyprctl dispatch workspace 2 >> "$OUT/hyprland.log" 2>&1; sleep 1.5
