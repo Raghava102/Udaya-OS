@@ -286,6 +286,18 @@ XB
         ipc control toggle; for t in 05 15 30 60 120; do sleep 0.$t 2>/dev/null || sleep 1.2; shot "glass-cc-closing-$t"; done
         ipc barmenu open udaya; sleep 1; shot "glass-menu-open"
         ipc barmenu close; for t in 05 15 30 60; do sleep 0.$t; shot "glass-menu-closing-$t"; done
+        # experiments: which part leaves the dark band on the title bar
+        hyprctl keyword decoration:rounding 0 >> "$OUT/hyprland.log" 2>&1; sleep 0.5
+        ipc barmenu open udaya; sleep 1; ipc barmenu close; sleep 0.3; shot "glassx-norounding-menu-30"
+        ipc control toggle; sleep 1; ipc control toggle; sleep 0.2; shot "glassx-norounding-cc-20"
+        hyprctl keyword decoration:rounding 8 >> "$OUT/hyprland.log" 2>&1
+        hyprctl keyword decoration:blur:enabled false >> "$OUT/hyprland.log" 2>&1; sleep 0.5
+        ipc barmenu open udaya; sleep 1; ipc barmenu close; sleep 0.3; shot "glassx-noblur-menu-30"
+        ipc control toggle; sleep 1; ipc control toggle; sleep 0.2; shot "glassx-noblur-cc-20"
+        hyprctl keyword decoration:blur:enabled true >> "$OUT/hyprland.log" 2>&1
+        hyprctl keyword decoration:blur:new_optimizations false >> "$OUT/hyprland.log" 2>&1; sleep 0.5
+        ipc barmenu open udaya; sleep 1; ipc barmenu close; sleep 0.3; shot "glassx-noopt-menu-30"
+        hyprctl keyword decoration:blur:new_optimizations true >> "$OUT/hyprland.log" 2>&1
         kill $AP 2>/dev/null; wait $AP 2>/dev/null
     fi
     appshot text python3 "$INC/usr/bin/udaya-text" "$HOME/Documents/hello.py"
