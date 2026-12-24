@@ -1,0 +1,759 @@
+#!/usr/bin/python3
+"""Udaya Camera: a big live picture, photo / video / square, a self-timer, and a Mirror
+check before a call (is your face in the middle, is there enough light, can the mic hear you)."""
+import os
+import sys
+import time
+from pathlib import Path
+
+sys.path.insert(0, "/usr/lib/udaya/python")
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib/udaya/python"))
+import udaya_app as K  # noqa: E402
+import udaya_ui as U  # noqa: E402
+from PyQt6 import QtCore, QtGui, QtWidgets  # noqa: E402
+from PyQt6.QtCore import Qt  # noqa: E402
+
+try:
+    from PyQt6 import QtMultimedia as QM  # noqa: E402
+except ImportError:          # the camera parts are missing: still open, and say so
+    QM = None
+
+t = K.t
+GREEN, AMBER, RED = "#30d158", "#ffb547", "#ff453a"
+
+
+def out_dir(kind):
+    base = Path.home() / ("Videos" if kind == "video" else "Pictures")
+    try:
+        import subprocess
+        d = subprocess.run(["xdg-user-dir", "VIDEOS" if kind == "video" else "PICTURES"], capture_output=True, text=True,
+                           timeout=2).stdout.strip()
+        if d and Path(d) != Path.home():
+            base = Path(d)
+    except (OSError, ValueError):
+        pass
+    d = base / "Camera"
+    d.mkdir(parents=True, exist_ok=True)
+    return d
+
+
+def stamp():
+    return time.strftime("%Y-%m-%d %H.%M.%S")
+
+
+class Pill(QtWidgets.QPushButton):
+    """A dark see-through pill over the picture."""
+
+    def __init__(self, text="", dot=None):
+        super().__init__(text)
+        self.dot = dot
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.setFixedHeight(32)
+        self.setStyleSheet("QPushButton { background: rgba(18,18,24,0.72); color: #f2f2f5; border: none; border-radius: 16px;"
+                           " padding: 0 14px 0 %dpx; font-size: 13px; } QPushButton:hover { background: rgba(40,40,50,0.85); }"
+                           % (28 if dot else 14))
+
+    def paintEvent(self, e):
+        super().paintEvent(e)
+        if self.dot:
+            q = QtGui.QPainter(self)
+            q.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing)
+            q.setPen(Qt.PenStyle.NoPen)
+            q.setBrush(QtGui.QColor(self.dot))
+            q.drawEllipse(QtCore.QPointF(15, self.height() / 2), 4, 4)
+
+
+class MirrorCard(QtWidgets.QFrame):
+    def __init__(self):
+        super().__init__()
+        self.setFixedWidth(200)
+        self.setStyleSheet("QFrame { background: rgba(18,18,24,0.80); border-radius: 14px; } QLabel { background: transparent; }")
+        v = QtWidgets.QVBoxLayout(self)
+        v.setContentsMargins(14, 12, 14, 12)
+        v.setSpacing(6)
+        h = QtWidgets.QLabel(t("cam_mirror", "Mirror check").upper())
+        h.setStyleSheet(f"color: {AMBER}; font-size: 11px; font-weight: 700;")
+        v.addWidget(h)
+        self.rows = {}
+        for key, name in (("face", t("cam_face", "Face")), ("light", t("cam_light", "Light")), ("mic", t("cam_mic", "Mic"))):
+            r = QtWidgets.QHBoxLayout()
+            dot = QtWidgets.QLabel()
+            dot.setFixedSize(8, 8)
+            r.addWidget(dot)
+            n = QtWidgets.QLabel(name)
+            n.setStyleSheet("color: #f2f2f5; font-size: 13px;")
+            r.addWidget(n, 1)
+            val = QtWidgets.QLabel("…")
+            val.setStyleSheet("color: #a8a8b3; font-size: 12px;")
+            r.addWidget(val)
+            v.addLayout(r)
+            self.rows[key] = (dot, val)
+
+    def set(self, key, good, text):
+        dot, val = self.rows[key]
+        colour = {True: GREEN, False: AMBER, None: "#6b6b78"}[good]
+        dot.setStyleSheet(f"background: {colour}; border-radius: 4px;")
+        val.setText(text)
+
+
+class Shutter(QtWidgets.QAbstractButton):
+    def __init__(self):
+        super().__init__()
+        self.setFixedSize(76, 76)
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.recording = False
+        self.video = False
+
+    def paintEvent(self, _e):
+        q = QtGui.QPainter(self)
+        q.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing)
+        q.setPen(QtGui.QPen(QtGui.QColor("#ffffff"), 4))
+        q.setBrush(Qt.BrushStyle.NoBrush)
+        q.drawEllipse(QtCore.QRectF(3, 3, 70, 70))
+        q.setPen(Qt.PenStyle.NoPen)
+        down = 0.92 if self.isDown() else 1
+        if self.recording:
+            q.setBrush(QtGui.QColor(RED))
+            q.drawRoundedRect(QtCore.QRectF(26, 26, 24, 24), 5, 5)
+        else:
+            q.setBrush(QtGui.QColor(RED if self.video else AMBER))
+            r = 29 * down
+            q.drawEllipse(QtCore.QPointF(38, 38), r, r)
+
+
+class Preview(QtWidgets.QWidget):
+    """The live picture, filling the space (cropped, not squeezed), mirrored like a mirror."""
+
+    def __init__(self):
+        super().__init__()
+        self.img = None
+        self.mirror = True
+        self.square = False
+        self.count = 0
+        self.flash = 0.0
+        self.message = ""
+
+    def paintEvent(self, _e):
+        q = QtGui.QPainter(self)
+        q.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing)
+        q.setRenderHint(QtGui.QPainter.RenderHint.SmoothPixmapTransform)
+        r = QtCore.QRectF(self.rect()).adjusted(14, 14, -14, -2)
+        path = QtGui.QPainterPath()
+        path.addRoundedRect(r, 18, 18)
+        q.setClipPath(path)
+        if self.img is None or self.img.isNull():
+            g = QtGui.QRadialGradient(r.center().x() * 0.8, r.height() * 0.35, r.width() * 0.8)
+            g.setColorAt(0, QtGui.QColor("#4a4f66"))
+            g.setColorAt(1, QtGui.QColor("#121319"))
+            q.fillRect(r, g)
+            q.setPen(QtGui.QColor("#c8c8d2"))
+            f = QtGui.QFont()
+            f.setPixelSize(16)
+            q.setFont(f)
+            q.drawText(r, Qt.AlignmentFlag.AlignCenter, self.message)
+        else:
+            img = self.img.mirrored(True, False) if self.mirror else self.img
+            s = max(r.width() / img.width(), r.height() / img.height())
+            w, h = img.width() * s, img.height() * s
+            q.drawImage(QtCore.QRectF(r.center().x() - w / 2, r.center().y() - h / 2, w, h), img)
+        if self.square:
+            side = min(r.width(), r.height())
+            sq = QtCore.QRectF(r.center().x() - side / 2, r.center().y() - side / 2, side, side)
+            shade = QtGui.QPainterPath()
+            shade.addRect(r)
+            hole = QtGui.QPainterPath()
+            hole.addRect(sq)
+            q.fillPath(shade.subtracted(hole), QtGui.QColor(0, 0, 0, 140))
+        if self.count:
+            q.setPen(QtGui.QColor("#ffffff"))
+            f = QtGui.QFont()
+            f.setPixelSize(140)
+            f.setBold(True)
+            q.setFont(f)
+            q.drawText(r, Qt.AlignmentFlag.AlignCenter, str(self.count))
+        if self.flash > 0:
+            q.fillRect(r, QtGui.QColor(255, 255, 255, int(220 * self.flash)))
+
+
+class Camera(K.AppWindow):
+    APP_ID = "org.udaya.camera"
+    APP_NAME = t("cam_name", "Camera")
+    APP_ICON = "camera"
+    APP_ABOUT = t("cam_about", "Photos, videos and a Mirror check before your calls.")
+    SIDEBAR = False
+    SEARCH = False
+    KEYS = [("space", t("cam_k_shoot", "Take the photo / start or stop the video")), ("t", t("cam_k_timer", "Self-timer: off, 3 s, 10 s")),
+            ("v / p / s", t("cam_k_modes", "Video, Photo, Square")), ("m", t("cam_k_mirror", "Mirror check on / off"))]
+
+    def __init__(self):
+        super().__init__()
+        self.header.hide()
+        self.mode = "photo"
+        self.timer_s = 0
+        self.last = None
+        self.cam = None
+        self.session = None
+        self.recorder = None
+        self.frames = 0
+        self.mic_level = None
+        self.light_val = None
+        self.face_val = None
+        self.setStyleSheet("QMainWindow, QWidget#camRoot, QWidget#camBar { background: #0b0b10; }"
+                           "QLabel#advice { background: rgba(18,18,24,0.80); color: #e6e6ec; border-radius: 14px; padding: 6px 14px; font-size: 13px; }")
+
+        root = QtWidgets.QWidget()
+        root.setObjectName("camRoot")
+        v = QtWidgets.QVBoxLayout(root)
+        v.setContentsMargins(0, 0, 0, 0)
+        v.setSpacing(0)
+        self.view = Preview()
+        v.addWidget(self.view, 1)
+        # overlays on the picture
+        self.on_pill = Pill(t("cam_on", "Camera on"), GREEN)
+        self.on_pill.clicked.connect(self.toggle_camera)
+        self.hd_pill = Pill("HD 720p")
+        self.hd_pill.clicked.connect(self.pick_format)
+        self.timer_pill = Pill("⏱  " + t("cam_off", "Off"))
+        self.timer_pill.clicked.connect(self.next_timer)
+        self.cog = Pill("⚙")
+        self.cog.setFixedWidth(36)
+        self.cog.setStyleSheet(self.cog.styleSheet().replace("padding: 0 14px 0 14px", "padding: 0"))
+        self.cog.clicked.connect(self.settings_menu)
+        self.mirror_card = MirrorCard()
+        self.advice = QtWidgets.QLabel("")
+        self.advice.setObjectName("advice")
+        for w in (self.on_pill, self.hd_pill, self.timer_pill, self.cog, self.mirror_card, self.advice):
+            w.setParent(self.view)
+        self.mirror_on = (U.UDAYA / "camera-mirror-check").read_text().strip() != "0" if (U.UDAYA / "camera-mirror-check").exists() else True
+
+        # the bar under the picture
+        bar = QtWidgets.QWidget()
+        bar.setObjectName("camBar")
+        bar.setAttribute(Qt.WidgetAttribute.WA_StyledBackground)
+        bar.setFixedHeight(104)
+        b = QtWidgets.QHBoxLayout(bar)
+        b.setContentsMargins(24, 10, 24, 14)
+        b.setSpacing(0)
+        b.addStretch(1)
+        self.thumb = QtWidgets.QPushButton()
+        self.thumb.setFixedSize(56, 56)
+        self.thumb.setIconSize(QtCore.QSize(52, 52))
+        self.thumb.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.thumb.setStyleSheet("QPushButton { background: #22232c; border: 2px solid rgba(255,255,255,0.8); border-radius: 12px; }")
+        self.thumb.clicked.connect(self.open_last)
+        b.addWidget(self.thumb)
+        b.addSpacing(60)
+        seg = QtWidgets.QFrame()
+        seg.setStyleSheet("QFrame { background: #1c1d25; border-radius: 17px; }")
+        sl = QtWidgets.QHBoxLayout(seg)
+        sl.setContentsMargins(3, 3, 3, 3)
+        sl.setSpacing(2)
+        self.modes = QtWidgets.QButtonGroup(self)
+        for i, (key, word) in enumerate((("video", t("cam_video", "Video")), ("photo", t("cam_photo", "Photo")),
+                                         ("square", t("cam_square", "Square")))):
+            mb = QtWidgets.QPushButton(word)
+            mb.setCheckable(True)
+            mb.key = key
+            mb.setCursor(Qt.CursorShape.PointingHandCursor)
+            mb.setStyleSheet("QPushButton { background: transparent; color: #d8d8e0; border: none; border-radius: 14px; padding: 6px 15px; font-size: 13px; }"
+                             "QPushButton:checked { background: #f2f2f5; color: #111; font-weight: 600; }")
+            self.modes.addButton(mb, i)
+            sl.addWidget(mb)
+        self.modes.button(1).setChecked(True)
+        self.modes.buttonClicked.connect(lambda mb: self.set_mode(mb.key))
+        b.addWidget(seg)
+        b.addSpacing(60)
+        self.shutter = Shutter()
+        self.shutter.clicked.connect(self.shoot)
+        b.addWidget(self.shutter)
+        b.addSpacing(60)
+        self.flip = QtWidgets.QPushButton("⟲")
+        self.flip.setFixedSize(52, 52)
+        self.flip.setToolTip(t("cam_flip", "Next camera"))
+        self.flip.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.flip.setStyleSheet("QPushButton { background: #1c1d25; color: #f2f2f5; border: none; border-radius: 26px; font-size: 20px; }"
+                                "QPushButton:hover { background: #2a2b35; }")
+        self.flip.clicked.connect(self.next_camera)
+        b.addWidget(self.flip)
+        b.addStretch(1)
+        v.addWidget(bar)
+        self.content.addWidget(root)
+
+        for key, slot in (("Space", self.shoot), ("t", self.next_timer), ("v", lambda: self.set_mode("video")),
+                          ("p", lambda: self.set_mode("photo")), ("s", lambda: self.set_mode("square")), ("m", self.toggle_mirror_card)):
+            QtGui.QShortcut(QtGui.QKeySequence(key), self, slot)
+        self.count_timer = QtCore.QTimer(self, interval=1000, timeout=self.tick_count)
+        self.flash_timer = QtCore.QTimer(self, interval=30, timeout=self.fade_flash)
+        self.rec_clock = QtCore.QTimer(self, interval=500, timeout=self.show_rec)
+        self.find_last()
+        self.start_camera()
+        self.start_mic()
+        self.check_timer = QtCore.QTimer(self, interval=700, timeout=self.update_check)
+        self.check_timer.start()
+        self.place_overlays()
+
+    # ---- layout of the bits over the picture
+    def resizeEvent(self, e):
+        super().resizeEvent(e)
+        self.place_overlays()
+
+    def place_overlays(self):
+        if not hasattr(self, "advice"):
+            return
+        w, h = self.view.width(), self.view.height()
+        x = 32
+        for p_ in (self.on_pill, self.hd_pill):
+            p_.adjustSize()
+            p_.move(x, 30)
+            x += p_.width() + 8
+        self.cog.move(w - 32 - self.cog.width(), 30)
+        self.timer_pill.adjustSize()
+        self.timer_pill.move(self.cog.x() - 8 - self.timer_pill.width(), 30)
+        self.mirror_card.adjustSize()
+        self.mirror_card.move(w - 32 - self.mirror_card.width(), 74)
+        self.mirror_card.setVisible(self.mirror_on and self.cam is not None)
+        self.advice.adjustSize()
+        self.advice.move((w - self.advice.width()) // 2, h - 30 - self.advice.height())
+        self.advice.setVisible(bool(self.advice.text()) and self.mirror_on)
+
+    # ---- the camera
+    def start_camera(self, device=None):
+        self.view.message = ""
+        demo = os.environ.get("UDAYA_CAMERA_DEMO")          # screenshots in CI: a still picture
+        if demo:
+            self.view.img = QtGui.QImage(demo)
+            self.cam = True
+            self.demo = True
+            self.flip.hide()
+            QtCore.QTimer.singleShot(50, lambda: self.look(self.view.img))
+            return
+        if QM is None:
+            self.view.message = t("cam_nolib", "The camera parts are not installed")
+            self.no_camera()
+            return
+        devs = QM.QMediaDevices.videoInputs()
+        if not devs:
+            self.view.message = t("cam_none", "No camera found. Plug one in, or check the camera switch on your laptop.")
+            self.no_camera()
+            return
+        self.devs = devs
+        device = device or QM.QMediaDevices.defaultVideoInput()
+        self.cam = QM.QCamera(device)
+        fmt = self.best_format(device)
+        if fmt is not None:
+            self.cam.setCameraFormat(fmt)
+        self.session = QM.QMediaCaptureSession()
+        self.session.setCamera(self.cam)
+        self.sink = QM.QVideoSink()
+        self.sink.videoFrameChanged.connect(self.frame)
+        self.session.setVideoSink(self.sink)
+        self.capture = QM.QImageCapture()
+        self.session.setImageCapture(self.capture)
+        self.capture.imageCaptured.connect(self.captured)
+        self.audio_in = QM.QAudioInput()
+        self.session.setAudioInput(self.audio_in)
+        self.recorder = QM.QMediaRecorder()
+        self.session.setRecorder(self.recorder)
+        self.recorder.recorderStateChanged.connect(self.rec_state)
+        self.recorder.errorOccurred.connect(lambda _e, s: self.notify(s))
+        self.cam.errorOccurred.connect(lambda _e, s: self.camera_error(s))
+        self.cam.start()
+        res = self.cam.cameraFormat().resolution()
+        self.hd_pill.setText(self.res_name(res))
+        self.on_pill.setText(t("cam_on", "Camera on"))
+        self.on_pill.dot = GREEN
+        self.flip.setVisible(len(devs) > 1)
+        self.place_overlays()
+
+    def no_camera(self):
+        self.cam = None
+        self.on_pill.setText(t("cam_nocam", "No camera"))
+        self.on_pill.dot = "#6b6b78"
+        self.hd_pill.hide()
+        self.flip.hide()
+        self.view.update()
+        self.place_overlays()
+
+    def camera_error(self, text):
+        self.view.img = None
+        self.view.message = t("cam_busy", "The camera is busy or blocked: close other apps that use it, or check Settings › Privacy") + "\n" + text
+        self.view.update()
+
+    @staticmethod
+    def res_name(res):
+        h = res.height()
+        return {2160: "4K", 1440: "QHD", 1080: "Full HD", 720: "HD 720p"}.get(h, f"{res.width()}×{h}") if h > 0 else "—"
+
+    def best_format(self, device, want=720):
+        fmts = list(device.videoFormats())
+        if not fmts:
+            return None
+        pick = [f for f in fmts if f.resolution().height() == want] or fmts
+        return max(pick, key=lambda f: (f.maxFrameRate() >= 24, f.resolution().height() <= want, f.resolution().width() * f.resolution().height(), f.maxFrameRate()))
+
+    def pick_format(self):
+        if self.cam is None:
+            return
+        m = QtWidgets.QMenu(self)
+        seen = set()
+        for f in sorted(self.cam.cameraDevice().videoFormats(), key=lambda f: -f.resolution().height()):
+            key = (f.resolution().width(), f.resolution().height())
+            if key in seen or f.maxFrameRate() < 10:
+                continue
+            seen.add(key)
+            a = m.addAction(f"{self.res_name(f.resolution())}  ·  {key[0]}×{key[1]}  ·  {int(f.maxFrameRate())} fps")
+            a.triggered.connect(lambda _c=False, ff=f: self.use_format(ff))
+        m.exec(self.hd_pill.mapToGlobal(QtCore.QPoint(0, self.hd_pill.height() + 4)))
+
+    def use_format(self, f):
+        self.cam.stop()
+        self.cam.setCameraFormat(f)
+        self.cam.start()
+        self.hd_pill.setText(self.res_name(f.resolution()))
+        self.place_overlays()
+
+    def toggle_camera(self):
+        if self.cam is None:
+            self.start_camera()
+            return
+        if self.cam.isActive():
+            self.cam.stop()
+            self.view.img = None
+            self.view.message = t("cam_paused", "Camera off. Tap “Camera off” to turn it on.")
+            self.on_pill.setText(t("cam_offword", "Camera off"))
+            self.on_pill.dot = "#6b6b78"
+        else:
+            self.cam.start()
+            self.on_pill.setText(t("cam_on", "Camera on"))
+            self.on_pill.dot = GREEN
+        self.view.update()
+        self.place_overlays()
+
+    def next_camera(self):
+        if self.cam is None or len(getattr(self, "devs", [])) < 2:
+            return
+        ids = [d.id() for d in self.devs]
+        i = (ids.index(self.cam.cameraDevice().id()) + 1) % len(ids) if self.cam.cameraDevice().id() in ids else 0
+        self.cam.stop()
+        self.start_camera(self.devs[i])
+
+    def frame(self, f):
+        img = f.toImage()
+        if img.isNull():
+            return
+        self.view.img = img
+        self.view.update()
+        self.frames += 1
+        if self.frames % 10 == 0 and self.mirror_on:
+            self.look(img)
+
+    # ---- the Mirror check: light, face in the middle (from skin-coloured pixels), the mic
+    def look(self, img):
+        small = img.scaled(64, 48, Qt.AspectRatioMode.IgnoreAspectRatio).convertToFormat(QtGui.QImage.Format.Format_RGB32)
+        w, h = small.width(), small.height()
+        total = centre = edge = 0.0
+        nc = ne = 0
+        sx = sy = sn = 0
+        ptr = small.constBits()
+        ptr.setsize(small.sizeInBytes())
+        buf = bytes(ptr)
+        stride = small.bytesPerLine()
+        for y in range(h):
+            row = y * stride
+            for x in range(w):
+                b_, g_, r_ = buf[row + x * 4], buf[row + x * 4 + 1], buf[row + x * 4 + 2]
+                lum = 0.299 * r_ + 0.587 * g_ + 0.114 * b_
+                total += lum
+                if w * 0.3 < x < w * 0.7 and h * 0.2 < y < h * 0.8:
+                    centre += lum
+                    nc += 1
+                elif x < w * 0.12 or x > w * 0.88 or y < h * 0.12:
+                    edge += lum
+                    ne += 1
+                # skin (YCbCr range): where the face is
+                cb = 128 - 0.168736 * r_ - 0.331264 * g_ + 0.5 * b_
+                cr = 128 + 0.5 * r_ - 0.418688 * g_ - 0.081312 * b_
+                if 77 <= cb <= 127 and 133 <= cr <= 173 and lum > 40:
+                    sx += x
+                    sy += y
+                    sn += 1
+        mean = total / (w * h)
+        centre /= max(1, nc)
+        edge /= max(1, ne)
+        self.light_val = (mean, centre, edge)
+        if sn > w * h * 0.04:
+            cx, cy = sx / sn / w, sy / sn / h
+            if self.view.mirror:
+                cx = 1 - cx
+            self.face_val = (cx, cy)
+        else:
+            self.face_val = None
+
+    def start_mic(self):
+        if QM is None or not QM.QMediaDevices.audioInputs():
+            self.mic_dev = None
+            return
+        fmt = QtMultimediaFormat()
+        try:
+            self.mic_src = QM.QAudioSource(QM.QMediaDevices.defaultAudioInput(), fmt, self)
+            self.mic_io = self.mic_src.start()
+            self.mic_io.readyRead.connect(self.read_mic)
+            self.mic_dev = True
+        except Exception:
+            self.mic_dev = None
+
+    def read_mic(self):
+        data = bytes(self.mic_io.readAll())
+        if len(data) < 2:
+            return
+        import array
+        a = array.array("h", data[: len(data) // 2 * 2])
+        peak = max(abs(x) for x in a) / 32768 if a else 0
+        self.mic_level = max(peak, (self.mic_level or 0) * 0.85)
+
+    def update_check(self):
+        mc = self.mirror_card
+        if self.light_val is None:
+            mc.set("light", None, "…")
+        else:
+            mean, centre, edge = self.light_val
+            if mean < 55:
+                mc.set("light", False, t("cam_dark", "too dark"))
+            elif edge > centre + 45:
+                mc.set("light", False, t("cam_behind", "behind you"))
+            elif mean < 85:
+                mc.set("light", False, t("cam_bitdark", "a bit dark"))
+            elif mean > 210:
+                mc.set("light", False, t("cam_bright", "too bright"))
+            else:
+                mc.set("light", True, t("cam_good", "good"))
+        if self.face_val is None:
+            mc.set("face", None if self.light_val is None else False, t("cam_noface", "not seen") if self.light_val else "…")
+        else:
+            cx, cy = self.face_val
+            if abs(cx - 0.5) < 0.14 and 0.25 < cy < 0.7:
+                mc.set("face", True, t("cam_centred", "centred"))
+            elif cx < 0.36:
+                mc.set("face", False, t("cam_moveright", "move right"))
+            elif cx > 0.64:
+                mc.set("face", False, t("cam_moveleft", "move left"))
+            else:
+                mc.set("face", False, t("cam_movecam", "tilt the screen") )
+        if getattr(self, "demo", False):
+            self.mic_dev, self.mic_level = True, 0.2
+        if self.mic_dev is None:
+            mc.set("mic", None, t("cam_nomic", "no mic"))
+        elif self.mic_level is None:
+            mc.set("mic", None, "…")
+        elif self.mic_level > 0.04:
+            mc.set("mic", True, t("cam_clear", "clear"))
+        else:
+            mc.set("mic", False, t("cam_quiet", "say something"))
+        # one line of advice: the most useful thing to fix
+        tip = ""
+        if self.light_val:
+            mean, centre, edge = self.light_val
+            if edge > centre + 45:
+                tip = t("cam_tip_behind", "Light is behind you: turn a little to the window")
+            elif mean < 85:
+                tip = t("cam_tip_dark", "A bit dark: turn on a light in front of you")
+            elif self.face_val and abs(self.face_val[0] - 0.5) >= 0.14:
+                tip = t("cam_tip_centre", "Sit in the middle of the picture")
+        if self.shutter.recording:
+            tip = ""
+        if tip != self.advice.text():
+            self.advice.setText(tip)
+            self.place_overlays()
+
+    def toggle_mirror_card(self):
+        self.mirror_on = not self.mirror_on
+        try:
+            (U.UDAYA / "camera-mirror-check").write_text("1" if self.mirror_on else "0")
+        except OSError:
+            pass
+        self.place_overlays()
+
+    # ---- modes, timer, shooting
+    def set_mode(self, mode):
+        if self.shutter.recording:
+            return
+        self.mode = mode
+        for b in self.modes.buttons():
+            b.setChecked(b.key == mode)
+        self.view.square = mode == "square"
+        self.shutter.video = mode == "video"
+        self.shutter.update()
+        self.view.update()
+
+    def next_timer(self):
+        self.timer_s = {0: 3, 3: 10, 10: 0}[self.timer_s]
+        self.timer_pill.setText("⏱  " + (f"{self.timer_s} s" if self.timer_s else t("cam_off", "Off")))
+        self.place_overlays()
+
+    def shoot(self):
+        if self.cam is None or getattr(self, "demo", False) or not self.cam.isActive():
+            return
+        if self.shutter.recording:
+            self.recorder.stop()
+            return
+        if self.view.count:
+            self.count_timer.stop()
+            self.view.count = 0
+            self.view.update()
+            return
+        if self.timer_s:
+            self.view.count = self.timer_s
+            self.view.update()
+            self.count_timer.start()
+        else:
+            self.fire()
+
+    def tick_count(self):
+        self.view.count -= 1
+        self.view.update()
+        if self.view.count <= 0:
+            self.count_timer.stop()
+            self.fire()
+
+    def fire(self):
+        if self.mode == "video":
+            f = out_dir("video") / f"Video {stamp()}.mp4"
+            self.recorder.setOutputLocation(QtCore.QUrl.fromLocalFile(str(f)))
+            fmt = QM.QMediaFormat(QM.QMediaFormat.FileFormat.MPEG4)
+            fmt.setVideoCodec(QM.QMediaFormat.VideoCodec.H264)
+            fmt.setAudioCodec(QM.QMediaFormat.AudioCodec.AAC)
+            self.recorder.setMediaFormat(fmt)
+            self.recorder.setQuality(QM.QMediaRecorder.Quality.HighQuality)
+            self.recorder.record()
+        else:
+            self.capture.capture()
+            self.view.flash = 1.0
+            self.flash_timer.start()
+
+    def fade_flash(self):
+        self.view.flash = max(0.0, self.view.flash - 0.12)
+        self.view.update()
+        if self.view.flash <= 0:
+            self.flash_timer.stop()
+
+    def captured(self, _id, img):
+        if self.view.mirror:
+            img = img.mirrored(True, False)        # the photo looks like what you saw
+        if self.mode == "square":
+            s = min(img.width(), img.height())
+            img = img.copy((img.width() - s) // 2, (img.height() - s) // 2, s, s)
+        f = out_dir("photo") / f"Photo {stamp()}.jpg"
+        if img.save(str(f), "JPG", 92):
+            self.last = f
+            self.show_thumb(img)
+        else:
+            self.notify(t("cam_savefail", "Could not save the photo"))
+
+    def rec_state(self, state):
+        rec = state == QM.QMediaRecorder.RecorderState.RecordingState
+        self.shutter.recording = rec
+        self.shutter.update()
+        for b in self.modes.buttons():
+            b.setEnabled(not rec)
+        if rec:
+            self.rec_started = time.time()
+            self.rec_clock.start()
+        else:
+            self.rec_clock.stop()
+            self.on_pill.setText(t("cam_on", "Camera on"))
+            self.on_pill.dot = GREEN
+            loc = self.recorder.actualLocation().toLocalFile()
+            if loc and os.path.exists(loc):
+                self.last = Path(loc)
+                self.show_thumb(self.view.img)
+                self.notify(t("cam_saved_v", "Video saved in Videos › Camera"))
+        self.place_overlays()
+
+    def show_rec(self):
+        s = int(time.time() - self.rec_started)
+        self.on_pill.setText(f"{s // 60}:{s % 60:02d}")
+        self.on_pill.dot = RED if s % 2 == 0 else "#7a2420"
+        self.on_pill.update()
+        self.place_overlays()
+
+    def show_thumb(self, img):
+        if img is None or img.isNull():
+            return
+        s = min(img.width(), img.height())
+        sq = img.copy((img.width() - s) // 2, (img.height() - s) // 2, s, s).scaled(104, 104, Qt.AspectRatioMode.KeepAspectRatio,
+                                                                                    Qt.TransformationMode.SmoothTransformation)
+        pm = QtGui.QPixmap.fromImage(sq)
+        pm.setDevicePixelRatio(2)
+        self.thumb.setIcon(QtGui.QIcon(pm))
+
+    def find_last(self):
+        try:
+            files = sorted([p for p in out_dir("photo").iterdir() if p.suffix.lower() in (".jpg", ".png")],
+                           key=lambda p: p.stat().st_mtime)
+        except OSError:
+            files = []
+        if files:
+            self.last = files[-1]
+            self.show_thumb(QtGui.QImage(str(self.last)))
+
+    def open_last(self):
+        if self.last and self.last.exists():
+            QtCore.QProcess.startDetached("xdg-open", [str(self.last)])
+        else:
+            QtCore.QProcess.startDetached("xdg-open", [str(out_dir("photo"))])
+
+    def settings_menu(self):
+        m = QtWidgets.QMenu(self)
+        a = m.addAction(t("cam_mirror", "Mirror check") + "  (m)", self.toggle_mirror_card)
+        a.setCheckable(True)
+        a.setChecked(self.mirror_on)
+        a = m.addAction(t("cam_flipimg", "Show me like a mirror"), self.toggle_flip_image)
+        a.setCheckable(True)
+        a.setChecked(self.view.mirror)
+        if len(getattr(self, "devs", [])) > 1:
+            sub = m.addMenu(t("cam_which", "Camera"))
+            for d in self.devs:
+                act = sub.addAction(d.description(), lambda dd=d: (self.cam.stop(), self.start_camera(dd)))
+                act.setCheckable(True)
+                act.setChecked(self.cam is not None and d.id() == self.cam.cameraDevice().id())
+        m.addSeparator()
+        m.addAction(t("cam_photos", "Open the photos folder"), lambda: QtCore.QProcess.startDetached("xdg-open", [str(out_dir("photo"))]))
+        m.addAction(t("cam_videos", "Open the videos folder"), lambda: QtCore.QProcess.startDetached("xdg-open", [str(out_dir("video"))]))
+        m.addSeparator()
+        m.addAction(t("app_keys", "Keyboard shortcuts"), self.show_keys)
+        m.addAction(t("app_about", "About"), self.show_about)
+        m.exec(self.cog.mapToGlobal(QtCore.QPoint(self.cog.width() - m.sizeHint().width(), self.cog.height() + 4)))
+
+    def toggle_flip_image(self):
+        self.view.mirror = not self.view.mirror
+        self.view.update()
+
+    def closeEvent(self, e):
+        try:
+            if self.shutter.recording:
+                self.recorder.stop()
+            if self.cam is not None:
+                self.cam.stop()
+            if getattr(self, "mic_src", None) is not None:
+                self.mic_src.stop()
+        except Exception:
+            pass
+        super().closeEvent(e)
+
+    def _fit_screen(self):
+        scr = QtGui.QGuiApplication.primaryScreen()
+        a = scr.availableGeometry() if scr else QtCore.QRect(0, 0, 1366, 768)
+        self.resize(min(1100, int(a.width() * 0.85)), min(690, int(a.height() - 150)))
+        self.setMinimumSize(min(640, int(a.width() * 0.9)), min(460, int(a.height() * 0.8)))
+
+
+def QtMultimediaFormat():
+    f = QM.QAudioFormat()
+    f.setSampleRate(16000)
+    f.setChannelCount(1)
+    f.setSampleFormat(QM.QAudioFormat.SampleFormat.Int16)
+    return f
+
+
+if __name__ == "__main__":
+    sys.exit(K.run(Camera))

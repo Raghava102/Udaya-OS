@@ -1,0 +1,17 @@
+[Desktop Entry]
+Type=Application
+Name=Camera
+Name[te]=కెమెరా
+Name[hi]=कैमरा
+Name[ta]=கேமரா
+Name[kn]=ಕ್ಯಾಮೆರಾ
+Name[ml]=ക്യാമറ
+Name[mr]=कॅमेरा
+Name[bn]=ক্যামেরা
+Comment=Photos, videos and a Mirror check before calls
+Exec=udaya-camera
+Icon=org.gnome.Cheese
+Categories=AudioVideo;Video;Recorder;
+Keywords=camera;webcam;photo;video;selfie;mirror;
+StartupWMClass=org.udaya.camera
+Terminal=false

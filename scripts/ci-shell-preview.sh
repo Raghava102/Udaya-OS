@@ -285,6 +285,7 @@ print(json.dumps({'ready':True,'device':'/dev/sda2','free':'212 GB','schedule':'
  'snapshots':[{'name':(n-a).strftime('%Y-%m-%d_%H-%M-%S'),'tags':tg,'desc':ds} for a,tg,ds in zip(ago,'ODDWW',['Before software changes','','','',''])]}))")"
     appshot backups python3 "$INC/usr/bin/udaya-backups"
     unset UDAYA_BACKUPS_DEMO
+    UDAYA_CAMERA_DEMO="$ROOT/scripts/ci-camera-demo.jpg" appshot camera python3 "$INC/usr/bin/udaya-camera"
     appshot monitor python3 "$INC/usr/bin/udaya-monitor"
     printf 'catppuccin-latte\n' > "$HOME/.config/udaya/theme"
     appshot files-light python3 "$INC/usr/bin/udaya-files" "$HOME/Pictures"

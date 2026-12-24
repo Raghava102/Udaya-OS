@@ -149,7 +149,7 @@ ShellRoot {
         "libreoffice-writer": "Writer", "libreoffice-calc": "Calc Sheets", "libreoffice-impress": "Impress",
         "libreoffice-draw": "Draw", "libreoffice-math": "Math", "libreoffice-base": "Base",
         "firefox-esr": "Firefox", "vlc": "Media Player", "pavucontrol-qt": "Sound", "system-config-printer": "Printers",
-        "foot": "Terminal", "org.gnome.Cheese": "Camera", "org.gnome.clocks": "Clocks", "org.udaya.clocks": "Clocks", "yelp": "Help", "org.gnome.Yelp": "Help",
+        "foot": "Terminal", "org.gnome.Cheese": "Camera", "org.udaya.camera": "Camera", "org.gnome.clocks": "Clocks", "org.udaya.clocks": "Clocks", "yelp": "Help", "org.gnome.Yelp": "Help",
         "blueman-manager": "Bluetooth", "nm-connection-editor": "Network", "timeshift-gtk": "Timeshift", "org.udaya.backups": "Backups"
     })
     readonly property var apps: {
@@ -848,7 +848,7 @@ ShellRoot {
             shut(); run("udaya-clocks"); break
         case "picker":
             shut(); run("sleep 0.4; /usr/lib/udaya/colour-pick"); break
-        case "camera": shut(); run("cheese || notify-send 'Camera' 'No camera app is installed'"); break
+        case "camera": shut(); run("udaya-camera"); break
         case "power":
             const next = { saver: "balanced", balanced: "performance", performance: "saver" }[root.powerNow || "balanced"]
             root.powerNow = next

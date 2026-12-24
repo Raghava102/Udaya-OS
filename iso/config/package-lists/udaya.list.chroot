@@ -49,7 +49,7 @@ wf-recorder
 gnome-calculator
 # Control Center controls: Timer, Stopwatch and Alarm; Colour Picker; Camera; Read Aloud
 sound-theme-freedesktop
-cheese
+python3-pyqt6.qtmultimedia
 espeak-ng
 slurp
 wl-clipboard
