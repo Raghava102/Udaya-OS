@@ -1650,16 +1650,23 @@ ShellRoot {
             required property var modelData
             readonly property var hmon: Hyprland.monitorFor(modelData)
             // a full-screen window here: the bar and dock are hidden under it
-            readonly property bool fs: hmon && hmon.activeWorkspace ? hmon.activeWorkspace.hasFullscreen : false
+            // a window on this workspace is maximised or full screen: the dock tucks away
+            readonly property bool maxed: hmon && hmon.activeWorkspace ? hmon.activeWorkspace.hasFullscreen : false
+            // really full screen (Super+Ctrl+F: no top bar). Only then does the top bar hide and
+            // come back at the top edge. Maximised windows keep the bar as it is: moving the bar
+            // between layers re-made it, the window below shrank and grew back, and apps went
+            // see-through for a moment whenever the Udaya menu or Control Center opened.
+            readonly property bool fs: maxed && root.activeFull
             property bool peekTop: false
             property bool peekDock: false
-            onFsChanged: { peekTop = false; peekDock = false }
+            onFsChanged: peekTop = false
+            onMaxedChanged: peekDock = false
             Timer { id: peekTopOff; interval: 700; onTriggered: perScreen.peekTop = false }
             Timer { id: peekDockOff; interval: 700; onTriggered: perScreen.peekDock = false }
             // ---- Stage Manager's strip (left), on the first screen ----
             property bool stagePeek: false
             PanelWindow {
-                visible: root.stage && root.stageGroups.length > 0 && !perScreen.fs && perScreen.modelData === Quickshell.screens[0]
+                visible: root.stage && root.stageGroups.length > 0 && !perScreen.maxed && perScreen.modelData === Quickshell.screens[0]
                          && (root.stageRecent || perScreen.stagePeek)
                 screen: perScreen.modelData
                 WlrLayershell.layer: WlrLayer.Top
@@ -1702,7 +1709,7 @@ ShellRoot {
                 MouseArea { anchors.fill: parent; hoverEnabled: true; onEntered: { perScreen.peekTop = true; peekTopOff.stop() } }
             }
             PanelWindow {
-                visible: perScreen.fs && !perScreen.peekDock && root.showDock
+                visible: perScreen.maxed && !perScreen.peekDock && root.showDock
                 screen: perScreen.modelData
                 WlrLayershell.layer: WlrLayer.Overlay
                 WlrLayershell.namespace: "udaya-edge"
@@ -1994,17 +2001,17 @@ ShellRoot {
                 id: dockWin
                 // a maximised or full-screen window: the dock tucks away (like a Mac) and comes
                 // back while the mouse is at the bottom edge
-                visible: root.showDock && (!perScreen.fs || perScreen.peekDock)
+                visible: root.showDock && (!perScreen.maxed || perScreen.peekDock)
                 screen: perScreen.modelData
                 WlrLayershell.layer: perScreen.fs && perScreen.peekDock ? WlrLayer.Overlay : WlrLayer.Top
                 WlrLayershell.namespace: "udaya-dock"
                 anchors { bottom: true }
-                exclusiveZone: perScreen.fs ? 0 : 84
+                exclusiveZone: perScreen.maxed ? 0 : 84
                 implicitWidth: dock.implicitWidth
                 implicitHeight: dock.implicitHeight
                 color: "transparent"
                 HoverHandler {
-                    onHoveredChanged: if (perScreen.fs) { if (hovered) peekDockOff.stop(); else peekDockOff.restart() }
+                    onHoveredChanged: if (perScreen.maxed) { if (hovered) peekDockOff.stop(); else peekDockOff.restart() }
                 }
                 Dock {
                     h24: root.h24
