@@ -17,6 +17,19 @@ rm -rf /tmp/hp && git clone -q https://github.com/hyprwm/hyprland-plugins /tmp/h
 pin=$(grep -F "\"$hash\"" /tmp/hp/hyprpm.toml | sed -E 's/.*"[0-9a-f]+", *"([0-9a-f]+)".*/\1/' | head -n1)
 [ -n "$pin" ] || { echo "::error::no hyprland-plugins pin for Hyprland $ver ($hash)"; exit 1; }
 git -C /tmp/hp checkout -q "$pin"
+# Hyprland's blur behind a layer with ignore_alpha (the Control Center, the menus) turns the
+# stencil write mask off and leaves it off. hyprbars then cannot clear its stencil, so for a
+# moment the title bar is not drawn where that layer was (a dark band where the menu or Control
+# Center had been). Turn the mask back on before hyprbars clears it.
+python3 - /tmp/hp/hyprbars/barDeco.cpp <<'PATCH'
+import sys
+p = sys.argv[1]; s = open(p).read()
+old = "        glClearStencil(0);\n        glClear(GL_STENCIL_BUFFER_BIT);\n\n        g_pHyprOpenGL->setCapStatus(GL_STENCIL_TEST, true);"
+assert s.count(old) == 1, "hyprbars stencil code changed: check the patch"
+s = s.replace(old, "        glStencilMask(0xFF);\n" + old)
+open(p, "w").write(s)
+print("hyprbars: stencil mask patch applied")
+PATCH
 # Debian built this Hyprland against older hyprutils / hyprlang / aquamarine than
 # the -dev headers backports has now. Use the headers of the exact libraries the
 # Hyprland binary depends on, so the plugin matches it.
