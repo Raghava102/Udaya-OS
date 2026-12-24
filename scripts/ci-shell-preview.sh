@@ -16,7 +16,7 @@ apt-get update -q > "$OUT/apt.log" 2>&1
 apt-get install -y -q -t trixie-backports quickshell hyprland >> "$OUT/apt.log" 2>&1 || { tail -30 "$OUT/apt.log"; exit 1; }
 apt-get install -y -q python3 python3-pyqt6 sway grim foot fonts-inter fonts-noto-core papirus-icon-theme fonts-jetbrains-mono \
     qt6-svg-plugins libgl1-mesa-dri libegl-mesa0 mesa-utils libnotify-bin dbus-x11 qt6-image-formats-plugins fonts-noto-ui-core \
-    breeze-cursor-theme librsvg2-bin libgtk-3-bin poppler-utils libarchive-tools python3-psutil zip xdg-user-dirs wlrctl \
+    breeze-cursor-theme wtype librsvg2-bin libgtk-3-bin poppler-utils libarchive-tools python3-psutil zip xdg-user-dirs wlrctl \
     qml6-module-qtquick-effects qml6-module-qt-labs-folderlistmodel >> "$OUT/apt.log" 2>&1
 dpkg-query -W -f '${Package} ${Version}\n' quickshell hyprland sway > "$OUT/versions.log"
 
@@ -288,6 +288,17 @@ XB
         ipc barmenu close; for t in 05 15 30 60; do sleep 0.$t; shot "glass-menu-closing-$t"; done
         kill $AP 2>/dev/null; wait $AP 2>/dev/null
     fi
+    # Ask Udaya (Super+U): a sum, a how-to, a fix-it, and the "no AI yet" card
+    mkdir -p /usr/lib/udaya; install -m 755 "$INC/usr/lib/udaya/ask" "$INC/usr/lib/udaya/ai" /usr/lib/udaya/
+    cp -r "$INC/usr/lib/udaya/python" /usr/lib/udaya/ 2>/dev/null
+    for q in "25% of 1200" "how do I change the wallpaper" "no sound" "write a poem about the sea"; do
+        ipc ask ask "$q"; sleep 2.5; shot "ask-$(echo "$q" | tr -cs 'a-z0-9' '-' | cut -c1-20)"
+    done
+    ipc ask close; sleep 0.5
+    # Dark switch off: light backgrounds, same theme and wallpaper
+    printf 'light\n' > "$HOME/.config/udaya/mode"; sleep 1.5
+    ipc control toggle; sleep 1; shot "mode-light-cc"; ipc control toggle; sleep 0.5
+    rm -f "$HOME/.config/udaya/mode"; sleep 1
     appshot text python3 "$INC/usr/bin/udaya-text" "$HOME/Documents/hello.py"
     appshot photos python3 "$INC/usr/bin/udaya-photos"
     appshot photo-one python3 "$INC/usr/bin/udaya-photos" "$HOME/Pictures/photo-2.jpg"
@@ -314,6 +325,49 @@ print(json.dumps({'ready':True,'device':'/dev/sda2','free':'212 GB','schedule':'
     printf 'te:en\n' > "$HOME/.config/udaya/language"
     appshot files-te python3 "$INC/usr/bin/udaya-files" "$HOME"
     rm -f "$HOME/.config/udaya/language"; printf 'udaya\n' > "$HOME/.config/udaya/theme"
+fi
+# ---- 5c. Every shortcut, pressed on a virtual keyboard (wtype), and what happened ---------
+if [ "$COMP" = hyprland ] && command -v wtype >/dev/null; then
+    ln -sfn "$SHELL_DIR" /usr/share/udaya-shell
+    for f in close-window full-screen screenshot; do install -D -m 755 "$INC/usr/lib/udaya/$f" /usr/lib/udaya/$f; done
+    K="$OUT/keys.txt"; : > "$K"; touch /tmp/shot0; sleep 1
+    hyprctl binds -j > "$OUT/binds.json" 2>&1
+    nwin() { hyprctl clients -j | python3 -c 'import json,sys; print(len([c for c in json.load(sys.stdin) if c["workspace"]["id"] > 0]))'; }
+    layer() { hyprctl layers -j | grep -c "\"namespace\": \"$1\""; }
+    aw() { hyprctl activewindow -j | python3 -c "import json,sys; w=json.load(sys.stdin); print(w.get('$1'))"; }
+    aws() { hyprctl activeworkspace -j | python3 -c 'import json,sys; print(json.load(sys.stdin)["id"])'; }
+    press() { # press MODS... KEY  (mods: logo ctrl shift alt)
+        k=${@: -1}; set -- "${@:1:$(($#-1))}"; a=""; z=""
+        for m in "$@"; do a="$a -M $m"; z="-m $m $z"; done
+        wtype $a -k "$k" $z 2>>"$OUT/wtype.log"; sleep 0.9
+    }
+    check() { if [ "$2" = "$3" ]; then echo "ok    $1" >> "$K"; else echo "FAIL  $1   (wanted $3, got $2)" >> "$K"; fi; }
+    hyprctl dispatch workspace 1 >/dev/null; sleep 0.5
+    n0=$(nwin); press logo Return; sleep 1; check "Super+Return opens a terminal" "$(nwin)" "$((n0 + 1))"
+    press logo f; check "Super+F maximises" "$(aw fullscreen)" "1"
+    press logo f; check "Super+F again restores" "$(aw fullscreen)" "0"
+    press logo ctrl f; check "Super+Ctrl+F full screen" "$(aw fullscreen)" "2"
+    press logo ctrl f; check "Super+Ctrl+F again" "$(aw fullscreen)" "0"
+    f0=$(aw floating); press logo t; check "Super+T float" "$(aw floating)" "$([ "$f0" = True ] && echo False || echo True)"; press logo t
+    press logo 2; check "Super+2 workspace 2" "$(aws)" "2"
+    press logo 1; check "Super+1 workspace 1" "$(aws)" "1"
+    press logo Tab; check "Super+Tab next workspace" "$([ "$(aws)" != 1 ] && echo moved || echo same)" "moved"; press logo 1
+    press logo a; check "Super+A Control Center" "$(layer udaya-control)" "1"; press logo a
+    press logo space; check "Super+Space Apps" "$(layer udaya-launcher)" "1"; press Escape
+    press logo k; check "Super+K shortcuts sheet" "$(hyprctl layers -j | grep -c '"namespace": "udaya-keys"')" "1"; press Escape
+    press logo ctrl shift space; check "Super+Ctrl+Shift+Space themes" "$(layer udaya-themes)" "1"; press Escape
+    press logo u; check "Super+U Ask Udaya" "$(layer udaya-ask)" "1"; press Escape
+    press logo m; check "Super+M minimise" "$(nwin)" "$n0"
+    press logo shift m; sleep 0.5; hyprctl dispatch togglespecialworkspace minimized >/dev/null; sleep 0.5
+    hyprctl dispatch movetoworkspace 1,class:foot >/dev/null 2>&1; sleep 0.5
+    press logo shift 3; check "Super+Shift+3 sends to workspace 3" "$(hyprctl clients -j | grep -c '"name": "3"')" "1"
+    press logo 3; press logo w; sleep 1; check "Super+W closes" "$(hyprctl clients -j | grep -c '"name": "3"')" "0"
+    press logo 1
+    s0=$(find "$HOME/Pictures" -newer /tmp/shot0 -name '*.png' 2>/dev/null | wc -l)
+    press shift Print; sleep 1.5
+    check "Shift+Print screenshot" "$(find "$HOME/Pictures" -newer /tmp/shot0 -name '*.png' 2>/dev/null | wc -l)" "$((s0 + 1))"
+    press logo Escape; sleep 2; grim "$OUT/keys-lock.png" 2>/dev/null; echo "see    Super+Escape lock: keys-lock.png" >> "$K"
+    cat "$K"
 fi
 kill $QS; wait $QS 2>/dev/null
 rm -f "$HOME/.config/udaya/theme" "$HOME/.config/udaya/widgets" "$HOME/.config/udaya/language"

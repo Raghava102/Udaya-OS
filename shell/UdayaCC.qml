@@ -4,7 +4,7 @@
 //   - Ask Udaya: type "konchem dim", "connect earbuds", "వైఫై ఆఫ్"; works offline, with Undo
 //   - the rail: Wi-Fi, Bluetooth, Share internet, Airplane. Wi-Fi and Bluetooth open their
 //     lists inside the panel (with Internet speed + Fix internet under Wi-Fi)
-//   - four one-tap buttons: Silent, Night light, Battery saver, Projector (Mirror / Extend)
+//   - five one-tap buttons: Silent, Night light, Dark, Battery saver, Projector (Mirror / Extend)
 //   - Camera and microphone in use: which app, Close app / Mute
 //   - sunrise Brightness and Sound sliders, what's playing, and Screenshot & record
 // It opens like a sunrise: the panel drops in, a line of light runs across its top and
@@ -125,6 +125,7 @@ Item {
 
     // ---- Ask Udaya: words to actions, offline -------------------------------------------
     property var answer: null               // { text, sub, undo }
+    signal askMore(string q)
     function pct(v) { return Math.round(v * 100) + "%" }
     function understand(q0) {
         const q = " " + q0.toLowerCase().replace(/[.!?,]/g, " ").replace(/\s+/g, " ").trim() + " "
@@ -209,9 +210,10 @@ Item {
         const q = ask.text.trim()
         if (!q) return
         const a = understand(q)
-        cc.answer = a ? { text: a.text, sub: cc.tr("uc_understood") + " \u201c" + q + "\u201d", undo: a.undo || null }
-                      : { text: cc.tr("uc_dontknow"), sub: cc.tr("uc_try"), undo: null }
         ask.text = ""
+        // not a switch or slider: Ask Udaya answers it (sums, files, fixes, reminders, the AI)
+        if (!a) { cc.askMore(q); return }
+        cc.answer = { text: a.text, sub: cc.tr("uc_understood") + " \u201c" + q + "\u201d", undo: a.undo || null }
     }
 
     // ---- Wi-Fi: what the internet is doing (full | portal | limited | none), and fresh lists
@@ -624,21 +626,23 @@ Item {
                 }
             }
 
-            // ---- the four one-tap buttons
+            // ---- the one-tap buttons, two rows of three: Silent · Night light · Dark /
+            // Battery saver · Projector. Dark keeps the theme: only its look turns light or dark.
             Rise {
-                n: 4; height: 38
-                Row {
-                    anchors.fill: parent; spacing: 6
+                n: 4; height: 82
+                Grid {
+                    anchors.fill: parent; columns: 3; spacing: 6
                     Repeater {
                         model: [
                             { id: "silent", name: cc.tr("uc_silent"), on: cc.silent },
                             { id: "night", name: cc.tr("uc_night"), on: cc.warm },
+                            { id: "dark", name: cc.tr("dark"), on: !cc.light },
                             { id: "saver", name: cc.tr("uc_saver"), on: cc.saver },
                             { id: "projector", name: cc.tr("uc_projector"), on: cc.opened === "projector" || (cc.screens > 1 && cc.screensMode !== "internal") }
                         ]
                         Rectangle {
                             required property var modelData
-                            width: (parent.width - 18) / 4; height: 38; radius: 19
+                            width: (parent.width - 12) / 3; height: 38; radius: 19
                             color: modelData.on ? cc.amber : (qM.containsMouse ? cc.hover : cc.well)
                             border.color: modelData.on ? cc.amber : (cc.light ? Qt.rgba(0, 0, 0, 0.12) : Qt.rgba(1, 1, 1, 0.12))
                             Behavior on color { enabled: !cc.lite; ColorAnimation { duration: 140 } }
@@ -649,6 +653,7 @@ Item {
                                 onClicked: {
                                     if (modelData.id === "silent") cc.hit("focus")
                                     else if (modelData.id === "night") cc.hit("night")
+                                    else if (modelData.id === "dark") cc.hit("dark")
                                     else if (modelData.id === "saver") cc.action(cc.saver ? "saver:off" : "saver:on")
                                     else cc.toggleOpen("projector")
                                 }

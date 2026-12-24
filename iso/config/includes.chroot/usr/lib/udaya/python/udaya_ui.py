@@ -72,11 +72,42 @@ def current_theme_id():
 
 
 def load_theme(tid=None):
+    """A theme. Without an id: the one in use, in the light or dark look picked with the Dark
+    switch (Control Center, Settings), which keeps the theme's accent and wallpaper."""
     try:
-        t = json.loads((theme_dir() / f"{tid or current_theme_id()}.json").read_text())
-        return {**DEFAULT, **t}
+        t = {**DEFAULT, **json.loads((theme_dir() / f"{tid or current_theme_id()}.json").read_text())}
     except (OSError, ValueError):
-        return dict(DEFAULT)
+        t = dict(DEFAULT)
+    return t if tid else with_mode(t)
+
+
+def mode():
+    """"light", "dark", or "" for the theme's own look (~/.config/udaya/mode)."""
+    m = _flag("mode")
+    return m if m in ("light", "dark") else ""
+
+
+def with_mode(t, m=None):
+    """The same theme in the other look: backgrounds and text change, the accent, sun and
+    wallpaper stay. Kept in step with shell/mode.js (the desktop's copy)."""
+    m = mode() if m is None else m
+    dark = bool(t.get("dark", True))
+    if not m or (m == "dark") == dark:
+        return t
+    acc = t.get("accent", "#ff8a4c")
+    if m == "light":
+        bg, surface = mix("#fbf9f6", acc, 0.05), mix("#ffffff", acc, 0.08)
+        text, muted = mix("#1d1a24", acc, 0.12), mix("#6d6779", acc, 0.18)
+        # a pale accent (yellow, mint) is hard to read on white: a little deeper
+        if luminance(acc) > 0.72:
+            acc = mix(acc, "#000000", 0.25)
+    else:
+        bg, surface = mix("#15131b", acc, 0.06), mix("#211e29", acc, 0.08)
+        text, muted = mix("#eeeaf3", acc, 0.06), mix("#8e879c", acc, 0.12)
+    dock = dict(t.get("dock") or {})
+    dock.update(pill=surface, text=text, launcherTile=bg, border=acc)
+    return {**t, "dark": m == "dark", "accent": acc, "bg": bg, "surface": surface, "text": text,
+            "muted": muted, "dock": dock, "flipped": True}
 
 
 def all_themes():
@@ -120,7 +151,7 @@ def palette(theme=None):
         st = (theme_dir() / f"{tid}.json").stat().st_mtime
     except OSError:
         tid, st = "", 0
-    key = (tid, st, _flag("contrast"))
+    key = (tid, st, _flag("contrast"), mode())
     if key != _PAL["key"] or _PAL["val"] is None:
         _PAL["val"] = _palette(None)
         _PAL["key"] = key
@@ -274,11 +305,14 @@ def watch_theme(app, on_change=None):
     if not f.exists():
         f.write_text("udaya\n")
     w = QtCore.QFileSystemWatcher([str(f), str(UDAYA)], app)
+    if (UDAYA / "mode").exists():
+        w.addPath(str(UDAYA / "mode"))
 
     def changed(*_):
         app.setStyleSheet(qss())
-        if str(f) not in w.files() and f.exists():
-            w.addPath(str(f))
+        for g in (f, UDAYA / "mode"):
+            if str(g) not in w.files() and g.exists():
+                w.addPath(str(g))
         if on_change:
             on_change()
     w.fileChanged.connect(changed)

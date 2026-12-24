@@ -101,6 +101,7 @@ firmware-sof-signed
 intel-microcode
 amd64-microcode
 mesa-vulkan-drivers
+libvulkan1
 network-manager
 bluez
 rfkill

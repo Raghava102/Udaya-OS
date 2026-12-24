@@ -86,10 +86,11 @@ def theme_stops():
     for base in (Path("/usr/share/udaya-shell/themes"), HOME / ".local/share/udaya-shell/themes"):
         try:
             t = json.loads((base / f"{tid}.json").read_text())
-            return [x.lstrip("#") for x in (t.get("accent"), t.get("sun"), t.get("text")) if x]
+            # top to bottom: the sun's yellow, the theme's accent, then the name in the text colour
+            return [x.lstrip("#") for x in (t.get("sun") or "ffce5c", t.get("accent"), t.get("text")) if x]
         except (OSError, ValueError):
             continue
-    return ["ff8a4c", "ffb347", "fff5eb"]
+    return ["ffce5c", "ff8a4c", "fff5eb"]
 
 
 def art_text(c, width):
@@ -182,7 +183,8 @@ def main():
                     "--anchor-canvas", "c", "--anchor-text", "c", eff]
             # matrix rains Japanese letters by default; the ISO has no CJK font, so use these
             extra = ["--rain-symbols", *"0123456789ABCDEFXYZ*+=<>$#"] if eff == "matrix" else []
-            grad = ["--final-gradient-stops", *theme_stops()] if c.get("colours") == "theme" else []
+            grad = (["--final-gradient-stops", *theme_stops(), "--final-gradient-direction", "vertical"]
+                    if c.get("colours") == "theme" else [])
             tries = [base + extra + grad, base + extra, base] if extra or grad else [base]
             if not have_tte:
                 tries = []

@@ -1619,3 +1619,213 @@ class SaverPage(S.Page):
         QtCore.QProcess.startDetached("qs", ["-p", "/usr/share/udaya-shell", "ipc", "call", "saver", "reload"])
         if idle:
             write_idle(prefs())
+
+
+# ---------------------------------------------------------------- Ask Udaya and AI
+AI = "/usr/lib/udaya/ai" if os.path.exists("/usr/lib/udaya/ai") else str(Path(__file__).resolve().parents[1] / "ai")
+# OpenAI-compatible services: the person brings their own key (model names can be changed)
+PROVIDERS = [
+    ("gemini", "Google Gemini", "https://generativelanguage.googleapis.com/v1beta/openai", "gemini-2.5-flash"),
+    ("openai", "OpenAI", "https://api.openai.com/v1", "gpt-4o-mini"),
+    ("groq", "Groq", "https://api.groq.com/openai/v1", "llama-3.3-70b-versatile"),
+    ("openrouter", "OpenRouter", "https://openrouter.ai/api/v1", "openrouter/auto"),
+    ("other", "Other (OpenAI-compatible)", "", ""),
+]
+
+
+def ai_cfg():
+    try:
+        return json.loads((Path.home() / ".config/udaya/ai.json").read_text())
+    except (OSError, ValueError):
+        return {}
+
+
+def ai_save(c):
+    p = Path.home() / ".config/udaya/ai.json"
+    p.parent.mkdir(parents=True, exist_ok=True)
+    tmp = p.with_suffix(".tmp")
+    tmp.write_text(json.dumps(c, indent=1))
+    os.chmod(tmp, 0o600)                 # it holds the online key
+    tmp.replace(p)
+
+
+class AiPage(S.Page):
+    def __init__(self):
+        super().__init__(tr("ai_title"), tr("ai_sub"))
+        try:
+            self.hw = json.loads(subprocess.run([AI, "detect"], capture_output=True, text=True, timeout=15).stdout)
+        except (OSError, ValueError, subprocess.SubprocessError):
+            self.hw = {"cpu": "?", "cores": 0, "ram": 0, "gpu": None, "free": 0, "recommend": "tiny", "models": {}}
+        # this computer, in four tiles
+        tiles = T.FlowLayout(spacing=8)
+        g = self.hw.get("gpu") or {}
+        gtxt = (g.get("name", "") + (f" · {g['vram']:g} GB" if g.get("vram") else "")) if g else tr("ai_nogpu")
+        for k, v in ((tr("ai_cpu"), f"{self.hw.get('cpu', '?')} · {self.hw.get('cores', 0)} {tr('mon_cores')}"),
+                     (tr("ai_ram"), f"{self.hw.get('ram', 0)} GB"), (tr("ai_gpu"), gtxt),
+                     (tr("ai_free"), f"{self.hw.get('free', 0)} GB")):
+            f = QtWidgets.QFrame()
+            f.setObjectName("card")
+            f.setStyleSheet("QFrame#card { border: 1px solid " + U.palette()["line"] + "; border-radius: 10px; }")
+            v_ = QtWidgets.QVBoxLayout(f)
+            v_.setContentsMargins(10, 6, 10, 6)
+            v_.setSpacing(0)
+            v_.addWidget(S.label(k, "cardSub", wrap=False))
+            v_.addWidget(S.label(v, "cardTitle", wrap=False))
+            tiles.addWidget(f)
+        self.lay.addLayout(tiles)
+
+        # offline AI
+        self.add(S.label(tr("ai_offline"), "h2"))
+        self.add(S.label(tr("ai_offline_sub"), "note"))
+        rec = self.hw.get("recommend", "tiny")
+        self.size = QtWidgets.QComboBox()
+        need = {"tiny": (3, 2), "small": (7, 4), "medium": (15, 8), "large": (30, 16)}
+        for k in ("tiny", "small", "medium", "large"):
+            m = self.hw.get("models", {}).get(k, {})
+            label = f"{tr('ai_' + k)} · {m.get('name', '')} · {m.get('gb', 0):g} GB"
+            if k == rec:
+                label += "  ✓ " + tr("ai_rec")
+            elif (g.get("vram", 0) or 0) < need[k][1] and self.hw.get("ram", 0) < need[k][0]:
+                label += "  · " + tr("ai_toobig")
+            self.size.addItem(label, k)
+        st = self.status()
+        cur = st.get("tier") or rec
+        self.size.setCurrentIndex(["tiny", "small", "medium", "large"].index(cur) if cur in ("tiny", "small", "medium", "large") else 0)
+        self.add(S.row_card(tr("ai_size"), tr("ai_size_sub"), self.size))
+        self.state = S.label("", "note")
+        self.bar = QtWidgets.QProgressBar()
+        self.bar.setTextVisible(False)
+        self.bar.setFixedHeight(8)
+        self.bar.hide()
+        self.dl = S.button(tr("ai_download"), True, self.install)
+        self.rm = S.button(tr("ai_remove"), cb=self.remove)
+        btns = T.FlowLayout()
+        btns.addWidget(self.dl)
+        btns.addWidget(self.rm)
+        self.lay.addLayout(btns)
+        self.add(self.bar)
+        self.add(self.state)
+
+        # online AI
+        self.add(S.label(tr("ai_online"), "h2"))
+        self.add(S.label(tr("ai_online_sub"), "note"))
+        c = ai_cfg()
+        self.online = S.switch(bool(c.get("online")))
+        self.online.clicked.connect(self.save_online)
+        self.add(S.row_card(tr("ai_online_use"), "", self.online))
+        self.prov = QtWidgets.QComboBox()
+        for pid, name, _u, _m in PROVIDERS:
+            self.prov.addItem(name, pid)
+        ids = [p[0] for p in PROVIDERS]
+        self.prov.setCurrentIndex(ids.index(c.get("provider", "gemini")) if c.get("provider", "gemini") in ids else 0)
+        self.prov.activated.connect(self.picked_provider)
+        self.add(S.row_card(tr("ai_provider"), "", self.prov))
+        self.key = QtWidgets.QLineEdit(c.get("key", ""))
+        self.key.setEchoMode(QtWidgets.QLineEdit.EchoMode.Password)
+        self.key.setPlaceholderText(tr("ai_key_ph"))
+        self.add(S.row_card(tr("ai_key"), tr("ai_key_sub"), self.key))
+        self.model = QtWidgets.QLineEdit(c.get("model", PROVIDERS[0][3]))
+        self.add(S.row_card(tr("ai_model"), "", self.model))
+        self.url = QtWidgets.QLineEdit(c.get("base_url", PROVIDERS[0][2]))
+        self.url_row = self.add(S.row_card(tr("ai_url"), "", self.url))
+        self.url_row.setVisible(self.prov.currentData() == "other")
+        srow = T.FlowLayout()
+        srow.addWidget(S.button(tr("ai_save"), cb=self.save_online))
+        self.lay.addLayout(srow)
+        self.prefer = QtWidgets.QComboBox()
+        self.prefer.addItem(tr("ai_pref_off"), "offline")
+        self.prefer.addItem(tr("ai_pref_on"), "online")
+        self.prefer.setCurrentIndex(0 if c.get("prefer", "offline") == "offline" else 1)
+        self.prefer.activated.connect(lambda _i: self.save_online())
+        self.add(S.row_card(tr("ai_prefer"), tr("ai_prefer_sub"), self.prefer))
+        self.add(S.label(tr("ai_keys_note"), "note"))
+        self.end()
+        self.proc = None
+        self.show_state()
+
+    def status(self):
+        try:
+            return json.loads(subprocess.run([AI, "status"], capture_output=True, text=True, timeout=8).stdout)
+        except (OSError, ValueError, subprocess.SubprocessError):
+            return {}
+
+    def show_state(self):
+        st = self.status()
+        if st.get("installed"):
+            self.state.setText(tr("ai_ready").replace("{name}", st.get("name", "")).replace("{size}", f"{st.get('size', 0):g}")
+                               + " · " + (tr("ai_on_gpu") if st.get("backend") == "gpu" else tr("ai_on_cpu")))
+            self.dl.setText(tr("ai_change") if st.get("tier") != self.size.currentData() else tr("ai_installed"))
+            self.rm.show()
+        else:
+            self.state.setText(tr("ai_notyet"))
+            self.dl.setText(tr("ai_download"))
+            self.rm.hide()
+
+    def install(self):
+        if self.proc is not None:
+            return
+        tier = self.size.currentData()
+        self.bar.setValue(0)
+        self.bar.show()
+        self.dl.setEnabled(False)
+        self.state.setText(tr("ai_starting"))
+        p = QtCore.QProcess(self)
+        p.setProcessChannelMode(QtCore.QProcess.ProcessChannelMode.SeparateChannels)
+        buf = [b""]
+
+        def read():
+            buf[0] += bytes(p.readAllStandardOutput())
+            *lines, buf[0] = buf[0].split(b"\n")
+            for ln in lines:
+                try:
+                    d = json.loads(ln.decode())
+                except ValueError:
+                    continue
+                stg = d.get("stage")
+                if stg in ("engine", "model") and d.get("total"):
+                    self.bar.setMaximum(1000)
+                    self.bar.setValue(int(d.get("done", 0) / d["total"] * 1000))
+                    what = tr("ai_dl_engine") if stg == "engine" else tr("ai_dl_model")
+                    self.state.setText(f"{what} · {d.get('done', 0) / 1e9:.2f} / {d['total'] / 1e9:.2f} GB")
+                elif stg == "error":
+                    self.state.setText(tr("ai_failed") + " " + d.get("text", ""))
+                elif stg == "done":
+                    self.state.setText(tr("ai_done"))
+
+        def done(code, _s):
+            self.proc = None
+            self.dl.setEnabled(True)
+            self.bar.hide()
+            if code == 0:
+                self.show_state()
+        p.readyReadStandardOutput.connect(read)
+        p.finished.connect(done)
+        self.proc = p
+        p.start(AI, ["install", tier])
+
+    def remove(self):
+        subprocess.run([AI, "remove"], capture_output=True, timeout=30)
+        self.show_state()
+
+    def picked_provider(self, _i):
+        pid = self.prov.currentData()
+        for p_, _n, url, model in PROVIDERS:
+            if p_ == pid:
+                if url:
+                    self.url.setText(url)
+                if model:
+                    self.model.setText(model)
+        self.url_row.setVisible(pid == "other")
+        self.save_online()
+
+    def save_online(self, *_):
+        c = ai_cfg()
+        c.update(online=self.online.isChecked(), provider=self.prov.currentData(), key=self.key.text().strip(),
+                 model=self.model.text().strip(), base_url=self.url.text().strip(), prefer=self.prefer.currentData())
+        ai_save(c)
+
+    def hidden(self):
+        if self.proc is None:
+            return
+        # the download goes on in the background when the page is left (it's a long one)
+        self.proc.setParent(None)

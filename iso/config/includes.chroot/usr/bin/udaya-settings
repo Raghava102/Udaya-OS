@@ -240,7 +240,8 @@ def switch(on=False):
 TILE = {"wifi": "#0a84ff", "bluetooth": "#0a84ff", "display2": "#0a84ff", "volume": "#ff375f", "battery": "#30d158",
         "keyboard": "#8e8e93", "storage": "#8e8e93", "dock": "#1c1c1e", "palette": "#bf5af2", "grid": "#5e5ce6", "lockscreen": "#1c1c1e",
         "saver": "#32ade6", "bell": "#ff453a", "lang": "#0a84ff", "a11y": "#0a84ff", "users": "#8e8e93",
-        "apps": "#636366", "privacy": "#0a84ff", "shield": "#8e8e93", "info": "#8e8e93"}
+        "apps": "#636366", "privacy": "#0a84ff", "shield": "#8e8e93", "info": "#8e8e93",
+        "sparkle": "#ff9f0a"}
 _tiles = {}
 
 
@@ -1102,6 +1103,10 @@ class AppearancePage(Page):
         top.addWidget(button(tr("k_wall"), cb=lambda: detach("udaya-theme", "bg", "next")))
         top.addWidget(button(tr("st_ownpic"), cb=self.own_picture))
         self.lay.addLayout(top)
+        # the Dark switch (also in the Control Center): the same theme, light or dark
+        self.dark = switch(bool(U.palette().get("dark", True)))
+        self.dark.clicked.connect(lambda on: detach("udaya-theme", "mode", "dark" if on else "light"))
+        self.add(row_card(tr("dark"), tr("st_dark_sub"), self.dark))
         self.add(self.icon_style())
         self.filter = QtWidgets.QButtonGroup(self)
         frow = T.FlowLayout()
@@ -1125,6 +1130,10 @@ class AppearancePage(Page):
         self.fill()
 
     def fill(self, force=True):
+        if hasattr(self, "dark"):            # switched from the Control Center meanwhile
+            self.dark.blockSignals(True)
+            self.dark.setChecked(bool(U.palette().get("dark", True)))
+            self.dark.blockSignals(False)
         cur = U.current_theme_id()
         f = self.filter.checkedId()
         cols = max(2, (self.viewport().width() - 80) // 190)
@@ -1677,6 +1686,7 @@ PAGES = ["sx_g_connect", ("wifi", None, "wifi"), ("bluetooth", None, "bluetooth"
          "sx_g_you", ("appearance", "st_appearance", "palette"), ("widgets", "st_widgets", "grid"),
          ("lock", "sx_lockscr", "lockscreen"), ("screensaver", "sx_scrsaver", "saver"),
          ("notifications", "sx_notify", "bell"), ("language", "st_language", "lang"), ("a11y", "sx_a11y", "a11y"),
+         ("ai", "ai_title", "sparkle"),
          "sx_g_system", ("users", "sx_users", "users"), ("apps", "sx_defaults", "apps"), ("privacy", "sx_privacy", "privacy"),
          ("safety", "st_safety", "shield"), ("about", "st_about", "info")]
 PAGE_LIST = [x for x in PAGES if not isinstance(x, str)]
@@ -1687,7 +1697,7 @@ SEC_DOT = {"wifi": "#7aa2f7", "bluetooth": "#7dcfff", "display": "#e0af68", "sou
            "input": "#a9b1d6", "storage": "#565f89", "dock": "#7aa2f7", "appearance": "#ff9e64", "widgets": "#e0af68",
            "lock": "#bb9af7", "screensaver": "#bb9af7", "notifications": "#f7768e", "language": "#73daca",
            "a11y": "#7dcfff", "users": "#9ece6a", "apps": "#ff9e64", "privacy": "#73daca", "safety": "#9ece6a",
-           "about": "#565f89"}
+           "about": "#565f89", "ai": "#ff9e64"}
 MONO = "JetBrains Mono"
 
 
@@ -1750,6 +1760,13 @@ def live_states():
     # not a switch, so never "Off": say whether anything is set apart from the usual
     n = (read("contrast") == "1") + (read("textscale", "100") not in ("", "100")) + (read("lite") == "1")
     s["a11y"] = tr("a11y_n").replace("{n}", str(n)) if n else tr("a11y_std")
+    try:
+        aic = json.loads((Path.home() / ".config/udaya/ai.json").read_text())
+    except (OSError, ValueError):
+        aic = {}
+    ai_dir = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share") / "udaya/ai/model.gguf"
+    s["ai"] = (tr("ai_s_off") if ai_dir.exists() else "") + (" + " if ai_dir.exists() and aic.get("online") else "") + \
+        (tr("ai_s_on") if aic.get("online") else "")
     try:
         import pwd as _pwd
         people = [p for p in _pwd.getpwall() if 1000 <= p.pw_uid < 60000]
@@ -1960,6 +1977,7 @@ class Settings(QtWidgets.QWidget):
         "safety": "safety update backup virus antivirus security",
         "about": "about version computer ram processor gurinchi",
         "dock": "dock bar taskbar stage",
+        "ai": "ai ask udaya chatgpt gemini model offline online assistant super+u",
     }
 
     def __init__(self, start="wifi"):
@@ -2034,7 +2052,7 @@ class Settings(QtWidgets.QWidget):
                   "power": M.PowerPage, "input": M.InputPage, "storage": M.StoragePage,
                   "appearance": AppearancePage, "widgets": WidgetsPage, "lock": M.LockPage, "screensaver": M.SaverPage,
                   "notifications": M.NotifyPage, "dock": M.DockPage,
-                  "language": lambda: LanguagePage(self.restyle), "a11y": M.A11yPage,
+                  "language": lambda: LanguagePage(self.restyle), "a11y": M.A11yPage, "ai": M.AiPage,
                   "users": M.UsersPage, "apps": M.AppsPage, "privacy": M.PrivacyPage,
                   "safety": SafetyPage, "about": AboutPage}
         for entry in PAGES:

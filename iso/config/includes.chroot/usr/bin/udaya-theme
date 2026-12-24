@@ -5,6 +5,9 @@
 #   udaya-theme current         print the theme in use
 #   udaya-theme next            cycle to the next theme
 #   udaya-theme bg [next|list]  next wallpaper of this theme (Meta+Ctrl+Space)
+#   udaya-theme mode light|dark|toggle|theme
+#                               the Dark switch: the same theme, light or dark (wallpaper
+#                               and accent stay); "theme" goes back to the theme's own look
 # Changes: wallpaper + shell (live), Hyprland window borders, app colours
 # (Udaya apps follow it live, GTK dark/light), icons and the terminal colours.
 THEMES=/usr/share/udaya-shell/themes
@@ -67,12 +70,20 @@ apply() {
     [ -f "$THEMES/$id.json" ] || die "no theme '$id' (see: udaya-theme list)"
     mkdir -p "$CONF/udaya"
     printf '%s\n' "$id" > "$STATE"          # udaya-shell picks this up live
-    set_wall "$(walls "$id" | head -n1)"
+    [ "${2:-}" = keepwall ] || set_wall "$(walls "$id" | head -n1)"
 
     python3 - "$THEMES/$id.json" "$CONF" <<'PY2'
 import configparser, json, sys
 from pathlib import Path
 theme = json.load(open(sys.argv[1])); conf = Path(sys.argv[2]); tid = theme["id"]
+# the Dark switch: the same theme in the other look (shared with the apps and the desktop)
+sys.path.insert(0, "/usr/lib/udaya/python")
+native_dark = bool(theme.get("dark", True))
+try:
+    import udaya_ui
+    theme = udaya_ui.with_mode({**udaya_ui.DEFAULT, **theme})
+except Exception:
+    pass
 hexrgb = lambda h: h.lstrip("#")[:6]
 
 # Hyprland window borders
@@ -100,18 +111,24 @@ bg_, tx_ = hexrgb(theme["bg"]), hexrgb(theme["text"])
 
 # terminal (foot) colours, from the theme's terminal colour file
 term = Path(f"/usr/share/udaya/terminal-colors/Udaya-{tid}.colorscheme")
+if theme.get("flipped"):
+    # the other look: the colours of a theme made for it, with this theme's background and text
+    other = "catppuccin-latte" if not theme["dark"] else "udaya"
+    term = Path(f"/usr/share/udaya/terminal-colors/Udaya-{other}.colorscheme")
 if term.exists():
     cs = configparser.ConfigParser(interpolation=None); cs.read(term)
     h = lambda sec: "%02x%02x%02x" % tuple(int(x) for x in cs[sec]["Color"].split(",")[:3])
-    lines = ["# Written by udaya-theme", "[colors]",
-             f"background={h('Background')}", f"foreground={h('Foreground')}"]
+    bgx, fgx = (hexrgb(theme["bg"]), hexrgb(theme["text"])) if theme.get("flipped") else (h('Background'), h('Foreground'))
+    lines = ["# Written by udaya-theme", "[colors]", f"background={bgx}", f"foreground={fgx}"]
     lines += [f"regular{i}={h(f'Color{i}')}" for i in range(8)]
     lines += [f"bright{i}={h(f'Color{i}Intense')}" for i in range(8)]
-    lines += [f"selection-background={acc}", f"selection-foreground={h('Background')}"]
+    lines += [f"selection-background={acc}", f"selection-foreground={bgx}"]
     font = (theme.get("field") or {}).get("terminalFont")
     if font:
         lines = lines[:1] + ["[main]", f"font={font}:size=11"] + lines[1:]
     (conf / "udaya/foot-theme.ini").write_text("\n".join(lines) + "\n")
+# for the shell part below: dark or light now
+(conf / "udaya/.dark-now").write_text("1" if theme["dark"] else "0")
 
 # GTK apps (Firefox, ...): dark or light, and the same icons
 for v in ("gtk-3.0", "gtk-4.0"):
@@ -123,7 +140,7 @@ for v in ("gtk-3.0", "gtk-4.0"):
         "gtk-cursor-theme-name=Udaya\ngtk-font-name=Inter 10\n")
 PY2
     if command -v gsettings >/dev/null; then
-        if [ "$(field "$id" dark)" = True ]; then cs=prefer-dark; else cs=prefer-light; fi
+        if [ "$(cat "$CONF/udaya/.dark-now" 2>/dev/null)" = 1 ]; then cs=prefer-dark; else cs=prefer-light; fi
         gsettings set org.gnome.desktop.interface color-scheme "$cs" 2>/dev/null
         gsettings set org.gnome.desktop.interface icon-theme "$(field "$id" icons)" 2>/dev/null
         if [ "$cs" = prefer-dark ]; then gt=Adwaita-dark; else gt=Adwaita; fi
@@ -151,5 +168,18 @@ case "${1:-list}" in
         nxt=$(python3 -c 'import json,sys; ids=[t["id"] for t in json.load(open(sys.argv[1]))]; c=sys.argv[2]; print(ids[(ids.index(c)+1)%len(ids)] if c in ids else ids[0])' "$THEMES/index.json" "$cur")
         apply "$nxt" ;;
     bg) bg "${2:-next}" ;;
+    mode)
+        cur=$(cat "$STATE" 2>/dev/null || echo udaya)
+        case "${2:-toggle}" in
+            light|dark) want=$2 ;;
+            theme|auto) want="" ;;
+            toggle) if [ "$(cat "$CONF/udaya/.dark-now" 2>/dev/null || field "$cur" dark)" = 1 ] || \
+                       [ "$(cat "$CONF/udaya/.dark-now" 2>/dev/null)" = "" -a "$(field "$cur" dark)" = True ]; then want=light; else want=dark; fi ;;
+            *) die "usage: udaya-theme mode light|dark|toggle|theme" ;;
+        esac
+        mkdir -p "$CONF/udaya"
+        # written as a new file (rename): apps watching the folder notice it at once
+        printf '%s\n' "$want" > "$CONF/udaya/.mode.new" && mv -f "$CONF/udaya/.mode.new" "$CONF/udaya/mode"
+        apply "$cur" keepwall ;;
     *) die "unknown command '$1' (list, set <id>, current, next, bg)" ;;
 esac

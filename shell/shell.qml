@@ -24,6 +24,7 @@ import "sun.js" as Sun
 import "icons.js" as Ic
 import "controls.js" as Ctl
 import "Sizes.js" as Sz
+import "mode.js" as Mode
 
 ShellRoot {
     id: root
@@ -46,16 +47,30 @@ ShellRoot {
     // ---- theme + wallpaper ----------------------------------------------------
     property string themeId: Quickshell.env("UDAYA_THEME") || _savedTheme || "udaya"
     property string _savedTheme: ""
-    property var theme: null
+    property var rawTheme: null
+    // the Dark switch: "light", "dark", or "" for the theme's own look (~/.config/udaya/mode)
+    property string uiMode: Quickshell.env("UDAYA_MODE") || _savedMode
+    property string _savedMode: ""
+    readonly property var theme: Mode.withMode(rawTheme, uiMode)
+    readonly property bool darkNow: theme ? theme.dark !== false : true
     FileView {
         path: root.conf + "/theme"; watchChanges: true; printErrors: false
         onLoaded: root._savedTheme = text().trim(); onLoadFailed: root._savedTheme = ""; onFileChanged: reload()
     }
     FileView {
+        path: root.conf + "/mode"; watchChanges: true; printErrors: false
+        onLoaded: root._savedMode = text().trim(); onLoadFailed: root._savedMode = ""; onFileChanged: reload()
+    }
+    FileView {
         path: Qt.resolvedUrl("themes/" + root.themeId + ".json").toString().replace("file://", "")
         printErrors: false
-        onLoaded: { try { root.theme = JSON.parse(text()) } catch (e) { root.theme = null } }
-        onLoadFailed: root.theme = null
+        onLoaded: { try { root.rawTheme = JSON.parse(text()) } catch (e) { root.rawTheme = null } }
+        onLoadFailed: root.rawTheme = null
+    }
+    // the Dark button: the other look of the same theme (udaya-theme writes the files apps use)
+    function setDark(on) {
+        root._savedMode = on ? "dark" : "light"
+        Quickshell.execDetached(["udaya-theme", "mode", on ? "dark" : "light"])
     }
     // every surface follows the theme, light ones included
     readonly property var overlayTheme: theme
@@ -971,7 +986,7 @@ ShellRoot {
 
         case "record": Quickshell.execDetached(["/usr/lib/udaya/screen-record"]); if (ccWin.visible) root.closeCc(); break
         case "calculator": Quickshell.execDetached(["sh", "-c", "gnome-calculator || galculator || kcalc"]); if (ccWin.visible) root.closeCc(); break
-        case "dark": Quickshell.execDetached(["udaya-theme", "set", root.theme && root.theme.dark === false ? "udaya" : "flexoki-light"]); break
+        case "dark": root.setDark(!root.darkNow); break
         case "settings-cc": Quickshell.execDetached(["udaya-settings", "--page", "dock"]); if (ccWin.visible) root.closeCc(); break
         case "menu:wifi": case "menu:bluetooth": case "menu:sound":
             if (ccWin.visible) root.closeCc()
@@ -2198,6 +2213,7 @@ ShellRoot {
         color: "transparent"
         UdayaCC {
             id: pro
+            onAskMore: (q) => root.openAsk(q)
             anchors.fill: parent
             visible: !root.ccEditing
             focus: !root.ccEditing
@@ -2302,6 +2318,39 @@ ShellRoot {
             Keys.onEscapePressed: keys.close()
             onClosed: keysWin.visible = false
         }
+    }
+
+    // ---- Ask Udaya (Super+U) ---------------------------------------------------------------
+    PanelWindow {
+        id: askWin
+        visible: false
+        screen: Quickshell.screens[0]
+        WlrLayershell.layer: WlrLayer.Overlay
+        WlrLayershell.namespace: "udaya-ask"
+        WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+        exclusionMode: ExclusionMode.Ignore
+        anchors { top: true; bottom: true; left: true; right: true }
+        color: "transparent"
+        AskPanel {
+            id: askPanel
+            tr: root.tr
+            theme: root.overlayTheme
+            lite: root.lite
+            understand: (q) => pro.understand(q)
+            onClosed: askWin.visible = false
+        }
+    }
+    function openAsk(q) {
+        if (ccWin.visible) pro.close()
+        askWin.visible = true
+        askPanel.open(q || "")
+    }
+    function toggleAsk() { if (askWin.visible) askPanel.close(); else openAsk("") }
+    IpcHandler {
+        target: "ask"
+        function toggle(): void { root.toggleAsk() }
+        function ask(q: string): void { root.openAsk(q) }
+        function close(): void { if (askWin.visible) askPanel.close() }
     }
 
     // ---- the screens picker (Super+P) ----------------------------------------------------

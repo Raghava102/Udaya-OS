@@ -536,7 +536,8 @@ import more_apps  # noqa: E402
 import more_newapps  # noqa: E402
 import more_fixes  # noqa: E402
 import more_appwords  # noqa: E402
-for extra in (more_settings.S, more_widgets.S, more_lock.S, more_safety.S, more_controls.S, more_lockclock.S, more_icons.S, more_cc.S, more_apps.S, more_newapps.S, more_fixes.S, more_appwords.S):
+import more_ask  # noqa: E402
+for extra in (more_settings.S, more_widgets.S, more_lock.S, more_safety.S, more_controls.S, more_lockclock.S, more_icons.S, more_cc.S, more_apps.S, more_newapps.S, more_fixes.S, more_appwords.S, more_ask.S):
     dup = [k for k in extra if k in S]
     assert not dup, f"strings named twice: {dup}"
     S.update(extra)

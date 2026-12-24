@@ -1,0 +1,604 @@
+#!/usr/bin/python3
+"""Ask Udaya's helper (Super+U, the Control Center's Ask bar).
+
+    ask "<what the person typed>"
+
+The desktop does the quick actions itself (brightness, Wi-Fi, ...). Everything else comes
+here and gets one answer card, printed as JSON lines on stdout:
+
+    {"kind": "answer",   "title", "big", "sub", "buttons"}      sums, time, battery, money
+    {"kind": "files",    "title", "items": [{name, where, path, icon}]}
+    {"kind": "fix",      "title", "steps": [{text, state}], "buttons"}
+    {"kind": "reminder", "title", "big", "sub"}                  saved in Clocks
+    {"kind": "howto",    "title", "text", "buttons"}
+    {"kind": "ai_start", "source"} {"kind": "ai", "t"} ... {"kind": "ai_end"}   the AI, word by word
+    {"kind": "none",     "title", "sub", "buttons"}              no AI set up
+
+A button is {"label", "run": [command...]} or {"label", "copy": "text"} or {"label", "open": path}.
+Works without the internet except the online AI and new money rates.
+"""
+import ast
+import json
+import math
+import operator
+import os
+import re
+import subprocess
+import sys
+import time
+from datetime import datetime, timedelta
+from pathlib import Path
+
+sys.path.insert(0, "/usr/lib/udaya/python")
+sys.path.insert(1, str(Path(__file__).resolve().parent / "python"))
+try:
+    import udaya_ui as U
+    def t(key, en):
+        v = U.tr(key)
+        return en if v == key else v
+except Exception:          # no shared code (tests): English
+    def t(_key, en):
+        return en
+
+HOME = Path.home()
+CACHE = Path(os.environ.get("XDG_CACHE_HOME") or HOME / ".cache") / "udaya"
+
+
+def out(card):
+    sys.stdout.write(json.dumps(card, ensure_ascii=False) + "\n")
+    sys.stdout.flush()
+
+
+def run(*cmd, timeout=4):
+    try:
+        return subprocess.run(list(cmd), capture_output=True, text=True, timeout=timeout).stdout
+    except (OSError, subprocess.SubprocessError):
+        return ""
+
+
+def norm(q):
+    return " " + re.sub(r"\s+", " ", re.sub(r"[?!,]", " ", q.lower())).strip() + " "
+
+
+def has(q, *words):
+    return any(w in q for w in words)
+
+
+def fmt(n):
+    """2760, 0.35, 1,23,456.78 — Indian grouping for big numbers, no float noise."""
+    if isinstance(n, float) and n.is_integer():
+        n = int(n)
+    if isinstance(n, float):
+        n = round(n, 6)
+        s = f"{n:.6f}".rstrip("0").rstrip(".")
+        whole, _, frac = s.partition(".")
+    else:
+        whole, frac = str(n), ""
+    neg = whole.startswith("-")
+    whole = whole.lstrip("-")
+    if len(whole) > 3:
+        head, tail = whole[:-3], whole[-3:]
+        head = re.sub(r"(\d)(?=(\d\d)+$)", r"\1,", head)
+        whole = head + "," + tail
+    return ("-" if neg else "") + whole + ("." + frac if frac else "")
+
+
+# ---------------------------------------------------------------- sums
+OPS = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul, ast.Div: operator.truediv,
+       ast.Pow: operator.pow, ast.Mod: operator.mod, ast.FloorDiv: operator.floordiv}
+FUNCS = {"sqrt": math.sqrt, "sin": lambda x: math.sin(math.radians(x)), "cos": lambda x: math.cos(math.radians(x)),
+         "tan": lambda x: math.tan(math.radians(x)), "log": math.log10, "ln": math.log, "abs": abs, "round": round}
+
+
+def calc(expr):
+    def ev(n):
+        if isinstance(n, ast.Expression):
+            return ev(n.body)
+        if isinstance(n, ast.Constant) and isinstance(n.value, (int, float)):
+            return n.value
+        if isinstance(n, ast.BinOp) and type(n.op) in OPS:
+            a, b = ev(n.left), ev(n.right)
+            if isinstance(n.op, ast.Pow) and abs(b) > 100:
+                raise ValueError("too big")
+            return OPS[type(n.op)](a, b)
+        if isinstance(n, ast.UnaryOp) and isinstance(n.op, (ast.USub, ast.UAdd)):
+            return -ev(n.operand) if isinstance(n.op, ast.USub) else ev(n.operand)
+        if isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id in FUNCS and len(n.args) == 1:
+            return FUNCS[n.func.id](ev(n.args[0]))
+        if isinstance(n, ast.Name) and n.id in ("pi", "e"):
+            return math.pi if n.id == "pi" else math.e
+        raise ValueError("not a sum")
+    return ev(ast.parse(expr, mode="eval"))
+
+
+def sums(q):
+    s = q.strip().replace("×", "*").replace("x", "*").replace("÷", "/").replace("^", "**").replace(",", "")
+    # 15% of 2400  ·  2400 + 15%  ·  2400 - 10%  ·  what is 12 percent of 500
+    s2 = s.replace("percent", "%").replace(" per cent", "%")
+    m = re.search(r"(-?[\d.]+)\s*%\s*(?:of|lo|ka|ki)\s*(-?[\d.]+)", s2)
+    if m:
+        p, n = float(m.group(1)), float(m.group(2))
+        r = n * p / 100
+        return {"kind": "answer", "title": f"{fmt(p)}% {t('ask_of', 'of')} {fmt(n)}", "big": fmt(r),
+                "sub": f"{fmt(n)} + {fmt(p)}% = {fmt(n + r)}  ·  {fmt(n)} − {fmt(p)}% = {fmt(n - r)}",
+                "buttons": [{"label": t("ask_copy", "Copy"), "copy": fmt(r).replace(",", "")}]}
+    m = re.search(r"^(?:what is |whats |calculate |calc )?(-?[\d.]+)\s*([+-])\s*([\d.]+)\s*%$", s2.strip())
+    if m:
+        n, sign, p = float(m.group(1)), m.group(2), float(m.group(3))
+        r = n * (1 + p / 100) if sign == "+" else n * (1 - p / 100)
+        return {"kind": "answer", "title": f"{fmt(n)} {sign} {fmt(p)}%", "big": fmt(r),
+                "buttons": [{"label": t("ask_copy", "Copy"), "copy": fmt(r).replace(",", "")}]}
+    e = re.sub(r"^(what is|whats|calculate|calc|enta|entha|kitna)\s+", "", s.strip())
+    e = e.rstrip("=").strip()
+    if not re.search(r"\d", e) or not re.fullmatch(r"[\d\s.+\-*/%()a-z]*", e):
+        return None
+    if re.fullmatch(r"[\d.\s]+", e):          # a plain number is not a sum
+        return None
+    try:
+        r = calc(e)
+    except Exception:
+        return None
+    if isinstance(r, float) and (math.isnan(r) or math.isinf(r)):
+        return None
+    return {"kind": "answer", "title": e.replace("**", "^").replace("*", "×"), "big": fmt(r),
+            "buttons": [{"label": t("ask_copy", "Copy"), "copy": fmt(r).replace(",", "")}]}
+
+
+# ---------------------------------------------------------------- units, time, battery, money
+UNITS = {  # name -> (kind, factor to the base unit)
+    "km": ("len", 1000), "kilometre": ("len", 1000), "kilometer": ("len", 1000), "kilometres": ("len", 1000), "kilometers": ("len", 1000),
+    "m": ("len", 1), "metre": ("len", 1), "meter": ("len", 1), "metres": ("len", 1), "meters": ("len", 1),
+    "cm": ("len", 0.01), "mm": ("len", 0.001), "mile": ("len", 1609.344), "miles": ("len", 1609.344),
+    "ft": ("len", 0.3048), "foot": ("len", 0.3048), "feet": ("len", 0.3048), "inch": ("len", 0.0254), "inches": ("len", 0.0254),
+    "kg": ("mass", 1), "kgs": ("mass", 1), "g": ("mass", 0.001), "gram": ("mass", 0.001), "grams": ("mass", 0.001),
+    "lb": ("mass", 0.45359237), "lbs": ("mass", 0.45359237), "pound": ("mass", 0.45359237), "pounds": ("mass", 0.45359237),
+    "l": ("vol", 1), "litre": ("vol", 1), "liter": ("vol", 1), "litres": ("vol", 1), "ml": ("vol", 0.001),
+    "gb": ("data", 1e9), "mb": ("data", 1e6), "tb": ("data", 1e12),
+}
+
+
+def units(q):
+    m = re.search(r"([\d.]+)\s*([a-z]+)\s+(?:to|in|into|lo)\s+([a-z]+)", q)
+    if m:
+        n, a, b = float(m.group(1)), m.group(2), m.group(3)
+        if a in ("c", "celsius") and b in ("f", "fahrenheit"):
+            return {"kind": "answer", "title": f"{fmt(n)} °C", "big": f"{fmt(round(n * 9 / 5 + 32, 1))} °F"}
+        if a in ("f", "fahrenheit") and b in ("c", "celsius"):
+            return {"kind": "answer", "title": f"{fmt(n)} °F", "big": f"{fmt(round((n - 32) * 5 / 9, 1))} °C"}
+        if a in UNITS and b in UNITS and UNITS[a][0] == UNITS[b][0]:
+            r = n * UNITS[a][1] / UNITS[b][1]
+            return {"kind": "answer", "title": f"{fmt(n)} {a}", "big": f"{fmt(round(r, 4))} {b}"}
+    return None
+
+
+def clocks_mod():
+    import importlib.machinery
+    import importlib.util
+    path = "/usr/bin/udaya-clocks"
+    if not os.path.exists(path):
+        path = str(Path(__file__).resolve().parents[2] / "bin/udaya-clocks")
+    loader = importlib.machinery.SourceFileLoader("udaya_clocks", path)
+    spec = importlib.util.spec_from_loader("udaya_clocks", loader)
+    mod = importlib.util.module_from_spec(spec)
+    loader.exec_module(mod)
+    return mod
+
+
+def time_in(q):
+    m = re.search(r"(?:time|samayam|samay|టైం|సమయం)\s+(?:in|at|lo|mein)\s+([a-z ]+?)\s*$", q.strip()) or \
+        re.search(r"^([a-z ]+?)\s+(?:time|lo time|samayam)\s*$", q.strip())
+    if not m:
+        return None
+    city = m.group(1).strip()
+    from zoneinfo import ZoneInfo, available_timezones
+    cities = {}
+    try:
+        cities = clocks_mod().CITIES
+    except Exception:
+        pass
+    zone = cities.get(city)
+    if not zone:
+        want = city.replace(" ", "_").lower()
+        zone = next((z for z in available_timezones() if z.lower().split("/")[-1] == want), None)
+    if not zone:
+        return None
+    now = datetime.now(ZoneInfo(zone))
+    here = datetime.now().astimezone()
+    diff = (now.utcoffset() - here.utcoffset()).total_seconds() / 3600
+    d = f"{'+' if diff >= 0 else '−'}{abs(diff):g} h"
+    return {"kind": "answer", "title": f"{t('ask_timein', 'Time in')} {city.title()}",
+            "big": now.strftime("%-I:%M %p").lower() if not U_h24() else now.strftime("%H:%M"),
+            "sub": now.strftime("%A, %-d %B") + f"  ·  {d}"}
+
+
+def U_h24():
+    try:
+        return (HOME / ".config/udaya/clock").read_text().strip() == "24"
+    except OSError:
+        return False
+
+
+def battery(q):
+    if not has(q, "battery", "charge", "బ్యాటరీ", "charging"):
+        return None
+    for b in sorted(Path("/sys/class/power_supply").glob("BAT*")):
+        try:
+            cap = int((b / "capacity").read_text())
+            st = (b / "status").read_text().strip()
+        except (OSError, ValueError):
+            continue
+        sub = ""
+        out_ = run("upower", "-i", "/org/freedesktop/UPower/devices/DisplayDevice")
+        m = re.search(r"time to (empty|full):\s+([\d.,]+ \w+)", out_)
+        if m:
+            sub = (t("ask_left", "left") if m.group(1) == "empty" else t("ask_tofull", "to full")) + ": " + m.group(2)
+        return {"kind": "answer", "title": t("ask_battery", "Battery") + (" · " + t("ask_charging", "charging") if st == "Charging" else ""),
+                "big": f"{cap}%", "sub": sub,
+                "buttons": [{"label": t("ask_powerset", "Battery settings"), "run": ["udaya-settings", "--page", "power"]}]}
+    return {"kind": "answer", "title": t("ask_battery", "Battery"), "big": "—", "sub": t("ask_nobatt", "This computer has no battery")}
+
+
+CUR = {"usd": "USD", "dollar": "USD", "dollars": "USD", "$": "USD", "inr": "INR", "rupee": "INR", "rupees": "INR", "rs": "INR",
+       "₹": "INR", "eur": "EUR", "euro": "EUR", "euros": "EUR", "gbp": "GBP", "pound sterling": "GBP", "aed": "AED",
+       "dirham": "AED", "dirhams": "AED", "sar": "SAR", "riyal": "SAR", "riyals": "SAR", "sgd": "SGD", "jpy": "JPY",
+       "yen": "JPY", "cad": "CAD", "aud": "AUD", "qar": "QAR", "kwd": "KWD", "omr": "OMR"}
+
+
+def rates():
+    f = CACHE / "rates.json"
+    data = None
+    try:
+        data = json.loads(f.read_text())
+    except (OSError, ValueError):
+        pass
+    if not data or time.time() - data.get("at", 0) > 12 * 3600:
+        try:
+            import urllib.request
+            with urllib.request.urlopen("https://open.er-api.com/v6/latest/USD", timeout=4) as r:
+                j = json.loads(r.read().decode())
+            if j.get("rates"):
+                data = {"at": time.time(), "rates": j["rates"]}
+                CACHE.mkdir(parents=True, exist_ok=True)
+                f.write_text(json.dumps(data))
+        except Exception:
+            pass
+    return data
+
+
+def money(q):
+    m = re.search(r"([\d.,]+)\s*([a-z$₹]+)\s+(?:to|in|into|lo)\s+([a-z$₹]+)", q)
+    if not m:
+        return None
+    a, b = CUR.get(m.group(2)), CUR.get(m.group(3))
+    if not a or not b:
+        return None
+    n = float(m.group(1).replace(",", ""))
+    data = rates()
+    if not data:
+        return {"kind": "answer", "title": f"{fmt(n)} {a} → {b}", "big": "—", "sub": t("ask_needrates", "Connect to the internet once to get today's rates")}
+    r = n / data["rates"][a] * data["rates"][b]
+    when = datetime.fromtimestamp(data["at"]).strftime("%-d %b, %-I:%M %p")
+    return {"kind": "answer", "title": f"{fmt(n)} {a}", "big": f"{fmt(round(r, 2))} {b}",
+            "sub": t("ask_rateof", "Rate from") + " " + when,
+            "buttons": [{"label": t("ask_copy", "Copy"), "copy": f"{r:.2f}"}]}
+
+
+# ---------------------------------------------------------------- find files
+KINDS = {"pdf": (".pdf",), "photo": (".jpg", ".jpeg", ".png", ".webp", ".heic"), "photos": (".jpg", ".jpeg", ".png", ".webp", ".heic"),
+         "picture": (".jpg", ".jpeg", ".png", ".webp"), "pictures": (".jpg", ".jpeg", ".png", ".webp"), "image": (".jpg", ".jpeg", ".png", ".webp", ".svg"),
+         "video": (".mp4", ".mkv", ".webm", ".mov"), "videos": (".mp4", ".mkv", ".webm", ".mov"), "song": (".mp3", ".m4a", ".ogg", ".flac", ".wav"),
+         "music": (".mp3", ".m4a", ".ogg", ".flac", ".wav"), "doc": (".docx", ".doc", ".odt"), "word": (".docx", ".doc", ".odt"),
+         "excel": (".xlsx", ".xls", ".ods", ".csv"), "sheet": (".xlsx", ".xls", ".ods", ".csv"), "ppt": (".pptx", ".ppt", ".odp"),
+         "slides": (".pptx", ".ppt", ".odp"), "zip": (".zip", ".rar", ".7z", ".tar", ".gz"), "notes": (".txt", ".md"), "text": (".txt", ".md")}
+ICON = {".pdf": "pdf", ".jpg": "photo", ".jpeg": "photo", ".png": "photo", ".webp": "photo", ".heic": "photo", ".mp4": "video", ".mkv": "video",
+        ".webm": "video", ".mov": "video", ".mp3": "music", ".m4a": "music", ".ogg": "music", ".flac": "music", ".wav": "music",
+        ".docx": "doc", ".doc": "doc", ".odt": "doc", ".xlsx": "sheet", ".xls": "sheet", ".ods": "sheet", ".csv": "sheet",
+        ".pptx": "slides", ".ppt": "slides", ".odp": "slides", ".zip": "zip", ".rar": "zip", ".7z": "zip", ".txt": "text", ".md": "text"}
+STOP = set("find search show open my the a an file files from of in last this week month today yesterday where is are me get "
+           "for with and kanuko vethuku vetuku dhorakatledu dorakatledu chupinchu ekkada undi la naa".split())
+
+
+def find_files(q):
+    if not has(q, "find ", "search ", "where is", "where's", "show my", "open my", "vethuku", "vetuku", "kanuko", "ekkada", "వెతుకు", "ఎక్కడ"):
+        return None
+    words = [w for w in re.findall(r"[a-z0-9\u0c00-\u0c7f]+", q) if w not in STOP and w not in KINDS and len(w) > 1]
+    exts = ()
+    for k, v in KINDS.items():
+        if re.search(r"\b" + k + r"\b", q):
+            exts = exts + v
+    since = 0
+    now = time.time()
+    if has(q, "today", "ivala", "ఈ రోజు"):
+        since = now - 86400
+    elif has(q, "yesterday", "ninna"):
+        since = now - 2 * 86400
+    elif has(q, "last week", "this week", "week"):
+        since = now - 8 * 86400
+    elif has(q, "last month", "this month", "month"):
+        since = now - 32 * 86400
+    if not words and not exts:
+        return None
+    found = []
+    deadline = time.monotonic() + 2.5
+    skip = {".cache", ".local", ".mozilla", ".var", "node_modules", ".git", "__pycache__", ".config", ".npm", ".cargo", "snap", ".steam"}
+    for root, dirs, files in os.walk(HOME):
+        dirs[:] = [d for d in dirs if d not in skip and not (d.startswith(".") and d != ".")]
+        for f in files:
+            low = f.lower()
+            if exts and not low.endswith(exts):
+                continue
+            if words and not all(w in low for w in words):
+                if not (exts and not words):
+                    continue
+            p = os.path.join(root, f)
+            try:
+                st = os.stat(p)
+            except OSError:
+                continue
+            if since and st.st_mtime < since:
+                continue
+            found.append((st.st_mtime, p))
+        if time.monotonic() > deadline:
+            break
+    found.sort(reverse=True)
+    if not found:
+        return {"kind": "files", "title": t("ask_nofiles", "No files found"), "items": [],
+                "buttons": [{"label": t("ask_openfiles", "Open Files"), "run": ["udaya-files"]}]}
+    items = []
+    for mt, p in found[:6]:
+        ext = os.path.splitext(p)[1].lower()
+        where = os.path.dirname(p).replace(str(HOME), "~")
+        day = datetime.fromtimestamp(mt)
+        ago = t("files_today", "Today") if day.date() == datetime.now().date() else day.strftime("%-d %b")
+        items.append({"name": os.path.basename(p), "where": f"{where} · {ago}", "path": p, "icon": ICON.get(ext, "file")})
+    return {"kind": "files", "title": t("ask_nfiles", "{n} files").replace("{n}", str(len(found))), "items": items}
+
+
+# ---------------------------------------------------------------- fix-it
+def fix_sound():
+    steps, fixes = [], []
+    info = run("wpctl", "inspect", "@DEFAULT_AUDIO_SINK@")
+    status = run("wpctl", "status", timeout=3)
+    if not info.strip():
+        steps.append({"text": t("fx_nosink", "No speakers or headphones found"), "state": "bad"})
+        return steps, ["sh", "-c", "systemctl --user restart wireplumber pipewire pipewire-pulse"]
+    name = re.search(r'node\.description = "([^"]+)"', info)
+    name = name.group(1) if name else "?"
+    steps.append({"text": t("fx_playing", "Playing to") + " " + name, "state": "ok"})
+    vol = run("wpctl", "get-volume", "@DEFAULT_AUDIO_SINK@")
+    if "MUTED" in vol:
+        steps.append({"text": t("fx_muted", "Sound is muted"), "state": "warn"})
+        fixes.append("wpctl set-mute @DEFAULT_AUDIO_SINK@ 0")
+    m = re.search(r"([\d.]+)", vol)
+    if m and float(m.group(1)) < 0.08:
+        steps.append({"text": t("fx_low", "Volume is almost zero"), "state": "warn"})
+        fixes.append("wpctl set-volume @DEFAULT_AUDIO_SINK@ 0.5")
+    if re.search(r"hdmi|displayport", name, re.I):
+        sinks = re.findall(r"^\s*│?\s*\*?\s*(\d+)\.\s+(.+?)\s+\[vol", status, re.M)
+        built = next((i for i, n in sinks if re.search(r"speaker|analog|built-in|headphone", n, re.I)), None)
+        if built:
+            steps.append({"text": t("fx_hdmi", "Sound goes to the TV or monitor, not the speakers"), "state": "warn"})
+            fixes.append(f"wpctl set-default {built}")
+    if len(steps) == 1:
+        steps.append({"text": t("fx_soundok", "Sound looks fine here. Check the app's own volume."), "state": "ok"})
+    return steps, (["sh", "-c", "; ".join(fixes)] if fixes else None)
+
+
+def fix_bluetooth():
+    steps = []
+    why = run("/usr/lib/udaya/bluetooth-power", "why").strip() if os.path.exists("/usr/lib/udaya/bluetooth-power") else ""
+    chip = any(n.startswith("hci") for n in os.listdir("/sys/class/bluetooth")) if os.path.isdir("/sys/class/bluetooth") else False
+    if why == "hard":
+        steps.append({"text": t("fx_bthard", "Bluetooth is switched off by a key or switch on the laptop"), "state": "bad"})
+        return steps, None
+    steps.append({"text": t("fx_btchip", "Bluetooth chip found") if chip else t("fx_btnochip", "No Bluetooth chip found yet"), "state": "ok" if chip else "warn"})
+    svc = subprocess.run(["systemctl", "is-active", "-q", "bluetooth"]).returncode == 0
+    steps.append({"text": t("fx_btsvc", "Bluetooth service running") if svc else t("fx_btnosvc", "Bluetooth service is not running"), "state": "ok" if svc else "warn"})
+    on = "true" in run("sh", "-c", "a=$(ls /sys/class/bluetooth 2>/dev/null | grep -m1 '^hci'); [ -n \"$a\" ] && busctl get-property org.bluez /org/bluez/$a org.bluez.Adapter1 Powered")
+    steps.append({"text": t("fx_bton", "Bluetooth is on") if on else t("fx_btoff", "Bluetooth is off"), "state": "ok" if on else "warn"})
+    if chip and svc and on:
+        steps.append({"text": t("fx_btok", "Bluetooth works. Put the device in pairing mode, then pick it in Settings."), "state": "ok"})
+        return steps, None
+    return steps, ["/usr/lib/udaya/bluetooth-power", "on"]
+
+
+def fix_internet():
+    steps = []
+    radio = run("nmcli", "-t", "radio", "wifi").strip()
+    if radio == "disabled":
+        steps.append({"text": t("fx_wifioff", "Wi-Fi is off"), "state": "warn"})
+        return steps, ["nmcli", "radio", "wifi", "on"]
+    steps.append({"text": t("fx_wifion", "Wi-Fi is on"), "state": "ok"})
+    act = [l for l in run("nmcli", "-t", "-f", "NAME,TYPE", "connection", "show", "--active").splitlines() if l and ":loopback" not in l]
+    if not act:
+        steps.append({"text": t("fx_noconn", "Not connected to a network"), "state": "warn"})
+        return steps, ["udaya-settings", "--page", "wifi"]
+    steps.append({"text": t("fx_conn", "Connected to") + " " + act[0].rsplit(":", 1)[0], "state": "ok"})
+    c = run("nmcli", "-t", "networking", "connectivity", "check", timeout=8).strip()
+    if c == "full":
+        steps.append({"text": t("fx_netok", "The internet works"), "state": "ok"})
+        return steps, None
+    steps.append({"text": t("fx_portal", "This network wants you to sign in") if c == "portal" else t("fx_nonet", "No internet on this network"), "state": "warn"})
+    return steps, (["/usr/lib/udaya/signin-page", "open"] if c == "portal" else ["/usr/lib/udaya/fix-internet"])
+
+
+def fix_slow():
+    top = run("ps", "-eo", "comm,%cpu,%mem", "--sort=-%cpu").splitlines()[1:4]
+    steps = [{"text": " · ".join(x.split()[0] + " " + x.split()[1] + "%" for x in top if x.split()), "state": "warn"}]
+    mem = run("free", "-m").splitlines()
+    if len(mem) > 1:
+        f = mem[1].split()
+        steps.append({"text": t("fx_mem", "Memory in use") + f": {round(int(f[2]) / int(f[1]) * 100)}%", "state": "ok"})
+    return steps, ["udaya-monitor"]
+
+
+def fixit(q):
+    probs = [(("no sound", "sound not", "sound ravatledu", "sound raadu", "audio not", "speaker not", "cant hear", "can't hear", "సౌండ్ రావట్లేదు"), fix_sound, "fx_t_sound", "Sound"),
+             (("bluetooth not", "bluetooth problem", "bluetooth ravatledu", "bluetooth kaledu", "earbuds not", "bluetooth fix", "బ్లూటూత్ రావట్లేదు"), fix_bluetooth, "fx_t_bt", "Bluetooth"),
+             (("internet not", "no internet", "wifi not", "wi-fi not", "wifi slow", "internet slow", "net ravatledu", "net raadu", "wifi problem", "ఇంటర్నెట్ రావట్లేదు"), fix_internet, "fx_t_net", "Internet"),
+             (("computer slow", "laptop slow", "pc slow", "hanging", "very slow", "slow ga undi", "heat"), fix_slow, "fx_t_slow", "Speed")]
+    for words, fn, key, en in probs:
+        if has(q, *words):
+            steps, fix = fn()
+            card = {"kind": "fix", "title": t(key, en), "steps": steps, "buttons": []}
+            if fix:
+                card["buttons"].append({"label": t("fx_fix", "Fix it"), "run": fix})
+            return card
+    return None
+
+
+# ---------------------------------------------------------------- reminders and timers
+def reminder(q, orig=""):
+    if not has(q, "remind", "reminder", "alarm", "timer", "wake me", "lepu", "gurthu", "గుర్తు", "టైమర్", "అలారం"):
+        return None
+    try:
+        ck = clocks_mod()
+    except Exception:
+        return None
+    text = q.strip()
+    what = ""
+    m = re.search(r"\b(?:to|ki|for)\s+(.+)$", text)
+    if m and not re.search(r"^\d", m.group(1)):
+        what = m.group(1).strip()
+        mo = re.search(r"\b(?:to|ki|for)\s+(.+)$", orig.strip(), re.I)
+        if mo and mo.group(1).strip().lower() == what:
+            what = mo.group(1).strip()             # as typed: "call Amma"
+        text = text[:m.start()]
+        # "to call Amma at 9pm": the time is at the end, not in front
+        tm = re.search(r"\s+((?:at|in|after|by)\s+\d.*)$", what, re.I)
+        if tm:
+            text += " " + tm.group(1).lower()
+            what = what[:tm.start()].strip()
+    kind, v = ck.understand(text.replace("remind me", "").replace("reminder", "").replace("at ", " "))
+    if kind is None:
+        return None
+    d = ck.load()
+    if kind == "timer":
+        d["timers"].append({"id": ck.new_id(), "name": (what or v["name"])[:24], "end": time.time() + v["secs"]})
+        ck.save(d)
+        mins = v["secs"] // 60
+        return {"kind": "reminder", "title": t("ask_timerset", "Timer set · in Clocks"),
+                "big": (f"{mins} min" if mins else f"{v['secs']} s"), "sub": what or v["name"]}
+    h, mi = map(int, v["time"].split(":"))
+    now = datetime.now()
+    # "at 6" without am/pm: the next 6 o'clock to come
+    if not re.search(r"\b(am|pm|night|evening|morning|udayam|raatri)\b", text) and h < 12 and h != 0:
+        if now.replace(hour=h, minute=mi) <= now < now.replace(hour=h + 12, minute=mi):
+            h += 12
+    v["time"] = f"{h:02d}:{mi:02d}"
+    if what:
+        v["name"] = what[:1].upper() + what[1:]
+    v["id"] = ck.new_id()
+    d["alarms"].append(v)
+    ck.save(d)
+    shown = datetime(2000, 1, 1, h, mi).strftime("%H:%M" if U_h24() else "%-I:%M %p").lower()
+    return {"kind": "reminder", "title": t("ask_remset", "Reminder set · in Clocks"), "big": shown,
+            "sub": v["name"] + ("  ·  " + ck.days_text(v["days"]) if v.get("days") else ""),
+            "buttons": [{"label": t("ask_openclocks", "Open Clocks"), "run": ["udaya-clocks"]}]}
+
+
+# ---------------------------------------------------------------- how do I ...
+HOWTO = [  # (words, Settings page, page name key, extra keys hint, buttons)
+    (("wallpaper", "background"), "appearance", "st_appearance", "Super+Ctrl+Space", [("k_wall", ["udaya-theme", "bg", "next"])]),
+    (("theme", "colour", "color"), "appearance", "st_appearance", "Super+Ctrl+Shift+Space", []),
+    (("dark mode", "light mode", "dark"), "appearance", "st_appearance", "", []),
+    (("wifi password", "connect wifi", "wi-fi", "wifi"), "wifi", None, "", []),
+    (("bluetooth", "earbuds", "headphones", "pair"), "bluetooth", None, "", []),
+    (("brightness", "screen size", "text size", "font size", "bigger text", "display", "scale"), "display", "sx_display", "", []),
+    (("volume", "sound", "speaker", "microphone", "mic"), "sound", "sx_sound", "", []),
+    (("battery", "power", "sleep"), "power", "sx_power", "", []),
+    (("keyboard", "telugu typing", "type in telugu", "hindi typing", "typing", "mouse", "touchpad"), "input", "sx_input", "Ctrl+Space", []),
+    (("language", "bhasha", "భాష"), "language", "st_language", "", []),
+    (("password", "user", "account"), "users", "sx_users", "", []),
+    (("lock screen", "lockscreen"), "lock", "sx_lock", "Super+Escape", []),
+    (("screensaver",), "screensaver", "sx_saver", "", []),
+    (("notification",), "notifications", "sx_notify", "", []),
+    (("dock", "stage manager", "desktop"), "dock", "sx_dock", "", []),
+    (("default app", "default browser"), "apps", "sx_apps", "", []),
+    (("update", "backup", "firewall", "antivirus", "safety"), "safety", "sx_safety", "", []),
+    (("storage", "disk", "space"), "storage", "sx_storage", "", []),
+    (("widget",), "widgets", "sx_widgets", "", []),
+    (("accessibility", "zoom"), "a11y", "sx_a11y", "Super+Alt+Plus", []),
+    (("screenshot", "screen shot"), None, None, "Print · Shift+Print · Super+Shift+S", [("k_area", ["/usr/lib/udaya/screenshot", "area"])]),
+    (("record screen", "screen record", "recording"), None, None, "Super+Print", []),
+    (("install", "app store", "new app"), None, None, "", [("ask_openstore", ["udaya-store"])]),
+    (("shortcut", "keys"), None, None, "Super+K", []),
+]
+
+
+def howto(q):
+    if not has(q, "how ", "how do", "how to", "ela ", "elaa", "ఎలా", "kaise", "where do i", "change my", "set my"):
+        return None
+    for words, page, key, keys, extra in HOWTO:
+        if has(q, *words):
+            parts, buttons = [], []
+            if page:
+                name = t(key, page.title()) if key else ("Wi-Fi" if page == "wifi" else "Bluetooth")
+                parts.append(t("d_settings", "Settings") + " › " + name)
+                buttons.append({"label": t("ask_openit", "Open it"), "run": ["udaya-settings", "--page", page]})
+            if keys:
+                parts.append(t("ask_keys", "Keys") + ": " + keys)
+            for k, cmd in extra:
+                buttons.append({"label": t(k, k), "run": cmd})
+            return {"kind": "howto", "title": t("ask_howto", "Here's how"), "text": "\n".join(parts), "buttons": buttons}
+    return None
+
+
+# ---------------------------------------------------------------- the AI
+def ai(q):
+    try:
+        cfg = json.loads((HOME / ".config/udaya/ai.json").read_text())
+    except (OSError, ValueError):
+        cfg = {}
+    offline_ok = os.path.exists(os.path.expanduser("~/.local/share/udaya/ai/model.gguf"))
+    online_ok = bool(cfg.get("online") and cfg.get("key") and cfg.get("base_url"))
+    prefer = cfg.get("prefer", "offline")
+    src = None
+    if offline_ok and (prefer == "offline" or not online_ok):
+        src = "offline"
+    elif online_ok:
+        src = "online"
+    if not src:
+        out({"kind": "none", "title": t("ask_dontknow", "I can't do that yet"),
+             "sub": t("ask_setupai", "Set up AI in Settings and it can answer questions, write and explain."),
+             "buttons": [{"label": t("ask_setupai_b", "Set up AI"), "run": ["udaya-settings", "--page", "ai"]}]})
+        return
+    if os.environ.get("UDAYA_ASK_SOURCE") in ("offline", "online"):
+        src = os.environ["UDAYA_ASK_SOURCE"]
+    out({"kind": "ai_start", "source": src, "can_online": bool(online_ok and src == "offline")})
+    try:
+        cmd = ["/usr/lib/udaya/ai", "chat", "--source", src, q]
+        p = subprocess.Popen(cmd, stdout=subprocess.PIPE, text=True, bufsize=1)
+        for line in p.stdout:
+            out({"kind": "ai", "t": json.loads(line)["t"]} if line.startswith("{") else {"kind": "ai", "t": line})
+        p.wait()
+        if p.returncode != 0:
+            out({"kind": "ai_error", "text": t("ask_aifail", "The AI didn't answer. Try again in a moment.")})
+    except OSError:
+        out({"kind": "ai_error", "text": t("ask_aifail", "The AI didn't answer. Try again in a moment.")})
+    out({"kind": "ai_end"})
+
+
+def main():
+    q0 = " ".join(sys.argv[1:]).strip()
+    if not q0:
+        return 0
+    if os.environ.get("UDAYA_ASK_AI_ONLY"):
+        ai(q0)
+        return 0
+    q = norm(q0)
+    for fn in (fixit, reminder, howto, find_files, battery, time_in, money, units, sums):
+        try:
+            card = (fn(q0.lower()) if fn is sums else fn(q, q0) if fn is reminder else fn(q))
+        except Exception as e:                 # one helper failing never stops the others
+            print(f"ask: {fn.__name__}: {e}", file=sys.stderr)
+            card = None
+        if card:
+            out(card)
+            return 0
+    ai(q0)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

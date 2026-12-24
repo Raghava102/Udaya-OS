@@ -17,7 +17,7 @@ Item {
 
     readonly property var groups: [
         { title: tr("k_apps"), keys: [["Super + Space", tr("k_launcher")], ["Super + Return", tr("d_terminal")], ["Super + Shift + B", tr("k_browser")],
-                                ["Super + Shift + F", tr("d_files")], ["Super + A", tr("k_cc")], ["Super + K", tr("k_sheet")],
+                                ["Super + Shift + F", tr("d_files")], ["Super + A", tr("k_cc")], ["Super + U", tr("ask_k")], ["Super + K", tr("k_sheet")],
                                 ["Super + Escape", tr("lock")]] },
         { title: tr("k_windows"), keys: [["Super + W", tr("k_close")], ["Super + F", tr("k_max")], ["Super + Ctrl + F", tr("k_full")], ["Super + M", tr("k_min")], ["Super + Shift + M", tr("k_showmin")], ["Super + T", tr("k_float")],
                                    ["Super + J", tr("k_flip")], ["Super + Arrows", tr("k_focus")],
@@ -26,7 +26,7 @@ Item {
         { title: tr("k_ws"), keys: [["Super + 1…9", tr("k_go")], ["Super + Shift + 1…9", tr("k_send")],
                                       ["Super + Tab", tr("k_nextws")], ["3-finger swipe", tr("k_swipe")]] },
         { title: tr("k_look"), keys: [["Super + Ctrl + Shift + Space", tr("li_theme")], ["Super + Ctrl + Space", tr("k_wall")],
-                                         ["Print", tr("k_area")], ["Shift + Print", tr("k_screen")], ["Super + Shift + S", tr("k_area")], ["Super + Print", tr("uc_record")],
+                                         ["Print", tr("k_area")], ["Shift + Print", tr("k_screen")], ["Super + Shift + S", tr("k_area")], ["Super + Print", tr("uc_record")], ["Super + Shift + R", tr("uc_record")],
                                          ["Ctrl + Space", tr("k_typing")], ["Super + P", tr("k_screens")]] }
     ]
 

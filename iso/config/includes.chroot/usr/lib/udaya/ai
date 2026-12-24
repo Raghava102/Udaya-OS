@@ -1,0 +1,439 @@
+#!/usr/bin/python3
+"""Udaya's AI for Ask Udaya: offline (a model on this computer, run by llama.cpp) or online
+(the person's own key for an OpenAI-compatible service).
+
+    ai detect                     this computer, and the model size that suits it (JSON)
+    ai status                     what is installed (JSON)
+    ai install <tiny|small|medium|large> [cpu|gpu]
+                                  download llama.cpp and the model; progress as JSON lines
+    ai remove                     delete them
+    ai chat [--source offline|online] "<question>"
+                                  the answer, a piece at a time: {"t": "..."} per line
+    ai stop                       stop the offline model now (it stops by itself after 5 min idle)
+
+Everything is kept in ~/.local/share/udaya/ai; settings in ~/.config/udaya/ai.json.
+"""
+import json
+import os
+import re
+import shutil
+import signal
+import subprocess
+import sys
+import tarfile
+import time
+import urllib.request
+import zipfile
+from pathlib import Path
+
+HOME = Path.home()
+DIR = Path(os.environ.get("XDG_DATA_HOME") or HOME / ".local/share") / "udaya/ai"
+CONF = Path(os.environ.get("XDG_CONFIG_HOME") or HOME / ".config") / "udaya/ai.json"
+RUN = Path(os.environ.get("XDG_RUNTIME_DIR") or "/tmp") / "udaya-ai"
+PORT = 8765
+IDLE = 300          # seconds without a question before the offline model quits (memory, battery)
+
+# Gemma 3: one family in every size, made for many languages (Telugu and Hindi included)
+MODELS = {
+    "tiny":   {"name": "Gemma 3 1B",  "gb": 0.8,  "url": "https://huggingface.co/ggml-org/gemma-3-1b-it-GGUF/resolve/main/gemma-3-1b-it-Q4_K_M.gguf"},
+    "small":  {"name": "Gemma 3 4B",  "gb": 2.5,  "url": "https://huggingface.co/ggml-org/gemma-3-4b-it-GGUF/resolve/main/gemma-3-4b-it-Q4_K_M.gguf"},
+    "medium": {"name": "Gemma 3 12B", "gb": 7.3,  "url": "https://huggingface.co/ggml-org/gemma-3-12b-it-GGUF/resolve/main/gemma-3-12b-it-Q4_K_M.gguf"},
+    "large":  {"name": "Gemma 3 27B", "gb": 16.5, "url": "https://huggingface.co/ggml-org/gemma-3-27b-it-GGUF/resolve/main/gemma-3-27b-it-Q4_K_M.gguf"},
+}
+ORDER = ["tiny", "small", "medium", "large"]
+NEED = {  # (system memory GB with no graphics card, graphics memory GB) for each size
+    "tiny": (3, 2), "small": (7, 4), "medium": (15, 8), "large": (30, 16),   # "8 GB" shows as 7.6
+}
+
+
+def emit(**kw):
+    sys.stdout.write(json.dumps(kw, ensure_ascii=False) + "\n")
+    sys.stdout.flush()
+
+
+def cfg():
+    try:
+        return json.loads(CONF.read_text())
+    except (OSError, ValueError):
+        return {}
+
+
+def save_cfg(c):
+    CONF.parent.mkdir(parents=True, exist_ok=True)
+    tmp = CONF.with_suffix(".tmp")
+    tmp.write_text(json.dumps(c, indent=1))
+    os.chmod(tmp, 0o600)                    # it can hold the online key
+    tmp.replace(CONF)
+
+
+def sh(*cmd, timeout=5):
+    try:
+        return subprocess.run(list(cmd), capture_output=True, text=True, timeout=timeout).stdout
+    except (OSError, subprocess.SubprocessError):
+        return ""
+
+
+# ---------------------------------------------------------------- this computer
+def detect():
+    mem = 0
+    try:
+        mem = int(re.search(r"MemTotal:\s+(\d+)", Path("/proc/meminfo").read_text()).group(1)) / 1048576
+    except (OSError, AttributeError):
+        pass
+    cpu = ""
+    try:
+        cpu = re.search(r"model name\s*:\s*(.+)", Path("/proc/cpuinfo").read_text()).group(1).strip()
+    except (OSError, AttributeError):
+        pass
+    short = re.sub(r"\(R\)|\(TM\)|CPU|Processor|with Radeon.*|@.*|\d+(th|st|nd|rd) Gen", "", cpu).strip()
+    short = re.sub(r"\s+", " ", short)
+    gpus = []
+    for line in sh("lspci", "-mm", "-nn").splitlines():
+        if not re.search(r"VGA|3D|Display", line):
+            continue
+        vend = "nvidia" if "[10de]" in line else "amd" if "[1002]" in line else "intel" if "[8086]" in line else "other"
+        name = re.findall(r'"([^"]*)"', line)
+        name = name[2] if len(name) > 2 else line
+        name = re.sub(r"\s*\[[0-9a-f]{4}\]", "", name)
+        gpus.append({"vendor": vend, "name": name.strip(), "vram": 0.0})
+    # graphics memory: NVIDIA from its driver, AMD from the kernel
+    if any(g["vendor"] == "nvidia" for g in gpus):
+        v = sh("nvidia-smi", "--query-gpu=memory.total", "--format=csv,noheader,nounits").split()
+        n = [g for g in gpus if g["vendor"] == "nvidia"]
+        for g, x in zip(n, v):
+            try:
+                g["vram"] = round(int(x) / 1024, 1)
+            except ValueError:
+                pass
+    for card in sorted(Path("/sys/class/drm").glob("card[0-9]")):
+        f = card / "device/mem_info_vram_total"
+        vend = (card / "device/vendor").read_text().strip() if (card / "device/vendor").exists() else ""
+        if f.exists() and vend == "0x1002":
+            v = round(int(f.read_text()) / 1073741824, 1)
+            for g in gpus:
+                if g["vendor"] == "amd" and g["vram"] == 0:
+                    g["vram"] = v
+                    break
+    best = max(gpus, key=lambda g: g["vram"], default=None)
+    dedicated = best if best and best["vendor"] in ("nvidia", "amd") and best["vram"] >= 3.5 else None
+    free = shutil.disk_usage(HOME).free / 1e9
+    cores = os.cpu_count() or 2
+    # the biggest size that runs well here
+    rec = "tiny"
+    for size in ORDER:
+        ram_need, vram_need = NEED[size]
+        if (dedicated and dedicated["vram"] >= vram_need) or (mem >= ram_need and (size != "medium" or cores >= 8) and size != "large") \
+                or (size == "large" and mem >= 30 and cores >= 12):
+            rec = size
+    if MODELS[rec]["gb"] + 0.5 > free:
+        fits = [s for s in ORDER if MODELS[s]["gb"] + 0.5 <= free]
+        rec = fits[-1] if fits else "tiny"
+    return {"cpu": short or "?", "cores": cores, "ram": round(mem), "gpu": dedicated or best, "dedicated": bool(dedicated),
+            "free": round(free), "recommend": rec, "backend": "gpu" if dedicated else "cpu",
+            "models": {k: {"name": v["name"], "gb": v["gb"]} for k, v in MODELS.items()}}
+
+
+def status():
+    c = cfg()
+    model = DIR / "model.gguf"
+    srv = find_server()
+    return {"installed": model.exists() and bool(srv), "tier": c.get("tier", ""), "backend": c.get("backend", ""),
+            "name": MODELS.get(c.get("tier", ""), {}).get("name", ""),
+            "size": round(model.stat().st_size / 1e9, 1) if model.exists() else 0,
+            "online": bool(c.get("online")), "provider": c.get("provider", ""), "prefer": c.get("prefer", "offline"),
+            "running": server_up()}
+
+
+# ---------------------------------------------------------------- downloads
+UA = {"User-Agent": "Udaya-OS"}
+
+
+def fetch_json(url):
+    with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=20) as r:
+        return json.loads(r.read().decode())
+
+
+def llama_asset(backend):
+    """The newest llama.cpp release built for Ubuntu x64 (runs on Debian): with Vulkan for a
+    graphics card (NVIDIA, AMD and Intel alike), plain for the processor."""
+    want = re.compile(r"bin-ubuntu-vulkan-x64\.(zip|tar\.gz)$" if backend == "gpu" else r"bin-ubuntu-x64\.(zip|tar\.gz)$")
+    for rel in fetch_json("https://api.github.com/repos/ggml-org/llama.cpp/releases?per_page=15"):
+        if rel.get("draft") or rel.get("prerelease"):
+            continue
+        for a in rel.get("assets", []):
+            if want.search(a["name"]):
+                return a["browser_download_url"], a.get("size", 0), rel["tag_name"]
+    raise RuntimeError("no llama.cpp build found for this computer")
+
+
+def download(url, dest, what, done_before=0, total_all=0):
+    part = dest.with_suffix(dest.suffix + ".part")
+    have = part.stat().st_size if part.exists() else 0
+    req = urllib.request.Request(url, headers={**UA, **({"Range": f"bytes={have}-"} if have else {})})
+    with urllib.request.urlopen(req, timeout=60) as r:
+        if have and r.status != 206:              # the server can't resume: start again
+            have = 0
+            part.unlink(missing_ok=True)
+        size = int(r.headers.get("Content-Length") or 0) + have
+        last = 0
+        with open(part, "ab") as f:
+            while True:
+                b = r.read(1 << 20)
+                if not b:
+                    break
+                f.write(b)
+                have += len(b)
+                if time.monotonic() - last > 0.4:
+                    last = time.monotonic()
+                    emit(stage=what, done=done_before + have, total=total_all or size)
+    if size and part.stat().st_size < size:
+        raise RuntimeError("download cut short: try again")
+    part.replace(dest)
+    return have
+
+
+def find_server():
+    for p in sorted((DIR / "llama").rglob("llama-server")) if (DIR / "llama").exists() else []:
+        if p.is_file() and os.access(p, os.X_OK):
+            return p
+    return None
+
+
+def install(tier, backend=None):
+    if tier not in MODELS:
+        raise SystemExit("sizes: " + ", ".join(ORDER))
+    info = detect()
+    backend = backend or info["backend"]
+    if MODELS[tier]["gb"] + 0.3 > info["free"]:
+        emit(stage="error", text="not enough free space")
+        return 1
+    DIR.mkdir(parents=True, exist_ok=True)
+    stop()
+    # 1. llama.cpp (about 30 MB), unless the same kind is already here
+    c = cfg()
+    if not find_server() or c.get("backend") != backend:
+        url, size, tag = llama_asset(backend)
+        arc = DIR / ("llama" + (".zip" if url.endswith(".zip") else ".tar.gz"))
+        emit(stage="engine", done=0, total=size)
+        download(url, arc, "engine")
+        shutil.rmtree(DIR / "llama", ignore_errors=True)
+        (DIR / "llama").mkdir()
+        if arc.suffix == ".zip":
+            with zipfile.ZipFile(arc) as z:
+                for m in z.infolist():
+                    z.extract(m, DIR / "llama")
+                    mode = (m.external_attr >> 16) & 0o777
+                    if mode:
+                        os.chmod(DIR / "llama" / m.filename, mode)
+        else:
+            with tarfile.open(arc) as tf:
+                tf.extractall(DIR / "llama", filter="data")
+        arc.unlink(missing_ok=True)
+        for p in (DIR / "llama").rglob("*"):
+            if p.is_file() and (p.name.startswith("llama-") or ".so" in p.name):
+                p.chmod(p.stat().st_mode | 0o755)
+        c.update(backend=backend, engine=tag)
+    srv = find_server()
+    ok = False
+    if srv:
+        try:
+            ok = subprocess.run([str(srv), "--version"], capture_output=True, env=env_for(srv), timeout=30).returncode == 0
+        except (OSError, subprocess.SubprocessError):
+            ok = False
+    if not ok:
+        if backend == "gpu":                      # the graphics card's driver can't run it: the processor can
+            emit(stage="engine", text="graphics card not usable, using the processor")
+            return install(tier, "cpu")
+        emit(stage="error", text="the AI program does not start on this computer")
+        return 1
+    # 2. the model
+    m = MODELS[tier]
+    old = cfg().get("tier")
+    if old != tier or not (DIR / "model.gguf").exists():
+        (DIR / "model.gguf").unlink(missing_ok=True)
+        download(m["url"], DIR / "model.gguf.dl", "model")
+        with open(DIR / "model.gguf.dl", "rb") as f:
+            if f.read(4) != b"GGUF":
+                (DIR / "model.gguf.dl").unlink()
+                emit(stage="error", text="the model file is not right: try again")
+                return 1
+        (DIR / "model.gguf.dl").replace(DIR / "model.gguf")
+    c.update(tier=tier, prefer=c.get("prefer", "offline"))
+    save_cfg(c)
+    emit(stage="done", name=m["name"], backend=c["backend"])
+    return 0
+
+
+def remove():
+    stop()
+    shutil.rmtree(DIR, ignore_errors=True)
+    c = cfg()
+    for k in ("tier", "backend", "engine"):
+        c.pop(k, None)
+    save_cfg(c)
+    emit(stage="removed")
+
+
+# ---------------------------------------------------------------- the offline model
+def env_for(srv):
+    e = dict(os.environ)
+    e["LD_LIBRARY_PATH"] = str(srv.parent) + (":" + e["LD_LIBRARY_PATH"] if e.get("LD_LIBRARY_PATH") else "")
+    return e
+
+
+def server_up():
+    try:
+        with urllib.request.urlopen(f"http://127.0.0.1:{PORT}/health", timeout=1) as r:
+            return r.status == 200
+    except Exception:
+        return False
+
+
+def start():
+    if server_up():
+        return True
+    srv = find_server()
+    model = DIR / "model.gguf"
+    if not srv or not model.exists():
+        return False
+    RUN.mkdir(parents=True, exist_ok=True)
+    c = cfg()
+    threads = max(1, (os.cpu_count() or 2) - (1 if (os.cpu_count() or 2) > 2 else 0))
+    cmd = [str(srv), "-m", str(model), "--host", "127.0.0.1", "--port", str(PORT), "-c", "4096", "-t", str(threads),
+           *(["--no-webui"] if "--no-webui" in sh(str(srv), "--help", timeout=10) else [])]
+    if c.get("backend") == "gpu":
+        cmd += ["-ngl", "99"]
+    log = open(RUN / "server.log", "w")
+    p = subprocess.Popen(cmd, stdout=log, stderr=log, env=env_for(srv), start_new_session=True)
+    (RUN / "server.pid").write_text(str(p.pid))
+    # the watcher: quits the model after IDLE seconds without a question
+    subprocess.Popen([sys.executable, __file__, "_idle"], start_new_session=True,
+                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    for _ in range(240):                          # loading a model can take a while on a laptop
+        if server_up():
+            return True
+        if p.poll() is not None:
+            return False
+        time.sleep(0.5)
+    return False
+
+
+def stop():
+    try:
+        pid = int((RUN / "server.pid").read_text())
+        os.killpg(pid, signal.SIGTERM)
+    except (OSError, ValueError):
+        pass
+    (RUN / "server.pid").unlink(missing_ok=True)
+
+
+def idle_watch():
+    while True:
+        time.sleep(30)
+        try:
+            last = (RUN / "last").stat().st_mtime
+        except OSError:
+            last = 0
+        if not (RUN / "server.pid").exists():
+            return
+        if time.time() - last > IDLE:
+            stop()
+            return
+
+
+def language_name():
+    try:
+        sys.path.insert(0, "/usr/lib/udaya/python")
+        import udaya_ui as U
+        return {"te": "Telugu", "hi": "Hindi", "ta": "Tamil", "kn": "Kannada", "ml": "Malayalam", "mr": "Marathi",
+                "bn": "Bengali"}.get(U.language(), "English")
+    except Exception:
+        return "English"
+
+
+def system_prompt():
+    lang = language_name()
+    return ("You are Udaya, the helpful assistant built into Udaya OS, a Linux computer used by students and families in India. "
+            "Answer clearly and briefly, in plain words. Use short paragraphs or a short list. "
+            f"Reply in the language the person writes in; their computer's language is {lang}. "
+            "If they ask about this computer's settings, point them to Settings or Ask Udaya.")
+
+
+def stream(url, body, headers):
+    req = urllib.request.Request(url, data=json.dumps(body).encode(), headers={"Content-Type": "application/json", **headers})
+    with urllib.request.urlopen(req, timeout=300) as r:
+        for raw in r:
+            line = raw.decode(errors="replace").strip()
+            if not line.startswith("data:"):
+                continue
+            data = line[5:].strip()
+            if data == "[DONE]":
+                break
+            try:
+                d = json.loads(data)["choices"][0].get("delta", {})
+            except (ValueError, KeyError, IndexError):
+                continue
+            if d.get("content"):
+                sys.stdout.write(json.dumps({"t": d["content"]}, ensure_ascii=False) + "\n")
+                sys.stdout.flush()
+
+
+def chat(q, source=None):
+    c = cfg()
+    source = source or ("offline" if (DIR / "model.gguf").exists() and c.get("prefer", "offline") == "offline" else "online")
+    msgs = [{"role": "system", "content": system_prompt()}, {"role": "user", "content": q}]
+    if source == "offline":
+        RUN.mkdir(parents=True, exist_ok=True)
+        (RUN / "last").touch()
+        if not start():
+            print("offline AI did not start (see " + str(RUN / "server.log") + ")", file=sys.stderr)
+            return 1
+        stream(f"http://127.0.0.1:{PORT}/v1/chat/completions",
+               {"messages": msgs, "stream": True, "temperature": 0.6, "max_tokens": 700}, {})
+        (RUN / "last").touch()
+        return 0
+    if not (c.get("online") and c.get("key") and c.get("base_url")):
+        print("online AI is not set up", file=sys.stderr)
+        return 1
+    stream(c["base_url"].rstrip("/") + "/chat/completions",
+           {"model": c.get("model", ""), "messages": msgs, "stream": True, "temperature": 0.6},
+           {"Authorization": "Bearer " + c["key"]})
+    return 0
+
+
+def main(a):
+    cmd = a[0] if a else "status"
+    if cmd == "detect":
+        print(json.dumps(detect()))
+    elif cmd == "status":
+        print(json.dumps(status()))
+    elif cmd == "install":
+        try:
+            return install(a[1] if len(a) > 1 else detect()["recommend"], a[2] if len(a) > 2 else None)
+        except Exception as e:                    # no internet, a moved file, ...
+            emit(stage="error", text=str(e)[:200])
+            return 1
+    elif cmd == "remove":
+        remove()
+    elif cmd == "stop":
+        stop()
+    elif cmd == "_idle":
+        idle_watch()
+    elif cmd == "chat":
+        rest = a[1:]
+        src = None
+        if rest[:1] == ["--source"]:
+            src, rest = rest[1], rest[2:]
+        try:
+            return chat(" ".join(rest), src)
+        except Exception as e:
+            print(str(e)[:300], file=sys.stderr)
+            return 1
+    else:
+        print(__doc__)
+        return 2
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]) or 0)
