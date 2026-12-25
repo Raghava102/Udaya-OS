@@ -1677,21 +1677,36 @@ class AiPage(S.Page):
         # offline AI
         self.add(S.label(tr("ai_offline"), "h2"))
         self.add(S.label(tr("ai_offline_sub"), "note"))
-        rec = self.hw.get("recommend", "tiny")
+        rec = self.hw.get("recommend", "gemma3-1b")
+        models = self.hw.get("models", {})
+        # every model, under the memory it needs; the suggested one is ticked
         self.size = QtWidgets.QComboBox()
-        need = {"tiny": (3, 2), "small": (7, 4), "medium": (15, 8), "large": (30, 16)}
-        for k in ("tiny", "small", "medium", "large"):
-            m = self.hw.get("models", {}).get(k, {})
-            label = f"{tr('ai_' + k)} · {m.get('name', '')} · {m.get('gb', 0):g} GB"
-            if k == rec:
-                label += "  ✓ " + tr("ai_rec")
-            elif (g.get("vram", 0) or 0) < need[k][1] and self.hw.get("ram", 0) < need[k][0]:
-                label += "  · " + tr("ai_toobig")
-            self.size.addItem(label, k)
+        self.size.setMaxVisibleItems(16)
+        tag = {"good": "", "slow": tr("ai_slow"), "big": tr("ai_toobig"), "space": tr("ai_nospace")}
+        for grp in self.hw.get("groups", []):
+            ids = [k for k, m in models.items() if m.get("group") == grp]
+            if not ids:
+                continue
+            self.size.addItem("—  " + tr("ai_g_" + grp) + "  —", None)
+            it = self.size.model().item(self.size.count() - 1)
+            it.setEnabled(False)
+            for k in ids:
+                m = models[k]
+                label = f"{m['name']} · {m['gb']:g} GB"
+                if k == rec:
+                    label += "  ✓ " + tr("ai_rec")
+                elif tag.get(m.get("state"), ""):
+                    label += "  · " + tag[m["state"]]
+                self.size.addItem(label, k)
         st = self.status()
         cur = st.get("tier") or rec
-        self.size.setCurrentIndex(["tiny", "small", "medium", "large"].index(cur) if cur in ("tiny", "small", "medium", "large") else 0)
+        i = self.size.findData(cur)
+        self.size.setCurrentIndex(i if i >= 0 else max(0, self.size.findData(rec)))
         self.add(S.row_card(tr("ai_size"), tr("ai_size_sub"), self.size))
+        self.about = S.label("", "note")
+        self.add(self.about)
+        self.size.currentIndexChanged.connect(self.describe)
+        self.describe()
         self.state = S.label("", "note")
         self.bar = QtWidgets.QProgressBar()
         self.bar.setTextVisible(False)
@@ -1750,7 +1765,7 @@ class AiPage(S.Page):
             return {}
 
     def show_state(self):
-        st = self.status()
+        st = self._st = self.status()
         if st.get("installed"):
             self.state.setText(tr("ai_ready").replace("{name}", st.get("name", "")).replace("{size}", f"{st.get('size', 0):g}")
                                + " · " + (tr("ai_on_gpu") if st.get("backend") == "gpu" else tr("ai_on_cpu")))
@@ -1760,6 +1775,17 @@ class AiPage(S.Page):
             self.state.setText(tr("ai_notyet"))
             self.dl.setText(tr("ai_download"))
             self.rm.hide()
+
+    def describe(self, *_):
+        m = self.hw.get("models", {}).get(self.size.currentData() or "", {})
+        if not m:
+            self.about.setText("")
+            return
+        need = tr("ai_need").format(ram=f"{m['ram']:g}", vram=f"{m['vram']:g}")
+        self.about.setText(tr("ai_n_" + m.get("note", "langs")) + "  " + need)
+        st = getattr(self, "_st", None)
+        if st and st.get("installed") and hasattr(self, "dl"):
+            self.dl.setText(tr("ai_change") if st.get("tier") != self.size.currentData() else tr("ai_installed"))
 
     def install(self):
         if self.proc is not None:
