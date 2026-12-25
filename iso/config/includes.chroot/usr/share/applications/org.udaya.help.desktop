@@ -1,0 +1,18 @@
+[Desktop Entry]
+Type=Application
+Name=Help
+Name[te]=సహాయం
+Name[hi]=सहायता
+Name[ta]=உதவி
+Name[kn]=ಸಹಾಯ
+Name[ml]=സഹായം
+Name[mr]=मदत
+Name[bn]=সাহায্য
+Comment=How to do things in Udaya, and fixes when something isn't working
+Exec=udaya-help %u
+Icon=help-browser
+Categories=System;Utility;Documentation;
+Keywords=help;how;fix;problem;wifi;sound;support;yelp;
+MimeType=x-scheme-handler/help;x-scheme-handler/ghelp;
+StartupWMClass=org.udaya.help
+Terminal=false

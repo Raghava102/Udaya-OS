@@ -352,11 +352,29 @@ systemctl enable udaya-boot-time.service >/dev/null 2>&1 || :
 mkdir -p /etc/initramfs-tools/conf.d
 printf 'FRAMEBUFFER=y\n' > /etc/initramfs-tools/conf.d/udaya-splash
 
-# ---- Boot splash: our own Plymouth theme "udaya": the PC maker's logo, a
-# spinner and the Udaya logo under it (also on the disk-password screen).
-# Debian's themes draw "debian 13" there.
+# ---- Boot splash: our own Plymouth theme "udaya". The sky is the progress:
+# night at power-on, the stars fade, the sky warms to dusk and the sun rises
+# behind the hills (a script theme; pictures from assets/make-splash.py, in
+# /usr/share/udaya/plymouth). Also draws the disk-password card. If Plymouth's
+# script plugin is missing, the older spinner theme below is used instead.
 T=/usr/share/plymouth/themes/udaya
-if [ -d /usr/share/plymouth/themes/spinner ]; then
+PLYLIB=$(dirname "$(find /usr/lib -path '*plymouth*' -name 'script.so' 2>/dev/null | head -n1)" 2>/dev/null)
+if [ -n "$PLYLIB" ] && [ -f "$PLYLIB/script.so" ] && [ -f /usr/share/udaya/plymouth/udaya.script ]; then
+    rm -rf "$T"; mkdir -p "$T"
+    cp /usr/share/udaya/plymouth/*.png /usr/share/udaya/plymouth/udaya.script "$T/"
+    cat > "$T/udaya.plymouth" <<'PLYEOF'
+[Plymouth Theme]
+Name=Udaya
+Description=Udaya OS: dawn over the hills, the sky is the progress
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/udaya
+ScriptFile=/usr/share/plymouth/themes/udaya/udaya.script
+PLYEOF
+    diag "boot splash" "script theme (dawn sky) from $PLYLIB"
+elif [ -d /usr/share/plymouth/themes/spinner ]; then
+    diag "boot splash" "no script plugin: spinner theme"
     rm -rf "$T"; mkdir -p "$T"
     cp -L /usr/share/plymouth/themes/spinner/*.png "$T/" 2>/dev/null || true
     rm -f "$T/watermark.png"; cp "$BRAND/logo-128.png" "$T/watermark.png"

@@ -169,7 +169,7 @@ ShellRoot {
         "libreoffice-writer": "Writer", "libreoffice-calc": "Calc Sheets", "libreoffice-impress": "Impress",
         "libreoffice-draw": "Draw", "libreoffice-math": "Math", "libreoffice-base": "Base",
         "firefox-esr": "Firefox", "vlc": "Media Player", "pavucontrol-qt": "Sound", "system-config-printer": "Printers",
-        "foot": "Terminal", "org.gnome.Cheese": "Camera", "org.udaya.camera": "Camera", "org.gnome.clocks": "Clocks", "org.udaya.clocks": "Clocks", "yelp": "Help", "org.gnome.Yelp": "Help",
+        "foot": "Terminal", "org.gnome.Cheese": "Camera", "org.udaya.camera": "Camera", "org.gnome.clocks": "Clocks", "org.udaya.clocks": "Clocks", "yelp": "Help", "org.gnome.Yelp": "Help", "org.udaya.help": "Help",
         "blueman-manager": "Bluetooth", "nm-connection-editor": "Network", "timeshift-gtk": "Timeshift", "org.udaya.backups": "Backups"
     })
     readonly property var apps: {
@@ -985,7 +985,7 @@ ShellRoot {
         case "logout": Hyprland.dispatch("exit"); break
 
         case "record": Quickshell.execDetached(["/usr/lib/udaya/screen-record"]); if (ccWin.visible) root.closeCc(); break
-        case "calculator": Quickshell.execDetached(["sh", "-c", "gnome-calculator || galculator || kcalc"]); if (ccWin.visible) root.closeCc(); break
+        case "calculator": Quickshell.execDetached(["sh", "-c", "udaya-calculator || gnome-calculator || galculator || kcalc"]); if (ccWin.visible) root.closeCc(); break
         case "dark": root.setDark(!root.darkNow); break
         case "settings-cc": Quickshell.execDetached(["udaya-settings", "--page", "dock"]); if (ccWin.visible) root.closeCc(); break
         case "menu:wifi": case "menu:bluetooth": case "menu:sound":

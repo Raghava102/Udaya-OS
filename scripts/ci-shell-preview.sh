@@ -543,7 +543,7 @@ QI=$!; sleep 6; shot installer-0-welcome
 "$INC/usr/lib/udaya/installer/engine" --disks > "$OUT/engine-disks.json" 2>> "$OUT/installer.log"
 iipc demoFill
 for n in 1 2 3 4 5; do iipc page $n; sleep 1.2; shot "installer-$n"; done
-iipc page 6; sleep 1; shot installer-6-progress
+iipc progress 18; sleep 1.5; shot installer-6-progress
 iipc page 7; sleep 1; shot installer-7-done
 for l in te hi ta; do iipc lang $l; iipc page 3; sleep 1; shot "installer-$l"; done
 iipc lang te; iipc page 0; sleep 1; shot installer-te-welcome

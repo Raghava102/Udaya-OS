@@ -46,7 +46,8 @@ blueman
 udiskie
 grim
 wf-recorder
-gnome-calculator
+# (no gnome-calculator: Udaya has its own Calculator, and gnome-calculator pulled in
+#  GNOME's old Help viewer, yelp; Udaya Help, udaya-help, replaces it)
 # Control Center controls: Timer, Stopwatch and Alarm; Colour Picker; Camera; Read Aloud
 sound-theme-freedesktop
 python3-pyqt6.qtmultimedia

@@ -1,0 +1,793 @@
+#!/usr/bin/python3
+"""Udaya Help: one calm window for "how do I" and "it's not working".
+
+    udaya-help [topic]        wifi | sound | apps | lang | files | keys
+    udaya-help help:<page>    what apps open (Help menus): starts on the topics
+
+First screen: the sun, a search box with an Ask button, and six topics.
+  - Pick a topic: its steps, a little picture of the screen, "Show me" (opens the
+    real setting or app) and, for Wi-Fi and sound, "Fix it for me" (Ask Udaya's checks).
+  - Type a question and press Ask: Udaya answers in a chat, in the same window.
+    Help's own topics answer first; anything else goes to Ask Udaya
+    (/usr/lib/udaya/ask: sums, files, fixes, how-tos, the offline AI).
+Works without the internet, in the 8 languages of Udaya. Replaces GNOME's Help (yelp).
+"""
+import json
+import os
+import shutil
+import sys
+from pathlib import Path
+
+try:
+    from PyQt6 import QtCore, QtGui, QtWidgets
+except ImportError:  # development machines
+    from PySide6 import QtCore, QtGui, QtWidgets
+
+Qt = QtCore.Qt
+HERE = Path(__file__).resolve()
+REPO = HERE.parents[5] if len(HERE.parents) > 5 and (HERE.parents[5] / "i18n").is_dir() else None
+sys.path.insert(0, "/usr/lib/udaya/python")
+if REPO:
+    sys.path.insert(1, str(REPO / "iso/config/includes.chroot/usr/lib/udaya/python"))
+try:
+    import udaya_ui as U
+except Exception:  # noqa: BLE001
+    U = None
+ASK = "/usr/lib/udaya/ask" if Path("/usr/lib/udaya/ask").exists() else (
+    str(REPO / "iso/config/includes.chroot/usr/lib/udaya/ask") if REPO else "")
+SHELL = "/usr/share/udaya-shell"
+
+
+# ---------------------------------------------------------------- words
+def _strings():
+    for f in (Path("/usr/share/udaya/i18n.json"), REPO / "i18n/strings.json" if REPO else None):
+        if f and f.exists():
+            return json.loads(f.read_text())["strings"]
+    return {}
+
+
+STRINGS = _strings()
+
+
+def lang():
+    try:
+        return U.language() if U else "en"
+    except Exception:  # noqa: BLE001
+        return "en"
+
+
+LANG = lang()
+
+
+def tr(key):
+    row = STRINGS.get(key, {})
+    return row.get(LANG) or row.get("en") or key
+
+
+# ---------------------------------------------------------------- colours
+def colours():
+    p = {"dark": True, "bg": "#1b1530", "text": "#ece6f7", "accent": "#ff8a4c", "card": "#241d3a",
+         "line": "#2f2749", "button": "#2a2342", "hover": "#342b52", "sub": "#b9b0cf", "note": "#a49cbb",
+         "faint": "#7d7594", "onAccent": "#1a1430"}
+    try:
+        if U:
+            p.update(U.palette())
+    except Exception:  # noqa: BLE001
+        pass
+    return p
+
+
+C = colours()
+SUN = "#ffce5c"
+
+
+# ---------------------------------------------------------------- topics
+# id, badge letter, badge colour, words that find it (any language), "Show me", Ask's fix question
+TOPICS = [
+    ("wifi", "W", "#5ac8fa", ("wifi", "wi-fi", "internet", "network", "net ", "router", "hotspot", "ఇంటర్నెట్", "వైఫై", "इंटरनेट", "वाईफाई", "नेटवर्क"),
+     ["udaya-settings", "--page", "wifi"], "no internet"),
+    ("sound", "S", "#ffce5c", ("sound", "audio", "speaker", "volume", "headphone", "earphone", "bluetooth", "mic", "సౌండ్", "ఆడియో", "आवाज़", "आवाज", "ध्वनि"),
+     ["udaya-settings", "--page", "sound"], "no sound"),
+    ("apps", "A", "#7ee08a", ("install", "app", "store", "uninstall", "remove", "software", "యాప్", "ऐप"),
+     ["udaya-store"], ""),
+    ("lang", "L", "#ff9fb4", ("language", "telugu", "hindi", "tamil", "kannada", "malayalam", "marathi", "bengali", "keyboard layout", "typing", "భాష", "भाषा"),
+     ["udaya-settings", "--page", "language"], ""),
+    ("files", "B", "#c9a2ff", ("backup", "back up", "files", "usb", "copy my", "restore", "బ్యాకప్", "बैकअप"),
+     ["udaya-backups"], ""),
+    ("keys", "K", "#ffb07a", ("shortcut", "keys", "hotkey", "super", "షార్ట్‌కట్", "शॉर्टकट"),
+     ["qs", "-p", SHELL, "ipc", "call", "keys", "toggle"], ""),
+]
+TOPIC = {t[0]: t for t in TOPICS}
+
+
+def topic_steps(tid):
+    return [tr(f"hl_{tid}_{n}") for n in (1, 2, 3)]
+
+
+def find_topic(q):
+    q = " " + q.lower() + " "
+    for t in TOPICS:
+        if any(w in q for w in t[3]):
+            return t[0]
+    return ""
+
+
+def wants_fix(q):
+    q = q.lower()
+    return any(w in q for w in ("not ", "no ", "problem", "slow", "fix", "broken", "ravatledu", "raadu", "kaledu", "రావట్లేదు", "नहीं", "खराब"))
+
+
+def run_detached(cmd):
+    if cmd and shutil.which(cmd[0]):
+        QtCore.QProcess.startDetached(cmd[0], cmd[1:])
+        return True
+    return False
+
+
+# ---------------------------------------------------------------- drawing
+def sun_mark(size):
+    """The Udaya sun: rays, a half sun and two lines of light under it."""
+    pm = QtGui.QPixmap(size, int(size * 76 / 96))
+    pm.fill(Qt.GlobalColor.transparent)
+    p = QtGui.QPainter(pm)
+    p.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing)
+    p.scale(size / 96, size / 96)
+    p.setPen(Qt.PenStyle.NoPen)
+    p.setBrush(QtGui.QColor(SUN))
+    p.drawEllipse(QtCore.QPointF(48, 46), 18, 18)
+    p.setPen(QtGui.QPen(QtGui.QColor(SUN), 5, cap=Qt.PenCapStyle.RoundCap))
+    for x1, y1, x2, y2 in ((14, 40, 22, 42), (24, 17, 30, 23), (48, 6, 48, 14), (72, 17, 66, 23), (82, 40, 74, 42)):
+        p.drawLine(QtCore.QPointF(x1, y1), QtCore.QPointF(x2, y2))
+    p.setPen(Qt.PenStyle.NoPen)
+    p.setBrush(QtGui.QColor("#ff8a4c"))
+    p.drawRoundedRect(QtCore.QRectF(14, 56, 68, 6), 3, 3)
+    p.drawRoundedRect(QtCore.QRectF(28, 68, 40, 6), 3, 3)
+    p.end()
+    return pm
+
+
+def badge(letter, colour, size=46):
+    pm = QtGui.QPixmap(size, size)
+    pm.fill(Qt.GlobalColor.transparent)
+    p = QtGui.QPainter(pm)
+    p.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing)
+    p.setPen(Qt.PenStyle.NoPen)
+    p.setBrush(QtGui.QColor(colour))
+    p.drawRoundedRect(QtCore.QRectF(0, 0, size, size), size * 0.3, size * 0.3)
+    f = QtGui.QFont("Inter Display")
+    f.setPixelSize(int(size * 0.44))
+    f.setWeight(QtGui.QFont.Weight.DemiBold)
+    p.setFont(f)
+    p.setPen(QtGui.QColor("#1a1420"))
+    p.drawText(QtCore.QRectF(0, 0, size, size), Qt.AlignmentFlag.AlignCenter, letter)
+    p.end()
+    return pm
+
+
+def number_dot(text, colour="#ff8a4c", size=32):
+    pm = QtGui.QPixmap(size, size)
+    pm.fill(Qt.GlobalColor.transparent)
+    p = QtGui.QPainter(pm)
+    p.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing)
+    p.setPen(Qt.PenStyle.NoPen)
+    p.setBrush(QtGui.QColor(colour))
+    p.drawEllipse(QtCore.QRectF(0, 0, size, size))
+    f = QtGui.QFont("Inter")
+    f.setPixelSize(int(size * 0.45))
+    f.setWeight(QtGui.QFont.Weight.DemiBold)
+    p.setFont(f)
+    p.setPen(QtGui.QColor("#1a1420"))
+    p.drawText(QtCore.QRectF(0, 0, size, size), Qt.AlignmentFlag.AlignCenter, text)
+    p.end()
+    return pm
+
+
+class Picture(QtWidgets.QWidget):
+    """A little picture of the screen: the top bar, with the thing to click glowing."""
+    def __init__(self):
+        super().__init__()
+        self.tid = "wifi"
+        self.glow = False
+        self.setFixedSize(340, 210)
+        self.t = 0.0
+        self.timer = QtCore.QTimer(self, interval=40, timeout=self.tick)
+
+    def show_topic(self, tid):
+        self.tid, self.glow = tid, False
+        self.timer.stop()
+        self.update()
+
+    def light(self):
+        self.glow = True
+        if not reduce_motion():
+            self.timer.start()
+        self.update()
+
+    def tick(self):
+        self.t = (self.t + 0.04) % 1.0
+        self.update()
+
+    def paintEvent(self, _):
+        p = QtGui.QPainter(self)
+        p.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing)
+        r = QtCore.QRectF(self.rect())
+        path = QtGui.QPainterPath()
+        path.addRoundedRect(r, 20, 20)
+        g = QtGui.QLinearGradient(0, 0, 0, r.height())
+        g.setColorAt(0, QtGui.QColor("#3a2a6a"))
+        g.setColorAt(1, QtGui.QColor("#a35f86"))
+        p.fillPath(path, g)
+        p.setClipPath(path)
+        # hills
+        hills = QtGui.QPainterPath()
+        hills.moveTo(0, r.height() * 0.78)
+        hills.cubicTo(r.width() * 0.3, r.height() * 0.68, r.width() * 0.6, r.height() * 0.82, r.width(), r.height() * 0.72)
+        hills.lineTo(r.width(), r.height())
+        hills.lineTo(0, r.height())
+        p.fillPath(hills, QtGui.QColor("#2a1a52"))
+        # top bar
+        p.fillRect(QtCore.QRectF(0, 0, r.width(), 32), QtGui.QColor(20, 14, 40, 170))
+        f = QtGui.QFont("Inter")
+        f.setPixelSize(11)
+        p.setFont(f)
+        p.setPen(QtGui.QColor("#fff5eb"))
+        p.drawText(QtCore.QRectF(12, 0, 120, 32), Qt.AlignmentFlag.AlignVCenter, "Fri 10:38")
+        p.drawText(QtCore.QRectF(r.width() - 44, 0, 36, 32), Qt.AlignmentFlag.AlignVCenter, "86%")
+        spots = {"wifi": r.width() - 92, "sound": r.width() - 66}
+        for name, x in spots.items():
+            on = self.glow and name == self.tid
+            if on:
+                a = int(200 * (1 - self.t)) if self.timer.isActive() else 0
+                p.setPen(Qt.PenStyle.NoPen)
+                p.setBrush(QtGui.QColor(255, 206, 92, a))
+                rad = 12 + 14 * self.t
+                p.drawEllipse(QtCore.QPointF(x + 10, 16), rad, rad)
+                p.setBrush(QtGui.QColor(255, 206, 92, 120))
+                p.drawRoundedRect(QtCore.QRectF(x - 2, 5, 24, 22), 7, 7)
+            p.setPen(QtGui.QPen(QtGui.QColor("#fff5eb"), 1.6, cap=Qt.PenCapStyle.RoundCap))
+            p.setBrush(Qt.BrushStyle.NoBrush)
+            if name == "wifi":
+                for k, w in enumerate((8, 5.5, 3)):
+                    p.drawArc(QtCore.QRectF(x + 10 - w, 18 - w + k * 0, 2 * w, 2 * w).translated(0, 2), 45 * 16, 90 * 16)
+            else:
+                speaker = QtGui.QPolygonF([QtCore.QPointF(x + 4, 13), QtCore.QPointF(x + 8, 13), QtCore.QPointF(x + 12, 9),
+                                           QtCore.QPointF(x + 12, 23), QtCore.QPointF(x + 8, 19), QtCore.QPointF(x + 4, 19)])
+                p.drawPolygon(speaker)
+                p.drawArc(QtCore.QRectF(x + 11, 11, 8, 10), -60 * 16, 120 * 16)
+        # what opens: a network list, a volume slider, or the app as a big tile
+        if self.glow and self.tid == "wifi":
+            box = QtCore.QRectF(r.width() - 200, 42, 186, 112)
+            p.setPen(Qt.PenStyle.NoPen)
+            p.setBrush(QtGui.QColor("#1b1530"))
+            p.drawRoundedRect(box, 12, 12)
+            f.setPixelSize(12)
+            p.setFont(f)
+            for i, name in enumerate(("Home_5G", "Office", "Phone hotspot")):
+                row = QtCore.QRectF(box.x() + 8, box.y() + 8 + i * 33, box.width() - 16, 28)
+                if i == 0:
+                    p.setBrush(QtGui.QColor("#ff8a4c"))
+                    p.drawRoundedRect(row, 8, 8)
+                p.setPen(QtGui.QColor("#1a1420") if i == 0 else QtGui.QColor("#fff5eb"))
+                p.drawText(row.adjusted(10, 0, 0, 0), Qt.AlignmentFlag.AlignVCenter, name)
+                p.setPen(Qt.PenStyle.NoPen)
+        elif self.glow and self.tid == "sound":
+            box = QtCore.QRectF(r.width() - 200, 42, 186, 64)
+            p.setPen(Qt.PenStyle.NoPen)
+            p.setBrush(QtGui.QColor("#1b1530"))
+            p.drawRoundedRect(box, 12, 12)
+            p.setBrush(QtGui.QColor(255, 245, 235, 50))
+            p.drawRoundedRect(QtCore.QRectF(box.x() + 14, box.y() + 28, box.width() - 28, 8), 4, 4)
+            p.setBrush(QtGui.QColor("#ffce5c"))
+            p.drawRoundedRect(QtCore.QRectF(box.x() + 14, box.y() + 28, (box.width() - 28) * 0.7, 8), 4, 4)
+        elif self.tid not in ("wifi", "sound"):
+            t = TOPIC[self.tid]
+            pm = badge(t[1], t[2], 76)
+            p.drawPixmap(int(r.width() / 2 - 38), int(r.height() / 2 - 30), pm)
+        p.end()
+
+
+def reduce_motion():
+    try:
+        return open(os.path.expanduser("~/.config/udaya/lite")).read().strip() == "1"
+    except OSError:
+        return False
+
+
+# ---------------------------------------------------------------- style
+def qss():
+    c = C
+    return f"""
+QWidget#help {{ background: {c['bg']}; }}
+QWidget {{ color: {c['text']}; font-family: "Inter", "Noto Sans Telugu", "Noto Sans Devanagari", "Noto Sans Tamil",
+           "Noto Sans Kannada", "Noto Sans Malayalam", "Noto Sans Bengali", sans-serif; font-size: 15px; }}
+QLabel {{ background: transparent; }}
+QLabel#big {{ font-family: "Inter Display", "Inter"; font-size: 46px; font-weight: 600; }}
+QLabel#title {{ font-family: "Inter Display", "Inter"; font-size: 34px; font-weight: 600; }}
+QLabel#hint {{ color: {c['note']}; font-size: 14px; }}
+QLabel#step {{ font-size: 17px; }}
+QLabel#note {{ color: {c['note']}; font-size: 14px; }}
+QFrame#search {{ background: {c['card']}; border: 1px solid {c['line']}; border-radius: 28px; }}
+QFrame#search QLineEdit {{ background: transparent; border: none; font-size: 17px; padding: 0 4px; }}
+QPushButton {{ background: {c['button']}; border: 1px solid {c['line']}; border-radius: 18px; padding: 9px 22px; font-size: 15px; }}
+QPushButton:hover {{ background: {c['hover']}; }}
+QPushButton#primary {{ background: {c['accent']}; color: {c['onAccent']}; border: none; font-weight: 600; }}
+QPushButton#primary:hover {{ background: {c.get('accentHover', c['accent'])}; }}
+QPushButton#gold {{ background: {SUN}; color: #1a1420; border: none; font-weight: 600; }}
+QPushButton#link {{ background: transparent; border: none; color: {SUN}; padding: 4px 0; text-align: left; font-size: 14px; }}
+QPushButton#topic {{ background: {c['card']}; border: none; border-radius: 18px; padding: 0; text-align: left; }}
+QPushButton#topic:hover {{ background: {c['hover']}; }}
+QPushButton#send {{ background: {c['accent']}; color: {c['onAccent']}; border: none; border-radius: 20px; padding: 0; font-size: 18px; font-weight: 700; }}
+QFrame#me {{ background: {c['accent']}; border-radius: 18px; }}
+QFrame#me QLabel {{ color: {c['onAccent']}; font-weight: 500; }}
+QFrame#udaya {{ background: {c['card']}; border-radius: 18px; }}
+QFrame#good {{ background: rgba(126, 224, 138, 36); border: 1px solid rgba(126, 224, 138, 110); border-radius: 16px; }}
+QScrollArea, QScrollArea > QWidget > QWidget {{ background: transparent; border: none; }}
+QScrollBar:vertical {{ background: transparent; width: 8px; }}
+QScrollBar::handle:vertical {{ background: {c['line']}; border-radius: 4px; min-height: 30px; }}
+QScrollBar::add-line, QScrollBar::sub-line {{ height: 0; }}
+"""
+
+
+# ---------------------------------------------------------------- the window
+class Help(QtWidgets.QWidget):
+    def __init__(self, start=""):
+        super().__init__()
+        self.setObjectName("help")
+        self.setWindowTitle(tr("hl_title"))
+        self.setWindowIcon(QtGui.QIcon.fromTheme("help-browser", QtGui.QIcon.fromTheme("udaya-logo")))
+        scr = QtGui.QGuiApplication.primaryScreen()
+        avail = scr.availableGeometry() if scr else QtCore.QRect(0, 0, 1366, 768)
+        self.resize(min(1040, int(avail.width() * 0.82)), min(640, int(avail.height() - 140)))
+        self.setMinimumSize(min(680, int(avail.width() * 0.9)), min(480, int(avail.height() * 0.8)))
+        lay = QtWidgets.QVBoxLayout(self)
+        lay.setContentsMargins(56, 30, 56, 30)
+        self.stack = QtWidgets.QStackedWidget()
+        lay.addWidget(self.stack)
+        self.build_home()
+        self.build_topic()
+        self.build_chat()
+        self.proc = None
+        if start in TOPIC:
+            self.open_topic(start)
+
+    # ---- first screen
+    def build_home(self):
+        w = QtWidgets.QWidget()
+        lay = QtWidgets.QVBoxLayout(w)
+        lay.setContentsMargins(0, 0, 0, 0)
+        lay.setSpacing(12)
+        sun = QtWidgets.QLabel()
+        sun.setPixmap(sun_mark(76))
+        sun.setAlignment(Qt.AlignmentFlag.AlignHCenter)
+        lay.addWidget(sun)
+        big = QtWidgets.QLabel(tr("hl_title"))
+        big.setObjectName("big")
+        big.setAlignment(Qt.AlignmentFlag.AlignHCenter)
+        lay.addWidget(big)
+        lay.addSpacing(4)
+        row = QtWidgets.QHBoxLayout()
+        row.addStretch(1)
+        self.search, self.query = self.search_box(tr("hl_ph"), tr("hl_ask"), lambda: self.ask(self.query.text()))
+        self.search.setMaximumWidth(680)
+        self.search.setMinimumWidth(420)
+        row.addWidget(self.search, 4)
+        row.addStretch(1)
+        lay.addLayout(row)
+        hint = QtWidgets.QLabel(tr("hl_hint"))
+        hint.setObjectName("hint")
+        hint.setAlignment(Qt.AlignmentFlag.AlignHCenter)
+        lay.addWidget(hint)
+        lay.addSpacing(6)
+        grid = QtWidgets.QGridLayout()
+        grid.setSpacing(12)
+        for n, t in enumerate(TOPICS):
+            grid.addWidget(self.topic_button(t), n // 2, n % 2)
+        lay.addLayout(grid)
+        lay.addStretch(1)
+        self.stack.addWidget(w)
+
+    def search_box(self, placeholder, label, go):
+        box = QtWidgets.QFrame()
+        box.setObjectName("search")
+        box.setFixedHeight(56)
+        h = QtWidgets.QHBoxLayout(box)
+        h.setContentsMargins(22, 6, 7, 6)
+        h.setSpacing(10)
+        icon = QtWidgets.QLabel()
+        icon.setPixmap(self.search_icon())
+        h.addWidget(icon)
+        edit = QtWidgets.QLineEdit()
+        edit.setPlaceholderText(placeholder)
+        edit.returnPressed.connect(go)
+        h.addWidget(edit, 1)
+        b = QtWidgets.QPushButton(label)
+        b.setObjectName("primary")
+        b.setFixedHeight(42)
+        b.setCursor(Qt.CursorShape.PointingHandCursor)
+        b.clicked.connect(go)
+        h.addWidget(b)
+        return box, edit
+
+    @staticmethod
+    def search_icon():
+        pm = QtGui.QPixmap(20, 20)
+        pm.fill(Qt.GlobalColor.transparent)
+        p = QtGui.QPainter(pm)
+        p.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing)
+        p.setPen(QtGui.QPen(QtGui.QColor(C["text"]), 1.8, cap=Qt.PenCapStyle.RoundCap))
+        p.drawEllipse(QtCore.QRectF(2, 2, 12, 12))
+        p.drawLine(QtCore.QPointF(12.5, 12.5), QtCore.QPointF(18, 18))
+        p.end()
+        return pm
+
+    def topic_button(self, t):
+        b = QtWidgets.QPushButton()
+        b.setObjectName("topic")
+        b.setCursor(Qt.CursorShape.PointingHandCursor)
+        b.setMinimumHeight(78)
+        h = QtWidgets.QHBoxLayout(b)
+        h.setContentsMargins(18, 12, 20, 12)
+        h.setSpacing(16)
+        ic = QtWidgets.QLabel()
+        ic.setPixmap(badge(t[1], t[2]))
+        ic.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+        h.addWidget(ic)
+        col = QtWidgets.QVBoxLayout()
+        col.setSpacing(2)
+        name = QtWidgets.QLabel(tr(f"hl_{t[0]}"))
+        name.setStyleSheet("font-size: 17px; font-weight: 600;")
+        sub = QtWidgets.QLabel(tr(f"hl_{t[0]}_sub"))
+        sub.setObjectName("note")
+        for x in (name, sub):
+            x.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+            col.addWidget(x)
+        h.addLayout(col, 1)
+        arrow = QtWidgets.QLabel("›")
+        arrow.setStyleSheet(f"color: {C['faint']}; font-size: 22px;")
+        arrow.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+        h.addWidget(arrow)
+        b.clicked.connect(lambda: self.open_topic(t[0]))
+        return b
+
+    def back_link(self):
+        b = QtWidgets.QPushButton("‹ " + tr("hl_back"))
+        b.setObjectName("link")
+        b.setCursor(Qt.CursorShape.PointingHandCursor)
+        b.clicked.connect(self.home)
+        return b
+
+    def home(self):
+        if self.proc:
+            self.proc.kill()
+        self.query.clear()
+        self.stack.setCurrentIndex(0)
+        self.query.setFocus()
+
+    # ---- a topic: steps, a picture, Show me and Fix it
+    def build_topic(self):
+        w = QtWidgets.QWidget()
+        lay = QtWidgets.QVBoxLayout(w)
+        lay.setContentsMargins(0, 0, 0, 0)
+        lay.setSpacing(14)
+        lay.addWidget(self.back_link(), 0, Qt.AlignmentFlag.AlignLeft)
+        body = QtWidgets.QHBoxLayout()
+        body.setSpacing(40)
+        left = QtWidgets.QVBoxLayout()
+        left.setSpacing(16)
+        self.t_title = QtWidgets.QLabel()
+        self.t_title.setObjectName("title")
+        self.t_title.setWordWrap(True)
+        left.addWidget(self.t_title)
+        self.t_steps = []
+        for n in range(3):
+            row = QtWidgets.QHBoxLayout()
+            row.setSpacing(14)
+            dot = QtWidgets.QLabel()
+            dot.setPixmap(number_dot(str(n + 1)))
+            row.addWidget(dot, 0, Qt.AlignmentFlag.AlignTop)
+            txt = QtWidgets.QLabel()
+            txt.setObjectName("step")
+            txt.setWordWrap(True)
+            row.addWidget(txt, 1)
+            left.addLayout(row)
+            self.t_steps.append(txt)
+        left.addStretch(1)
+        btns = QtWidgets.QHBoxLayout()
+        btns.setSpacing(12)
+        self.t_show = QtWidgets.QPushButton(tr("hl_show"))
+        self.t_show.setObjectName("primary")
+        self.t_show.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.t_show.clicked.connect(self.show_me)
+        self.t_fix = QtWidgets.QPushButton(tr("hl_fix"))
+        self.t_fix.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.t_fix.clicked.connect(self.fix_it)
+        btns.addWidget(self.t_show)
+        btns.addWidget(self.t_fix)
+        btns.addStretch(1)
+        left.addLayout(btns)
+        body.addLayout(left, 1)
+        right = QtWidgets.QVBoxLayout()
+        right.setSpacing(12)
+        self.picture = Picture()
+        right.addWidget(self.picture)
+        self.t_note = QtWidgets.QLabel()
+        self.t_note.setObjectName("note")
+        self.t_note.setWordWrap(True)
+        self.t_note.setFixedWidth(340)
+        right.addWidget(self.t_note)
+        self.t_checks = QtWidgets.QVBoxLayout()
+        self.t_checks.setSpacing(8)
+        right.addLayout(self.t_checks)
+        right.addStretch(1)
+        body.addLayout(right)
+        lay.addLayout(body, 1)
+        self.stack.addWidget(w)
+
+    def open_topic(self, tid):
+        self.tid = tid
+        self.t_title.setText(tr(f"hl_{tid}_h"))
+        for lbl, text in zip(self.t_steps, topic_steps(tid)):
+            lbl.setText(text)
+        self.picture.show_topic(tid)
+        self.t_note.setText("")
+        self.t_fix.setVisible(bool(TOPIC[tid][5]) and bool(ASK))
+        self.t_fix.setText(tr("hl_fix"))
+        self.clear(self.t_checks)
+        self.stack.setCurrentIndex(1)
+
+    def show_me(self):
+        self.picture.light()
+        if run_detached(TOPIC[self.tid][4]):
+            self.t_note.setText(tr("hl_opened"))
+
+    def fix_it(self):
+        self.clear(self.t_checks)
+        self.t_fix.setText(tr("hl_checking"))
+        self.run_ask(TOPIC[self.tid][5], self.t_checks, done=lambda: self.t_fix.setText(tr("hl_fix")))
+
+    # ---- the chat: Help's topics first, then Ask Udaya
+    def build_chat(self):
+        w = QtWidgets.QWidget()
+        lay = QtWidgets.QVBoxLayout(w)
+        lay.setContentsMargins(0, 0, 0, 0)
+        lay.setSpacing(12)
+        lay.addWidget(self.back_link(), 0, Qt.AlignmentFlag.AlignLeft)
+        self.scroll = QtWidgets.QScrollArea()
+        self.scroll.setWidgetResizable(True)
+        self.scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        inner = QtWidgets.QWidget()
+        self.chat = QtWidgets.QVBoxLayout(inner)
+        self.chat.setContentsMargins(0, 0, 6, 0)
+        self.chat.setSpacing(14)
+        self.chat.addStretch(1)
+        self.scroll.setWidget(inner)
+        lay.addWidget(self.scroll, 1)
+        box, self.follow = self.search_box(tr("hl_follow"), "↑", lambda: self.ask(self.follow.text()))
+        btn = box.findChild(QtWidgets.QPushButton)
+        btn.setObjectName("send")
+        btn.setFixedSize(42, 42)
+        lay.addWidget(box)
+        self.stack.addWidget(w)
+
+    def bubble(self, me, text=""):
+        f = QtWidgets.QFrame()
+        f.setObjectName("me" if me else "udaya")
+        v = QtWidgets.QVBoxLayout(f)
+        v.setContentsMargins(20, 14, 20, 16)
+        v.setSpacing(10)
+        if text:
+            lbl = QtWidgets.QLabel(text)
+            lbl.setWordWrap(True)
+            lbl.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+            v.addWidget(lbl)
+        row = QtWidgets.QHBoxLayout()
+        if me:
+            row.addStretch(1)
+        row.addWidget(f, 0 if me else 1)
+        if not me:
+            row.addStretch(0)
+            f.setMaximumWidth(720)
+        else:
+            f.setMaximumWidth(520)
+        self.chat.addLayout(row)
+        QtCore.QTimer.singleShot(60, lambda: self.scroll.verticalScrollBar().setValue(self.scroll.verticalScrollBar().maximum()))
+        return v
+
+    def ask(self, q):
+        q = q.strip()
+        if not q:
+            return
+        self.query.clear()
+        self.follow.clear()
+        self.stack.setCurrentIndex(2)
+        self.follow.setFocus()
+        self.bubble(True, q)
+        tid = find_topic(q)
+        if tid and not (wants_fix(q) and TOPIC[tid][5] and ASK):
+            # one of Help's own topics: its steps, with Show me and Fix it
+            v = self.bubble(False, tr(f"hl_{tid}_h") + ". " + tr("hl_steps"))
+            for n, text in enumerate(topic_steps(tid)):
+                row = QtWidgets.QHBoxLayout()
+                row.setSpacing(12)
+                dot = QtWidgets.QLabel()
+                dot.setPixmap(number_dot(str(n + 1), SUN, 26))
+                row.addWidget(dot, 0, Qt.AlignmentFlag.AlignTop)
+                lbl = QtWidgets.QLabel(text)
+                lbl.setWordWrap(True)
+                row.addWidget(lbl, 1)
+                v.addLayout(row)
+            btns = QtWidgets.QHBoxLayout()
+            show = QtWidgets.QPushButton(tr("hl_show"))
+            show.setObjectName("gold")
+            show.clicked.connect(lambda: run_detached(TOPIC[tid][4]))
+            btns.addWidget(show)
+            if TOPIC[tid][5] and ASK:
+                fix = QtWidgets.QPushButton(tr("hl_fix"))
+                fix.setObjectName("primary")
+                fix.clicked.connect(lambda: self.run_ask(TOPIC[tid][5], self.bubble(False)))
+                btns.addWidget(fix)
+            btns.addStretch(1)
+            v.addLayout(btns)
+            return
+        if ASK:
+            self.run_ask(q, self.bubble(False))
+        else:
+            self.bubble(False, tr("hl_none"))
+
+    # ---- Ask Udaya: one card as JSON lines, shown inside a bubble or the topic page
+    def run_ask(self, q, into, done=None):
+        if self.proc and self.proc.state() != QtCore.QProcess.ProcessState.NotRunning:
+            self.proc.kill()
+        thinking = QtWidgets.QLabel(tr("hl_checking"))
+        thinking.setObjectName("note")
+        into.addWidget(thinking)
+        self.proc = QtCore.QProcess(self)
+        buf = {"out": "", "ai": None, "shown": False}
+
+        def line(raw):
+            try:
+                card = json.loads(raw)
+            except ValueError:
+                return
+            if thinking.parent():
+                thinking.hide()
+            buf["shown"] = True
+            k = card.get("kind")
+            if k == "ai_start":
+                buf["ai"] = QtWidgets.QLabel("")
+                buf["ai"].setWordWrap(True)
+                into.addWidget(buf["ai"])
+            elif k == "ai" and buf["ai"] is not None:
+                buf["ai"].setText(buf["ai"].text() + card.get("t", ""))
+            elif k in ("ai_end",):
+                pass
+            else:
+                self.show_card(card, into)
+
+        def read():
+            buf["out"] += bytes(self.proc.readAllStandardOutput()).decode("utf-8", "replace")
+            while "\n" in buf["out"]:
+                raw, buf["out"] = buf["out"].split("\n", 1)
+                line(raw)
+
+        def finished(*_):
+            read()
+            if buf["out"].strip():
+                line(buf["out"])
+            thinking.hide()
+            if not buf["shown"]:
+                lbl = QtWidgets.QLabel(tr("hl_none"))
+                lbl.setWordWrap(True)
+                into.addWidget(lbl)
+            if done:
+                done()
+            QtCore.QTimer.singleShot(60, lambda: self.scroll.verticalScrollBar().setValue(self.scroll.verticalScrollBar().maximum()))
+
+        self.proc.readyReadStandardOutput.connect(read)
+        self.proc.finished.connect(finished)
+        self.proc.start(sys.executable, [ASK, q])     # ask is Python: no exec bit needed
+
+    def show_card(self, card, into):
+        title = card.get("title") or ""
+        if title:
+            t = QtWidgets.QLabel(title)
+            t.setWordWrap(True)
+            t.setStyleSheet("font-size: 17px; font-weight: 600;")
+            into.addWidget(t)
+        if card.get("big"):
+            b = QtWidgets.QLabel(str(card["big"]))
+            b.setStyleSheet("font-family: 'Inter Display', 'Inter'; font-size: 30px; font-weight: 600;")
+            into.addWidget(b)
+        for key in ("sub", "text"):
+            if card.get(key):
+                s = QtWidgets.QLabel(str(card[key]))
+                s.setWordWrap(True)
+                s.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+                into.addWidget(s)
+        for st in card.get("steps") or []:
+            row = QtWidgets.QHBoxLayout()
+            state = st.get("state", "ok")
+            mark = {"ok": ("✓", SUN), "warn": ("!", "#ff8a4c"), "bad": ("!", "#ff6b6b")}.get(state, ("•", C["faint"]))
+            dot = QtWidgets.QLabel()
+            dot.setPixmap(number_dot(mark[0], mark[1], 22))
+            row.addWidget(dot, 0, Qt.AlignmentFlag.AlignTop)
+            lbl = QtWidgets.QLabel(st.get("text", ""))
+            lbl.setWordWrap(True)
+            row.addWidget(lbl, 1)
+            into.addLayout(row)
+        for item in (card.get("items") or [])[:6]:
+            b = QtWidgets.QPushButton(f"{item.get('name', '')}   ·   {item.get('where', '')}")
+            b.setStyleSheet("text-align: left;")
+            b.clicked.connect(lambda _=False, p=item.get("path"): p and run_detached(["xdg-open", p]))
+            into.addWidget(b)
+        btns = card.get("buttons") or []
+        if btns:
+            row = QtWidgets.QHBoxLayout()
+            for n, bt in enumerate(btns[:3]):
+                b = QtWidgets.QPushButton(bt.get("label", ""))
+                if n == 0:
+                    b.setObjectName("primary")
+                b.setCursor(Qt.CursorShape.PointingHandCursor)
+                b.clicked.connect(lambda _=False, bt=bt, b=b: self.press(bt, b, into))
+                row.addWidget(b)
+            row.addStretch(1)
+            into.addLayout(row)
+
+    def press(self, bt, button, into):
+        if "run" in bt:
+            cmd = bt["run"]
+            if isinstance(cmd, str):
+                cmd = ["sh", "-c", cmd]
+            proc = QtCore.QProcess(self)
+            button.setEnabled(False)
+
+            def done(code, _s):
+                ok = QtWidgets.QLabel(("✓ " + tr("hl_fixed")) if code == 0 else tr("hl_none"))
+                ok.setStyleSheet(f"color: {SUN if code == 0 else C['note']}; font-weight: 600;")
+                into.addWidget(ok)
+            proc.finished.connect(done)
+            proc.start(cmd[0], cmd[1:])
+        elif "copy" in bt:
+            QtGui.QGuiApplication.clipboard().setText(bt["copy"])
+        elif "open" in bt:
+            run_detached(["xdg-open", bt["open"]])
+
+    @staticmethod
+    def clear(layout):
+        while layout.count():
+            it = layout.takeAt(0)
+            if it.widget():
+                it.widget().deleteLater()
+            elif it.layout():
+                Help.clear(it.layout())
+
+
+def main():
+    args = [a for a in sys.argv[1:] if not a.startswith("-")]
+    start = ""
+    for a in args:
+        a = a.lower()
+        if a in TOPIC:
+            start = a
+        elif a.startswith("help:"):
+            start = find_topic(a[5:].replace("-", " ").replace("/", " "))
+    QtWidgets.QApplication.setDesktopFileName("org.udaya.help")
+    app = QtWidgets.QApplication(sys.argv)
+    app.setApplicationName("Udaya Help")
+    app.setStyle("Fusion")
+    app.setStyleSheet(qss())
+    w = Help(start)
+    size = os.environ.get("UDAYA_SHOT_SIZE")    # CI previews: a laptop-sized window
+    if size:
+        a, b = map(int, size.split("x"))
+        w.setMinimumSize(0, 0)
+        w.resize(a, b)
+    w.show()
+    shot = os.environ.get("UDAYA_SHOT")         # CI previews: save a picture and quit
+    if shot:
+        QtCore.QTimer.singleShot(int(os.environ.get("UDAYA_SHOT_DELAY", "1200")), lambda: (w.grab().save(shot), app.quit()))
+    return app.exec()
+
+
+if __name__ == "__main__":
+    sys.exit(main())

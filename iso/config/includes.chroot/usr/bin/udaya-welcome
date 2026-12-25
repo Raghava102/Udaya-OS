@@ -158,6 +158,76 @@ def save_language(value):
     (conf / "language").write_text(value + "\n")
 
 
+# the right font for each language's hello
+SCRIPT_FONT = {"te": "Noto Sans Telugu", "hi": "Noto Sans Devanagari", "mr": "Noto Sans Devanagari", "ta": "Noto Sans Tamil",
+               "kn": "Noto Sans Kannada", "ml": "Noto Sans Malayalam", "bn": "Noto Sans Bengali"}
+
+
+def first_name():
+    try:
+        import pwd
+        full = pwd.getpwuid(os.getuid()).pw_gecos.split(",")[0].strip()
+        return (full.split() or [os.environ.get("USER", "")])[0] or os.environ.get("USER", "")
+    except Exception:  # noqa: BLE001
+        return os.environ.get("USER", "")
+
+
+def sun_mark(size):
+    """The Udaya sun: rays, a half sun and two lines of light under it (as in the Welcome design)."""
+    pm = QtGui.QPixmap(size, int(size * 76 / 96))
+    pm.fill(Qt.GlobalColor.transparent)
+    p = QtGui.QPainter(pm)
+    p.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing)
+    p.scale(size / 96, size / 96)
+    p.setPen(QtCore.Qt.PenStyle.NoPen)
+    p.setBrush(QtGui.QColor("#ffce5c"))
+    p.drawEllipse(QtCore.QPointF(48, 46), 18, 18)
+    pen = QtGui.QPen(QtGui.QColor("#ffce5c"), 5, cap=Qt.PenCapStyle.RoundCap)
+    p.setPen(pen)
+    for x1, y1, x2, y2 in ((14, 40, 22, 42), (24, 17, 30, 23), (48, 6, 48, 14), (72, 17, 66, 23), (82, 40, 74, 42)):
+        p.drawLine(QtCore.QPointF(x1, y1), QtCore.QPointF(x2, y2))
+    p.setPen(QtCore.Qt.PenStyle.NoPen)
+    p.setBrush(QtGui.QColor("#ff8a4c"))
+    p.drawRoundedRect(QtCore.QRectF(14, 56, 68, 6), 3, 3)
+    p.drawRoundedRect(QtCore.QRectF(28, 68, 40, 6), 3, 3)
+    p.end()
+    return pm
+
+
+class Dots(QtWidgets.QWidget):
+    """Where you are: one long dot for this step, small ones for the rest."""
+    def __init__(self):
+        super().__init__()
+        self.n, self.cur = 4, 0
+        self.setFixedHeight(12)
+
+    def set(self, n, cur):
+        self.n, self.cur = n, cur
+        self.setFixedWidth(n * 14 + 22)
+        self.update()
+
+    def paintEvent(self, _):
+        p = QtGui.QPainter(self)
+        p.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing)
+        p.setPen(QtCore.Qt.PenStyle.NoPen)
+        x = 0.0
+        for i in range(self.n):
+            w = 30 if i == self.cur else 8
+            p.setBrush(QtGui.QColor("#ff8a4c") if i <= self.cur else QtGui.QColor(128, 120, 150, 140))
+            p.drawRoundedRect(QtCore.QRectF(x, 2, w, 8), 4, 4)
+            x += w + 6
+
+
+# the Welcome look, on top of the theme's colours: pill buttons, a big hello
+WELCOME_QSS = """
+QLabel#hello { background: transparent; }
+QLabel#helloSub { background: transparent; font-size: 20px; color: palette(mid); }
+QPushButton { border-radius: 20px; padding: 10px 26px; font-size: 16px; }
+QPushButton#primary { border-radius: 21px; padding: 11px 32px; font-size: 17px; font-weight: 600; }
+QLabel#title { font-family: "Inter Display", "Inter"; font-size: 32px; font-weight: 600; }
+"""
+
+
 class Card(QtWidgets.QFrame):
     """A clickable tile with a title and a subtitle."""
     toggled = QtCore.pyqtSignal(bool) if hasattr(QtCore, "pyqtSignal") else QtCore.Signal(bool)
@@ -222,51 +292,53 @@ class Welcome(QtWidgets.QWidget):
         root.setContentsMargins(0, 0, 0, 0)
         root.setSpacing(0)
 
-        # sidebar
-        side = QtWidgets.QWidget()
-        side.setObjectName("sidebar")
-        side.setFixedWidth(260)
-        sl = QtWidgets.QVBoxLayout(side)
-        sl.setContentsMargins(22, 28, 22, 22)
-        sl.setSpacing(6)
-        logo = QtWidgets.QLabel()
-        logo.setStyleSheet("background: transparent;")
-        pm = QtGui.QPixmap(self.logo_path())
-        if not pm.isNull():
-            logo.setPixmap(pm.scaled(64, 64, Qt.AspectRatioMode.KeepAspectRatio,
-                                     Qt.TransformationMode.SmoothTransformation))
-        sl.addWidget(logo)
-        brand = QtWidgets.QLabel("Udaya OS")
-        brand.setStyleSheet("background: transparent; font-size: 20px; font-weight: 700; margin: 6px 0 22px 0;")
-        sl.addWidget(brand)
+        # Settings mode keeps a sidebar; Welcome is one calm card with dots at the top
         self.step_keys = ["step_language", "step_look", "step_apps", "step_safety"] + ([] if settings else ["step_done"])
         self.step_labels = []
-        for n, _ in enumerate(self.step_keys):
-            lbl = QtWidgets.QPushButton() if settings else QtWidgets.QLabel()
-            lbl.setObjectName("stepLabel")
-            if settings:
+        self.startup = QtWidgets.QCheckBox()
+        self.startup.setChecked(False)
+        self.startup.setVisible(not settings)
+        if settings:
+            side = QtWidgets.QWidget()
+            side.setObjectName("sidebar")
+            side.setFixedWidth(260)
+            sl = QtWidgets.QVBoxLayout(side)
+            sl.setContentsMargins(22, 28, 22, 22)
+            sl.setSpacing(6)
+            logo = QtWidgets.QLabel()
+            logo.setStyleSheet("background: transparent;")
+            pm = QtGui.QPixmap(self.logo_path())
+            if not pm.isNull():
+                logo.setPixmap(pm.scaled(64, 64, Qt.AspectRatioMode.KeepAspectRatio,
+                                         Qt.TransformationMode.SmoothTransformation))
+            sl.addWidget(logo)
+            brand = QtWidgets.QLabel("Udaya OS")
+            brand.setStyleSheet("background: transparent; font-size: 20px; font-weight: 700; margin: 6px 0 22px 0;")
+            sl.addWidget(brand)
+            for n, _ in enumerate(self.step_keys):
+                lbl = QtWidgets.QPushButton()
+                lbl.setObjectName("stepLabel")
                 lbl.setCursor(Qt.CursorShape.PointingHandCursor)
                 lbl.setStyleSheet("text-align: left; border: none;")
                 lbl.clicked.connect(lambda _=False, n=n: self.go(n))
-            sl.addWidget(lbl)
-            self.step_labels.append(lbl)
-        if settings:
+                sl.addWidget(lbl)
+                self.step_labels.append(lbl)
             wifi = QtWidgets.QPushButton("Wi-Fi")
             wifi.setObjectName("stepLabel")
             wifi.setStyleSheet("text-align: left; border: none;")
             wifi.setCursor(Qt.CursorShape.PointingHandCursor)
             wifi.clicked.connect(lambda: WifiDialog(self.tr_, self).exec())
             sl.addWidget(wifi)
-        sl.addStretch(1)
-        self.startup = QtWidgets.QCheckBox()
-        self.startup.setChecked(False)
-        self.startup.setVisible(not settings)
-        sl.addWidget(self.startup)
-        root.addWidget(side)
+            sl.addStretch(1)
+            root.addWidget(side)
 
         # pages + nav
         right = QtWidgets.QVBoxLayout()
-        right.setContentsMargins(44, 36, 44, 28)
+        right.setContentsMargins(56, 30, 56, 34)
+        self.dots = Dots()
+        self.dots.setVisible(not settings)
+        right.addWidget(self.dots, 0, Qt.AlignmentFlag.AlignHCenter)
+        right.addSpacing(6)
         self.stack = QtWidgets.QStackedWidget()
         right.addWidget(self.stack, 1)
         nav = QtWidgets.QHBoxLayout()
@@ -276,6 +348,8 @@ class Welcome(QtWidgets.QWidget):
         self.next_btn.setObjectName("primary")
         self.next_btn.clicked.connect(self.on_next)
         nav.addWidget(self.back_btn)
+        nav.addSpacing(12)
+        nav.addWidget(self.startup)
         nav.addStretch(1)
         nav.addWidget(self.next_btn)
         right.addLayout(nav)
@@ -284,6 +358,8 @@ class Welcome(QtWidgets.QWidget):
         root.addWidget(rw, 1)
 
         self.texts = []  # (widget, key, setter)
+        if not settings:
+            self.build_hello()
         self.build_language()
         self.build_look()
         self.build_apps()
@@ -339,6 +415,8 @@ class Welcome(QtWidgets.QWidget):
         self.android.title.setText("Android apps (Waydroid)")
         self.android.sub.setText(self.tr_("soon"))
         self.startup.setText(self.tr_("show_startup"))
+        if hasattr(self, "hello_sub"):
+            self.hello_sub.setText(self.tr_("w_hi_sub").replace("{name}", first_name()))
         if hasattr(self, "safety_btns"):
             self.read_safety()
         self.back_btn.setText(self.tr_("back"))
@@ -347,6 +425,11 @@ class Welcome(QtWidgets.QWidget):
     def go(self, i):
         i = max(0, min(self.stack.count() - 1, i))
         self.stack.setCurrentIndex(i)
+        if not self.settings:
+            # four dots for the four steps; the hello page lights the first, Done lights all
+            self.dots.set(4, max(0, min(4, i - 1)) if i < self.stack.count() - 1 else 4)
+            if hasattr(self, "hello_timer"):
+                self.hello_timer.start() if i == 0 else self.hello_timer.stop()
         for n, lbl in enumerate(self.step_labels):
             lbl.setProperty("current", "true" if n == i else "false")
             lbl.setProperty("doneStep", "true" if n < i else "false")
@@ -362,7 +445,8 @@ class Welcome(QtWidgets.QWidget):
             self.next_btn.setVisible(False)
             return
         self.back_btn.setVisible(i > 0)
-        self.next_btn.setText(self.tr_("start") if last else self.tr_("next"))
+        self.startup.setVisible(i == 0)
+        self.next_btn.setText(self.tr_("start") if last else self.tr_("lets_go") if i == 0 else self.tr_("next"))
         # apps are downloading: wait here (nothing picked: Next stays on)
         busy = self.installing and self.stack.currentWidget() is getattr(self, "apps_page", None)
         self.next_btn.setEnabled(not busy)
@@ -373,6 +457,62 @@ class Welcome(QtWidgets.QWidget):
             self.finish()
         else:
             self.go(self.stack.currentIndex() + 1)
+
+    # ----- page 0: hello, in every language in turn
+    def build_hello(self):
+        w = QtWidgets.QWidget()
+        lay = QtWidgets.QVBoxLayout(w)
+        lay.setContentsMargins(0, 0, 0, 0)
+        lay.setSpacing(16)
+        lay.addStretch(1)
+        sun = QtWidgets.QLabel()
+        sun.setStyleSheet("background: transparent;")
+        sun.setPixmap(sun_mark(96))
+        sun.setAlignment(Qt.AlignmentFlag.AlignHCenter)
+        lay.addWidget(sun)
+        self.hello = QtWidgets.QLabel()
+        self.hello.setObjectName("hello")
+        self.hello_ink = theme_text()
+        self.hello.setAlignment(Qt.AlignmentFlag.AlignHCenter)
+        self.hello.setMinimumHeight(96)
+        lay.addWidget(self.hello)
+        self.hello_sub = QtWidgets.QLabel()
+        self.hello_sub.setObjectName("helloSub")
+        self.hello_sub.setAlignment(Qt.AlignmentFlag.AlignHCenter)
+        self.hello_sub.setWordWrap(True)
+        lay.addWidget(self.hello_sub)
+        lay.addStretch(1)
+        self.stack.addWidget(w)
+        self.hello_n = self.lang
+        self.hello_fade = None
+        self.hello_anim = None
+        self.hello_timer = QtCore.QTimer(self)
+        self.hello_timer.setInterval(2200)
+        self.hello_timer.timeout.connect(self.next_hello)
+        self.show_hello()
+
+    def show_hello(self):
+        code, _name, hello = LANGS[self.hello_n % len(LANGS)]
+        self.hello.setText(hello)
+        # the app's style sheet sets every font, so the hello's own font goes in a style sheet too
+        fam = SCRIPT_FONT.get(code, "Inter Display")
+        self.hello.setStyleSheet(f"color: {self.hello_ink}; font-size: 64px; font-weight: 600;"
+                                 f" font-family: '{fam}', 'Inter Display', 'Inter';")
+
+    def next_hello(self):
+        if QtWidgets.QApplication.instance().property("reduceMotion"):
+            return
+        self.hello_n += 1
+        self.show_hello()
+        # fade the new word in, then drop the effect so the text stays crisp
+        fade = QtWidgets.QGraphicsOpacityEffect(self.hello)
+        self.hello.setGraphicsEffect(fade)
+        self.hello_anim = QtCore.QPropertyAnimation(fade, b"opacity", self)
+        self.hello_anim.setDuration(450)
+        self.hello_anim.setStartValue(0.0)
+        self.hello_anim.setEndValue(1.0)
+        self.hello_anim.finished.connect(lambda: self.hello.setGraphicsEffect(None))
+        self.hello_anim.start()
 
     # ----- page 1: language
     def build_language(self):
@@ -394,11 +534,9 @@ class Welcome(QtWidgets.QWidget):
             bl.addWidget(b)
             lay.addWidget(banner)
             lay.addSpacing(8)
-        if not self.settings:
-            lay.addWidget(self.label("welcome_title", "title"))
-            lay.addWidget(self.label("welcome_sub", "sub"))
-            lay.addSpacing(14)
-        lay.addWidget(self.label("choose_lang", "cardTitle"))
+        # the hello page already says welcome: this page starts with the question
+        lay.addWidget(self.label("choose_lang", "title" if not self.settings else "cardTitle"))
+        lay.addSpacing(6)
         row = QtWidgets.QGridLayout()
         row.setSpacing(12)
         self.lang_group = QtWidgets.QButtonGroup(self)
@@ -867,6 +1005,16 @@ def themed_qss(tid=None):
         return QSS
 
 
+def theme_text():
+    """The theme's text colour (the hello word is drawn in it)."""
+    try:
+        sys.path.insert(0, "/usr/lib/udaya/python")
+        import udaya_ui
+        return udaya_ui.palette()["text"]
+    except Exception:  # noqa: BLE001
+        return "#ece6f7"
+
+
 def theme_is_dark():
     try:
         sys.path.insert(0, "/usr/lib/udaya/python")
@@ -879,7 +1027,7 @@ def theme_is_dark():
 def restyle(tid=None):
     app = QtWidgets.QApplication.instance()
     if app:
-        app.setStyleSheet(themed_qss(tid))
+        app.setStyleSheet(themed_qss(tid) + WELCOME_QSS)
         for w in app.allWidgets():
             w.style().unpolish(w)
             w.style().polish(w)
@@ -905,7 +1053,7 @@ def main():
     app = QtWidgets.QApplication(sys.argv)
     app.setApplicationName("Udaya Welcome")
     app.setDesktopFileName("org.udaya.settings" if "--settings" in sys.argv else "org.udaya.welcome")
-    app.setStyleSheet(themed_qss())
+    app.setStyleSheet(themed_qss() + WELCOME_QSS)
     w = Welcome(settings="--settings" in sys.argv)
     w.show()
     return app.exec()

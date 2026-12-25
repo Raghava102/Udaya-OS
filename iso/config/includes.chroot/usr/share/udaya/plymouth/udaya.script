@@ -1,0 +1,176 @@
+# Udaya boot splash: the sky is the progress.
+# Night at power-on; as Udaya starts, the stars fade, the sky warms to dusk
+# and the sun rises behind the hills. A glass pill shows what is happening.
+# Pictures: assets/make-splash.py in the Udaya OS repo.
+
+sw = Window.GetWidth();
+sh = Window.GetHeight();
+ox = Window.GetX();
+oy = Window.GetY();
+k = sh / 1080;                       # the design is drawn for 1080 lines
+
+fun scaled(name, f) {
+    i = Image(name);
+    return i.Scale(Math.Int(i.GetWidth() * f), Math.Int(i.GetHeight() * f));
+}
+
+# ---- sky: night underneath, dusk on top fading in
+night = Sprite(Image("sky-night.png").Scale(sw, sh));
+night.SetPosition(ox, oy, -30);
+dawn = Sprite(Image("sky-dawn.png").Scale(sw, sh));
+dawn.SetPosition(ox, oy, -29);
+dawn.SetOpacity(0);
+stars_img = Image("stars.png").Scale(sw, sh);
+stars = Sprite(stars_img);
+stars.SetPosition(ox, oy, -28);
+
+# ---- sun and glow (they rise), then the hills in front
+glow_img = scaled("glow.png", k * 0.9);
+glow = Sprite(glow_img);
+glow.SetOpacity(0);
+sun_img = scaled("sun.png", k);
+sun = Sprite(sun_img);
+hills_img = Image("hills.png");
+hills_img = hills_img.Scale(sw, Math.Int(hills_img.GetHeight() * sw / 1920));
+hills = Sprite(hills_img);
+hills.SetPosition(ox, oy + sh - hills_img.GetHeight(), -10);
+horizon = oy + sh - hills_img.GetHeight() + hills_img.GetHeight() * 0.36;   # top of the back hill
+
+fun place_sun(t) {
+    # from just under the hills to half above them
+    y = horizon + sun_img.GetHeight() * 0.1 - t * sun_img.GetHeight() * 0.7;
+    sun.SetPosition(ox + sw / 2 - sun_img.GetWidth() / 2, y, -20);
+    glow.SetPosition(ox + sw / 2 - glow_img.GetWidth() / 2, y + sun_img.GetHeight() / 2 - glow_img.GetHeight() / 2, -21);
+    glow.SetOpacity(Math.Min(1, t * 1.6));
+}
+
+# ---- title
+title_img = scaled("title.png", k * 0.82);
+title = Sprite(title_img);
+title.SetPosition(ox + sw / 2 - title_img.GetWidth() / 2, oy + sh * 0.20, 0);
+title.SetOpacity(0);
+
+# ---- glass pill with a little bar and the status words
+pill_img = scaled("pill.png", k);
+pill = Sprite(pill_img);
+px = ox + sw / 2 - pill_img.GetWidth() / 2;
+py = oy + sh - pill_img.GetHeight() - 46 * k;
+pill.SetPosition(px, py, 5);
+track_img = scaled("track.png", k);
+track = Sprite(track_img);
+bx = px + 28 * k;
+by = py + pill_img.GetHeight() / 2 - track_img.GetHeight() / 2;
+track.SetPosition(bx, by, 6);
+fill_full = scaled("fill.png", k);
+fill = Sprite();
+fill.SetPosition(bx, by, 7);
+for (n = 0; n < 4; n++) status_img[n] = scaled("status-" + n + ".png", k * 0.8);
+status = Sprite(status_img[0]);
+global.status_n = -1;
+
+fun set_status(n) {
+    if (n != status_n) {
+        global.status_n = n;
+        status.SetImage(status_img[n]);
+        # words sit right of the bar; the pill is centred on the screen
+        status.SetPosition(bx + track_img.GetWidth() + 18 * k, py + pill_img.GetHeight() / 2 - status_img[n].GetHeight() / 2, 6);
+    }
+}
+
+# ---- what is shown: eased towards Plymouth's own estimate
+global.target = 0;
+global.shown = 0;
+global.ticks = 0;
+mode = Plymouth.GetMode();
+if (mode != "boot") {
+    # shutting down or updating: a calm night, no progress
+    pill.SetOpacity(0);
+    track.SetOpacity(0);
+    status.SetOpacity(0);
+}
+
+fun draw(t) {
+    dawn.SetOpacity(t);
+    stars.SetOpacity(1 - t);
+    place_sun(t);
+    w = Math.Int(track_img.GetWidth() * Math.Max(0.06, t));
+    fill.SetImage(fill_full.Scale(w, fill_full.GetHeight()));
+    if (t < 0.25) set_status(0);
+    else if (t < 0.55) set_status(1);
+    else if (t < 0.85) set_status(2);
+    else set_status(3);
+}
+
+fun progress_cb(duration, progress) {
+    global.target = progress;
+}
+Plymouth.SetBootProgressFunction(progress_cb);
+
+fun refresh_cb() {
+    global.ticks = ticks + 1;
+    # the title fades in over the first second
+    if (ticks < 50) title.SetOpacity(ticks / 50);
+    else title.SetOpacity(1);
+    if (mode == "boot") {
+        global.shown = shown + (target - shown) * 0.06;
+        draw(shown);
+    } else {
+        draw(0);
+    }
+}
+Plymouth.SetRefreshFunction(refresh_cb);
+draw(0);
+
+# ---- disk password: a glass card over the sky
+box_img = scaled("box.png", k);
+prompt_img = scaled("prompt.png", k * 0.8);
+bullet_img = scaled("bullet.png", k);
+box = Sprite(box_img);
+prompt = Sprite(prompt_img);
+cx = ox + sw / 2 - box_img.GetWidth() / 2;
+cy = oy + sh * 0.52;
+box.SetPosition(cx, cy, 20);
+prompt.SetPosition(ox + sw / 2 - prompt_img.GetWidth() / 2, cy + 50 * k, 21);
+box.SetOpacity(0);
+prompt.SetOpacity(0);
+global.bullets = 0;
+
+fun hide_password() {
+    box.SetOpacity(0);
+    prompt.SetOpacity(0);
+    for (n = 0; n < bullets; n++) dot[n].SetOpacity(0);
+    pill.SetOpacity(mode == "boot");
+    track.SetOpacity(mode == "boot");
+    fill.SetOpacity(mode == "boot");
+    status.SetOpacity(mode == "boot");
+}
+
+fun password_cb(text, count) {
+    box.SetOpacity(1);
+    prompt.SetOpacity(1);
+    pill.SetOpacity(0);
+    track.SetOpacity(0);
+    fill.SetOpacity(0);
+    status.SetOpacity(0);
+    max = Math.Min(count, 24);
+    for (n = 0; n < max; n++) {
+        if (!global.dot[n]) global.dot[n] = Sprite(bullet_img);
+        dot[n].SetPosition(cx + 72 * k + n * 22 * k, cy + 150 * k - bullet_img.GetHeight() / 2, 22);
+        dot[n].SetOpacity(1);
+    }
+    for (n = max; n < bullets; n++) dot[n].SetOpacity(0);
+    if (max > bullets) global.bullets = max;
+}
+Plymouth.SetDisplayPasswordFunction(password_cb);
+Plymouth.SetDisplayNormalFunction(hide_password);
+
+fun quit_cb() {
+    # leave the risen sun up for Hyprland's first frame (--retain-splash)
+    draw(1);
+    hide_password();
+    pill.SetOpacity(0);
+    track.SetOpacity(0);
+    fill.SetOpacity(0);
+    status.SetOpacity(0);
+}
+Plymouth.SetQuitFunction(quit_cb);

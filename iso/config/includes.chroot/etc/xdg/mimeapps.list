@@ -6,3 +6,5 @@ application/x-appimage=org.udaya.install-package.desktop
 application/x-iso9660-appimage=org.udaya.install-package.desktop
 application/vnd.flatpak.ref=org.udaya.install-package.desktop
 application/vnd.flatpak=org.udaya.install-package.desktop
+x-scheme-handler/help=org.udaya.help.desktop
+x-scheme-handler/ghelp=org.udaya.help.desktop
