@@ -1780,6 +1780,8 @@ class AiPage(S.Page):
             text = tr("ua_wait_wifi").replace("{level}", name).replace("{size}", size)
         else:
             text = tr("ua_wait").replace("{level}", name).replace("{size}", size)
+        if state == "waiting" and i.get("why") and i.get("why") != "network":
+            text += "\n" + tr("ua_failed") + " " + i["why"]
         if state in ("downloading", "waiting") and i.get("usable"):
             text += "\n" + tr("ua_old_works")
         self.line.setText(text)

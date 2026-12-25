@@ -294,13 +294,21 @@ class Runner(QtWidgets.QDialog):
         self.proc.readyRead.connect(self.progress)
         self.proc.finished.connect(self.got_layer)
         self.why = ""
-        self.proc.start("pkexec", [COMPAT, *args])
+        cmd = ["pkexec", COMPAT, *args]
+        if shutil.which("systemd-inhibit"):    # no screen saver or sleep in the middle of the download
+            cmd = ["systemd-inhibit", "--what=idle:sleep", "--who=Udaya", "--why=Getting apps ready", *cmd]
+        self.step_text = ""
+        self.proc.start(cmd[0], cmd[1:])
 
     def progress(self):
         for line in bytes(self.proc.readAll()).decode(errors="replace").splitlines():
             parts = line.strip().split(" ", 2)
             if parts[0] == "STEP" and len(parts) == 3:
-                self.status.setText(t("ra_step_" + parts[2], parts[2].replace("_", " ").capitalize() + "…"))
+                self.step_text = t("ra_step_" + parts[2], parts[2].replace("_", " ").capitalize() + "…")
+                self.status.setText(self.step_text)
+            elif parts[0] == "INFO" and len(parts) > 1:
+                # apt's own words ("Retrieving file 12 of 85"): shows it is moving
+                self.status.setText(self.step_text + "\n" + line.strip()[5:])
             elif parts[0] == "PCT" and len(parts) > 1 and parts[1].isdigit():
                 self.bar.setValue(int(parts[1]))
             elif parts[0] == "FAIL":

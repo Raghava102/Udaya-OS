@@ -23,6 +23,7 @@ import subprocess
 import sys
 import tempfile
 import urllib.request
+import zipfile
 from pathlib import Path
 
 APT_ENV = {**os.environ, "DEBIAN_FRONTEND": "noninteractive", "LC_ALL": "C.UTF-8"}
@@ -44,6 +45,7 @@ def say(*parts):
 
 def fail(why):
     say("FAIL", why)
+    log(f"FAIL {why}\n")
     sys.exit(1)
 
 
@@ -57,9 +59,16 @@ def binder_ok():
         return True
     if Path("/dev/binderfs").exists() or Path("/dev/binder").exists():
         return True
-    for mod in ("binder_linux", "binder"):
-        if subprocess.run(["modprobe", mod], capture_output=True).returncode == 0:
-            return True
+    # Debian's kernel has binder as a module without binderfs: load it with the three
+    # devices Waydroid needs, and again at every start
+    opts = 'devices="binder,hwbinder,vndbinder"'
+    if subprocess.run(["modprobe", "binder_linux", opts.replace('"', "")], capture_output=True).returncode == 0:
+        try:
+            Path("/etc/modules-load.d/udaya-android.conf").write_text("binder_linux\n")
+            Path("/etc/modprobe.d/udaya-android.conf").write_text(f"options binder_linux {opts}\n")
+        except OSError:
+            pass
+        return True
     return Path("/proc/filesystems").read_text().find("binder") >= 0
 
 
@@ -85,12 +94,28 @@ def status():
     print(json.dumps(st))
 
 
-def apt(args, step):
-    """apt-get with its own progress turned into PCT lines."""
-    cmd = ["apt-get", "-y", "-o", "APT::Status-Fd=1", "-o", "Dpkg::Use-Pty=0", *args]
+LOG = Path("/var/log/udaya-compat.log")
+
+
+def log(text):
+    try:
+        with open(LOG, "a") as f:
+            f.write(text)
+    except OSError:
+        pass
+
+
+def apt(args, step, ok_codes=(0,)):
+    """apt-get with its own progress turned into PCT lines. Everything it says goes to
+    /var/log/udaya-compat.log; on failure the lines that say why are passed on."""
+    cmd = ["apt-get", "-y", "-o", "APT::Status-Fd=1", "-o", "Dpkg::Use-Pty=0",
+           "-o", "DPkg::Lock::Timeout=300",            # automatic updates may be running: wait for them
+           "-o", "Acquire::Retries=3", *args]
+    log(f"\n$ {' '.join(cmd)}\n")
     p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=APT_ENV)
-    last, shown = "", -1
+    tail, shown = [], -1
     for line in p.stdout:
+        log(line)
         m = re.match(r"(dlstatus|pmstatus):[^:]*:([\d.]+):(.*)", line)
         if m:
             pct = float(m.group(2))
@@ -99,10 +124,13 @@ def apt(args, step):
             if n != shown:
                 shown = n
                 say("PCT", n)
+            if m.group(1) == "dlstatus":
+                say("INFO", m.group(3).strip()[:80])
         elif line.strip():
-            last = line.strip()
-    if p.wait() != 0:
-        fail(f"{step}: {last[:200]}")
+            tail = (tail + [line.strip()])[-40:]
+    if p.wait() not in ok_codes:
+        why = [t for t in tail if re.match(r"(E:|dpkg:|Errors were|\s*/var/cache|W: Failed|Err:)", t)] or tail[-3:]
+        fail(f"{step}: " + " | ".join(why[-6:])[:600])
 
 
 def fetch(url, dest, accept=None):
@@ -159,23 +187,36 @@ def enable(what):
         say("STEP 2 download")
         apt(["install", "--no-install-recommends", *PACKAGES["mac"]], "install")
         say("STEP 3 darling")
-        # Darling has no Debian package: its own release .deb, if one is published (preview only)
+        # Darling has no Debian package: its own release (a zip of .deb files), preview only
         try:
             with tempfile.TemporaryDirectory() as tmp:
                 api = Path(tmp) / "rel.json"
                 fetch(DARLING_API, api, "application/vnd.github+json")
                 rel = json.loads(api.read_text())
-                debs = [a for a in rel.get("assets", []) if a["name"].endswith("_amd64.deb")]
-                pick = next((a for a in debs if codename() in a["name"]), None) \
-                    or next((a for a in debs if "bookworm" in a["name"]), None) or (debs[0] if debs else None)
-                if pick:
-                    deb = Path(tmp) / pick["name"]
-                    fetch(pick["browser_download_url"], deb)
+                assets = rel.get("assets", [])
+                debs = [a for a in assets if a["name"].endswith("_amd64.deb")]
+                zips = [a for a in assets if re.match(r"debs.*\.zip$", a["name"])]
+                files = []
+                if zips:
+                    z = Path(tmp) / zips[0]["name"]
+                    fetch(zips[0]["browser_download_url"], z)
+                    with zipfile.ZipFile(z) as zf:
+                        zf.extractall(Path(tmp) / "debs")
+                    files = [p for p in (Path(tmp) / "debs").rglob("*.deb")]
+                elif debs:
+                    pick = next((a for a in debs if codename() in a["name"]), debs[0])
+                    files = [Path(tmp) / pick["name"]]
+                    fetch(pick["browser_download_url"], files[0])
+                if files:
                     os.chmod(tmp, 0o755)
-                    deb.chmod(0o644)
-                    apt(["install", "--no-install-recommends", str(deb)], "darling")
-        except (OSError, ValueError, KeyError):
-            pass                               # Mac files still open; the command-line preview stays off
+                    for d in [Path(tmp)] + [p for p in Path(tmp).rglob("*") if p.is_dir()]:
+                        d.chmod(0o755)
+                    for f in files:
+                        f.chmod(0o644)
+                    log("darling: " + " ".join(f.name for f in files) + "\n")
+                    apt(["install", "--no-install-recommends", *map(str, files)], "darling")
+        except (OSError, ValueError, KeyError, zipfile.BadZipFile, SystemExit) as e:
+            log(f"darling: not installed ({e})\n")   # Mac files still open; the command-line preview stays off
     else:
         fail("unknown")
     say("DONE")

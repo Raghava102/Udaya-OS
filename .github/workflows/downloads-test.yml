@@ -15,13 +15,13 @@ jobs:
     container: debian:trixie
     steps:
       - uses: actions/checkout@v4
-      - run: apt-get update -q && apt-get install -y -q python3 ca-certificates pciutils libvulkan1 libgomp1 curl
+      - run: apt-get update -q && apt-get install -y -q python3 ca-certificates pciutils libvulkan1 libgomp1 curl unzip
       - name: Udaya AI downloads by itself (smallest model) and answers
         run: |
           export HOME=/tmp/h UDAYA_AI_MODEL=qwen35-0.8b; mkdir -p $HOME
           AI=iso/config/includes.chroot/usr/lib/udaya/ai
           python3 $AI detect
-          time python3 $AI auto --now; echo "exit $?"
+          python3 $AI auto --now; echo "exit $?"; cat $HOME/.cache/udaya/ai.log 2>/dev/null || true
           cat $HOME/.cache/udaya/ai-state.json; echo
           python3 $AI info
           ls -la $HOME/.local/share/udaya/ai $HOME/.local/share/udaya/ai/llama | head -30
@@ -79,7 +79,7 @@ jobs:
           export UDAYA_COMPAT_TEST=1
           start=$(date +%s)
           timeout 1500 python3 iso/config/includes.chroot/usr/lib/udaya/compat enable ${{ matrix.layer }} | grep -v "^PCT" ; echo "exit ${PIPESTATUS[0]}"
-          echo "took $(( $(date +%s) - start )) s"
+          echo "took $(( $(date +%s) - start )) s"; echo "---- log"; tail -60 /var/log/udaya-compat.log || true
           python3 iso/config/includes.chroot/usr/lib/udaya/compat status
           case ${{ matrix.layer }} in
             windows) wine --version || true; du -sh /usr/lib/wine /usr/lib/i386-linux-gnu/wine 2>/dev/null || true ;;

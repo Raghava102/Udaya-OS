@@ -31,6 +31,7 @@ import subprocess
 import sys
 import tarfile
 import time
+import urllib.error
 import urllib.request
 import zipfile
 from pathlib import Path
@@ -329,12 +330,16 @@ def auto(force=False):
             if kw["stage"] == "model":
                 write_state(state="downloading", model=mid, done=kw.get("done", 0), total=kw["total"], pid=os.getpid())
         elif kw.get("stage") == "error":
-            write_state(state="waiting", model=mid, why=kw.get("text", "")[:120])
+            write_state(state="waiting", model=mid, why=kw.get("text", "")[:160])
     globals()["emit"] = progress
     try:
         code = install(mid)
     except Exception as e:                     # no internet halfway: the next try goes on from there
-        write_state(state="waiting", model=mid, why=str(e)[:120])
+        import traceback
+        LOG.parent.mkdir(parents=True, exist_ok=True)
+        with open(LOG, "a") as f:
+            f.write(time.strftime("%F %T ") + traceback.format_exc())
+        write_state(state="waiting", model=mid, why=short_why(e))
         return 1
     finally:
         globals()["emit"] = real_emit
@@ -342,6 +347,19 @@ def auto(force=False):
         write_state(state="ready", model=mid)
         sh("notify-send", "-a", "Udaya", "Udaya AI", "Udaya AI is ready. Ask it anything with Super + U.")
     return code
+
+
+LOG = STATE.with_name("ai.log")
+
+
+def short_why(e):
+    """A reason a person can act on."""
+    t = str(e)
+    if "403" in t or "429" in t or "rate limit" in t.lower():
+        return "the download site said 'too many requests' from this network: it tries again within the hour"
+    if isinstance(e, (urllib.error.URLError, TimeoutError, ConnectionError)) or "timed out" in t:
+        return "couldn't reach the download site: " + t[:100]
+    return t[:160]
 
 
 def set_enabled(on):
@@ -377,7 +395,24 @@ def llama_asset(backend):
     """The newest llama.cpp release built for Ubuntu x64 (runs on Debian): with Vulkan for a
     graphics card (NVIDIA, AMD and Intel alike), plain for the processor."""
     want = re.compile(r"bin-ubuntu-vulkan-x64\.(zip|tar\.gz)$" if backend == "gpu" else r"bin-ubuntu-x64\.(zip|tar\.gz)$")
-    for rel in fetch_json("https://api.github.com/repos/ggml-org/llama.cpp/releases?per_page=15"):
+    try:
+        rels = fetch_json("https://api.github.com/repos/ggml-org/llama.cpp/releases?per_page=15")
+    except Exception:
+        # GitHub's API allows 60 questions an hour per address (a college or office network shares
+        # one): the release page's address names the newest tag without the API
+        req = urllib.request.Request("https://github.com/ggml-org/llama.cpp/releases/latest", headers=UA, method="HEAD")
+        with urllib.request.urlopen(req, timeout=30) as r:
+            tag = r.geturl().rstrip("/").rsplit("/", 1)[-1]
+        name = f"llama-{tag}-bin-ubuntu-{'vulkan-' if backend == 'gpu' else ''}x64"
+        for ext in (".zip", ".tar.gz"):
+            url = f"https://github.com/ggml-org/llama.cpp/releases/download/{tag}/{name}{ext}"
+            try:
+                with urllib.request.urlopen(urllib.request.Request(url, headers=UA, method="HEAD"), timeout=30):
+                    return url, 0, tag
+            except Exception:
+                continue
+        raise
+    for rel in rels:
         if rel.get("draft") or rel.get("prerelease"):
             continue
         for a in rel.get("assets", []):
@@ -412,10 +447,14 @@ def download(url, dest, what, done_before=0, total_all=0):
     return have
 
 
+SYSTEM_ENGINE = Path("/usr/lib/udaya/llama")      # comes with Udaya (Vulkan build: graphics card or processor)
+
+
 def find_server():
-    for p in sorted((DIR / "llama").rglob("llama-server")) if (DIR / "llama").exists() else []:
-        if p.is_file() and os.access(p, os.X_OK):
-            return p
+    for base in (DIR / "llama", SYSTEM_ENGINE):
+        for p in sorted(base.rglob("llama-server")) if base.exists() else []:
+            if p.is_file() and os.access(p, os.X_OK):
+                return p
     return None
 
 
@@ -453,7 +492,10 @@ def install(tier, backend=None):
     stop()
     # 1. llama.cpp (about 30 MB), unless the same kind is already here
     c = cfg()
-    if not find_server() or c.get("backend") != backend:
+    system = (SYSTEM_ENGINE / "llama-server").exists()
+    if system:                                    # Udaya's own copy: nothing to download
+        c.update(backend=backend, engine="udaya")
+    elif not find_server() or c.get("backend") != backend:
         url, size, tag = llama_asset(backend)
         arc = DIR / ("llama" + (".zip" if url.endswith(".zip") else ".tar.gz"))
         emit(stage="engine", done=0, total=size)

@@ -121,6 +121,10 @@ ICONS = [
 <g {f}><circle cx="36" cy="54" r="3.5"/><circle cx="50" cy="54" r="3.5"/><circle cx="64" cy="54" r="3.5"/><circle cx="78" cy="54" r="3.5"/><circle cx="92" cy="54" r="3.5"/>
 <circle cx="36" cy="66" r="3.5"/><circle cx="92" cy="66" r="3.5"/></g>
 <path d="M48 78 h32" {sa}/>"""),
+    ("org.udaya.help", "Help", "#1f9d6b", """
+<circle cx="64" cy="64" r="34" {s}/>
+<circle cx="64" cy="64" r="14" {s}/>
+<path d="M54 54 L41 41 M74 54 L87 41 M54 74 L41 87 M74 74 L87 87" {sa}/>"""),
     ("udaya-logo", "Welcome", "#e0602c", """
 <path d="M22 88 h84" {s}/>
 <path d="M42 88 a22 22 0 0 1 44 0 Z" {a}/>

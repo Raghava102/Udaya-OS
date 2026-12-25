@@ -126,6 +126,8 @@ ShellRoot {
         if (!/^[a-z_][a-z0-9_-]{0,31}$/.test(username)) return tr("e_user")
         if (["root", "daemon", "bin", "sys", "nobody", "udaya"].indexOf(username) >= 0) return tr("e_taken")
         if (password.length < 4) return tr("e_pass")
+        // still typing the second one: ask for it, don't call it wrong yet
+        if (password2 === "" || (password2.length < password.length && password.startsWith(password2))) return tr("e_again")
         if (password !== password2) return tr("e_match")
         if (!/^[A-Za-z0-9][A-Za-z0-9-]{0,62}$/.test(hostname)) return tr("e_host")
         return ""
@@ -187,11 +189,20 @@ ShellRoot {
     }
 
     // about how long is left, from the speed so far
+    // (only once the copy has gone on a while, and it only goes down: the first steps are quick
+    // and would promise too little)
+    property int shownMins: 0
+    Timer {
+        interval: 4000; repeat: true; running: root.page === 6 && root.pct >= 15 && root.startedAt > 0
+        onTriggered: {
+            const raw = Math.max(1, Math.round((Date.now() - root.startedAt) / root.pct * (100 - root.pct) / 60000))
+            if (root.shownMins === 0 || raw < root.shownMins || raw > root.shownMins + 2) root.shownMins = raw
+        }
+    }
     readonly property string timeLeft: {
         if (pct >= 100) return ""
-        if (pct < 3 || startedAt <= 0) return tr("i_starting")
-        const mins = Math.max(1, Math.round((Date.now() - startedAt) / pct * (100 - pct) / 60000))
-        return tr("i_left").replace("{n}", mins)
+        if (pct < 15 || startedAt <= 0 || shownMins === 0) return tr("i_starting")
+        return tr("i_left").replace("{n}", shownMins)
     }
     // a new tip every few seconds while it copies (keys + the tip's words)
     readonly property var tips: [
@@ -331,7 +342,8 @@ ShellRoot {
         // big percent and time left, above the arc
         Column {
             visible: root.page === 6
-            x: arc.cx - width / 2; y: arc.cy - 240 * win.u
+            // inside the arc, below where the sun passes at the top
+            x: arc.cx - width / 2; y: arc.cy - 160 * win.u
             width: 300 * win.u; spacing: 6 * win.u
             Text { anchors.horizontalCenter: parent.horizontalCenter; text: Math.floor(root.pct) + "%"; color: win.fg
                    font.pixelSize: 64 * win.u; font.weight: Font.DemiBold; font.family: "Inter Display" }

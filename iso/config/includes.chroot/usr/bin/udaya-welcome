@@ -415,8 +415,8 @@ class Welcome(QtWidgets.QWidget):
             lbl.setText(self.tr_(key))
         for card, names in self.pack_cards:
             card.title.setText(self.tr_(names))
-        self.android.title.setText("Android apps (Waydroid)")
-        self.android.sub.setText(self.tr_("soon"))
+        self.android.title.setText(self.tr_("cp_android"))
+        self.android.sub.setText(self.tr_("cp_android_sub"))
         self.startup.setText(self.tr_("show_startup"))
         if hasattr(self, "hello_sub"):
             self.hello_sub.setText(self.tr_("w_hi_sub").replace("{name}", first_name()))
@@ -598,7 +598,8 @@ class Welcome(QtWidgets.QWidget):
             b.setObjectName("choice")
             b.setCheckable(True)
             b.setChecked(n == (0 if theme_is_dark() else 1))
-            b.setMinimumHeight(150)
+            b.setMinimumHeight(96)
+            b.setMaximumHeight(110)
             b.setStyleSheet(
                 f"QPushButton#choice {{ background: qlineargradient(x1:0,y1:0,x2:0,y2:1, stop:0 {bg}, stop:0.8 {bg}, stop:0.81 {panel}, stop:1 {panel});"
                 f" color: {fg}; font-size: 20px; font-weight: 600; text-align: center; }}"
@@ -690,7 +691,12 @@ class Welcome(QtWidgets.QWidget):
             c = Card(self.tr_(names), sub)
             self.pack_cards.append((c, names))
             grid.addWidget(c, n // 3, n % 3)
-        self.android = Card("Android apps (Waydroid)", "", enabled=False)
+        # Android: set up on first use (udaya-run-app); here it can be got ahead
+        self.android = Card(self.tr_("cp_android"), self.tr_("cp_android_sub"), checkable=False)
+        self.android.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.android.mousePressEvent = lambda _e: subprocess.Popen(
+            ["udaya-run-app", "--setup", "android"], start_new_session=True,
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         grid.addWidget(self.android, len(PACKS) // 3, len(PACKS) % 3)   # after the packs, never on top of one
         lay.addLayout(grid)
         row = QtWidgets.QHBoxLayout()

@@ -56,6 +56,25 @@ jobs:
           rm -rf iso/config/includes.chroot/usr/lib/udaya/tte/bin
           ls iso/config/includes.chroot/usr/lib/udaya/tte
 
+      - name: Udaya AI engine (llama.cpp, MIT) inside the ISO, so AI needs only its model
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          D=iso/config/includes.chroot/usr/lib/udaya/llama
+          tag=$(gh api repos/ggml-org/llama.cpp/releases/latest --jq .tag_name)
+          url=$(gh api repos/ggml-org/llama.cpp/releases/latest --jq '.assets[] | select(.name | test("bin-ubuntu-vulkan-x64\\.(zip|tar\\.gz)$")) | .browser_download_url' | head -1)
+          echo "$tag $url"
+          mkdir -p $D /tmp/llama && curl -fsSL "$url" -o /tmp/llama/a
+          case "$url" in *.zip) unzip -q /tmp/llama/a -d /tmp/llama/x ;; *) mkdir -p /tmp/llama/x && tar -xzf /tmp/llama/a -C /tmp/llama/x ;; esac
+          srv=$(find /tmp/llama/x -name llama-server -type f | head -1)
+          cp -a "$(dirname "$srv")"/. $D/
+          # only what Udaya runs: the server and the libraries (the other tools are not needed)
+          find $D -maxdepth 1 -type f -name "llama-*" ! -name "llama-server" -delete
+          echo "$tag" > $D/VERSION
+          LD_LIBRARY_PATH=$D $D/llama-server --version || true
+          du -sh $D; ls $D
+
       - name: Build ISO in a Debian 13 container
         run: |
           sudo docker run --rm --privileged \
