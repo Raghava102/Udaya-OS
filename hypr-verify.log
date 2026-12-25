@@ -1,0 +1,15 @@
+[ WARNING ] Running Hyprland with superuser privileges might damage your system
+[1;32mDEBUG [0m]: User-specified config location: '/root/.config/hypr/hyprland.conf'
+Superuser privileges check is omitted. I hope you know what you're doing.
+[1;32mDEBUG [0m]: [cfg] Config is either explicit or special.
+[1;32mDEBUG [0m]: [cfg] Config is NOT lua, loading regular mgr
+[1;32mDEBUG [0m]: Using config: /root/.config/hypr/hyprland.conf
+[1;32mDEBUG [0m]: Using config: /root/.config/hypr/hyprland.conf
+[1;32mDEBUG [0m]: Disabling stdout logs! Check the log for further logs.
+[1;32mDEBUG [0m]: Using config: /root/.config/hypr/hyprland.conf
+
+
+======== Config parsing result:
+
+config ok
+verify exit: 0

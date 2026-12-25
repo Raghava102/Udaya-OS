@@ -1,0 +1,1093 @@
+WARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager, possibly rendering your system unusable. It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv. Use the --root-user-action option if you know what you are doing and want to suppress this warning.
+ok
+Window 559bbf577890 -> Notes:
+	mapped: 1
+	hidden: 0
+	visible: 1
+	acceptsInput: 1
+	at: 12,42
+	size: 493,714
+	workspace: -98 (special:minimized)
+	floating: 0
+	monitor: 0
+	class: foot
+	title: Notes
+	initialClass: foot
+	initialTitle: Notes
+	pid: 13547
+	xwayland: 0
+	pinned: 0
+	fullscreen: 0
+	fullscreenClient: 0
+	overFullscreen: 0
+	grouped: 0
+	tags: 
+	swallowing: 0
+	focusHistoryID: 3
+	inhibitingIdle: 0
+	xdgTag: 
+	xdgDescription: 
+	contentType: none
+	stableID: 18000003
+
+Window 559bc0237aa0 -> Mail:
+	mapped: 1
+	hidden: 0
+	visible: 1
+	acceptsInput: 1
+	at: 12,42
+	size: 493,714
+	workspace: 3 (3)
+	floating: 0
+	monitor: 0
+	class: foot
+	title: Mail
+	initialClass: foot
+	initialTitle: Mail
+	pid: 15637
+	xwayland: 0
+	pinned: 0
+	fullscreen: 0
+	fullscreenClient: 0
+	overFullscreen: 0
+	grouped: 0
+	tags: 
+	swallowing: 0
+	focusHistoryID: 4
+	inhibitingIdle: 0
+	xdgTag: 
+	xdgDescription: 
+	contentType: none
+	stableID: 18000016
+
+Window 559bc0274460 -> Music:
+	mapped: 1
+	hidden: 0
+	visible: 1
+	acceptsInput: 1
+	at: 519,421
+	size: 493,335
+	workspace: 3 (3)
+	floating: 0
+	monitor: 0
+	class: foot
+	title: Music
+	initialClass: foot
+	initialTitle: Music
+	pid: 15652
+	xwayland: 0
+	pinned: 0
+	fullscreen: 0
+	fullscreenClient: 0
+	overFullscreen: 0
+	grouped: 0
+	tags: 
+	swallowing: 0
+	focusHistoryID: 5
+	inhibitingIdle: 0
+	xdgTag: 
+	xdgDescription: 
+	contentType: none
+	stableID: 18000017
+
+Window 559bbfc14440 -> Notes:
+	mapped: 1
+	hidden: 0
+	visible: 1
+	acceptsInput: 1
+	at: 519,42
+	size: 493,335
+	workspace: 3 (3)
+	floating: 0
+	monitor: 0
+	class: foot
+	title: Notes
+	initialClass: foot
+	initialTitle: Notes
+	pid: 15666
+	xwayland: 0
+	pinned: 0
+	fullscreen: 0
+	fullscreenClient: 0
+	overFullscreen: 0
+	grouped: 0
+	tags: 
+	swallowing: 0
+	focusHistoryID: 1
+	inhibitingIdle: 0
+	xdgTag: 
+	xdgDescription: 
+	contentType: none
+	stableID: 18000018
+
+Window 559bbfd34f30 -> foot:
+	mapped: 1
+	hidden: 0
+	visible: 1
+	acceptsInput: 1
+	at: 519,42
+	size: 493,714
+	workspace: -98 (special:minimized)
+	floating: 0
+	monitor: 0
+	class: foot
+	title: foot
+	initialClass: foot
+	initialTitle: foot
+	pid: 18360
+	xwayland: 0
+	pinned: 0
+	fullscreen: 0
+	fullscreenClient: 0
+	overFullscreen: 1
+	grouped: 0
+	tags: 
+	swallowing: 0
+	focusHistoryID: 2
+	inhibitingIdle: 0
+	xdgTag: 
+	xdgDescription: 
+	contentType: none
+	stableID: 1800004d
+
+Window 559bbef1a270 -> foot:
+	mapped: 1
+	hidden: 0
+	visible: 1
+	acceptsInput: 1
+	at: 0,0
+	size: 1024,768
+	workspace: 1 (1)
+	floating: 0
+	monitor: 0
+	class: org.udaya.screensaver
+	title: foot
+	initialClass: org.udaya.screensaver
+	initialTitle: foot
+	pid: 20467
+	xwayland: 0
+	pinned: 0
+	fullscreen: 2
+	fullscreenClient: 2
+	overFullscreen: 0
+	grouped: 0
+	tags: 
+	swallowing: 0
+	focusHistoryID: 0
+	inhibitingIdle: 0
+	xdgTag: 
+	xdgDescription: 
+	contentType: none
+	stableID: 1800004e
+
+
+ok
+Window 559bbf577890 -> Notes:
+	mapped: 1
+	hidden: 0
+	visible: 1
+	acceptsInput: 1
+	at: 12,42
+	size: 493,714
+	workspace: -98 (special:minimized)
+	floating: 0
+	monitor: 0
+	class: foot
+	title: Notes
+	initialClass: foot
+	initialTitle: Notes
+	pid: 13547
+	xwayland: 0
+	pinned: 0
+	fullscreen: 0
+	fullscreenClient: 0
+	overFullscreen: 0
+	grouped: 0
+	tags: 
+	swallowing: 0
+	focusHistoryID: 3
+	inhibitingIdle: 0
+	xdgTag: 
+	xdgDescription: 
+	contentType: none
+	stableID: 18000003
+
+Window 559bc0237aa0 -> Mail:
+	mapped: 1
+	hidden: 0
+	visible: 1
+	acceptsInput: 1
+	at: 12,42
+	size: 493,714
+	workspace: 3 (3)
+	floating: 0
+	monitor: 0
+	class: foot
+	title: Mail
+	initialClass: foot
+	initialTitle: Mail
+	pid: 15637
+	xwayland: 0
+	pinned: 0
+	fullscreen: 0
+	fullscreenClient: 0
+	overFullscreen: 0
+	grouped: 0
+	tags: 
+	swallowing: 0
+	focusHistoryID: 4
+	inhibitingIdle: 0
+	xdgTag: 
+	xdgDescription: 
+	contentType: none
+	stableID: 18000016
+
+Window 559bc0274460 -> Music:
+	mapped: 1
+	hidden: 0
+	visible: 1
+	acceptsInput: 1
+	at: 519,421
+	size: 493,335
+	workspace: 3 (3)
+	floating: 0
+	monitor: 0
+	class: foot
+	title: Music
+	initialClass: foot
+	initialTitle: Music
+	pid: 15652
+	xwayland: 0
+	pinned: 0
+	fullscreen: 0
+	fullscreenClient: 0
+	overFullscreen: 0
+	grouped: 0
+	tags: 
+	swallowing: 0
+	focusHistoryID: 5
+	inhibitingIdle: 0
+	xdgTag: 
+	xdgDescription: 
+	contentType: none
+	stableID: 18000017
+
+Window 559bbfc14440 -> Notes:
+	mapped: 1
+	hidden: 0
+	visible: 1
+	acceptsInput: 1
+	at: 519,42
+	size: 493,335
+	workspace: 3 (3)
+	floating: 0
+	monitor: 0
+	class: foot
+	title: Notes
+	initialClass: foot
+	initialTitle: Notes
+	pid: 15666
+	xwayland: 0
+	pinned: 0
+	fullscreen: 0
+	fullscreenClient: 0
+	overFullscreen: 0
+	grouped: 0
+	tags: 
+	swallowing: 0
+	focusHistoryID: 1
+	inhibitingIdle: 0
+	xdgTag: 
+	xdgDescription: 
+	contentType: none
+	stableID: 18000018
+
+Window 559bbfd34f30 -> foot:
+	mapped: 1
+	hidden: 0
+	visible: 1
+	acceptsInput: 1
+	at: 519,42
+	size: 493,714
+	workspace: -98 (special:minimized)
+	floating: 0
+	monitor: 0
+	class: foot
+	title: foot
+	initialClass: foot
+	initialTitle: foot
+	pid: 18360
+	xwayland: 0
+	pinned: 0
+	fullscreen: 0
+	fullscreenClient: 0
+	overFullscreen: 1
+	grouped: 0
+	tags: 
+	swallowing: 0
+	focusHistoryID: 2
+	inhibitingIdle: 0
+	xdgTag: 
+	xdgDescription: 
+	contentType: none
+	stableID: 1800004d
+
+Window 559bbed3af90 -> foot:
+	mapped: 1
+	hidden: 0
+	visible: 1
+	acceptsInput: 1
+	at: 0,0
+	size: 1024,768
+	workspace: 1 (1)
+	floating: 0
+	monitor: 0
+	class: org.udaya.screensaver
+	title: foot
+	initialClass: org.udaya.screensaver
+	initialTitle: foot
+	pid: 20540
+	xwayland: 0
+	pinned: 0
+	fullscreen: 2
+	fullscreenClient: 2
+	overFullscreen: 0
+	grouped: 0
+	tags: 
+	swallowing: 0
+	focusHistoryID: 0
+	inhibitingIdle: 0
+	xdgTag: 
+	xdgDescription: 
+	contentType: none
+	stableID: 1800004f
+
+
+ok
+Window 559bbf577890 -> Notes:
+	mapped: 1
+	hidden: 0
+	visible: 1
+	acceptsInput: 1
+	at: 12,42
+	size: 493,714
+	workspace: -98 (special:minimized)
+	floating: 0
+	monitor: 0
+	class: foot
+	title: Notes
+	initialClass: foot
+	initialTitle: Notes
+	pid: 13547
+	xwayland: 0
+	pinned: 0
+	fullscreen: 0
+	fullscreenClient: 0
+	overFullscreen: 0
+	grouped: 0
+	tags: 
+	swallowing: 0
+	focusHistoryID: 3
+	inhibitingIdle: 0
+	xdgTag: 
+	xdgDescription: 
+	contentType: none
+	stableID: 18000003
+
+Window 559bc0237aa0 -> Mail:
+	mapped: 1
+	hidden: 0
+	visible: 1
+	acceptsInput: 1
+	at: 12,42
+	size: 493,714
+	workspace: 3 (3)
+	floating: 0
+	monitor: 0
+	class: foot
+	title: Mail
+	initialClass: foot
+	initialTitle: Mail
+	pid: 15637
+	xwayland: 0
+	pinned: 0
+	fullscreen: 0
+	fullscreenClient: 0
+	overFullscreen: 0
+	grouped: 0
+	tags: 
+	swallowing: 0
+	focusHistoryID: 4
+	inhibitingIdle: 0
+	xdgTag: 
+	xdgDescription: 
+	contentType: none
+	stableID: 18000016
+
+Window 559bc0274460 -> Music:
+	mapped: 1
+	hidden: 0
+	visible: 1
+	acceptsInput: 1
+	at: 519,421
+	size: 493,335
+	workspace: 3 (3)
+	floating: 0
+	monitor: 0
+	class: foot
+	title: Music
+	initialClass: foot
+	initialTitle: Music
+	pid: 15652
+	xwayland: 0
+	pinned: 0
+	fullscreen: 0
+	fullscreenClient: 0
+	overFullscreen: 0
+	grouped: 0
+	tags: 
+	swallowing: 0
+	focusHistoryID: 5
+	inhibitingIdle: 0
+	xdgTag: 
+	xdgDescription: 
+	contentType: none
+	stableID: 18000017
+
+Window 559bbfc14440 -> Notes:
+	mapped: 1
+	hidden: 0
+	visible: 1
+	acceptsInput: 1
+	at: 519,42
+	size: 493,335
+	workspace: 3 (3)
+	floating: 0
+	monitor: 0
+	class: foot
+	title: Notes
+	initialClass: foot
+	initialTitle: Notes
+	pid: 15666
+	xwayland: 0
+	pinned: 0
+	fullscreen: 0
+	fullscreenClient: 0
+	overFullscreen: 0
+	grouped: 0
+	tags: 
+	swallowing: 0
+	focusHistoryID: 1
+	inhibitingIdle: 0
+	xdgTag: 
+	xdgDescription: 
+	contentType: none
+	stableID: 18000018
+
+Window 559bbfd34f30 -> foot:
+	mapped: 1
+	hidden: 0
+	visible: 1
+	acceptsInput: 1
+	at: 519,42
+	size: 493,714
+	workspace: -98 (special:minimized)
+	floating: 0
+	monitor: 0
+	class: foot
+	title: foot
+	initialClass: foot
+	initialTitle: foot
+	pid: 18360
+	xwayland: 0
+	pinned: 0
+	fullscreen: 0
+	fullscreenClient: 0
+	overFullscreen: 1
+	grouped: 0
+	tags: 
+	swallowing: 0
+	focusHistoryID: 2
+	inhibitingIdle: 0
+	xdgTag: 
+	xdgDescription: 
+	contentType: none
+	stableID: 1800004d
+
+Window 559bbef1a270 -> foot:
+	mapped: 1
+	hidden: 0
+	visible: 1
+	acceptsInput: 1
+	at: 0,0
+	size: 1024,768
+	workspace: 1 (1)
+	floating: 0
+	monitor: 0
+	class: org.udaya.screensaver
+	title: foot
+	initialClass: org.udaya.screensaver
+	initialTitle: foot
+	pid: 20613
+	xwayland: 0
+	pinned: 0
+	fullscreen: 2
+	fullscreenClient: 2
+	overFullscreen: 0
+	grouped: 0
+	tags: 
+	swallowing: 0
+	focusHistoryID: 0
+	inhibitingIdle: 0
+	xdgTag: 
+	xdgDescription: 
+	contentType: none
+	stableID: 18000050
+
+
+ok
+Window 559bbf577890 -> Notes:
+	mapped: 1
+	hidden: 0
+	visible: 1
+	acceptsInput: 1
+	at: 12,42
+	size: 493,714
+	workspace: -98 (special:minimized)
+	floating: 0
+	monitor: 0
+	class: foot
+	title: Notes
+	initialClass: foot
+	initialTitle: Notes
+	pid: 13547
+	xwayland: 0
+	pinned: 0
+	fullscreen: 0
+	fullscreenClient: 0
+	overFullscreen: 0
+	grouped: 0
+	tags: 
+	swallowing: 0
+	focusHistoryID: 3
+	inhibitingIdle: 0
+	xdgTag: 
+	xdgDescription: 
+	contentType: none
+	stableID: 18000003
+
+Window 559bc0237aa0 -> Mail:
+	mapped: 1
+	hidden: 0
+	visible: 1
+	acceptsInput: 1
+	at: 12,42
+	size: 493,714
+	workspace: 3 (3)
+	floating: 0
+	monitor: 0
+	class: foot
+	title: Mail
+	initialClass: foot
+	initialTitle: Mail
+	pid: 15637
+	xwayland: 0
+	pinned: 0
+	fullscreen: 0
+	fullscreenClient: 0
+	overFullscreen: 0
+	grouped: 0
+	tags: 
+	swallowing: 0
+	focusHistoryID: 4
+	inhibitingIdle: 0
+	xdgTag: 
+	xdgDescription: 
+	contentType: none
+	stableID: 18000016
+
+Window 559bc0274460 -> Music:
+	mapped: 1
+	hidden: 0
+	visible: 1
+	acceptsInput: 1
+	at: 519,421
+	size: 493,335
+	workspace: 3 (3)
+	floating: 0
+	monitor: 0
+	class: foot
+	title: Music
+	initialClass: foot
+	initialTitle: Music
+	pid: 15652
+	xwayland: 0
+	pinned: 0
+	fullscreen: 0
+	fullscreenClient: 0
+	overFullscreen: 0
+	grouped: 0
+	tags: 
+	swallowing: 0
+	focusHistoryID: 5
+	inhibitingIdle: 0
+	xdgTag: 
+	xdgDescription: 
+	contentType: none
+	stableID: 18000017
+
+Window 559bbfc14440 -> Notes:
+	mapped: 1
+	hidden: 0
+	visible: 1
+	acceptsInput: 1
+	at: 519,42
+	size: 493,335
+	workspace: 3 (3)
+	floating: 0
+	monitor: 0
+	class: foot
+	title: Notes
+	initialClass: foot
+	initialTitle: Notes
+	pid: 15666
+	xwayland: 0
+	pinned: 0
+	fullscreen: 0
+	fullscreenClient: 0
+	overFullscreen: 0
+	grouped: 0
+	tags: 
+	swallowing: 0
+	focusHistoryID: 1
+	inhibitingIdle: 0
+	xdgTag: 
+	xdgDescription: 
+	contentType: none
+	stableID: 18000018
+
+Window 559bbfd34f30 -> foot:
+	mapped: 1
+	hidden: 0
+	visible: 1
+	acceptsInput: 1
+	at: 519,42
+	size: 493,714
+	workspace: -98 (special:minimized)
+	floating: 0
+	monitor: 0
+	class: foot
+	title: foot
+	initialClass: foot
+	initialTitle: foot
+	pid: 18360
+	xwayland: 0
+	pinned: 0
+	fullscreen: 0
+	fullscreenClient: 0
+	overFullscreen: 1
+	grouped: 0
+	tags: 
+	swallowing: 0
+	focusHistoryID: 2
+	inhibitingIdle: 0
+	xdgTag: 
+	xdgDescription: 
+	contentType: none
+	stableID: 1800004d
+
+Window 559bbed3af90 -> foot:
+	mapped: 1
+	hidden: 0
+	visible: 1
+	acceptsInput: 1
+	at: 0,0
+	size: 1024,768
+	workspace: 1 (1)
+	floating: 0
+	monitor: 0
+	class: org.udaya.screensaver
+	title: foot
+	initialClass: org.udaya.screensaver
+	initialTitle: foot
+	pid: 20686
+	xwayland: 0
+	pinned: 0
+	fullscreen: 2
+	fullscreenClient: 2
+	overFullscreen: 0
+	grouped: 0
+	tags: 
+	swallowing: 0
+	focusHistoryID: 0
+	inhibitingIdle: 0
+	xdgTag: 
+	xdgDescription: 
+	contentType: none
+	stableID: 18000051
+
+
+ok
+Window 559bbf577890 -> Notes:
+	mapped: 1
+	hidden: 0
+	visible: 1
+	acceptsInput: 1
+	at: 12,42
+	size: 493,714
+	workspace: -98 (special:minimized)
+	floating: 0
+	monitor: 0
+	class: foot
+	title: Notes
+	initialClass: foot
+	initialTitle: Notes
+	pid: 13547
+	xwayland: 0
+	pinned: 0
+	fullscreen: 0
+	fullscreenClient: 0
+	overFullscreen: 0
+	grouped: 0
+	tags: 
+	swallowing: 0
+	focusHistoryID: 3
+	inhibitingIdle: 0
+	xdgTag: 
+	xdgDescription: 
+	contentType: none
+	stableID: 18000003
+
+Window 559bc0237aa0 -> Mail:
+	mapped: 1
+	hidden: 0
+	visible: 1
+	acceptsInput: 1
+	at: 12,42
+	size: 493,714
+	workspace: 3 (3)
+	floating: 0
+	monitor: 0
+	class: foot
+	title: Mail
+	initialClass: foot
+	initialTitle: Mail
+	pid: 15637
+	xwayland: 0
+	pinned: 0
+	fullscreen: 0
+	fullscreenClient: 0
+	overFullscreen: 0
+	grouped: 0
+	tags: 
+	swallowing: 0
+	focusHistoryID: 4
+	inhibitingIdle: 0
+	xdgTag: 
+	xdgDescription: 
+	contentType: none
+	stableID: 18000016
+
+Window 559bc0274460 -> Music:
+	mapped: 1
+	hidden: 0
+	visible: 1
+	acceptsInput: 1
+	at: 519,421
+	size: 493,335
+	workspace: 3 (3)
+	floating: 0
+	monitor: 0
+	class: foot
+	title: Music
+	initialClass: foot
+	initialTitle: Music
+	pid: 15652
+	xwayland: 0
+	pinned: 0
+	fullscreen: 0
+	fullscreenClient: 0
+	overFullscreen: 0
+	grouped: 0
+	tags: 
+	swallowing: 0
+	focusHistoryID: 5
+	inhibitingIdle: 0
+	xdgTag: 
+	xdgDescription: 
+	contentType: none
+	stableID: 18000017
+
+Window 559bbfc14440 -> Notes:
+	mapped: 1
+	hidden: 0
+	visible: 1
+	acceptsInput: 1
+	at: 519,42
+	size: 493,335
+	workspace: 3 (3)
+	floating: 0
+	monitor: 0
+	class: foot
+	title: Notes
+	initialClass: foot
+	initialTitle: Notes
+	pid: 15666
+	xwayland: 0
+	pinned: 0
+	fullscreen: 0
+	fullscreenClient: 0
+	overFullscreen: 0
+	grouped: 0
+	tags: 
+	swallowing: 0
+	focusHistoryID: 1
+	inhibitingIdle: 0
+	xdgTag: 
+	xdgDescription: 
+	contentType: none
+	stableID: 18000018
+
+Window 559bbfd34f30 -> foot:
+	mapped: 1
+	hidden: 0
+	visible: 1
+	acceptsInput: 1
+	at: 519,42
+	size: 493,714
+	workspace: -98 (special:minimized)
+	floating: 0
+	monitor: 0
+	class: foot
+	title: foot
+	initialClass: foot
+	initialTitle: foot
+	pid: 18360
+	xwayland: 0
+	pinned: 0
+	fullscreen: 0
+	fullscreenClient: 0
+	overFullscreen: 1
+	grouped: 0
+	tags: 
+	swallowing: 0
+	focusHistoryID: 2
+	inhibitingIdle: 0
+	xdgTag: 
+	xdgDescription: 
+	contentType: none
+	stableID: 1800004d
+
+Window 559bbed3af90 -> foot:
+	mapped: 1
+	hidden: 0
+	visible: 1
+	acceptsInput: 1
+	at: 0,0
+	size: 1024,768
+	workspace: 1 (1)
+	floating: 0
+	monitor: 0
+	class: org.udaya.screensaver
+	title: foot
+	initialClass: org.udaya.screensaver
+	initialTitle: foot
+	pid: 20760
+	xwayland: 0
+	pinned: 0
+	fullscreen: 2
+	fullscreenClient: 2
+	overFullscreen: 0
+	grouped: 0
+	tags: 
+	swallowing: 0
+	focusHistoryID: 0
+	inhibitingIdle: 0
+	xdgTag: 
+	xdgDescription: 
+	contentType: none
+	stableID: 18000052
+
+
+ok
+Window 559bbf577890 -> Notes:
+	mapped: 1
+	hidden: 0
+	visible: 1
+	acceptsInput: 1
+	at: 12,42
+	size: 493,714
+	workspace: -98 (special:minimized)
+	floating: 0
+	monitor: 0
+	class: foot
+	title: Notes
+	initialClass: foot
+	initialTitle: Notes
+	pid: 13547
+	xwayland: 0
+	pinned: 0
+	fullscreen: 0
+	fullscreenClient: 0
+	overFullscreen: 0
+	grouped: 0
+	tags: 
+	swallowing: 0
+	focusHistoryID: 3
+	inhibitingIdle: 0
+	xdgTag: 
+	xdgDescription: 
+	contentType: none
+	stableID: 18000003
+
+Window 559bc0237aa0 -> Mail:
+	mapped: 1
+	hidden: 0
+	visible: 1
+	acceptsInput: 1
+	at: 12,42
+	size: 493,714
+	workspace: 3 (3)
+	floating: 0
+	monitor: 0
+	class: foot
+	title: Mail
+	initialClass: foot
+	initialTitle: Mail
+	pid: 15637
+	xwayland: 0
+	pinned: 0
+	fullscreen: 0
+	fullscreenClient: 0
+	overFullscreen: 0
+	grouped: 0
+	tags: 
+	swallowing: 0
+	focusHistoryID: 4
+	inhibitingIdle: 0
+	xdgTag: 
+	xdgDescription: 
+	contentType: none
+	stableID: 18000016
+
+Window 559bc0274460 -> Music:
+	mapped: 1
+	hidden: 0
+	visible: 1
+	acceptsInput: 1
+	at: 519,421
+	size: 493,335
+	workspace: 3 (3)
+	floating: 0
+	monitor: 0
+	class: foot
+	title: Music
+	initialClass: foot
+	initialTitle: Music
+	pid: 15652
+	xwayland: 0
+	pinned: 0
+	fullscreen: 0
+	fullscreenClient: 0
+	overFullscreen: 0
+	grouped: 0
+	tags: 
+	swallowing: 0
+	focusHistoryID: 5
+	inhibitingIdle: 0
+	xdgTag: 
+	xdgDescription: 
+	contentType: none
+	stableID: 18000017
+
+Window 559bbfc14440 -> Notes:
+	mapped: 1
+	hidden: 0
+	visible: 1
+	acceptsInput: 1
+	at: 519,42
+	size: 493,335
+	workspace: 3 (3)
+	floating: 0
+	monitor: 0
+	class: foot
+	title: Notes
+	initialClass: foot
+	initialTitle: Notes
+	pid: 15666
+	xwayland: 0
+	pinned: 0
+	fullscreen: 0
+	fullscreenClient: 0
+	overFullscreen: 0
+	grouped: 0
+	tags: 
+	swallowing: 0
+	focusHistoryID: 1
+	inhibitingIdle: 0
+	xdgTag: 
+	xdgDescription: 
+	contentType: none
+	stableID: 18000018
+
+Window 559bbfd34f30 -> foot:
+	mapped: 1
+	hidden: 0
+	visible: 1
+	acceptsInput: 1
+	at: 519,42
+	size: 493,714
+	workspace: -98 (special:minimized)
+	floating: 0
+	monitor: 0
+	class: foot
+	title: foot
+	initialClass: foot
+	initialTitle: foot
+	pid: 18360
+	xwayland: 0
+	pinned: 0
+	fullscreen: 0
+	fullscreenClient: 0
+	overFullscreen: 1
+	grouped: 0
+	tags: 
+	swallowing: 0
+	focusHistoryID: 2
+	inhibitingIdle: 0
+	xdgTag: 
+	xdgDescription: 
+	contentType: none
+	stableID: 1800004d
+
+Window 559bbef1a270 -> foot:
+	mapped: 1
+	hidden: 0
+	visible: 1
+	acceptsInput: 1
+	at: 0,0
+	size: 1024,768
+	workspace: 1 (1)
+	floating: 0
+	monitor: 0
+	class: org.udaya.screensaver
+	title: foot
+	initialClass: org.udaya.screensaver
+	initialTitle: foot
+	pid: 20833
+	xwayland: 0
+	pinned: 0
+	fullscreen: 2
+	fullscreenClient: 2
+	overFullscreen: 0
+	grouped: 0
+	tags: 
+	swallowing: 0
+	focusHistoryID: 0
+	inhibitingIdle: 0
+	xdgTag: 
+	xdgDescription: 
+	contentType: none
+	stableID: 18000053
+
+

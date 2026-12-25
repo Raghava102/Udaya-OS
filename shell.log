@@ -1,0 +1,809 @@
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+[32m  INFO[0m: Launching config: "/tmp/udaya-shell/shell.qml"
+[32m  INFO[0m: Shell ID: "2a88e671eed46fe5451d26f3f024eaf1" Path ID "2a88e671eed46fe5451d26f3f024eaf1"
+[32m  INFO[0m: Saving logs to "/tmp/xdg/quickshell/by-id/4t9gqmlqt/log.qslog"
+[W][17:02:40.988418] pw.conf      | [          conf.c: 1189 try_load_conf()] can't load config client.conf: No such file or directory
+[E][17:02:40.988428] pw.conf      | [          conf.c: 1222 pw_conf_load_conf_for_context()] can't load config client.conf: No such file or directory
+[31m ERROR[97m quickshell.service.pipewire.loop[0m: Failed to create pipewire context.
+[33m  WARN[97m quickshell.service.upower[0m: Could not connect to DBus. UPower service will not work.
+[32m  INFO[0m: Configuration Loaded
+[33m  WARN[0m: Process failed to start, likely because the binary could not be found. Command: QList("nmcli", "monitor")
+[33m  WARN[0m: Process failed to start, likely because the binary could not be found. Command: QList("nmcli", "monitor")
+[33m  WARN[0m: Process failed to start, likely because the binary could not be found. Command: QList("/usr/lib/udaya/icon-map")
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+[32m  INFO[0m: Launching config: "/tmp/udaya-shell/shell.qml"
+[32m  INFO[0m: Shell ID: "2a88e671eed46fe5451d26f3f024eaf1" Path ID "2a88e671eed46fe5451d26f3f024eaf1"
+[32m  INFO[0m: Saving logs to "/tmp/xdg/quickshell/by-id/ww9pqmlqt/log.qslog"
+[W][17:02:50.156724] pw.conf      | [          conf.c: 1189 try_load_conf()] can't load config client.conf: No such file or directory
+[E][17:02:50.156736] pw.conf      | [          conf.c: 1222 pw_conf_load_conf_for_context()] can't load config client.conf: No such file or directory
+[31m ERROR[97m quickshell.service.pipewire.loop[0m: Failed to create pipewire context.
+[33m  WARN[97m quickshell.service.upower[0m: Could not connect to DBus. UPower service will not work.
+[32m  INFO[0m: Configuration Loaded
+[33m  WARN[0m: Process failed to start, likely because the binary could not be found. Command: QList("nmcli", "monitor")
+[33m  WARN[0m: Process failed to start, likely because the binary could not be found. Command: QList("nmcli", "monitor")
+[33m  WARN[0m: Process failed to start, likely because the binary could not be found. Command: QList("/usr/lib/udaya/icon-map")
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+[32m  INFO[0m: Launching config: "/tmp/udaya-shell/shell.qml"
+[32m  INFO[0m: Shell ID: "2a88e671eed46fe5451d26f3f024eaf1" Path ID "2a88e671eed46fe5451d26f3f024eaf1"
+[32m  INFO[0m: Saving logs to "/tmp/xdg/quickshell/by-id/bz9zqmlqt/log.qslog"
+[W][17:02:59.295384] pw.conf      | [          conf.c: 1189 try_load_conf()] can't load config client.conf: No such file or directory
+[E][17:02:59.295397] pw.conf      | [          conf.c: 1222 pw_conf_load_conf_for_context()] can't load config client.conf: No such file or directory
+[31m ERROR[97m quickshell.service.pipewire.loop[0m: Failed to create pipewire context.
+[33m  WARN[97m quickshell.service.upower[0m: Could not connect to DBus. UPower service will not work.
+[32m  INFO[0m: Configuration Loaded
+[33m  WARN[0m: Process failed to start, likely because the binary could not be found. Command: QList("nmcli", "monitor")
+[33m  WARN[0m: Process failed to start, likely because the binary could not be found. Command: QList("nmcli", "monitor")
+[33m  WARN[0m: Process failed to start, likely because the binary could not be found. Command: QList("/usr/lib/udaya/icon-map")
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+[32m  INFO[0m: Launching config: "/tmp/udaya-shell/shell.qml"
+[32m  INFO[0m: Shell ID: "2a88e671eed46fe5451d26f3f024eaf1" Path ID "2a88e671eed46fe5451d26f3f024eaf1"
+[32m  INFO[0m: Saving logs to "/tmp/xdg/quickshell/by-id/p1a8rmlqt/log.qslog"
+[W][17:03:08.452064] pw.conf      | [          conf.c: 1189 try_load_conf()] can't load config client.conf: No such file or directory
+[E][17:03:08.452077] pw.conf      | [          conf.c: 1222 pw_conf_load_conf_for_context()] can't load config client.conf: No such file or directory
+[31m ERROR[97m quickshell.service.pipewire.loop[0m: Failed to create pipewire context.
+[33m  WARN[97m quickshell.service.upower[0m: Could not connect to DBus. UPower service will not work.
+[32m  INFO[0m: Configuration Loaded
+[33m  WARN[0m: Process failed to start, likely because the binary could not be found. Command: QList("nmcli", "monitor")
+[33m  WARN[0m: Process failed to start, likely because the binary could not be found. Command: QList("nmcli", "monitor")
+[33m  WARN[0m: Process failed to start, likely because the binary could not be found. Command: QList("/usr/lib/udaya/icon-map")
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+[32m  INFO[0m: Launching config: "/tmp/udaya-shell/shell.qml"
+[32m  INFO[0m: Shell ID: "2a88e671eed46fe5451d26f3f024eaf1" Path ID "2a88e671eed46fe5451d26f3f024eaf1"
+[32m  INFO[0m: Saving logs to "/tmp/xdg/quickshell/by-id/34ahrmlqt/log.qslog"
+[W][17:03:17.573745] pw.conf      | [          conf.c: 1189 try_load_conf()] can't load config client.conf: No such file or directory
+[E][17:03:17.573758] pw.conf      | [          conf.c: 1222 pw_conf_load_conf_for_context()] can't load config client.conf: No such file or directory
+[31m ERROR[97m quickshell.service.pipewire.loop[0m: Failed to create pipewire context.
+[33m  WARN[97m quickshell.service.upower[0m: Could not connect to DBus. UPower service will not work.
+[32m  INFO[0m: Configuration Loaded
+[33m  WARN[0m: Process failed to start, likely because the binary could not be found. Command: QList("nmcli", "monitor")
+[33m  WARN[0m: Process failed to start, likely because the binary could not be found. Command: QList("nmcli", "monitor")
+[33m  WARN[0m: Process failed to start, likely because the binary could not be found. Command: QList("/usr/lib/udaya/icon-map")
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+[32m  INFO[0m: Launching config: "/tmp/udaya-shell/shell.qml"
+[32m  INFO[0m: Shell ID: "2a88e671eed46fe5451d26f3f024eaf1" Path ID "2a88e671eed46fe5451d26f3f024eaf1"
+[32m  INFO[0m: Saving logs to "/tmp/xdg/quickshell/by-id/i6aqrmlqt/log.qslog"
+[W][17:03:26.688149] pw.conf      | [          conf.c: 1189 try_load_conf()] can't load config client.conf: No such file or directory
+[E][17:03:26.688161] pw.conf      | [          conf.c: 1222 pw_conf_load_conf_for_context()] can't load config client.conf: No such file or directory
+[31m ERROR[97m quickshell.service.pipewire.loop[0m: Failed to create pipewire context.
+[33m  WARN[97m quickshell.service.upower[0m: Could not connect to DBus. UPower service will not work.
+[32m  INFO[0m: Configuration Loaded
+[33m  WARN[0m: Process failed to start, likely because the binary could not be found. Command: QList("nmcli", "monitor")
+[33m  WARN[0m: Process failed to start, likely because the binary could not be found. Command: QList("nmcli", "monitor")
+[33m  WARN[0m: Process failed to start, likely because the binary could not be found. Command: QList("/usr/lib/udaya/icon-map")
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+[32m  INFO[0m: Launching config: "/tmp/udaya-shell/shell.qml"
+[32m  INFO[0m: Shell ID: "2a88e671eed46fe5451d26f3f024eaf1" Path ID "2a88e671eed46fe5451d26f3f024eaf1"
+[32m  INFO[0m: Saving logs to "/tmp/xdg/quickshell/by-id/u8awrmlqt/log.qslog"
+[W][17:03:32.378578] pw.conf      | [          conf.c: 1189 try_load_conf()] can't load config client.conf: No such file or directory
+[E][17:03:32.378591] pw.conf      | [          conf.c: 1222 pw_conf_load_conf_for_context()] can't load config client.conf: No such file or directory
+[31m ERROR[97m quickshell.service.pipewire.loop[0m: Failed to create pipewire context.
+[33m  WARN[97m quickshell.service.upower[0m: Could not connect to DBus. UPower service will not work.
+[32m  INFO[0m: Configuration Loaded
+[33m  WARN[0m: Process failed to start, likely because the binary could not be found. Command: QList("nmcli", "monitor")
+[33m  WARN[0m: Process failed to start, likely because the binary could not be found. Command: QList("nmcli", "monitor")
+[33m  WARN[0m: Process failed to start, likely because the binary could not be found. Command: QList("/usr/lib/udaya/icon-map")
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+[32m  INFO[0m: Launching config: "/tmp/udaya-shell/shell.qml"
+[32m  INFO[0m: Shell ID: "2a88e671eed46fe5451d26f3f024eaf1" Path ID "2a88e671eed46fe5451d26f3f024eaf1"
+[32m  INFO[0m: Saving logs to "/tmp/xdg/quickshell/by-id/6ba1smlqt/log.qslog"
+[W][17:03:38.074572] pw.conf      | [          conf.c: 1189 try_load_conf()] can't load config client.conf: No such file or directory
+[E][17:03:38.074584] pw.conf      | [          conf.c: 1222 pw_conf_load_conf_for_context()] can't load config client.conf: No such file or directory
+[31m ERROR[97m quickshell.service.pipewire.loop[0m: Failed to create pipewire context.
+[33m  WARN[97m quickshell.service.upower[0m: Could not connect to DBus. UPower service will not work.
+[32m  INFO[0m: Configuration Loaded
+[33m  WARN[0m: Process failed to start, likely because the binary could not be found. Command: QList("nmcli", "monitor")
+[33m  WARN[0m: Process failed to start, likely because the binary could not be found. Command: QList("nmcli", "monitor")
+[33m  WARN[0m: Process failed to start, likely because the binary could not be found. Command: QList("/usr/lib/udaya/icon-map")
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+[32m  INFO[0m: Launching config: "/tmp/udaya-shell/shell.qml"
+[32m  INFO[0m: Shell ID: "2a88e671eed46fe5451d26f3f024eaf1" Path ID "2a88e671eed46fe5451d26f3f024eaf1"
+[32m  INFO[0m: Saving logs to "/tmp/xdg/quickshell/by-id/ida7smlqt/log.qslog"
+[W][17:03:43.735655] pw.conf      | [          conf.c: 1189 try_load_conf()] can't load config client.conf: No such file or directory
+[E][17:03:43.735671] pw.conf      | [          conf.c: 1222 pw_conf_load_conf_for_context()] can't load config client.conf: No such file or directory
+[31m ERROR[97m quickshell.service.pipewire.loop[0m: Failed to create pipewire context.
+[33m  WARN[97m quickshell.service.upower[0m: Could not connect to DBus. UPower service will not work.
+[32m  INFO[0m: Configuration Loaded
+[33m  WARN[0m: Process failed to start, likely because the binary could not be found. Command: QList("nmcli", "monitor")
+[33m  WARN[0m: Process failed to start, likely because the binary could not be found. Command: QList("nmcli", "monitor")
+[33m  WARN[0m: Process failed to start, likely because the binary could not be found. Command: QList("/usr/lib/udaya/icon-map")
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+[33m  WARN[0m: Process failed to start, likely because the binary could not be found. Command: QList("/usr/lib/udaya/privacy-apps")
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+[33m  WARN[0m: Process failed to start, likely because the binary could not be found. Command: QList("/usr/lib/udaya/privacy-apps")
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+[33m  WARN[0m: Process failed to start, likely because the binary could not be found. Command: QList("/usr/lib/udaya/ask", "make it fly")
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+[33m  WARN[0m: Process failed to start, likely because the binary could not be found. Command: QList("/usr/lib/udaya/privacy-apps")
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+[32m  INFO[97m qml[0m: screensaver: idle true after 30 s, text
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+[33m  WARN[97m scene[0m: QML ScreencopyView at @StageStrip.qml[76:21]: Cannot capture frame, as no recording context is ready.
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+[32m  INFO[0m: Launching config: "/tmp/udaya-shell/shell.qml"
+[32m  INFO[0m: Shell ID: "2a88e671eed46fe5451d26f3f024eaf1" Path ID "2a88e671eed46fe5451d26f3f024eaf1"
+[32m  INFO[0m: Saving logs to "/tmp/xdg/quickshell/by-id/66clxmlqt/log.qslog"
+[W][17:06:58.271213] pw.conf      | [          conf.c: 1189 try_load_conf()] can't load config client.conf: No such file or directory
+[E][17:06:58.271226] pw.conf      | [          conf.c: 1222 pw_conf_load_conf_for_context()] can't load config client.conf: No such file or directory
+[31m ERROR[97m quickshell.service.pipewire.loop[0m: Failed to create pipewire context.
+[33m  WARN[97m quickshell.service.upower[0m: Could not connect to DBus. UPower service will not work.
+[32m  INFO[0m: Configuration Loaded
+[32m  INFO[97m qt.text.font.db[0m: OpenType support missing for "JetBrains Mono", script 17
+[32m  INFO[97m qt.text.font.db[0m: OpenType support missing for "Inter", script 17
+[32m  INFO[97m qt.text.font.db[0m: OpenType support missing for "Inter", script 17
+[32m  INFO[97m qt.text.font.db[0m: OpenType support missing for "Inter", script 17
+[32m  INFO[97m qt.text.font.db[0m: OpenType support missing for "Inter", script 17
+[32m  INFO[97m qt.text.font.db[0m: OpenType support missing for "Inter", script 17
+[32m  INFO[97m qt.text.font.db[0m: OpenType support missing for "Inter", script 17
+[32m  INFO[97m qt.text.font.db[0m: OpenType support missing for "Inter", script 17
+[32m  INFO[97m qt.text.font.db[0m: OpenType support missing for "Inter", script 17
+[32m  INFO[97m qt.text.font.db[0m: OpenType support missing for "Inter", script 17
+[32m  INFO[97m qt.text.font.db[0m: OpenType support missing for "Inter", script 17
+[32m  INFO[97m qt.text.font.db[0m: OpenType support missing for "JetBrains Mono", script 17
+[32m  INFO[97m qt.text.font.db[0m: OpenType support missing for "JetBrains Mono", script 17
+[32m  INFO[97m qt.text.font.db[0m: OpenType support missing for "JetBrains Mono", script 17
+[32m  INFO[97m qt.text.font.db[0m: OpenType support missing for "JetBrains Mono", script 17
+[32m  INFO[97m qt.text.font.db[0m: OpenType support missing for "Inter", script 17
+[32m  INFO[97m qt.text.font.db[0m: OpenType support missing for "Inter", script 17
+[32m  INFO[97m qt.text.font.db[0m: OpenType support missing for "Inter", script 17
+[32m  INFO[97m qt.text.font.db[0m: OpenType support missing for "Inter", script 17
+[32m  INFO[97m qt.text.font.db[0m: OpenType support missing for "Inter", script 17
+[32m  INFO[97m qt.text.font.db[0m: OpenType support missing for "Inter", script 17
+[32m  INFO[97m qt.text.font.db[0m: OpenType support missing for "Inter", script 17
+[32m  INFO[97m qt.text.font.db[0m: OpenType support missing for "Inter", script 17
+[32m  INFO[97m qt.text.font.db[0m: OpenType support missing for "Inter", script 17
+[32m  INFO[97m qt.text.font.db[0m: OpenType support missing for "Inter", script 17
+[32m  INFO[97m qt.text.font.db[0m: OpenType support missing for "Inter", script 17
+[32m  INFO[97m qt.text.font.db[0m: OpenType support missing for "Inter", script 17
+[32m  INFO[97m qt.text.font.db[0m: OpenType support missing for "Inter", script 17
+[32m  INFO[97m qt.text.font.db[0m: OpenType support missing for "Inter", script 17
+[33m  WARN[0m: Process failed to start, likely because the binary could not be found. Command: QList("nmcli", "monitor")
+[33m  WARN[0m: Process failed to start, likely because the binary could not be found. Command: QList("nmcli", "monitor")
+[33m  WARN[0m: Process failed to start, likely because the binary could not be found. Command: QList("/usr/lib/udaya/icon-map")
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+[33m  WARN[0m: Process failed to start, likely because the binary could not be found. Command: QList("/usr/lib/udaya/privacy-apps")
+[32m  INFO[97m qt.text.font.db[0m: OpenType support missing for "Inter", script 17
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+[32m  INFO[0m: Launching config: "/tmp/udaya-shell/shell.qml"
+[32m  INFO[0m: Shell ID: "2a88e671eed46fe5451d26f3f024eaf1" Path ID "2a88e671eed46fe5451d26f3f024eaf1"
+[32m  INFO[0m: Saving logs to "/tmp/xdg/quickshell/by-id/tac1ymlqt/log.qslog"
+[W][17:07:13.316924] pw.conf      | [          conf.c: 1189 try_load_conf()] can't load config client.conf: No such file or directory
+[E][17:07:13.316935] pw.conf      | [          conf.c: 1222 pw_conf_load_conf_for_context()] can't load config client.conf: No such file or directory
+[31m ERROR[97m quickshell.service.pipewire.loop[0m: Failed to create pipewire context.
+[33m  WARN[97m quickshell.service.upower[0m: Could not connect to DBus. UPower service will not work.
+[32m  INFO[0m: Configuration Loaded
+[33m  WARN[0m: Process failed to start, likely because the binary could not be found. Command: QList("nmcli", "monitor")
+[33m  WARN[0m: Process failed to start, likely because the binary could not be found. Command: QList("nmcli", "monitor")
+[33m  WARN[0m: Process failed to start, likely because the binary could not be found. Command: QList("/usr/lib/udaya/icon-map")
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+[32m  INFO[0m: Launching config: "/tmp/udaya-shell/shell.qml"
+[32m  INFO[0m: Shell ID: "2a88e671eed46fe5451d26f3f024eaf1" Path ID "2a88e671eed46fe5451d26f3f024eaf1"
+[32m  INFO[0m: Saving logs to "/tmp/xdg/quickshell/by-id/ydcdymlqt/log.qslog"
+[W][17:07:25.520760] pw.conf      | [          conf.c: 1189 try_load_conf()] can't load config client.conf: No such file or directory
+[E][17:07:25.520772] pw.conf      | [          conf.c: 1222 pw_conf_load_conf_for_context()] can't load config client.conf: No such file or directory
+[31m ERROR[97m quickshell.service.pipewire.loop[0m: Failed to create pipewire context.
+[33m  WARN[97m quickshell.service.upower[0m: Could not connect to DBus. UPower service will not work.
+[32m  INFO[0m: Configuration Loaded
+[33m  WARN[0m: Process failed to start, likely because the binary could not be found. Command: QList("nmcli", "monitor")
+[33m  WARN[0m: Process failed to start, likely because the binary could not be found. Command: QList("nmcli", "monitor")
+[33m  WARN[0m: Process failed to start, likely because the binary could not be found. Command: QList("/usr/lib/udaya/icon-map")
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+[32m  INFO[0m: Launching config: "/tmp/udaya-shell/shell.qml"
+[32m  INFO[0m: Shell ID: "2a88e671eed46fe5451d26f3f024eaf1" Path ID "2a88e671eed46fe5451d26f3f024eaf1"
+[32m  INFO[0m: Saving logs to "/tmp/xdg/quickshell/by-id/0hcnymlqt/log.qslog"
+[W][17:07:35.707001] pw.conf      | [          conf.c: 1189 try_load_conf()] can't load config client.conf: No such file or directory
+[E][17:07:35.707013] pw.conf      | [          conf.c: 1222 pw_conf_load_conf_for_context()] can't load config client.conf: No such file or directory
+[31m ERROR[97m quickshell.service.pipewire.loop[0m: Failed to create pipewire context.
+[33m  WARN[97m quickshell.service.upower[0m: Could not connect to DBus. UPower service will not work.
+[32m  INFO[0m: Configuration Loaded
+[33m  WARN[0m: Process failed to start, likely because the binary could not be found. Command: QList("nmcli", "monitor")
+[33m  WARN[0m: Process failed to start, likely because the binary could not be found. Command: QList("nmcli", "monitor")
+[33m  WARN[0m: Process failed to start, likely because the binary could not be found. Command: QList("/usr/lib/udaya/icon-map")
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+[33m  WARN[0m: Process failed to start, likely because the binary could not be found. Command: QList("/usr/lib/udaya/privacy-apps")
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+[32m  INFO[97m qml[0m: screensaver: idle true after 30 s, text
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+[32m  INFO[97m qt.text.font.db[0m: OpenType support missing for "JetBrains Mono", script 17
+[32m  INFO[97m qt.text.font.db[0m: OpenType support missing for "Inter", script 17
+[32m  INFO[97m qt.text.font.db[0m: OpenType support missing for "Inter", script 17
+[32m  INFO[97m qt.text.font.db[0m: OpenType support missing for "Inter", script 17
+[32m  INFO[97m qt.text.font.db[0m: OpenType support missing for "Inter", script 17
+[32m  INFO[97m qt.text.font.db[0m: OpenType support missing for "Inter", script 17
+[32m  INFO[97m qt.text.font.db[0m: OpenType support missing for "Inter", script 17
+[32m  INFO[97m qt.text.font.db[0m: OpenType support missing for "Inter", script 17
+[32m  INFO[97m qt.text.font.db[0m: OpenType support missing for "Inter", script 17
+[32m  INFO[97m qt.text.font.db[0m: OpenType support missing for "Inter", script 17
+[32m  INFO[97m qt.text.font.db[0m: OpenType support missing for "Inter", script 17
+[32m  INFO[97m qt.text.font.db[0m: OpenType support missing for "JetBrains Mono", script 17
+[32m  INFO[97m qt.text.font.db[0m: OpenType support missing for "JetBrains Mono", script 17
+[32m  INFO[97m qt.text.font.db[0m: OpenType support missing for "JetBrains Mono", script 17
+[32m  INFO[97m qt.text.font.db[0m: OpenType support missing for "JetBrains Mono", script 17
+[32m  INFO[97m qt.text.font.db[0m: OpenType support missing for "Inter", script 17
+[32m  INFO[97m qt.text.font.db[0m: OpenType support missing for "Inter", script 17
+[32m  INFO[97m qt.text.font.db[0m: OpenType support missing for "Inter", script 17
+[32m  INFO[97m qt.text.font.db[0m: OpenType support missing for "Inter", script 17
+[32m  INFO[97m qt.text.font.db[0m: OpenType support missing for "Inter", script 17
+[32m  INFO[97m qt.text.font.db[0m: OpenType support missing for "Inter", script 17
+[32m  INFO[97m qt.text.font.db[0m: OpenType support missing for "Inter", script 17
+[32m  INFO[97m qt.text.font.db[0m: OpenType support missing for "Inter", script 17
+[32m  INFO[97m qt.text.font.db[0m: OpenType support missing for "Inter", script 17
+[32m  INFO[97m qt.text.font.db[0m: OpenType support missing for "Inter", script 17
+[32m  INFO[97m qt.text.font.db[0m: OpenType support missing for "Inter", script 17
+[32m  INFO[97m qt.text.font.db[0m: OpenType support missing for "Inter", script 17
+[32m  INFO[97m qt.text.font.db[0m: OpenType support missing for "Inter", script 17
+[32m  INFO[97m qt.text.font.db[0m: OpenType support missing for "Inter", script 17
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+[33m  WARN[0m: Process failed to start, likely because the binary could not be found. Command: QList("/usr/lib/udaya/privacy-apps")
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+[33m  WARN[0m: Process failed to start, likely because the binary could not be found. Command: QList("/usr/lib/udaya/privacy-apps")
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+[33m  WARN[0m: Process failed to start, likely because the binary could not be found. Command: QList("/usr/lib/udaya/privacy-apps")
+[32m  INFO[97m qml[0m: screensaver: idle false after 30 s, text
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+[32m  INFO[0m: Launching config: "/tmp/udaya-shell/shell.qml"
+[32m  INFO[0m: Shell ID: "2a88e671eed46fe5451d26f3f024eaf1" Path ID "2a88e671eed46fe5451d26f3f024eaf1"
+[32m  INFO[0m: Saving logs to "/tmp/xdg/quickshell/by-id/3req7nlqt/log.qslog"
+[W][17:13:02.998388] pw.conf      | [          conf.c: 1189 try_load_conf()] can't load config client.conf: No such file or directory
+[E][17:13:02.998401] pw.conf      | [          conf.c: 1222 pw_conf_load_conf_for_context()] can't load config client.conf: No such file or directory
+[31m ERROR[97m quickshell.service.pipewire.loop[0m: Failed to create pipewire context.
+[33m  WARN[97m quickshell.service.upower[0m: Could not connect to DBus. UPower service will not work.
+[32m  INFO[0m: Configuration Loaded
+[33m  WARN[0m: Process failed to start, likely because the binary could not be found. Command: QList("nmcli", "monitor")
+[33m  WARN[0m: Process failed to start, likely because the binary could not be found. Command: QList("nmcli", "monitor")
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+[32m  INFO[97m qml[0m: screensaver: idle true after 30 s, text
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+[32m  INFO[0m: Launching config: "/tmp/udaya-shell/shell.qml"
+[32m  INFO[0m: Shell ID: "2a88e671eed46fe5451d26f3f024eaf1" Path ID "2a88e671eed46fe5451d26f3f024eaf1"
+[32m  INFO[0m: Saving logs to "/tmp/xdg/quickshell/by-id/wkg0fnlqt/log.qslog"
+[W][17:17:25.026119] pw.conf      | [          conf.c: 1189 try_load_conf()] can't load config client.conf: No such file or directory
+[E][17:17:25.026132] pw.conf      | [          conf.c: 1222 pw_conf_load_conf_for_context()] can't load config client.conf: No such file or directory
+[31m ERROR[97m quickshell.service.pipewire.loop[0m: Failed to create pipewire context.
+[33m  WARN[97m quickshell.service.upower[0m: Could not connect to DBus. UPower service will not work.
+[32m  INFO[0m: Configuration Loaded
+[33m  WARN[0m: Process failed to start, likely because the binary could not be found. Command: QList("nmcli", "monitor")
+[33m  WARN[0m: Process failed to start, likely because the binary could not be found. Command: QList("nmcli", "monitor")
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+[32m  INFO[0m: Launching config: "/tmp/udaya-shell/shell.qml"
+[32m  INFO[0m: Shell ID: "2a88e671eed46fe5451d26f3f024eaf1" Path ID "2a88e671eed46fe5451d26f3f024eaf1"
+[32m  INFO[0m: Saving logs to "/tmp/xdg/quickshell/by-id/5qg5gnlqt/log.qslog"
+[W][17:18:06.149917] pw.conf      | [          conf.c: 1189 try_load_conf()] can't load config client.conf: No such file or directory
+[E][17:18:06.149932] pw.conf      | [          conf.c: 1222 pw_conf_load_conf_for_context()] can't load config client.conf: No such file or directory
+[31m ERROR[97m quickshell.service.pipewire.loop[0m: Failed to create pipewire context.
+[33m  WARN[97m quickshell.service.upower[0m: Could not connect to DBus. UPower service will not work.
+[32m  INFO[0m: Configuration Loaded
+[33m  WARN[0m: Process failed to start, likely because the binary could not be found. Command: QList("nmcli", "monitor")
+[33m  WARN[0m: Process failed to start, likely because the binary could not be found. Command: QList("nmcli", "monitor")
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+[32m  INFO[97m qt.text.font.db[0m: OpenType support missing for "Inter", script 17
+[32m  INFO[97m qt.text.font.db[0m: OpenType support missing for "Inter", script 17
+[32m  INFO[97m qt.text.font.db[0m: OpenType support missing for "Inter", script 17
+[32m  INFO[97m qt.text.font.db[0m: OpenType support missing for "Noto Serif", script 17
+[32m  INFO[97m qt.text.font.db[0m: OpenType support missing for "Noto Serif", script 17
+[32m  INFO[97m qt.text.font.db[0m: OpenType support missing for "Noto Serif", script 17
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+[32m  INFO[0m: Launching config: "/tmp/udaya-installer/shell.qml"
+[32m  INFO[0m: Shell ID: "79892704d7810f22dcdcb497f1ebed46" Path ID "79892704d7810f22dcdcb497f1ebed46"
+[32m  INFO[0m: Saving logs to "/tmp/xdg/quickshell/by-id/bng8fnlqt/log.qslog"
+[32m  INFO[97m qt.text.font.db[0m: OpenType support missing for "Noto Sans", script 17
+[32m  INFO[97m qt.text.font.db[0m: OpenType support missing for "Noto Sans", script 11
+[32m  INFO[97m qt.text.font.db[0m: OpenType support missing for "Noto Sans", script 16
+[32m  INFO[97m qt.text.font.db[0m: OpenType support missing for "Noto Sans", script 18
+[32m  INFO[97m qt.text.font.db[0m: OpenType support missing for "Noto Sans", script 19
+[32m  INFO[97m qt.text.font.db[0m: OpenType support missing for "Noto Sans", script 12
+[32m  INFO[0m: Configuration Loaded
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+[32m  INFO[97m qt.text.font.db[0m: OpenType support missing for "Inter", script 17
+[32m  INFO[97m qt.text.font.db[0m: OpenType support missing for "Inter", script 17
+[32m  INFO[97m qt.text.font.db[0m: OpenType support missing for "Inter", script 17
+[32m  INFO[97m qt.text.font.db[0m: OpenType support missing for "Inter Display", script 17
+[32m  INFO[97m qt.text.font.db[0m: OpenType support missing for "Inter Display", script 17
+[32m  INFO[97m qt.text.font.db[0m: OpenType support missing for "Inter", script 17
+[32m  INFO[97m qt.text.font.db[0m: OpenType support missing for "Inter", script 17
+[32m  INFO[97m qt.text.font.db[0m: OpenType support missing for "Inter Display", script 17
+[32m  INFO[97m qt.text.font.db[0m: OpenType support missing for "Inter", script 17
+[32m  INFO[97m qt.text.font.db[0m: OpenType support missing for "Inter", script 17
+[32m  INFO[97m qt.text.font.db[0m: OpenType support missing for "Inter", script 17
+[32m  INFO[97m qt.text.font.db[0m: OpenType support missing for "Inter", script 17
+[32m  INFO[97m qt.text.font.db[0m: OpenType support missing for "Inter", script 17
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+[32m  INFO[97m qt.text.font.db[0m: OpenType support missing for "Inter", script 11
+[32m  INFO[97m qt.text.font.db[0m: OpenType support missing for "Inter", script 11
+[32m  INFO[97m qt.text.font.db[0m: OpenType support missing for "Inter", script 11
+[32m  INFO[97m qt.text.font.db[0m: OpenType support missing for "Inter Display", script 11
+[32m  INFO[97m qt.text.font.db[0m: OpenType support missing for "Inter Display", script 11
+[32m  INFO[97m qt.text.font.db[0m: OpenType support missing for "Inter", script 11
+[32m  INFO[97m qt.text.font.db[0m: OpenType support missing for "Inter", script 11
+[32m  INFO[97m qt.text.font.db[0m: OpenType support missing for "Inter Display", script 11
+[32m  INFO[97m qt.text.font.db[0m: OpenType support missing for "Inter", script 11
+[32m  INFO[97m qt.text.font.db[0m: OpenType support missing for "Inter", script 11
+[32m  INFO[97m qt.text.font.db[0m: OpenType support missing for "Inter", script 11
+[32m  INFO[97m qt.text.font.db[0m: OpenType support missing for "Inter", script 11
+[32m  INFO[97m qt.text.font.db[0m: OpenType support missing for "Inter", script 11
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+[32m  INFO[97m qt.text.font.db[0m: OpenType support missing for "Inter", script 16
+[32m  INFO[97m qt.text.font.db[0m: OpenType support missing for "Inter", script 16
+[32m  INFO[97m qt.text.font.db[0m: OpenType support missing for "Inter", script 16
+[32m  INFO[97m qt.text.font.db[0m: OpenType support missing for "Inter Display", script 16
+[32m  INFO[97m qt.text.font.db[0m: OpenType support missing for "Inter Display", script 16
+[32m  INFO[97m qt.text.font.db[0m: OpenType support missing for "Inter", script 16
+[32m  INFO[97m qt.text.font.db[0m: OpenType support missing for "Inter", script 16
+[32m  INFO[97m qt.text.font.db[0m: OpenType support missing for "Inter Display", script 16
+[32m  INFO[97m qt.text.font.db[0m: OpenType support missing for "Inter", script 16
+[32m  INFO[97m qt.text.font.db[0m: OpenType support missing for "Inter", script 16
+[32m  INFO[97m qt.text.font.db[0m: OpenType support missing for "Inter", script 16
+[32m  INFO[97m qt.text.font.db[0m: OpenType support missing for "Inter", script 16
+[32m  INFO[97m qt.text.font.db[0m: OpenType support missing for "Inter", script 16
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.

@@ -1,0 +1,21 @@
+ok    Super+Return opens a terminal
+ok    Super+D shows the desktop
+ok    Super+D again brings windows back
+ok    Super+F maximises
+ok    Super+F again restores
+ok    Super+Ctrl+F full screen
+ok    Super+Ctrl+F again
+ok    Super+T float
+ok    Super+2 workspace 2
+ok    Super+1 workspace 1
+ok    Super+Tab next workspace
+ok    Super+A Control Center
+ok    Super+Space Apps
+ok    Super+K shortcuts sheet
+ok    Super+Ctrl+Shift+Space themes
+ok    Super+U Ask Udaya
+ok    Super+M minimise
+ok    Super+Shift+3 sends to workspace 3
+ok    Super+W closes
+ok    Shift+Print screenshot
+ok    Super+Escape is bound to lock

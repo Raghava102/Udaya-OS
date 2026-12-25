@@ -1,0 +1,1 @@
+{"uefi": true, "disks": [{"path": "/dev/nvme0n1", "size": 161061273600, "name": "MSFT NVMe Accelerator v1.0", "transport": "nvme", "removable": false, "bigEnough": true}]}

@@ -1,0 +1,150 @@
+[ WARNING ] Running Hyprland with superuser privileges might damage your system
+[1;32mDEBUG [0m]: User-specified config location: '/root/.config/hypr/hyprland.conf'
+Superuser privileges check is omitted. I hope you know what you're doing.
+Welcome to Hyprland!
+
+                                                  
+                     YY    UJ                     
+                    YYY    UUJ                    
+                   XXXY    UUUU                   
+                  zXXXX    UUUUU                  
+                zzzzX        UUUUJ                
+               cczzz          UUUUJ               
+             vccccz            UUUUUJ             
+            vvcccc              UUUUUJ            
+           vvvvv                  UUUUJ           
+          uuuvv                    UUUUJ          
+         uuuuu                      UUUUU         
+        nnnuu                        UUUUU        
+       nnnnn                          YUUUU       
+       xxnn                            YUUU       
+       xxxn                            YYUU       
+      xxxx                              YYUU      
+      rxxx                              YYYY      
+      rrrx                              YYYY      
+       rrrx                            XXXY       
+       rrrr                            XXXX       
+        rrrr                          zzXX        
+         rrrr                        zzzz         
+          rrrrr                    ccczz          
+           rrrrrx                vccccc           
+             rrrrxxxx        uuvvvvvc             
+                rrxxxxxxnnnnuuuuuv                
+                    xxxxxnnnnu                    
+
+
+
+[!!WARNING!!] XDG_RUNTIME_DIR looks non-standard. Proceeding anyways...
+DEBUG ]: Old rlimit: soft -> 65536, hard -> 65536
+DEBUG ]: New rlimit: soft -> 65536, hard -> 65536
+WARN ]: WARNING: Hyprland is being launched without start-hyprland. This is highly advised against.
+DEBUG ]: Creating the EventLoopManager!
+DEBUG ]: Creating the KeybindManager!
+DEBUG ]: Creating the AnimationManager!
+DEBUG ]: Creating the DynamicPermissionManager!
+DEBUG ]: Creating the ConfigManager!
+DEBUG ]: [cfg] Config is either explicit or special.
+DEBUG ]: [cfg] Config is NOT lua, loading regular mgr
+DEBUG ]: Using config: /root/.config/hypr/hyprland.conf
+DEBUG ]: !!!!HEY YOU, YES YOU!!!!: further logs to stdout / logfile are disabled by default. BEFORE SENDING THIS LOG, ENABLE THEM. Use debug:disable_logs = false to do so: https://wiki.hypr.land/Configuring/Basics/Variables/#debug
+DEBUG ]: Creating the Error Overlay!
+DEBUG ]: Creating the LayoutManager!
+DEBUG ]: Creating the TokenManager!
+DEBUG ]: Using config: /root/.config/hypr/hyprland.conf
+DEBUG ]: Disabling stdout logs! Check the log for further logs.
+DEBUG ]: Creating the PointerManager!
+DEBUG ]: Creating the EventManager!
+DEBUG ]: Creating the AsyncResourceGatherer!
+pci id for fd 20: 1414:0006, driver (null)
+pci id for fd 21: 1414:0006, driver (null)
+pci id for fd 22: 1414:0006, driver (null)
+pci id for fd 21: 1414:0006, driver (null)
+pci id for fd 22: 1414:0006, driver (null)
+pci id for fd 27: 1414:0006, driver (null)
+pci id for fd 28: 1414:0006, driver (null)
+pci id for fd 29: 1414:0006, driver (null)
+pci id for fd 28: 1414:0006, driver (null)
+pci id for fd 29: 1414:0006, driver (null)
+pci id for fd 30: 1414:0006, driver (null)
+pci id for fd 31: 1414:0006, driver (null)
+pci id for fd 32: 1414:0006, driver (null)
+pci id for fd 31: 1414:0006, driver (null)
+pci id for fd 32: 1414:0006, driver (null)
+Xwayland glamor: GBM Wayland interfaces not available
+Failed to initialize glamor, falling back to sw
+The XKEYBOARD keymap compiler (xkbcomp) reports:
+> Warning:          Virtual modifier NumLock multiply defined
+>                   Using 0, ignoring 0
+> Warning:          Virtual modifier Alt multiply defined
+>                   Using 0, ignoring 0
+> Warning:          Virtual modifier LevelThree multiply defined
+>                   Using 0, ignoring 0
+> Warning:          Virtual modifier LevelFive multiply defined
+>                   Using 0, ignoring 0
+> Warning:          Virtual modifier Meta multiply defined
+>                   Using 0, ignoring 0
+> Warning:          Virtual modifier Super multiply defined
+>                   Using 0, ignoring 0
+> Warning:          Virtual modifier Hyper multiply defined
+>                   Using 0, ignoring 0
+> Warning:          Virtual modifier ScrollLock multiply defined
+>                   Using 0, ignoring 0
+Errors from xkbcomp are not fatal to the X server
+The XKEYBOARD keymap compiler (xkbcomp) reports:
+> Warning:          Virtual modifier NumLock multiply defined
+>                   Using 0, ignoring 0
+> Warning:          Virtual modifier Alt multiply defined
+>                   Using 0, ignoring 0
+> Warning:          Virtual modifier LevelThree multiply defined
+>                   Using 0, ignoring 0
+> Warning:          Virtual modifier LevelFive multiply defined
+>                   Using 0, ignoring 0
+> Warning:          Virtual modifier Meta multiply defined
+>                   Using 0, ignoring 0
+> Warning:          Virtual modifier Super multiply defined
+>                   Using 0, ignoring 0
+> Warning:          Virtual modifier Hyper multiply defined
+>                   Using 0, ignoring 0
+> Warning:          Virtual modifier ScrollLock multiply defined
+>                   Using 0, ignoring 0
+Errors from xkbcomp are not fatal to the X server
+The XKEYBOARD keymap compiler (xkbcomp) reports:
+> Warning:          Virtual modifier NumLock multiply defined
+>                   Using 0, ignoring 0
+> Warning:          Virtual modifier Alt multiply defined
+>                   Using 0, ignoring 0
+> Warning:          Virtual modifier LevelThree multiply defined
+>                   Using 0, ignoring 0
+> Warning:          Virtual modifier LevelFive multiply defined
+>                   Using 0, ignoring 0
+> Warning:          Virtual modifier Meta multiply defined
+>                   Using 0, ignoring 0
+> Warning:          Virtual modifier Super multiply defined
+>                   Using 0, ignoring 0
+> Warning:          Virtual modifier Hyper multiply defined
+>                   Using 0, ignoring 0
+> Warning:          Virtual modifier ScrollLock multiply defined
+>                   Using 0, ignoring 0
+Errors from xkbcomp are not fatal to the X server
+The XKEYBOARD keymap compiler (xkbcomp) reports:
+> Warning:          Virtual modifier NumLock multiply defined
+>                   Using 0, ignoring 0
+> Warning:          Virtual modifier Alt multiply defined
+>                   Using 0, ignoring 0
+> Warning:          Virtual modifier LevelThree multiply defined
+>                   Using 0, ignoring 0
+> Warning:          Virtual modifier LevelFive multiply defined
+>                   Using 0, ignoring 0
+> Warning:          Virtual modifier Meta multiply defined
+>                   Using 0, ignoring 0
+> Warning:          Virtual modifier Super multiply defined
+>                   Using 0, ignoring 0
+> Warning:          Virtual modifier Hyper multiply defined
+>                   Using 0, ignoring 0
+> Warning:          Virtual modifier ScrollLock multiply defined
+>                   Using 0, ignoring 0
+Errors from xkbcomp are not fatal to the X server
+xkbcommon: ERROR: [XKB-661] Couldn't process include statement for 'us(eng)'
+xkbcommon: ERROR: [XKB-769] Abandoning symbols file "(unnamed map)"
+xkbcommon: ERROR: Failed to compile xkb_symbols
+xkbcommon: ERROR: [XKB-822] Failed to compile keymap

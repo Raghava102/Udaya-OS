@@ -1,0 +1,69 @@
+{
+ "cc": [
+  {
+   "id": "wifi",
+   "size": "w"
+  },
+  {
+   "id": "music",
+   "size": "w"
+  },
+  {
+   "id": "bt",
+   "size": "w"
+  },
+  {
+   "id": "flight",
+   "size": "w"
+  },
+  {
+   "id": "focus",
+   "size": "w"
+  },
+  {
+   "id": "stage",
+   "size": "w"
+  },
+  {
+   "id": "shot",
+   "size": "s"
+  },
+  {
+   "id": "rec",
+   "size": "s"
+  },
+  {
+   "id": "night",
+   "size": "s"
+  },
+  {
+   "id": "lite",
+   "size": "s"
+  },
+  {
+   "id": "dark",
+   "size": "s"
+  },
+  {
+   "id": "calc",
+   "size": "s"
+  },
+  {
+   "id": "bright",
+   "size": "x"
+  },
+  {
+   "id": "sound",
+   "size": "x"
+  },
+  {
+   "id": "hotspot",
+   "size": "s"
+  },
+  {
+   "id": "timer",
+   "size": "s"
+  }
+ ],
+ "bar": []
+}

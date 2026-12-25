@@ -1,0 +1,25 @@
+build-icon-themes: 24 drawings, 29 names, 9 looks
+  blueman: blueman
+  fcitx: fcitx fcitx5 org.fcitx.Fcitx5
+  foot: foot
+  libreoffice-calc: libreoffice-calc
+  libreoffice-impress: libreoffice-impress
+  libreoffice-writer: libreoffice-writer
+  nm-connection-editor: nm-connection-editor
+  org.gnome.Cheese: cheese org.gnome.Cheese
+  org.gnome.clocks: org.gnome.clocks
+  org.udaya.archive: org.udaya.archive
+  org.udaya.calculator: org.gnome.Calculator org.udaya.calculator
+  org.udaya.files: org.udaya.files
+  org.udaya.help: org.udaya.help
+  org.udaya.monitor: org.udaya.monitor
+  org.udaya.photos: org.udaya.photos
+  org.udaya.reader: org.udaya.reader
+  org.udaya.settings: org.udaya.settings
+  org.udaya.store: org.udaya.store
+  org.udaya.text: org.udaya.text
+  pavucontrol-qt: pavucontrol pavucontrol-qt
+  system-config-printer: system-config-printer
+  timeshift: timeshift
+  udaya-logo: udaya-logo
+  vlc: vlc

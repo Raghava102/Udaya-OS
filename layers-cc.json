@@ -1,0 +1,59 @@
+{
+"Virtual-1": {
+    "levels": {
+
+        "0": [
+                {
+                    "address": "0x559bbdb347d0",
+                    "x": 0,
+                    "y": 0,
+                    "w": 1024,
+                    "h": 768,
+                    "namespace": "udaya-wallpaper",
+                    "pid": 13446
+                }
+        ],
+        "1": [
+],
+        "2": [
+                {
+                    "address": "0x559bbeec7fc0",
+                    "x": 0,
+                    "y": 0,
+                    "w": 1024,
+                    "h": 30,
+                    "namespace": "udaya-bar",
+                    "pid": 13446
+                }
+        ],
+        "3": [
+                {
+                    "address": "0x559bbed623a0",
+                    "x": 362,
+                    "y": 594,
+                    "w": 300,
+                    "h": 64,
+                    "namespace": "udaya-osd",
+                    "pid": 13446
+                },                {
+                    "address": "0x559bbeee09d0",
+                    "x": 0,
+                    "y": 766,
+                    "w": 1024,
+                    "h": 2,
+                    "namespace": "udaya-edge",
+                    "pid": 13446
+                },                {
+                    "address": "0x559bc07a9c10",
+                    "x": 0,
+                    "y": 0,
+                    "w": 1024,
+                    "h": 768,
+                    "namespace": "udaya-control",
+                    "pid": 13446
+                }
+        ]
+    }
+}
+}
+
