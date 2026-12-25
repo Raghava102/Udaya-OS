@@ -570,7 +570,7 @@ ShellRoot {
                                 Text { text: root.fpState === "done" ? "✓" : "☝"; font.pixelSize: 26 * win.u; color: root.fpState === "done" ? win.gold : win.fg
                                        anchors.verticalCenter: parent.verticalCenter }
                                 Column {
-                                    width: parent.width - 190 * win.u; spacing: 3
+                                    width: parent.width - (fpBtn.visible ? fpBtn.width : 0) - 64 * win.u; spacing: 3
                                     anchors.verticalCenter: parent.verticalCenter
                                     Text { width: parent.width; wrapMode: Text.WordWrap; color: win.fg; font.pixelSize: 15 * win.u; font.weight: Font.DemiBold; font.family: "Inter"
                                            text: root.auth.fingerprint ? root.tr("fp_title") : root.tr("fp_unsupported_t") }
@@ -586,6 +586,7 @@ ShellRoot {
                                                : root.tr("fp_sub") }
                                 }
                                 Btn {
+                                    id: fpBtn
                                     visible: root.auth.fingerprint && root.fpState !== "done"
                                     anchors.verticalCenter: parent.verticalCenter
                                     text: root.fpState === "failed" ? root.tr("fp_tryagain") : root.tr("fp_add")
