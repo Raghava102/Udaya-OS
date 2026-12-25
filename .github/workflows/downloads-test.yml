@@ -1,0 +1,89 @@
+name: Downloads test
+# Runs the real first-use downloads, as a fresh Udaya would: Udaya AI (engine + model + one
+# answer), Windows (Wine), Android (Waydroid + its system) and Mac (7-Zip, Darling preview).
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "iso/config/includes.chroot/usr/lib/udaya/ai"
+      - "iso/config/includes.chroot/usr/lib/udaya/compat"
+      - ".github/workflows/downloads-test.yml"
+
+jobs:
+  ai:
+    runs-on: ubuntu-latest
+    container: debian:trixie
+    steps:
+      - uses: actions/checkout@v4
+      - run: apt-get update -q && apt-get install -y -q python3 ca-certificates pciutils libvulkan1 libgomp1 curl
+      - name: Udaya AI downloads by itself (smallest model) and answers
+        run: |
+          export HOME=/tmp/h UDAYA_AI_MODEL=qwen35-0.8b; mkdir -p $HOME
+          AI=iso/config/includes.chroot/usr/lib/udaya/ai
+          python3 $AI detect
+          time python3 $AI auto --now; echo "exit $?"
+          cat $HOME/.cache/udaya/ai-state.json; echo
+          python3 $AI info
+          ls -la $HOME/.local/share/udaya/ai $HOME/.local/share/udaya/ai/llama | head -30
+          timeout 300 python3 $AI chat "Say hello in one short sentence." ; echo "chat exit $?"
+      - name: Which model each kind of computer gets (all of them must exist)
+        run: |
+          AI=iso/config/includes.chroot/usr/lib/udaya/ai
+          python3 - "$AI" <<'PY'
+          import sys, types
+          src = open(sys.argv[1]).read().replace('if __name__ == "__main__":', 'if False:')
+          g = {"__name__": "ai", "__file__": sys.argv[1]}; exec(src, g)
+          for mid in ["qwen35-0.8b", "qwen35-2b", "qwen35-4b", "gemma4-e4b", "gemma4-26b"]:
+              try:
+                  print(mid, g["model_url"](g["MODELS"][mid]))
+              except Exception as e:
+                  print(mid, "FAILED", e)
+          print("engine cpu:", g["llama_asset"]("cpu"))
+          print("engine gpu:", g["llama_asset"]("gpu"))
+          PY
+
+  layers:
+    runs-on: ubuntu-latest
+    container:
+      image: debian:trixie
+      options: --privileged
+    strategy:
+      fail-fast: false
+      matrix:
+        layer: [windows, android, mac]
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          cat > /etc/apt/sources.list.d/debian.sources <<'SRC'
+          Types: deb
+          URIs: http://deb.debian.org/debian
+          Suites: trixie trixie-updates
+          Components: main contrib non-free non-free-firmware
+          Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg
+
+          Types: deb
+          URIs: http://security.debian.org/debian-security
+          Suites: trixie-security
+          Components: main contrib non-free non-free-firmware
+          Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg
+          SRC
+          apt-get update -q && apt-get install -y -q python3 ca-certificates curl kmod
+      - name: Does Debian's kernel have binder (Android needs it)?
+        if: matrix.layer == 'android'
+        run: |
+          apt-get install -y -q --no-install-recommends linux-image-amd64 >/dev/null 2>&1 || true
+          grep -h "BINDER" /boot/config-* || echo "no kernel config"
+          find /lib/modules -name "binder*" | head
+      - name: Set up ${{ matrix.layer }} the way a double-click does
+        run: |
+          export UDAYA_COMPAT_TEST=1
+          start=$(date +%s)
+          timeout 1500 python3 iso/config/includes.chroot/usr/lib/udaya/compat enable ${{ matrix.layer }} | grep -v "^PCT" ; echo "exit ${PIPESTATUS[0]}"
+          echo "took $(( $(date +%s) - start )) s"
+          python3 iso/config/includes.chroot/usr/lib/udaya/compat status
+          case ${{ matrix.layer }} in
+            windows) wine --version || true; du -sh /usr/lib/wine /usr/lib/i386-linux-gnu/wine 2>/dev/null || true ;;
+            android) waydroid --version || true; ls -la /var/lib/waydroid/images 2>/dev/null || true ;;
+            mac) 7zz 2>/dev/null | head -2 || 7z | head -2 || true; darling --version 2>/dev/null || echo "no darling" ;;
+          esac
+        shell: bash

@@ -204,6 +204,9 @@ def pick(info=None):
       a graphics card with 8 GB, or 30 GB of memory -> smartest Gemma 4 26B A4B
     then the biggest of those that also fits the free space (model + 2 GB to spare)."""
     info = info or detect()
+    forced = os.environ.get("UDAYA_AI_MODEL", "")
+    if forced in MODELS:                       # tests: a given model
+        return level_of(forced), forced
     if not info.get("avx"):
         return "online", None
     ram = info.get("ram_exact", info.get("ram", 0))

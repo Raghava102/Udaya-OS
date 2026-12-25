@@ -53,6 +53,8 @@ def have(cmd):
 
 def binder_ok():
     """Waydroid needs the kernel's binder (Android's messaging)."""
+    if os.environ.get("UDAYA_COMPAT_TEST"):      # CI: a container has no kernel modules of its own
+        return True
     if Path("/dev/binderfs").exists() or Path("/dev/binder").exists():
         return True
     for mod in ("binder_linux", "binder"):
