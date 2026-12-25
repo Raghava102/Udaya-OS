@@ -87,13 +87,16 @@ def apt(args, step):
     """apt-get with its own progress turned into PCT lines."""
     cmd = ["apt-get", "-y", "-o", "APT::Status-Fd=1", "-o", "Dpkg::Use-Pty=0", *args]
     p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=APT_ENV)
-    last = ""
+    last, shown = "", -1
     for line in p.stdout:
         m = re.match(r"(dlstatus|pmstatus):[^:]*:([\d.]+):(.*)", line)
         if m:
             pct = float(m.group(2))
             # downloading is the first half of the bar, unpacking the second
-            say("PCT", int(pct / 2 if m.group(1) == "dlstatus" else 50 + pct / 2))
+            n = int(pct / 2 if m.group(1) == "dlstatus" else 50 + pct / 2)
+            if n != shown:
+                shown = n
+                say("PCT", n)
         elif line.strip():
             last = line.strip()
     if p.wait() != 0:
