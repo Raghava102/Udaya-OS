@@ -7,7 +7,7 @@ and runs this helper as root with pkexec:
   compat status                  JSON: which layers are set up (needs no root)
   compat enable windows          Wine 10 (64- and 32-bit) + GameMode        ~600 MB
   compat enable android          Waydroid + adb (Android image comes later) ~1 GB with the image
-  compat enable mac              7-Zip to open .dmg/.pkg, Darling (preview)  ~250 MB
+  compat enable mac              7-Zip to open .dmg/.pkg                     ~5 MB
   compat remove  windows|android|mac
   compat rpm FILE                turn a .rpm into a .deb (alien) and install it
   compat windows-once            start Windows on the next restart only, then reboot
@@ -108,11 +108,14 @@ def log(text):
 def apt(args, step, ok_codes=(0,)):
     """apt-get with its own progress turned into PCT lines. Everything it says goes to
     /var/log/udaya-compat.log; on failure the lines that say why are passed on."""
-    cmd = ["apt-get", "-y", "-o", "APT::Status-Fd=1", "-o", "Dpkg::Use-Pty=0",
+    # (not Dpkg::Use-Pty=0: with Status-Fd it makes every package script that prints a line
+    # fail with "I/O error", and with it fontconfig, GStreamer and so Wine and Waydroid)
+    cmd = ["apt-get", "-y", "-o", "APT::Status-Fd=1",
            "-o", "DPkg::Lock::Timeout=300",            # automatic updates may be running: wait for them
            "-o", "Acquire::Retries=3", *args]
     log(f"\n$ {' '.join(cmd)}\n")
-    p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=APT_ENV)
+    p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
+                         text=True, env=APT_ENV)
     tail, shown = [], -1
     for line in p.stdout:
         log(line)
@@ -146,7 +149,18 @@ def codename():
     return "trixie"
 
 
+def repair():
+    """An earlier try that stopped halfway leaves packages half set up: finish those first."""
+    r = subprocess.run(["dpkg", "--audit"], capture_output=True, text=True)
+    if r.stdout.strip():
+        log("repair: dpkg --configure -a\n")
+        subprocess.run(["dpkg", "--configure", "-a"], stdin=subprocess.DEVNULL, capture_output=True,
+                       env=APT_ENV)
+        apt(["install", "-f"], "repair")
+
+
 def enable(what):
+    repair()
     if what == "windows":
         say("STEP 1 windows_arch")
         subprocess.run(["dpkg", "--add-architecture", "i386"], check=True)
@@ -186,37 +200,7 @@ def enable(what):
         apt(["update"], "update")
         say("STEP 2 download")
         apt(["install", "--no-install-recommends", *PACKAGES["mac"]], "install")
-        say("STEP 3 darling")
-        # Darling has no Debian package: its own release (a zip of .deb files), preview only
-        try:
-            with tempfile.TemporaryDirectory() as tmp:
-                api = Path(tmp) / "rel.json"
-                fetch(DARLING_API, api, "application/vnd.github+json")
-                rel = json.loads(api.read_text())
-                assets = rel.get("assets", [])
-                debs = [a for a in assets if a["name"].endswith("_amd64.deb")]
-                zips = [a for a in assets if re.match(r"debs.*\.zip$", a["name"])]
-                files = []
-                if zips:
-                    z = Path(tmp) / zips[0]["name"]
-                    fetch(zips[0]["browser_download_url"], z)
-                    with zipfile.ZipFile(z) as zf:
-                        zf.extractall(Path(tmp) / "debs")
-                    files = [p for p in (Path(tmp) / "debs").rglob("*.deb")]
-                elif debs:
-                    pick = next((a for a in debs if codename() in a["name"]), debs[0])
-                    files = [Path(tmp) / pick["name"]]
-                    fetch(pick["browser_download_url"], files[0])
-                if files:
-                    os.chmod(tmp, 0o755)
-                    for d in [Path(tmp)] + [p for p in Path(tmp).rglob("*") if p.is_dir()]:
-                        d.chmod(0o755)
-                    for f in files:
-                        f.chmod(0o644)
-                    log("darling: " + " ".join(f.name for f in files) + "\n")
-                    apt(["install", "--no-install-recommends", *map(str, files)], "darling")
-        except (OSError, ValueError, KeyError, zipfile.BadZipFile, SystemExit) as e:
-            log(f"darling: not installed ({e})\n")   # Mac files still open; the command-line preview stays off
+        # (no Darling: its packages are built for Ubuntu and don't install on Debian 13)
     else:
         fail("unknown")
     say("DONE")

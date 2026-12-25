@@ -474,14 +474,10 @@ class Runner(QtWidgets.QDialog):
         option(t("ra_take", "Take the files out"),
                t("ra_take_sub", "Pictures, fonts, sounds and documents inside it go to your Mac files folder."),
                t("ra_take_btn", "Take out"), self.take_out)
-        if tools:
-            if self.st.get("darling"):
-                option(t("ra_cli", "Try its command-line tools (preview)"),
-                       ", ".join(p.name for p in tools[:4]) + " · " + t("ra_cli_sub", "Some simple tools work, many don't."),
-                       t("ra_open", "Open"), lambda: self.try_cli(tools[0]))
-            else:
-                option(t("ra_cli", "Try its command-line tools (preview)"), t("ra_cli_get", "Needs the Mac preview from Settings → Other apps."),
-                       t("ra_get_it", "Get"), lambda: subprocess.Popen(["udaya-run-app", "--setup", "mac"], start_new_session=True))
+        if tools and self.st.get("darling"):     # only if Darling is on this computer already
+            option(t("ra_cli", "Try its command-line tools (preview)"),
+                   ", ".join(p.name for p in tools[:4]) + " · " + t("ra_cli_sub", "Some simple tools work, many don't."),
+                   t("ra_open", "Open"), lambda: self.try_cli(tools[0]))
 
     def get_alt(self, how, what):
         if how == "flatpak":

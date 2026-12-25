@@ -62,8 +62,8 @@ jobs:
         run: |
           set -e
           D=iso/config/includes.chroot/usr/lib/udaya/llama
-          tag=$(gh api repos/ggml-org/llama.cpp/releases/latest --jq .tag_name)
-          url=$(gh api repos/ggml-org/llama.cpp/releases/latest --jq '.assets[] | select(.name | test("bin-ubuntu-vulkan-x64\\.(zip|tar\\.gz)$")) | .browser_download_url' | head -1)
+          # the builds (b1234) are pre-releases; the newest one that has the Ubuntu Vulkan build
+          read tag url < <(gh api "repos/ggml-org/llama.cpp/releases?per_page=20" --jq '[.[] | select(.draft | not) | {t: .tag_name, u: ([.assets[] | select(.name | test("bin-ubuntu-vulkan-x64\\.(zip|tar\\.gz)$")) | .browser_download_url][0])} | select(.u != null)][0] | "\(.t) \(.u)"')
           echo "$tag $url"
           mkdir -p $D /tmp/llama && curl -fsSL "$url" -o /tmp/llama/a
           case "$url" in *.zip) unzip -q /tmp/llama/a -d /tmp/llama/x ;; *) mkdir -p /tmp/llama/x && tar -xzf /tmp/llama/a -C /tmp/llama/x ;; esac
