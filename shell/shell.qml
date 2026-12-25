@@ -223,7 +223,7 @@ ShellRoot {
     }
     function launch(id) {
         root.remember(id)
-        // the dock icon bounces until the app's window shows, like a Mac: you see it's coming
+        // the dock icon bounces until the app's window shows: you see it's coming
         const l = Object.assign({}, root.launching); l[id] = Date.now(); root.launching = l
         launchingClear.restart()
         const e = DesktopEntries.byId(id)
@@ -404,7 +404,7 @@ ShellRoot {
         const sg = stageGroupOf(t)
         if (sg) { stageRun(["bring", sg.key]); return }
         t.activate()
-        raiseLater.restart()                  // and in front of the others, like a Mac
+        raiseLater.restart()                  // and in front of the others
     }
     Timer { id: raiseLater; interval: 60; onTriggered: Hyprland.dispatch("alterzorder top") }
 
@@ -424,10 +424,10 @@ ShellRoot {
     readonly property bool hasWin: activeWin !== null && activeWin !== undefined && !minimizedOf(activeWin)
     function winClose() { sh("/usr/lib/udaya/close-window active") }
     function winMinimize() { Hyprland.dispatch("movetoworkspacesilent special:minimized"); minTimer.restart() }
-    // the green button, like a Mac's: the window takes the whole screen; the top bar and
+    // the green button: the window takes the whole screen; the top bar and
     // the dock hide, and slide back when the pointer touches the top or bottom edge
     // The app itself is told it is only maximised (client state 1), so apps that draw their own
-    // buttons (Firefox, Chrome, GNOME apps) keep minimise / maximise / close, like a Mac's
+    // buttons (Firefox, Chrome, GNOME apps) keep minimise / maximise / close
     // full-screen window shows them when you point at the top.
     function winMaximize() { fullToggle.running = false; fullToggle.running = true }
     Process {
@@ -563,7 +563,7 @@ ShellRoot {
     }
     function goWorkspace(id) { Hyprland.dispatch("workspace " + id) }
 
-    // the dock: on unless switched off (Tile mode = bar only, like Omarchy)
+    // the dock: on unless switched off (Tile mode = bar only
     property bool showDock: true
     FileView {
         path: root.conf + "/dock"; watchChanges: true; printErrors: false
@@ -966,7 +966,7 @@ ShellRoot {
         mode = m; saveFlag("mode", m)
     }
     function action(what) {
-        // Switch user, like a Mac: this screen locks, your apps keep running, and the
+        // Switch user: this screen locks, your apps keep running, and the
         // other person's screen (or the login screen) opens on a screen of its own
         if (what.indexOf("switchuser") === 0) {
             root.lockNow()
@@ -1037,12 +1037,12 @@ ShellRoot {
             const icon = n.image || (n.appIcon ? (n.appIcon.indexOf("/") === 0 ? "file://" + n.appIcon : Quickshell.iconPath(n.appIcon, true))
                                                  : root.appIconFor(n.appName))
             const item = { key: n.id, app: n.appName, summary: n.summary, body: n.body, iconUrl: icon, urgent: critical, time: new Date() }
-            // the Notification Centre keeps it (muted apps' too, like a Mac's), newest first
+            // the Notification Centre keeps it (muted apps' too), newest first
             if (root.mutedApps.indexOf(n.appName) < 0 || critical)
                 root.history = [item].concat(root.history.filter(h => h.key !== n.id)).slice(0, 60)
             if (root.silent && !critical) return
             if (!critical && root.mutedApps.indexOf(n.appName) >= 0) return
-            // on the lock screen too, like a Mac (Settings > Lock screen > Show previews)
+            // on the lock screen too (Settings > Lock screen > Show previews)
             if (sessionLock.locked && root.lockPreviews !== "never")
                 root.lockNotes = [item].concat(root.lockNotes.filter(h => h.key !== n.id)).slice(0, 4)
             root.toastItems = root.toastItems.concat([item]).slice(-4)
@@ -1134,14 +1134,6 @@ ShellRoot {
         function warm(on: bool): void { root.setWarm(on) }
         function lite(on: bool): void { root.setLite(on) }
         function mode(name: string): void { root.applyMode(name) }
-    }
-    // ---- fingerprint unlock (Settings > Safety) -----------------------------------------
-    property bool fingerOn: false
-    FileView {
-        path: root.conf + "/fingerprint"; watchChanges: true; printErrors: false
-        onFileChanged: reload()
-        onLoaded: root.fingerOn = text().trim() === "on"
-        onLoadFailed: root.fingerOn = false
     }
 
     // ---- screens: extend / duplicate / only the second / only the main (Super+P) ----------
@@ -1405,7 +1397,7 @@ ShellRoot {
     FileView {
         path: root.conf + "/lock-style"; printErrors: false; watchChanges: true
         onFileChanged: reload()
-        // a style that was taken out (sky, aurora, stars, glow, fireflies, rain) becomes Tahoe
+        // a style that was taken out (sky, aurora, stars, glow, fireflies, rain) becomes the Udaya clock
         onLoaded: root.lockStyle = ["tahoe", "reflection", "desktop", "waves", "photos"].indexOf(text().trim()) >= 0 ? text().trim() : "tahoe"
         onLoadFailed: root.lockStyle = "tahoe"
     }
@@ -1481,7 +1473,7 @@ ShellRoot {
         return null
     }
 
-    // ---- the top bar's small menus: Wi-Fi, Bluetooth, Sound (like a Mac's) -------------
+    // ---- the top bar's small menus: Wi-Fi, Bluetooth, Sound -------------
     property var wifiNets: []
     property var btDevs: []
     property bool menuBusy: false
@@ -1568,7 +1560,7 @@ ShellRoot {
         for (const s_ of root.sinks) if (s_.id === id) Pipewire.preferredDefaultAudioSink = s_.node
     }
 
-    // ---- the Control Center (UdayaCC.qml); Edit Controls opens the classic one (MacControl.qml)
+    // ---- the Control Center (UdayaCC.qml); Edit Controls opens the classic one (UdayaControl.qml)
     property bool ccEditing: false
     function closeCc() { if (root.ccEditing) classic.close(); else pro.close() }
     function editCc() {
@@ -1703,7 +1695,7 @@ ShellRoot {
             onMaxedChanged: peekDock = false
             Timer { id: peekTopOff; interval: 700; onTriggered: perScreen.peekTop = false }
             Timer { id: peekDockOff; interval: 700; onTriggered: perScreen.peekDock = false }
-            // ---- Stage Manager's strip (left), on the first screen ----
+            // ---- the Stage strip (left), on the first screen ----
             property bool stagePeek: false
             PanelWindow {
                 visible: root.stage && root.stageGroups.length > 0 && !perScreen.maxed && perScreen.modelData === Quickshell.screens[0]
@@ -2014,7 +2006,7 @@ ShellRoot {
                     silent: root.silent
                     now: root.now
                     onWorkspace: (id) => root.goWorkspace(id)
-                    onLauncher: root.openMenu("udaya", 10)        // the sun: the Udaya menu, like a Mac's Apple menu
+                    onLauncher: root.openMenu("udaya", 10)        // the sun: the Udaya menu
                     onControl: root.toggleControl()
                     onMenu: (k, x) => menuWin.visible && barMenu.kind === k ? barMenu.close() : root.openMenu(k, x)
                     btOn: root.bluetooth
@@ -2039,7 +2031,7 @@ ShellRoot {
 
             PanelWindow {
                 id: dockWin
-                // a maximised or full-screen window: the dock tucks away (like a Mac) and comes
+                // a maximised or full-screen window: the dock tucks away and comes
                 // back while the mouse is at the bottom edge
                 visible: root.showDock && (!perScreen.maxed || perScreen.peekDock)
                 screen: perScreen.modelData
@@ -2261,7 +2253,7 @@ ShellRoot {
             onAction: (w) => root.ccAction(w)
             onClosed: if (!root.ccEditing) ccWin.visible = false
         }
-        MacControl {
+        UdayaControl {
             id: classic
             visible: root.ccEditing
             face: "file://" + root.home + "/.face"
@@ -2440,14 +2432,6 @@ ShellRoot {
             }
             // one PAM conversation per screen, so each lock view answers only its own
             PamAuth { id: lockAuth }
-            // a saved fingerprint unlocks too (main screen only: one reader)
-            FingerAuth {
-                id: fingerAuth
-                active: sessionLock.locked && screen === Quickshell.screens[0]
-                enabled_: root.fingerOn
-                onRunningChanged: if (running) lockAuth.infoMessage = root.tr("lk_finger")
-                onSucceeded: lockAuth.succeeded()
-            }
         }
     }
 

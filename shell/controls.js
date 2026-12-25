@@ -1,4 +1,4 @@
-// The Control Center's controls, like a Mac's (macOS 26 "Edit Controls").
+// The Control Center's controls .
 // Each: id, category, the word for its name (strings.json key), an icon path, the sizes it
 // can take and what kind of tile it is.
 //   kind: pill (round switch + words that open its menu) | toggle | action | slider | music | info

@@ -1,6 +1,6 @@
 // Theme picker (Super+Ctrl+Shift+Space, Control Center, Settings > Appearance):
 // a carousel of every theme, each card showing its wallpaper and colours with
-// the name underneath, like Omarchy's. ← → to browse, Enter or click to apply,
+// the name underneath. ← → to browse, Enter or click to apply,
 // Esc to close. Applying runs `udaya-theme set`, which changes the whole system.
 import QtQuick
 import Quickshell

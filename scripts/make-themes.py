@@ -226,7 +226,7 @@ def shell_theme(tid, p):
         "keys": UDAYA_KEYS if tid == "udaya" else sky_keys(tid, p),
         "icons": "Udaya" if is_dark else "Udaya-Light",
         "kdeScheme": "Udaya" + "".join(w.capitalize() for w in tid.replace("udaya", "dark").split("-")),
-        "group": "field" if tid in FIELDS else ("place" if tid in PLACES else ("omarchy" if tid in OMARCHY_THEMES else "udaya")),
+        "group": "field" if tid in FIELDS else ("place" if tid in PLACES else ("classic" if tid in OMARCHY_THEMES else "udaya")),
         "wallpapers": "/usr/share/udaya/wallpapers/" + tid,
         "field": None if tid not in FIELDS else {
             "emoji": FIELDS[tid][0], "terminalFont": FIELDS[tid][1], "pack": FIELDS[tid][2],

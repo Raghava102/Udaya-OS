@@ -114,7 +114,7 @@ def art_text(c, width):
         f = Path(f"/usr/share/udaya/screensaver/{art}.txt")
         if f.exists():
             return f.read_text()
-    custom = CONF / "screensaver.txt"           # your own art, like Omarchy's branding file
+    custom = CONF / "screensaver.txt"           # your own art's branding file
     for f in (custom, Path("/usr/share/udaya/screensaver/udaya.txt")):
         if f.exists() and f.read_text().strip():
             return f.read_text()

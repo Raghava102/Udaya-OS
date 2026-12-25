@@ -1,4 +1,4 @@
-"""The Omarchy-style pieces shared by Files, Settings and Clocks: dense rows, small mono
+"""The classic-style pieces shared by Files, Settings and Clocks: dense rows, small mono
 labels, a key bar at the bottom, switches, and panes. Colours come from the theme
 (udaya_ui.palette), so every theme looks right."""
 import math

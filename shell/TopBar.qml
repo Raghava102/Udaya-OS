@@ -1,4 +1,4 @@
-// Udaya Tile top bar (Omarchy-style): Udaya mark and workspaces on the left,
+// Udaya Tile top bar (classic-style): Udaya mark and workspaces on the left,
 // the clock in the middle, tray and status on the right. Pure QtQuick.
 import QtQuick
 import "icons.js" as Ic
@@ -37,7 +37,7 @@ Item {
     signal control()
     signal menu(string kind, real x)    // a status icon was clicked: its small menu (wifi | bluetooth | sound)
     property bool btOn: false
-    property bool micOn: false          // an app is listening: orange dot, like a Mac
+    property bool micOn: false          // an app is listening: orange dot
     property bool camOn: false          // an app has the camera: green dot
     property var barCtls: []            // controls put in the menu bar: [{ id, d, on, name }]
     signal barHit(string id)
@@ -217,7 +217,7 @@ Item {
             spacing: 4
             anchors.verticalCenter: parent.verticalCenter
             LineIcon { visible: bar.silent; width: 15; height: 15; d: Ic.I.moon; color: bar.fg; anchors.verticalCenter: parent.verticalCenter }
-            // controls you put in the menu bar (Control Center > Edit Controls), like a Mac
+            // controls you put in the menu bar (Control Center > Edit Controls)
             Repeater {
                 model: bar.barCtls
                 Rectangle {
@@ -231,7 +231,7 @@ Item {
                                 onContainsMouseChanged: bar.hint = containsMouse ? modelData.name : "" }
                 }
             }
-            // like a Mac: each status icon opens its own small menu
+            // each status icon opens its own small menu
             Repeater {
                 model: [
                     { kind: "sound", d: bar.muted ? Ic.I.mute : Ic.I.volume, show: true }
@@ -278,7 +278,7 @@ Item {
                     LineIcon { visible: bar.charging; anchors.centerIn: parent; anchors.horizontalCenterOffset: -1; width: 10; height: 10; d: Ic.I.bolt; color: bar.theme && bar.theme.dark === false ? "white" : "#1b1c22"; stroke: 2.4 }
                 }
             }
-            // the Control Center: the switches icon, like a Mac's (with the camera / microphone dot)
+            // the Control Center: the switches icon (with the camera / microphone dot)
             Rectangle {
                 anchors.verticalCenter: parent.verticalCenter
                 width: 30; height: 22; radius: 6

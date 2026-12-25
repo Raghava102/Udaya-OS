@@ -820,14 +820,6 @@ class Welcome(QtWidgets.QWidget):
                 self.safety_btns[what] = b
             cl.addWidget(b)
             lay.addWidget(card)
-        # a fingerprint reader (or a face-unlock camera): offer it right here
-        try:
-            sys.path.insert(0, "/usr/lib/udaya/python")
-            import udaya_auth
-            if udaya_auth.any_hardware():
-                lay.addWidget(udaya_auth.FingerCard())
-        except Exception:      # noqa: BLE001 - no reader: nothing to show
-            pass
         lay.addWidget(self.label("safe_pw", "note"))
         lay.addStretch(1)
         self.safety_proc = QtCore.QProcess(self)

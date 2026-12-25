@@ -1,7 +1,0 @@
-# Udaya OS lock screen: unlock with a saved fingerprint (next to the password box).
-# Only the finger here; the password goes through udaya-lock.
-auth     sufficient   pam_fprintd.so max-tries=5 timeout=60
-auth     required     pam_deny.so
-# a finger that unlocks also clears the wrong-password count
-account  required     pam_faillock.so
-account  include      common-account

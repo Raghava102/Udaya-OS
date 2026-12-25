@@ -1,4 +1,4 @@
-// One notification, macOS Tahoe style: frosted glass, rounded, the app's icon on the left,
+// One notification, Udaya style: frosted glass, rounded, the app's icon on the left,
 // app name and time on top, the title in bold, the message under it. Used for the pop-ups
 // (Toasts.qml) and in the Notification Centre (NotifCenter.qml).
 import QtQuick

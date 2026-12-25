@@ -344,7 +344,7 @@ class ThumbModel(QtCore.QSortFilterProxyModel):
             self.dataChanged.emit(i, i, [Qt.ItemDataRole.DecorationRole])
 
 
-# ------------------------------------------------------------------ the three panes (Omarchy look)
+# ------------------------------------------------------------------ the three panes (classic look)
 KIND_DOT = {"dir": "#7aa2f7", "image": "#f7768e", "video": "#bb9af7", "audio": "#9ece6a", "doc": "#e0af68",
             "text": "#7dcfff", "archive": "#ff9e64", "app": "#73daca", "other": "#8a8fa3"}
 DOCS = {".pdf", ".doc", ".docx", ".odt", ".xls", ".xlsx", ".ods", ".ppt", ".pptx", ".odp", ".epub", ".csv"}

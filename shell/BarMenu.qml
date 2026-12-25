@@ -1,4 +1,4 @@
-// The small menus under the top bar's icons, like a Mac's: Wi-Fi (switch and networks),
+// The small menus under the top bar's icons: Wi-Fi (switch and networks),
 // Bluetooth (switch and devices) and Sound (volume and outputs). One at a time; a click
 // outside or Esc closes it.
 import QtQuick
@@ -141,7 +141,7 @@ Item {
             Item {
                 visible: bm.kind === "sound"
                 width: parent.width; height: visible ? 40 : 0
-                MacSlider { x: 8; y: 4; width: parent.width - 16; value: bm.muted ? 0 : bm.volume; icon: bm.muted ? Ic.I.mute : Ic.I.volume
+                UdayaSlider { x: 8; y: 4; width: parent.width - 16; value: bm.muted ? 0 : bm.volume; icon: bm.muted ? Ic.I.mute : Ic.I.volume
                             ink: bm.ink; light: bm.light; onMoved: (v) => bm.setVolume(v) }
             }
             Rectangle { width: parent.width - 16; x: 8; height: 1; color: bm.ink_(0.12) }

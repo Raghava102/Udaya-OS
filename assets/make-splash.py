@@ -5,7 +5,7 @@ and a glass progress pill. Matches the "Starting" design (page H1).
 
 Run:  QT_QPA_PLATFORM=offscreen python3 assets/make-splash.py
 Out:  iso/config/includes.chroot/usr/share/udaya/plymouth/*.png
-Needs PyQt6 and the fonts Inter + Noto Sans Telugu.
+Needs PyQt6 and the Inter font.
 """
 import math
 import os
@@ -133,17 +133,15 @@ def main():
     p.end()
     save(i, "hills.png")
 
-    # title: "Udaya" from white to sunrise, and the Telugu name under it
+    # title: "Udaya" from white to sunrise, and "a new morning" under it
     big = font("Inter Display", 190, QtGui.QFont.Weight.ExtraBold)
     if QtGui.QFontInfo(big).family() != "Inter Display":
         big = font("Inter", 190, QtGui.QFont.Weight.ExtraBold)
     big.setLetterSpacing(QtGui.QFont.SpacingType.PercentageSpacing, 102)
     m = QtGui.QFontMetrics(big)
     tw = m.horizontalAdvance("Udaya")
-    sub_te = text_image("ఉదయ", 44, "#ffce5c", QtGui.QFont.Weight.DemiBold, "Noto Sans Telugu", 0)
-    sub_en = text_image("·  a new morning", 42, "#ffce5c", QtGui.QFont.Weight.DemiBold, "Inter", 0)
-    sw = sub_te.width() + 14 + sub_en.width()
-    w = max(tw, sw) + 40
+    sub = text_image("a new morning", 44, "#ffce5c", QtGui.QFont.Weight.DemiBold, "Inter", 0)
+    w = max(tw, sub.width()) + 40
     i = img(w, m.height() + 90)
     p = painter(i)
     path = QtGui.QPainterPath()
@@ -154,9 +152,7 @@ def main():
     g.setColorAt(1, C("#ffb550"))
     p.fillPath(path, g)
     y = m.ascent() + m.descent() - 6
-    x = (w - sw) / 2
-    p.drawImage(QtCore.QPointF(x, y + (sub_en.height() - sub_te.height()) / 2), sub_te)
-    p.drawImage(QtCore.QPointF(x + sub_te.width() + 14, y), sub_en)
+    p.drawImage(QtCore.QPointF((w - sub.width()) / 2, y), sub)
     p.end()
     save(i, "title.png")
 

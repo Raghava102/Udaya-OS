@@ -1,4 +1,4 @@
-// A right-click menu, like Windows and macOS: openAt(x, y, items).
+// A right-click menu: openAt(x, y, items).
 // items: [{ label, icon (icons.js path, optional), run: function, danger: bool, sep: bool }]
 // Lives inside a full-size window; a click anywhere else or Esc closes it.
 import QtQuick

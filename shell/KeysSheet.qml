@@ -1,4 +1,4 @@
-// Super+K: every Udaya OS shortcut on one sheet (Omarchy-style). Esc closes.
+// Super+K: every Udaya OS shortcut on one sheet (classic-style). Esc closes.
 import QtQuick
 
 Item {

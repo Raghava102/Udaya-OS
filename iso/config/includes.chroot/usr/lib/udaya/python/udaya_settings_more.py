@@ -104,7 +104,7 @@ def set_pref(key, value):
 SAVER = U.UDAYA / "screensaver.json"
 SAVER_DEFAULTS = {"on": True, "after": 30, "kind": "text", "clock": True, "effect": "random", "art": "udaya", "words": "",
                   "colours": "theme"}
-# what VR kept (Dec 2026): the Mac-like ones; the scene backgrounds were taken out
+# what VR kept (Dec 2026): the clean ones; the scene backgrounds were taken out
 LOCK_STYLES = ["tahoe", "reflection", "desktop", "waves", "photos"]
 SAVER_KINDS = ["text"]
 
@@ -388,7 +388,7 @@ class InputPage(S.Page):
 
 # ======================================================================= Notifications
 class DockPage(S.Page):
-    """Desktop and Dock: Stage Manager, like a Mac's (the desktop follows these files live)."""
+    """Desktop and Dock: Stage Manager (the desktop follows these files live)."""
     def __init__(self):
         super().__init__(tr("sx_dock"), tr("sx_dock_sub"))
         self.add(S.label(tr("sx_windows"), "h2"))
@@ -579,7 +579,7 @@ class UsersPage(S.Page):
             h = QtWidgets.QHBoxLayout(btns)
             h.setContentsMargins(0, 0, 0, 0)
             h.setSpacing(8)
-            # Switch user, like a Mac: your screen locks, your apps keep running, their screen opens
+            # Switch user: your screen locks, your apps keep running, their screen opens
             h.addWidget(S.button(tr("pw_switch"), True, lambda _c=False, p=p: self.switch_to(p)))
             h.addWidget(S.button(tr("sx_remove"), cb=lambda _c=False, p=p: self.remove(p)))
             self.box.addWidget(S.row_card(p["full"], f"{p['name']}  ·  {tr('sx_admin') if p['admin'] else tr('sx_standard')}", btns))
@@ -768,7 +768,7 @@ class AppsPage(S.Page):
             for a in can:
                 n = apps[a][0]
                 # two apps with one name (Firefox from Debian and from Flathub): say which
-                c.addItem(n + ("  (" + ("Flathub" if a.count(".") >= 3 else "Debian") + ")" if names.count(n) > 1 else ""), a)
+                c.addItem(n + ("  (" + ("Flathub" if a.count(".") >= 3 else "Udaya") + ")" if names.count(n) > 1 else ""), a)
                 if a == default:
                     c.setCurrentIndex(c.count() - 1)
             if can:
@@ -1350,7 +1350,7 @@ class LockPage(S.Page):
         fl.addLayout(col, 1)
         fl.addWidget(S.button(tr("lk_choose"), cb=self.choose))
         self.add(f)
-        # notifications on the lock screen, like a Mac: what they show before you unlock
+        # notifications on the lock screen: what they show before you unlock
         cur_p = S.read("lock-previews", "unlocked") or "unlocked"
         self.add(S.row_card(tr("lk_previews"), tr("lk_previews_sub"),
                             combo([("unlocked", tr("lk_prev_unlocked")), ("always", tr("lk_prev_always")), ("never", tr("lk_prev_never"))],
@@ -1366,7 +1366,7 @@ class LockPage(S.Page):
     def pick(self, st):
         S.save("lock-style", st)
 
-    # ---- the clock, the date and the animations, like customizing a Mac's lock screen
+    # ---- the clock, the date and the animations
     FONTS = [("glass", "Inter", 700), ("thin", "Inter", 200), ("serif", "Noto Serif", 600),
              ("round", "Comfortaa", 700), ("mono", "JetBrains Mono", 600), ("tall", "DejaVu Sans Condensed", 700)]
     COLOURS = [("glass", "rgba(255,255,255,150)"), ("white", "#ffffff"), ("sun", "#ffb46b"), ("sky", "#9fd3ff"),
@@ -1553,7 +1553,7 @@ class SaverPage(S.Page):
             after.append((cur, tr("ss_min").replace("{n}", f"{cur / 60:g}")))
         self.add(S.row_card(tr("ss_after"), tr("ss_after_sub"), combo(after, cur, lambda v: self.set("after", v, idle=True))))
 
-        # which screensaver: the letters (like Omarchy), or one of the scenes
+        # which screensaver: the letters, or one of the scenes
         self.add(S.label(tr("ss_which"), "h2"))
         kind = c.get("kind", "text") if c.get("kind", "text") in SAVER_KINDS else "text"
         items = [("text", tr("ss_k_text"), tr("ss_k_text_sub"))] + \

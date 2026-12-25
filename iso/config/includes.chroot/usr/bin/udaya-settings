@@ -171,7 +171,7 @@ def card():
 
 
 class Toggle(QtWidgets.QAbstractButton):
-    """An on/off switch like a Mac's: a capsule in the accent colour with a white knob
+    """An on/off switch: a capsule in the accent colour with a white knob
     that slides across. Same use as a checkable button (clicked(bool), isChecked)."""
 
     def __init__(self, on=False):
@@ -236,7 +236,7 @@ def switch(on=False):
     return Toggle(on)
 
 
-# the colour of each page's icon tile, like System Settings on a Mac
+# the colour of each page's icon tile
 TILE = {"wifi": "#0a84ff", "bluetooth": "#0a84ff", "display2": "#0a84ff", "volume": "#ff375f", "battery": "#30d158",
         "keyboard": "#8e8e93", "storage": "#8e8e93", "dock": "#1c1c1e", "palette": "#bf5af2", "grid": "#5e5ce6", "lockscreen": "#1c1c1e",
         "saver": "#32ade6", "bell": "#ff453a", "lang": "#0a84ff", "a11y": "#0a84ff", "users": "#8e8e93",
@@ -334,7 +334,7 @@ def row_card(title, sub, widget):
         col.addWidget(label(sub, "cardSub"))
     lay.addLayout(col, 1)
     if widget is not None:
-        # like macOS: the control stays compact so the label keeps its line
+        # the control stays compact so the label keeps its line
         if isinstance(widget, QtWidgets.QComboBox):
             # every choice box the same width, so they line up down the page and the
             # words fit ("From my time zone" was cut)
@@ -359,7 +359,7 @@ def button(text, primary=False, cb=None):
 
 
 def group_rows(lay):
-    """Like macOS System Settings: rows that follow each other share one rounded box,
+    """Rows that follow each other share one rounded box,
     with a thin line between them, instead of a card each."""
     i = 0
     while i < lay.count():
@@ -1165,7 +1165,7 @@ class AppearancePage(Page):
         log_change("theme", old, tid, ["udaya-theme", "set", old])
         self.job(["udaya-theme", "set", tid], lambda *_: self.fill(False))
 
-    # ---- Icon style: like macOS 26 (Default, Dark, Clear, Tinted), and a plate for other apps
+    # ---- Icon style (Default, Dark, Clear, Tinted), and a plate for other apps
     TINTS = (("blue", "#0a84ff"), ("purple", "#8e5cff"), ("pink", "#ff375f"),
              ("orange", "#ff9f0a"), ("green", "#30d158"), ("graphite", "#8e8e93"))
 
@@ -1265,7 +1265,7 @@ class WidgetsPage(Page):
             b = switch(wid in on)
             b.clicked.connect(lambda _c: self.store())
             self.sw[wid] = b
-            # small / medium / large, like macOS widgets
+            # small / medium / large widgets
             box = QtWidgets.QWidget()
             box.setObjectName("sizes")
             box.setStyleSheet("#sizes { background: transparent; }")
@@ -1489,13 +1489,6 @@ class SafetyPage(Page):
         self.log.setMaximumHeight(150)
         self.log.hide()
         self.add(self.log)
-        # sign in with a finger (only when the computer has a fingerprint reader)
-        try:
-            import udaya_auth
-            if udaya_auth.any_hardware():
-                self.add(udaya_auth.FingerCard())
-        except Exception:      # noqa: BLE001 - a missing reader is not an error
-            pass
         self.end()
         self.proc = QtCore.QProcess(self)
         self.proc.finished.connect(lambda *_: self.shown())

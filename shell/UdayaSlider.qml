@@ -1,4 +1,4 @@
-// A Mac-style slider: a thick rounded track, white up to the value, a white knob at the
+// The Udaya slider: a thick rounded track, white up to the value, a white knob at the
 // end, an icon inside on the left. Drag or click anywhere on it.
 import QtQuick
 

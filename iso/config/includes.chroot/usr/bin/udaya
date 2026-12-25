@@ -24,7 +24,7 @@ case "$CMD" in
         need "$@"
         for app in "$@"; do
             if apt_has "$app"; then
-                say "Installing $B$app$N (Debian package)"
+                say "Installing $B$app$N (Udaya package)"
                 sudo apt-get install -y "$app" || exit 1
             else
                 id=$(flat_find "$app")
@@ -47,7 +47,7 @@ case "$CMD" in
         done ;;
     search|s)
         need "$@"
-        printf '%sDebian packages%s  (udaya install <name>)\n' "$B" "$N"
+        printf '%sUdaya packages%s  (udaya install <name>)\n' "$B" "$N"
         apt-cache search --names-only -- "$*" | sort | head -n 15 | sed 's/^/  /'
         printf '\n%sFlathub apps%s\n' "$B" "$N"
         flatpak search --columns=name,application -- "$*" 2>/dev/null | head -n 10 | sed 's/^/  /'
@@ -73,7 +73,7 @@ case "$CMD" in
         cat <<EOF
 ${B}udaya${N}: easy commands for Udaya OS
 
-  udaya install <app>    install an app (Debian first, then Flathub)
+  udaya install <app>    install an app (Udaya packages first, then Flathub)
   udaya remove <app>     uninstall an app
   udaya search <word>    find apps
   udaya update           update everything

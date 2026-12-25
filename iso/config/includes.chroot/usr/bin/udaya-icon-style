@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Udaya icon style for this user, like macOS 26 Settings › Appearance › Icon style.
+"""Udaya icon style for this user Settings › Appearance › Icon style.
 
   udaya-icon-style get                    print {"look", "tint", "plate"}
   udaya-icon-style set LOOK [TINT]        LOOK: default dark clear tinted

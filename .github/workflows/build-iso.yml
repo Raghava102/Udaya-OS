@@ -50,22 +50,6 @@ jobs:
             bash scripts/build-hyprbars.sh iso/config/includes.chroot/usr/lib/udaya/hyprland
           ls -l iso/config/includes.chroot/usr/lib/udaya/hyprland
 
-      - name: Newest libfprint (more fingerprint readers than Debian 13's)
-        continue-on-error: true       # if it fails, the ISO keeps Debian's libfprint
-        run: |
-          sudo docker run --rm -v "$PWD":/src -w /src debian:trixie \
-            bash scripts/build-libfprint.sh iso/config/packages.chroot
-          sudo chown -R "$(id -u):$(id -g)" iso/config/packages.chroot
-          mkdir -p iso/config/includes.chroot/usr/share/udaya
-          mv iso/config/packages.chroot/libfprint.ids iso/config/includes.chroot/usr/share/udaya/libfprint.ids
-
-      - name: Goodix 27c6:5503 community driver (installed only on request)
-        continue-on-error: true
-        run: |
-          sudo docker run --rm -v "$PWD":/src -w /src debian:trixie \
-            bash scripts/build-goodix5503.sh iso/config/includes.chroot
-          sudo chown -R "$(id -u):$(id -g)" iso/config/includes.chroot/usr/share/udaya
-
       - name: Screensaver text effects (TerminalTextEffects, MIT, pure Python)
         run: |
           pip install -q --no-deps --no-compile --target iso/config/includes.chroot/usr/lib/udaya/tte terminaltexteffects==0.15.0

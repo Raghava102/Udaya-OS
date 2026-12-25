@@ -58,7 +58,7 @@ Item {
     readonly property color tile: light ? Qt.rgba(1, 1, 1, 0.55) : Qt.rgba(1, 1, 1, 0.09)
     readonly property color tileHover: light ? Qt.rgba(1, 1, 1, 0.75) : Qt.rgba(1, 1, 1, 0.15)
     readonly property color edge: light ? Qt.rgba(0, 0, 0, 0.08) : Qt.rgba(1, 1, 1, 0.13)
-    readonly property color onColor: "#4c8dff"                         // a switched-on circle, like macOS
+    readonly property color onColor: "#4c8dff"                         // a switched-on circle
     function ink_(a) { return Qt.rgba(ink.r, ink.g, ink.b, light ? Math.min(1, a * 1.6) : a) }
     readonly property var modes: [
         { id: "everyday", name: tr("m_everyday"), icon: Ic.I.sun, note: tr("m_everyday_s") },

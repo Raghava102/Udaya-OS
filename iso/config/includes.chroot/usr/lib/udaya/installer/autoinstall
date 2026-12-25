@@ -1,6 +1,6 @@
 #!/bin/sh
 # Udaya: install without questions when a drive labelled UDAYACFG with
-# install.json is attached to the live system (CI tests; like Omarchy's
+# install.json is attached to the live system (CI tests: on a
 # "cidata" drive). Writes udaya-install.log back to that drive and powers off.
 dev=/dev/disk/by-label/UDAYACFG
 for _ in $(seq 1 30); do [ -e "$dev" ] && break; sleep 1; done

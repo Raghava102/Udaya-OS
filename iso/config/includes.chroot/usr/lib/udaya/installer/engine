@@ -327,15 +327,6 @@ def configure(cfg, parts, root):
     if cfg.get("language"):
         (home / ".config/udaya").mkdir(parents=True, exist_ok=True)
         (home / ".config/udaya/language").write_text(cfg["language"] + "\n")
-    # a finger saved in the installer: bring it along, and switch fingerprint unlock on
-    prints = Path(f"/var/lib/fprint/{user}")
-    if prints.is_dir() and any(prints.rglob("*")):
-        dest = TARGET / "var/lib/fprint" / user
-        shutil.rmtree(dest, ignore_errors=True)
-        dest.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copytree(prints, dest)
-        (home / ".config/udaya").mkdir(parents=True, exist_ok=True)
-        (home / ".config/udaya/fingerprint").write_text("on\n")
     run(["chown", "-R", f"{user}:{user}", f"/home/{user}"], chroot=True)
 
     # the login screen in the user's language
@@ -450,71 +441,8 @@ def install(cfg):
 # ---------------------------------------------------------------------------- main
 
 
-# ---- sign in with a finger or a face: what this computer has -----------------------
-# USB fingerprint readers by maker (vendor id). fprintd tells whether Linux can use it.
-FP_ONLY = {"27c6": "Goodix", "138a": "Validity", "10a5": "FPC", "1c7a": "EgisTec", "2808": "FocalTech",
-           "08ff": "AuthenTec", "147e": "Upek", "298d": "Next Biometrics", "2541": "Chipsailing"}
-FP_SOMETIMES = {"06cb": "Synaptics", "04f3": "Elan"}      # these also make touchpads
-
-
-def auth_detect():
-    """{"fingerprint": works with fprintd, "reader": maker of a reader seen on USB (works or not),
-        "face": name of an infrared camera (Windows Hello style) or ""}"""
-    res = {"fingerprint": False, "reader": "", "face": ""}
-    for dev in Path("/sys/bus/usb/devices").glob("*"):
-        try:
-            vid = (dev / "idVendor").read_text().strip()
-            pid = (dev / "idProduct").read_text().strip()
-            prod = (dev / "product").read_text().strip() if (dev / "product").exists() else ""
-        except OSError:
-            continue
-        if vid in FP_ONLY or (vid in FP_SOMETIMES and re.search(r"finger|\bFP\b|biometric", prod, re.I)):
-            # the maker and the exact model id (e.g. "Goodix 27c6:55a4"), so it can be looked up
-            res["reader"] = f"{FP_ONLY.get(vid) or FP_SOMETIMES[vid]} {vid}:{pid}"
-    try:
-        out = subprocess.run(["fprintd-list", "root"], capture_output=True, text=True, timeout=15).stdout
-        res["fingerprint"] = bool(re.search(r"found [1-9]\d* devices", out))
-    except (OSError, subprocess.SubprocessError):
-        pass
-    if res["fingerprint"] and not res["reader"]:
-        res["reader"] = "fingerprint reader"
-    for d in sorted(Path("/sys/class/video4linux").glob("video*")):
-        try:
-            name = (d / "name").read_text().strip()
-        except OSError:
-            continue
-        if re.search(r"\bIR\b|infrared|Hello", name, re.I):
-            res["face"] = name
-            break
-    return res
-
-
-def enroll(user, finger):
-    """Save a finger for the new user now (in the live system); install() copies it over."""
-    if not re.match(r"^[a-z_][a-z0-9_-]{0,31}$", user):
-        emit(fp="failed")
-        return 1
-    shutil.rmtree(f"/var/lib/fprint/{user}", ignore_errors=True)
-    p = subprocess.Popen(["fprintd-enroll", "-f", finger, user], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
-    ok = False
-    for line in p.stdout:
-        if "Enroll result:" in line:
-            r = line.split("Enroll result:")[-1].strip().removeprefix("enroll-")
-            ok = ok or r == "completed"
-            emit(fp=r)
-    p.wait()
-    emit(fp="done" if ok else "failed")
-    return 0 if ok else 1
-
-
 def main():
     args = sys.argv[1:]
-    if "--auth" in args:
-        print(json.dumps(auth_detect()))
-        return 0
-    if "--enroll" in args:
-        i = args.index("--enroll")
-        return enroll(args[i + 1], args[i + 2] if len(args) > i + 2 else "right-index-finger")
     if "--disks" in args:
         print(json.dumps({"uefi": UEFI, "disks": disks()}))
         return 0

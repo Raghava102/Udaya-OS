@@ -1,4 +1,4 @@
-// The Notification Centre (click the clock in the top bar), like a Mac's: everything
+// The Notification Centre (click the clock in the top bar): everything
 // that arrived lately, newest first, including what Do Not Disturb kept quiet.
 // "Clear" empties it. Click one to open it, ✕ to remove it.
 import QtQuick

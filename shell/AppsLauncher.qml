@@ -1,4 +1,4 @@
-// The app launcher, like the Apps window on a Mac (macOS 26 Spotlight > Apps): a small
+// The app launcher: a small
 // floating window over whatever is on screen (full-screen apps too) - a dark search capsule
 // and under it a glass panel with the category pills, a row of the apps you use most, then
 // every app A to Z, seven a row. Drag the capsule to put it anywhere: it opens there again
@@ -46,12 +46,12 @@ Item {
     property bool keyNav: false              // moved with the keys: show which one is chosen
 
     readonly property color accent: theme ? theme.accent : "#ff8a4c"
-    // dark glass like the Mac's in dark mode; a light one with a light theme
+    // dark glass; a light one with a light theme
     readonly property bool light: theme ? theme.dark === false : false
     readonly property color ink: light ? "#1d1d1f" : "#ffffff"
     function ink_(a) { return Qt.rgba(ink.r, ink.g, ink.b, a) }
 
-    // ---- categories, the Mac's (an app shows in each that fits; "Other" takes the rest) --
+    // ---- categories (an app shows in each that fits; "Other" takes the rest) --
     readonly property var cats: [
         { id: "util", key: "lm_util", has: ["Utility", "System", "Settings", "FileManager", "Archiving", "Monitor", "PackageManager", "Security", "Accessibility", "TerminalEmulator", "Calculator", "Clock"] },
         { id: "prod", key: "lm_prod", has: ["Office", "TextEditor", "WordProcessor", "Spreadsheet", "Presentation", "Calendar", "ContactManagement", "Finance", "ProjectManagement", "Database"] },
@@ -112,7 +112,7 @@ Item {
         return usable.filter(a => !c || inCat(a, c)).sort((x, y) => x.name.localeCompare(y.name))
     }
 
-    // ---- sizes: a window about half the screen wide, seven apps a row, like the Mac's ------
+    // ---- sizes: a window about half the screen wide, seven apps a row ------
     readonly property real k: Math.max(0.8, Math.min(1.3, Math.min(width / 1440, height / 900)))
     readonly property real panelW: Math.min(Math.round(780 * k), width - 40)
     readonly property real gridW: panelW - Math.round(36 * k)
@@ -189,7 +189,7 @@ Item {
         id: backdrop
         anchors.fill: parent
         opacity: 0
-        // nothing dims: what you were doing stays in view, like the Mac's
+        // nothing dims: what you were doing stays in view
         color: "transparent"
         MouseArea { anchors.fill: parent; onClicked: menu.app ? menu.app = null : lx.close() }
     }
@@ -297,7 +297,7 @@ Item {
         Rectangle { x: 44; y: 1; width: parent.width - 88; height: 1; color: Qt.rgba(1, 1, 1, lx.light ? 0.8 : 0.14) }
         MouseArea { anchors.fill: parent; onClicked: menu.app = null }       // clicks inside don't close it
 
-        // category pills (hidden while searching), left-aligned like the Mac's
+        // category pills (hidden while searching), left-aligned
         Flickable {
             id: pillsBox
             visible: !lx.searching
@@ -445,7 +445,7 @@ Item {
                 Text { anchors.centerIn: parent; text: (cell.app.name || "?").charAt(0).toUpperCase(); color: "white"
                        font.family: "Inter"; font.pixelSize: lx.iconSize * 0.42; font.weight: Font.Bold }
             }
-            Rectangle {          // kept in the dock: a small dot, like a Mac's running light
+            Rectangle {          // kept in the dock: a small dot
                 visible: lx.pinned.indexOf(cell.app.id) >= 0
                 anchors.horizontalCenter: parent.horizontalCenter; anchors.top: parent.bottom; anchors.topMargin: 3
                 width: 4; height: 4; radius: 2; color: lx.ink_(0.6)

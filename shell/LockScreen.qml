@@ -129,7 +129,7 @@ Item {
         style: root.bgStyle; theme: root.theme; lite: root.lite
         running: root.viewVisible && !root.reflection
         wallpaper: root.wallpaper; photos: root.photos
-        // Moving wallpaper: a slow camera drift (like a Mac's aerials), or it follows the pointer
+        // Moving wallpaper: a slow camera drift, or it follows the pointer
         transform: [
             Scale { origin.x: scene.width / 2; origin.y: scene.height / 2
                     xScale: root.motion === "still" || root.lite ? 1 : 1.07; yScale: xScale },
@@ -341,7 +341,7 @@ Item {
 
     // ---- date and time ---------------------------------------------------------------------
     // Reflection: the time sits on the horizon, mirrored in the water.
-    // Every other picture (the default, "tahoe"): like a Mac on macOS Tahoe: the date and a
+    // Every other picture (the default, "tahoe", shown as "Udaya"): the date and a
     // large bold clock at the top, you and the password at the bottom.
     readonly property bool tahoe: !reflection
     property real introY: 0
@@ -368,7 +368,7 @@ Item {
         width: clock.width; height: clock.height
         y: !root.tahoe ? root.horizon - height + clock.font.pixelSize * 0.18 : root.clockY
         transformOrigin: Item.Center
-        // Tahoe: big bold numbers of frosted glass: a soft shadow under, a bright edge on top
+        // Udaya clock: big bold numbers of frosted glass: a soft shadow under, a bright edge on top
         Text {
             visible: root.tahoe
             x: 0; y: 3
@@ -446,7 +446,7 @@ Item {
         }
     }
 
-    // ---- notifications that came while locked, like a Mac -------------------------------------
+    // ---- notifications that came while locked -------------------------------------
     property var notes: []            // [{ key, app, summary, body, iconUrl }]
     property string previews: "unlocked"   // always | unlocked (no content until unlocked) | never
     property int usbWaiting: 0
@@ -588,7 +588,7 @@ Item {
         }
     }
 
-    // arriving: the clock comes down into place and the rest fades in, like a Mac waking
+    // arriving: the clock comes down into place and the rest fades in
     // arriving, the way you chose: rise | fade | glass | zoom | none
     ParallelAnimation {
         id: introFx
@@ -662,7 +662,7 @@ Item {
                 PauseAnimation { duration: root.tahoe ? 0 : 250 }
                 NumberAnimation { target: dawn; property: "opacity"; to: root.tahoe ? 0 : 0.85; duration: root.tahoe ? 0 : 300 }
             }
-            // Tahoe, the way you chose: zoom through | slide up | dissolve | none
+            // the Udaya clock, the way you chose: zoom through | slide up | dissolve | none
             NumberAnimation { target: root; property: "introY"; to: root.tahoe && root.exitKind === "zoom" ? -40 : 0; duration: 380; easing.type: Easing.InCubic }
             NumberAnimation { targets: root.tahoe && root.exitKind !== "none" ? [dateT, clockBox, ambientLayer] : []; property: "opacity"; to: 0; duration: 340 }
             NumberAnimation { target: scene; property: "scale"; to: root.tahoe && root.exitKind === "zoom" ? 1.08 : 1; duration: 420; easing.type: Easing.InCubic }

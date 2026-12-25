@@ -28,7 +28,7 @@ list() {
     python3 - "$THEMES/index.json" "$current" <<'PY'
 import json, sys
 themes = json.load(open(sys.argv[1]))
-for group, title in (("udaya", "Udaya"), ("omarchy", "Omarchy themes"), ("place", "Indian moods"),
+for group, title in (("udaya", "Udaya"), ("classic", "Classic themes"), ("place", "Indian moods"),
                      ("field", "Field themes (look + apps for your field)")):
     print(title)
     for t in themes:

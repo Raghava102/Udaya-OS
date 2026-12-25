@@ -1,5 +1,5 @@
 // What the lock screen shows behind the clock (Settings > Lock screen):
-//   tahoe       your wallpaper, sharp, slowly breathing closer (the default, like a Mac)
+//   tahoe       your wallpaper, sharp, slowly breathing closer (the default)
 //   reflection  the sunrise over water (drawn by LockScreen.qml itself)
 //   desktop     your wallpaper, softly blurred, slowly drifting closer
 //   sky         the living sky of your theme, following the real time of day

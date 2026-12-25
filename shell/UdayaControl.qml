@@ -1,5 +1,5 @@
-// The Control Center, laid out like a Mac's (macOS 26): one glass panel under the top bar,
-// on the right, made of controls you choose (controls.js). Edit Controls, like a Mac:
+// The Control Center, laid out : one glass panel under the top bar,
+// on the right, made of controls you choose (controls.js). Edit Controls:
 // the tiles jiggle, − takes one away, a click picks its size, drag to move it, and the
 // Controls gallery on the left adds more, to the Control Center or to the menu bar.
 // The layout lives in ~/.config/udaya/control-center.json (shell.qml reads and writes it).
@@ -346,7 +346,7 @@ Item {
         Behavior on y { enabled: !dragArea.drag.active; NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
         z: dragArea.drag.active ? 10 : 1
 
-        // jiggle while editing, like a Mac
+        // jiggle while editing
         rotation: 0
         SequentialAnimation on rotation {
             running: cc.editing && !dragArea.drag.active && !cc.lite
@@ -400,7 +400,7 @@ Item {
             // sliders: Display and Sound
             Text { visible: t.def.kind === "slider" && t.size === "x"; x: 14; y: 7; text: cc.name(t.cid); color: cc.ink
                    font.family: "Inter"; font.pixelSize: 13; font.weight: Font.DemiBold }
-            MacSlider {
+            UdayaSlider {
                 visible: t.def.kind === "slider"
                 x: 12; width: parent.width - 24 - (t.cid === "sound" && t.size === "x" ? 36 : 0)
                 y: t.size === "x" ? 27 : (parent.height - height) / 2

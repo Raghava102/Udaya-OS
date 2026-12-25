@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Close one window the way a Mac's red button does, for every app.
+"""Close one window the same way for every app.
 
   close-window                    the window whose title bar is under the pointer
                                   (the red button), else the window in front

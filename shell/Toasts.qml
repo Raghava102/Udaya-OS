@@ -1,4 +1,4 @@
-// Notification pop-ups, top right, like macOS Tahoe: frosted glass cards with the app's
+// Notification pop-ups, top right: frosted glass cards with the app's
 // icon, its name and "now", the title in bold and the message. A close button shows when
 // you point at one. Pure QtQuick: the shell keeps the list.
 // items: [{ key, app, summary, body, iconUrl, urgent }]

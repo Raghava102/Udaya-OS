@@ -1,5 +1,5 @@
 #!/bin/sh
-# Switch user, like a Mac's fast user switching (run as root through pkexec, no password:
+# Switch user: fast user switching (run as root through pkexec, no password:
 # org.udaya.switch-user). The person who asks has already locked their own screen;
 # their apps keep running.
 #   switch-user            -> the login screen, on a screen of its own, to pick anyone

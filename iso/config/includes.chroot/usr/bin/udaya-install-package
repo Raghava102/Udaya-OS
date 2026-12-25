@@ -165,7 +165,7 @@ class Installer(QtWidgets.QDialog):
         if self.kind == "deb":
             pkg, ver, desc = deb_info(path)
             self.name.setText(f"{pkg} {ver}".strip())
-            self.about.setText((desc.splitlines() or [""])[0] + "\n" + t("ip_deb", "A Debian package. Installing it asks for your password."))
+            self.about.setText((desc.splitlines() or [""])[0] + "\n" + t("ip_deb", "An app package (.deb). Installing it asks for your password."))
         elif self.kind == "appimage":
             self.about.setText(t("ip_appimage", "An AppImage. It will be kept in your Applications folder and added to your apps."))
         elif self.kind == "flatpak":

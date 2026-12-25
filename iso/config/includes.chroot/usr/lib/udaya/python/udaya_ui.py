@@ -221,7 +221,7 @@ def qss(p=None):
 
 
 def popup_qss(p=None):
-    """Drop-down lists and menus: a solid panel, like a Mac's. (The glass look makes list
+    """Drop-down lists and menus: a solid panel. (The glass look makes list
     views see-through, and a combo box's list is a list view: it showed the page through it.)"""
     p = p or palette()
     solid = mix(p["bg"], p["text"], 0.09 if p["dark"] else 0.02)

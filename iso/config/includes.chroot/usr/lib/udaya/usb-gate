@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""USB devices plugged in while the screen is locked wait until it's unlocked, like a Mac's
+"""USB devices plugged in while the screen is locked wait until it's unlocked
 "allow accessories". A stranger can't plug in a fake keyboard (or anything else) and use it
 while you're away. Only on computers with a built-in keyboard: on a desktop the keyboard you
 plug in may be the only way to type your password.

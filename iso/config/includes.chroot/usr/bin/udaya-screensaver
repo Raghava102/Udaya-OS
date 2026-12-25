@@ -1,5 +1,5 @@
 #!/bin/bash
-# Udaya screensaver: moving text art on every screen, like Omarchy's
+# Udaya screensaver: moving text art on every screen's
 # (TerminalTextEffects, MIT). Any key or mouse move ends it.
 #   udaya-screensaver           start on every screen (hypridle does this when idle)
 #   udaya-screensaver preview   start now, even if it's switched off in Settings

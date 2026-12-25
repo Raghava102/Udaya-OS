@@ -1,4 +1,4 @@
-// Desktop widget sizes, like macOS: small (a square), medium (two squares wide)
+// Desktop widget sizes: small (a square), medium (two squares wide)
 // and large (four squares). Two small widgets sit side by side in one column.
 .pragma library
 var CELL = 176

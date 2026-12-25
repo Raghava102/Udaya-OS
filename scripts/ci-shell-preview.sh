@@ -541,7 +541,7 @@ QS=$!; sleep 8; shot desktop-lite; kill $QS; wait $QS 2>/dev/null; rm -f /run/ud
 # ---- 6. The Udaya Installer (demo mode: no disk is touched) ----------------------------
 IDIR=/tmp/udaya-installer
 iipc() { qs -p "$IDIR" ipc call installer "$@" >> "$OUT/installer.log" 2>&1; }
-UDAYA_INSTALLER_AUTH='{"fingerprint":true,"reader":"Goodix","face":"Integrated IR Camera"}' UDAYA_ENGINE="$INC/usr/lib/udaya/installer/engine" UDAYA_INSTALLER_DEMO=1 qs -p "$IDIR" >> "$OUT/installer.log" 2>&1 &
+UDAYA_ENGINE="$INC/usr/lib/udaya/installer/engine" UDAYA_INSTALLER_DEMO=1 qs -p "$IDIR" >> "$OUT/installer.log" 2>&1 &
 QI=$!; sleep 6; shot installer-0-welcome
 "$INC/usr/lib/udaya/installer/engine" --disks > "$OUT/engine-disks.json" 2>> "$OUT/installer.log"
 iipc demoFill

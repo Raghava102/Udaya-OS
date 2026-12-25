@@ -1,4 +1,4 @@
-// Stage Manager's strip, like a Mac's: the apps you aren't using right now wait on the
+// The Stage strip: the apps you aren't using right now wait on the
 // left as small tilted pictures of their windows, newest at the top, with the app's
 // name under each. Click one to bring it to the middle; the one there takes its place.
 // groups: [{ key, name, icon, wins: [{ address, toplevel }] }] (newest first, at most 4)
@@ -27,7 +27,7 @@ Item {
             x: 18
             y: strip.top0 + index * strip.step
             Behavior on y { enabled: !strip.lite; NumberAnimation { duration: 420; easing.type: Easing.OutCubic } }
-            // arriving cards slide in from the middle of the screen, like a Mac
+            // arriving cards slide in from the middle of the screen
             opacity: 0
             transform: Translate { id: slide; x: strip.lite ? 0 : 260 }
             Component.onCompleted: {
@@ -43,7 +43,7 @@ Item {
             Item {
                 id: stack
                 width: strip.cardW; height: strip.cardH
-                // tilted towards the middle, like a Mac's strip; straighter when pointed at
+                // tilted towards the middle; straighter when pointed at
                 transform: Rotation {
                     origin.x: 0; origin.y: strip.cardH / 2
                     axis { x: 0; y: 1; z: 0 }
@@ -82,7 +82,7 @@ Item {
                         Timer { interval: 4000; running: shot.visible; repeat: true; triggeredOnStart: true; onTriggered: shot.captureFrame() }
                     }
                 }
-                // the app's small icon on the corner, like a Mac's
+                // the app's small icon on the corner
                 Image {
                     x: strip.cardW - 22; y: strip.cardH - 22; width: 30; height: 30
                     sourceSize: Qt.size(60, 60); source: card.modelData.icon || ""

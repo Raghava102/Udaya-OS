@@ -1,4 +1,4 @@
-// Udaya list launcher (Super+Space), Omarchy/Walker-style: a search box over a
+// Udaya list launcher (Super+Space), classic/Walker-style: a search box over a
 // list. Type to filter, ↑/↓ to move, Enter to open, Esc to close. Same inputs
 // and signals as the Sunrise launcher, so the shell can use either.
 import QtQuick

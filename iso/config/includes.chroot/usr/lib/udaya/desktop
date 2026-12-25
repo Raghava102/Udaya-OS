@@ -19,8 +19,8 @@ blueman-applet >/dev/null 2>&1 &                            # Bluetooth pairing
 # key); unblocking only lets the person's on/off in Settings work the first time
 command -v rfkill >/dev/null && rfkill unblock bluetooth 2>/dev/null &
 grep -q "boot=live" /proc/cmdline || { command -v hypridle >/dev/null && /usr/lib/udaya/idle-keeper & }
-# Live USB: the Udaya Installer comes first. "Try it first" closes it and the
-# desktop below starts; after installing, it restarts the computer.
+# Live USB: the Udaya Installer comes first (no "try it first"); after installing,
+# it restarts the computer.
 if grep -q "boot=live" /proc/cmdline && [ -d /usr/share/udaya-installer ] && [ ! -e "$CACHE/tried" ]; then
     qs -p /usr/share/udaya-installer
     touch "$CACHE/tried"

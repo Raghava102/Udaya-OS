@@ -1,4 +1,4 @@
-// Desktop widget: batteries, like a Mac's — this computer and the Bluetooth things
+// Desktop widget: batteries — this computer and the Bluetooth things
 // connected to it that tell their battery (earbuds, headphones, mice, keyboards).
 // Small: two rings; medium: up to four rings in a row; large: a list with bars.
 import QtQuick
