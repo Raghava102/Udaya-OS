@@ -86,7 +86,7 @@ jobs:
           python3 iso/config/includes.chroot/usr/lib/udaya/compat status
           case ${{ matrix.layer }} in
             windows) wine --version || true; du -sh /usr/lib/wine /usr/lib/i386-linux-gnu/wine 2>/dev/null || true ;;
-            android) waydroid --version || true; ls -la /var/lib/waydroid/images 2>/dev/null || true ;;
+            android) waydroid --version || true; ls -la /var/lib/waydroid/images 2>/dev/null || true; tail -30 /var/log/udaya-compat.log ;;
             mac) 7zz 2>/dev/null | head -2 || 7z | head -2 || true; darling --version 2>/dev/null || echo "no darling" ;;
           esac
         shell: bash

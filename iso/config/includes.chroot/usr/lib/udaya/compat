@@ -187,13 +187,18 @@ def enable(what):
         apt(["install", "--no-install-recommends", *PACKAGES["android"]], "install")
         say("STEP 5 android_image")
         # the Android system itself (LineageOS, no Google apps): about 800 MB
-        p = subprocess.Popen(["waydroid", "init"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        p = subprocess.Popen(["waydroid", "init"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                             stdin=subprocess.DEVNULL)
+        tail = []
         for line in p.stdout:
+            log(line)
             m = re.search(r"(\d{1,3})%", line)
             if m:
                 say("PCT", int(m.group(1)))
+            elif line.strip():
+                tail = (tail + [line.strip()])[-4:]
         if p.wait() != 0:
-            fail("android_image")
+            fail("android_image: " + " | ".join(tail)[:400])
         subprocess.run(["systemctl", "enable", "--now", "waydroid-container"], capture_output=True)
     elif what == "mac":
         say("STEP 1 refresh")
