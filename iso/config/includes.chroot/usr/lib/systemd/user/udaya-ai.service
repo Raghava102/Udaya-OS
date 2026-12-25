@@ -1,0 +1,8 @@
+[Unit]
+Description=Udaya AI: get the model picked for this computer (Wi-Fi only, in the background)
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/udaya/ai auto
+Nice=10
+IOSchedulingClass=idle

@@ -1,0 +1,125 @@
+#!/usr/bin/python3
+"""Udaya's look: Full (glass, moving sunrise, smooth animations) or Lite (solid panels,
+still wallpaper, quick animations) for older computers. Same colours, apps and keys.
+
+    look detect            this computer and the look that suits it (JSON)
+    look get               the choice (auto | full | light) and what it means now (JSON)
+    look set auto|full|light
+    look apply             at sign-in: put the look in place
+
+The choice is kept in ~/.config/udaya/look; the shell follows ~/.config/udaya/lite (1 = Lite),
+which this keeps up to date. Lite suits a computer with:
+  less than 3.5 GB of memory, a processor without AVX2 (about 2013 and older) or only
+  2 cores, or old graphics (Intel GMA, or no graphics driver: the screen drawn by the processor).
+"""
+import json
+import os
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+CONF = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "udaya"
+CHOICE = CONF / "look"
+LITE = CONF / "lite"
+
+# Light: the animations stay, quicker and simpler (no pop-in), and nothing is blurred
+LIGHT = ("keyword decoration:blur:enabled 0; keyword decoration:shadow:enabled 0; "
+         "keyword animation windowsIn,1,1.6,default,fade; keyword animation windowsOut,1,1.4,default,fade; "
+         "keyword animation windowsMove,1,1.6,default; keyword animation layers,1,1.4,default,fade; "
+         "keyword animation fadeIn,1,1.4,default; keyword animation fadeOut,1,1.2,default; "
+         "keyword animation workspaces,1,1.8,default,slide; keyword animation specialWorkspace,1,1.4,default,fade")
+
+
+def sh(*cmd):
+    try:
+        return subprocess.run(cmd, capture_output=True, text=True, timeout=8).stdout
+    except (OSError, subprocess.SubprocessError):
+        return ""
+
+
+def detect():
+    mem = 0.0
+    try:
+        mem = int(re.search(r"MemTotal:\s+(\d+)", Path("/proc/meminfo").read_text()).group(1)) / 1048576
+    except (OSError, AttributeError):
+        pass
+    cpuinfo = ""
+    try:
+        cpuinfo = Path("/proc/cpuinfo").read_text()
+    except OSError:
+        pass
+    m = re.search(r"model name\s*:\s*(.+)", cpuinfo)
+    cpu = re.sub(r"\s+", " ", re.sub(r"\(R\)|\(TM\)|CPU|Processor|@.*", "", m.group(1) if m else "")).strip()
+    fl = re.search(r"^flags\s*:\s*(.+)$", cpuinfo, re.M)
+    flags = fl.group(1).split() if fl else []
+    cores = os.cpu_count() or 1
+    gpu = ""
+    for line in sh("lspci", "-mm").splitlines():
+        if re.search(r"VGA|3D|Display", line):
+            parts = re.findall(r'"([^"]*)"', line)
+            gpu = parts[2] if len(parts) > 2 else line
+            break
+    has_driver = any(Path("/dev/dri").glob("renderD*")) if Path("/dev/dri").exists() else False
+    why = []
+    if mem and mem < 3.5:
+        why.append("memory")
+    if flags and "avx2" not in flags:
+        why.append("processor")
+    if cores <= 2:
+        why.append("cores")
+    if re.search(r"\bGMA\b|Mobile 4 Series|4 Series Chipset|Core Processor Integrated Graphics|Atom", gpu) or not has_driver:
+        why.append("graphics")
+    return {"look": "light" if why else "full", "why": why, "ram": round(mem, 1), "cpu": cpu or "?",
+            "cores": cores, "gpu": re.sub(r"\s*\[[^\]]*\]", "", gpu).strip() or "?", "avx2": "avx2" in flags}
+
+
+def choice():
+    try:
+        c = CHOICE.read_text().strip()
+    except OSError:
+        # before this setting existed, the Control Center's Lite switch was the choice
+        try:
+            return "light" if LITE.read_text().strip() == "1" else "auto"
+        except OSError:
+            return "auto"
+    return c if c in ("auto", "full", "light") else "auto"
+
+
+def effective(c=None, d=None):
+    c = c or choice()
+    return (d or detect())["look"] if c == "auto" else c
+
+
+def apply(look, switching=False):
+    CONF.mkdir(parents=True, exist_ok=True)
+    LITE.write_text("1\n" if look == "light" else "0\n")
+    if not os.environ.get("HYPRLAND_INSTANCE_SIGNATURE"):
+        return
+    if look == "light":
+        sh("hyprctl", "--batch", LIGHT)
+    elif switching:                            # back to Full: Hyprland's own settings again
+        sh("hyprctl", "reload")
+
+
+def main(a):
+    cmd = a[0] if a else "get"
+    if cmd == "detect":
+        print(json.dumps(detect()))
+    elif cmd == "get":
+        d = detect()
+        print(json.dumps({"choice": choice(), "look": effective(None, d), "auto": d["look"], **d}))
+    elif cmd == "set" and len(a) > 1 and a[1] in ("auto", "full", "light"):
+        CONF.mkdir(parents=True, exist_ok=True)
+        CHOICE.write_text(a[1] + "\n")
+        apply(effective(a[1]), switching=True)
+    elif cmd == "apply":
+        apply(effective())
+    else:
+        print(__doc__)
+        return 2
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

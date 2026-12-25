@@ -558,7 +558,21 @@ def ai(q):
         src = "offline"
     elif online_ok:
         src = "online"
+    if not cfg.get("enabled", True):
+        out({"kind": "none", "title": t("ua_ask_off", "Udaya AI is off"),
+             "sub": t("ua_ask_off_sub", "Turn it on in Settings to get answers, writing and explanations."),
+             "buttons": [{"label": t("ua_turn_on", "Turn on"), "run": ["udaya-settings", "--page", "ai"]}]})
+        return
     if not src:
+        try:
+            st = json.loads((HOME / ".cache/udaya/ai-state.json").read_text())
+        except (OSError, ValueError):
+            st = {}
+        if st.get("state") in ("downloading", "waiting") and st.get("model"):
+            out({"kind": "none", "title": t("ua_ask_wait", "Udaya AI is getting ready"),
+                 "sub": t("ua_ask_wait_sub", "It downloads by itself on Wi-Fi. You'll get a note when it's ready."),
+                 "buttons": [{"label": t("ua_see", "See progress"), "run": ["udaya-settings", "--page", "ai"]}]})
+            return
         out({"kind": "none", "title": t("ask_dontknow", "I can't do that yet"),
              "sub": t("ask_setupai", "Set up AI in Settings and it can answer questions, write and explain."),
              "buttons": [{"label": t("ask_setupai_b", "Set up AI"), "run": ["udaya-settings", "--page", "ai"]}]})

@@ -1674,52 +1674,53 @@ class AiPage(S.Page):
             tiles.addWidget(f)
         self.lay.addLayout(tiles)
 
-        # offline AI
-        self.add(S.label(tr("ai_offline"), "h2"))
-        self.add(S.label(tr("ai_offline_sub"), "note"))
-        rec = self.hw.get("recommend", "gemma3-1b")
-        models = self.hw.get("models", {})
-        # every model, under the memory it needs; the suggested one is ticked
-        self.size = QtWidgets.QComboBox()
-        self.size.setMaxVisibleItems(16)
-        tag = {"good": "", "slow": tr("ai_slow"), "big": tr("ai_toobig"), "space": tr("ai_nospace")}
-        for grp in self.hw.get("groups", []):
-            ids = [k for k, m in models.items() if m.get("group") == grp]
-            if not ids:
-                continue
-            self.size.addItem("—  " + tr("ai_g_" + grp) + "  —", None)
-            it = self.size.model().item(self.size.count() - 1)
-            it.setEnabled(False)
-            for k in ids:
-                m = models[k]
-                label = f"{m['name']} · {m['gb']:g} GB"
-                if k == rec:
-                    label += "  ✓ " + tr("ai_rec")
-                elif tag.get(m.get("state"), ""):
-                    label += "  · " + tag[m["state"]]
-                self.size.addItem(label, k)
-        st = self.status()
-        cur = st.get("tier") or rec
-        i = self.size.findData(cur)
-        self.size.setCurrentIndex(i if i >= 0 else max(0, self.size.findData(rec)))
-        self.add(S.row_card(tr("ai_size"), tr("ai_size_sub"), self.size))
-        self.about = S.label("", "note")
-        self.add(self.about)
-        self.size.currentIndexChanged.connect(self.describe)
-        self.describe()
-        self.state = S.label("", "note")
+        # Udaya AI: one switch. Udaya picks the model for this computer and gets it by itself
+        card = QtWidgets.QFrame()
+        card.setObjectName("card")
+        cv = QtWidgets.QVBoxLayout(card)
+        cv.setContentsMargins(16, 14, 16, 14)
+        cv.setSpacing(10)
+        top = QtWidgets.QHBoxLayout()
+        top.setSpacing(14)
+        mark = QtWidgets.QLabel()
+        mark.setPixmap(S.K.icon("sparkle", "#ff9e64", 30).pixmap(30, 30))
+        top.addWidget(mark, 0, Qt.AlignmentFlag.AlignTop)
+        col = QtWidgets.QVBoxLayout()
+        col.setSpacing(2)
+        col.addWidget(S.label(tr("ua_title"), "cardTitle"))
+        self.line = S.label("", "cardSub")
+        col.addWidget(self.line)
+        top.addLayout(col, 1)
+        self.sw = S.switch(True)
+        self.sw.clicked.connect(self.flip)
+        top.addWidget(self.sw, 0, Qt.AlignmentFlag.AlignTop)
+        cv.addLayout(top)
         self.bar = QtWidgets.QProgressBar()
         self.bar.setTextVisible(False)
         self.bar.setFixedHeight(8)
+        self.bar.setRange(0, 1000)
         self.bar.hide()
-        self.dl = S.button(tr("ai_download"), True, self.install)
-        self.rm = S.button(tr("ai_remove"), cb=self.remove)
-        btns = T.FlowLayout()
-        btns.addWidget(self.dl)
-        btns.addWidget(self.rm)
-        self.lay.addLayout(btns)
-        self.add(self.bar)
-        self.add(self.state)
+        cv.addWidget(self.bar)
+        self.now_b = S.button(tr("ua_now"), cb=self.get_now)
+        self.now_b.hide()
+        nr = QtWidgets.QHBoxLayout()
+        nr.addWidget(self.now_b)
+        nr.addStretch(1)
+        cv.addLayout(nr)
+        self.can_t = S.label(tr("ua_can"), "cardSub")
+        cv.addWidget(self.can_t)
+        self.chips = T.FlowLayout(spacing=6)
+        self.chip = {}
+        for k in ("answers", "offline", "pictures", "plans", "voice"):
+            c_ = QtWidgets.QLabel()
+            c_.setContentsMargins(10, 4, 10, 4)
+            self.chip[k] = c_
+            self.chips.addWidget(c_)
+        cv.addLayout(self.chips)
+        self.add(card)
+        self.add(S.label(tr("ua_ask_note"), "note"))
+        self.info = {}
+        self.timer = QtCore.QTimer(self, interval=2000, timeout=self.refresh)
 
         # online AI
         self.add(S.label(tr("ai_online"), "h2"))
@@ -1755,83 +1756,70 @@ class AiPage(S.Page):
         self.add(S.row_card(tr("ai_prefer"), tr("ai_prefer_sub"), self.prefer))
         self.add(S.label(tr("ai_keys_note"), "note"))
         self.end()
-        self.proc = None
-        self.show_state()
 
-    def status(self):
+    def refresh(self):
         try:
-            return json.loads(subprocess.run([AI, "status"], capture_output=True, text=True, timeout=8).stdout)
+            i = json.loads(subprocess.run([AI, "info"], capture_output=True, text=True, timeout=15).stdout)
         except (OSError, ValueError, subprocess.SubprocessError):
-            return {}
-
-    def show_state(self):
-        st = self._st = self.status()
-        if st.get("installed"):
-            self.state.setText(tr("ai_ready").replace("{name}", st.get("name", "")).replace("{size}", f"{st.get('size', 0):g}")
-                               + " · " + (tr("ai_on_gpu") if st.get("backend") == "gpu" else tr("ai_on_cpu")))
-            self.dl.setText(tr("ai_change") if st.get("tier") != self.size.currentData() else tr("ai_installed"))
-            self.rm.show()
+            i = {}
+        self.info = i
+        on = i.get("enabled", True)
+        self.sw.setChecked(on)
+        state, level = i.get("state", "waiting"), i.get("level", "online")
+        name = tr("ua_l_" + level)
+        size = f"{i.get('size', 0):g}"
+        if state == "off":
+            text = tr("ua_off")
+        elif state == "online_only":
+            text = tr("ua_noavx") if not i.get("avx", True) else tr("ua_nospace")
+        elif state == "ready":
+            text = tr("ua_ready").replace("{level}", name)
+        elif state == "downloading":
+            text = tr("ua_getting").replace("{level}", name).replace("{size}", size)
+        elif i.get("why") == "network":
+            text = tr("ua_wait_wifi").replace("{level}", name).replace("{size}", size)
         else:
-            self.state.setText(tr("ai_notyet"))
-            self.dl.setText(tr("ai_download"))
-            self.rm.hide()
+            text = tr("ua_wait").replace("{level}", name).replace("{size}", size)
+        if state in ("downloading", "waiting") and i.get("usable"):
+            text += "\n" + tr("ua_old_works")
+        self.line.setText(text)
+        dl = state == "downloading" and i.get("total")
+        self.bar.setVisible(bool(dl))
+        if dl:
+            self.bar.setValue(int(i.get("done", 0) / i["total"] * 1000))
+            self.line.setText(text + f"  {i.get('done', 0) / 1e9:.1f} / {i['total'] / 1e9:.1f} GB")
+        self.now_b.setVisible(state == "waiting" and on)
+        self.can_t.setVisible(on)
+        pal = U.palette()
+        for k, w in self.chip.items():
+            ok = bool(i.get("can", {}).get(k)) or (k != "offline" and level == "online" and i.get("online"))
+            w.setVisible(on)
+            w.setText(("✓  " if ok else "–  ") + tr("ua_c_" + k))
+            w.setStyleSheet(f"border-radius: 12px; border: 1px solid {'#9ece6a' if ok else pal['line']};"
+                            f" color: {pal['text'] if ok else pal['sub']};")
+        # watch closely only while something is moving
+        if state == "downloading":
+            self.timer.start()
+        elif self.timer.isActive():
+            self.timer.setInterval(10000)
 
-    def describe(self, *_):
-        m = self.hw.get("models", {}).get(self.size.currentData() or "", {})
-        if not m:
-            self.about.setText("")
-            return
-        need = tr("ai_need").format(ram=f"{m['ram']:g}", vram=f"{m['vram']:g}")
-        self.about.setText(tr("ai_n_" + m.get("note", "langs")) + "  " + need)
-        st = getattr(self, "_st", None)
-        if st and st.get("installed") and hasattr(self, "dl"):
-            self.dl.setText(tr("ai_change") if st.get("tier") != self.size.currentData() else tr("ai_installed"))
+    def flip(self, on):
+        subprocess.Popen([AI, "enable", "on" if on else "off"], start_new_session=True,
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        QtCore.QTimer.singleShot(800, self.refresh)
+        self.timer.start()
 
-    def install(self):
-        if self.proc is not None:
-            return
-        tier = self.size.currentData()
-        self.bar.setValue(0)
-        self.bar.show()
-        self.dl.setEnabled(False)
-        self.state.setText(tr("ai_starting"))
-        p = QtCore.QProcess(self)
-        p.setProcessChannelMode(QtCore.QProcess.ProcessChannelMode.SeparateChannels)
-        buf = [b""]
+    def get_now(self):
+        # on mobile data too, because the person asked for it now
+        subprocess.Popen([AI, "auto", "--now"], start_new_session=True,
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        QtCore.QTimer.singleShot(1500, self.refresh)
+        self.timer.setInterval(2000)
+        self.timer.start()
 
-        def read():
-            buf[0] += bytes(p.readAllStandardOutput())
-            *lines, buf[0] = buf[0].split(b"\n")
-            for ln in lines:
-                try:
-                    d = json.loads(ln.decode())
-                except ValueError:
-                    continue
-                stg = d.get("stage")
-                if stg in ("engine", "model") and d.get("total"):
-                    self.bar.setMaximum(1000)
-                    self.bar.setValue(int(d.get("done", 0) / d["total"] * 1000))
-                    what = tr("ai_dl_engine") if stg == "engine" else tr("ai_dl_model")
-                    self.state.setText(f"{what} · {d.get('done', 0) / 1e9:.2f} / {d['total'] / 1e9:.2f} GB")
-                elif stg == "error":
-                    self.state.setText(tr("ai_failed") + " " + d.get("text", ""))
-                elif stg == "done":
-                    self.state.setText(tr("ai_done"))
-
-        def done(code, _s):
-            self.proc = None
-            self.dl.setEnabled(True)
-            self.bar.hide()
-            if code == 0:
-                self.show_state()
-        p.readyReadStandardOutput.connect(read)
-        p.finished.connect(done)
-        self.proc = p
-        p.start(AI, ["install", tier])
-
-    def remove(self):
-        subprocess.run([AI, "remove"], capture_output=True, timeout=30)
-        self.show_state()
+    def shown(self):
+        self.refresh()
+        self.timer.start()
 
     def picked_provider(self, _i):
         pid = self.prov.currentData()
@@ -1851,7 +1839,4 @@ class AiPage(S.Page):
         ai_save(c)
 
     def hidden(self):
-        if self.proc is None:
-            return
-        # the download goes on in the background when the page is left (it's a long one)
-        self.proc.setParent(None)
+        self.timer.stop()

@@ -12,6 +12,9 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
+# the look helper (Full / Lite); the copy next to this file when run from the source tree
+LOOK_TOOL = "/usr/lib/udaya/look" if os.path.exists("/usr/lib/udaya/look") else \
+    str(Path(__file__).resolve().parents[1] / "lib/udaya/look")
 
 try:
     from PyQt6 import QtCore, QtGui, QtWidgets
@@ -595,7 +598,7 @@ class Welcome(QtWidgets.QWidget):
             b.setObjectName("choice")
             b.setCheckable(True)
             b.setChecked(n == (0 if theme_is_dark() else 1))
-            b.setMinimumHeight(220)
+            b.setMinimumHeight(150)
             b.setStyleSheet(
                 f"QPushButton#choice {{ background: qlineargradient(x1:0,y1:0,x2:0,y2:1, stop:0 {bg}, stop:0.8 {bg}, stop:0.81 {panel}, stop:1 {panel});"
                 f" color: {fg}; font-size: 20px; font-weight: 600; text-align: center; }}"
@@ -604,7 +607,67 @@ class Welcome(QtWidgets.QWidget):
             row.addWidget(b)
         self.look_group.idClicked.connect(self.set_look)
         lay.addLayout(row)
+        lay.addSpacing(14)
+        lay.addWidget(self.build_speed())
         lay.addStretch(1)
+
+    def build_speed(self):
+        """Full or Light: Udaya looks at this computer and picks (old computers get Light)."""
+        try:
+            lk = json.loads(subprocess.run([LOOK_TOOL, "get"], capture_output=True, text=True, timeout=10).stdout)
+        except (OSError, ValueError, subprocess.SubprocessError):
+            lk = {"choice": "auto", "look": "full", "auto": "full", "why": [], "cpu": "?", "ram": 0, "gpu": "?"}
+        card = QtWidgets.QFrame()
+        card.setObjectName("speedCard")
+        card.setStyleSheet("QFrame#speedCard { border: 1px solid rgba(255,245,235,0.16); border-radius: 18px; }")
+        v = QtWidgets.QVBoxLayout(card)
+        v.setContentsMargins(20, 16, 20, 16)
+        v.setSpacing(10)
+        head = self.label("lk2_head_" + lk.get("auto", "full"), "cardTitle")
+        head.setStyleSheet("font-size: 18px; font-weight: 700;")
+        v.addWidget(head)
+        tiles = QtWidgets.QHBoxLayout()
+        tiles.setSpacing(8)
+        why = lk.get("why", [])
+        for key, val, part in (("lk2_cpu", lk.get("cpu", "?"), ("processor", "cores")),
+                               ("lk2_ram", f"{lk.get('ram', 0):g} GB", ("memory",)),
+                               ("lk2_gpu", lk.get("gpu", "?"), ("graphics",))):
+            t = QtWidgets.QFrame()
+            t.setObjectName("speedTile")
+            old_ = any(w in why for w in part)
+            t.setStyleSheet("QFrame#speedTile { border-radius: 12px; border: 1px solid "
+                            + ("rgba(255,206,92,0.55)" if old_ else "rgba(158,206,106,0.45)") + "; }")
+            tv = QtWidgets.QVBoxLayout(t)
+            tv.setContentsMargins(10, 6, 10, 6)
+            tv.setSpacing(0)
+            tv.addWidget(self.label(key, "note"))
+            val_l = QtWidgets.QLabel(val)
+            val_l.setStyleSheet("font-weight: 600;")
+            val_l.setWordWrap(True)
+            tv.addWidget(val_l)
+            tiles.addWidget(t, 1)
+        v.addLayout(tiles)
+        v.addWidget(self.label("lk2_explain_" + lk.get("auto", "full"), "note"))
+        brow = QtWidgets.QHBoxLayout()
+        self.speed_group = QtWidgets.QButtonGroup(self)
+        for n, key in enumerate(("lk2_light", "lk2_full")):
+            b = self.bind(QtWidgets.QPushButton(), key)
+            b.setObjectName("switch")
+            b.setCheckable(True)
+            b.setChecked(lk.get("look", "full") == ("light", "full")[n])
+            self.speed_group.addButton(b, n)
+            brow.addWidget(b)
+        brow.addStretch(1)
+        auto_look = lk.get("auto", "full")
+
+        def pick(n):
+            want = ("light", "full")[n]
+            # the same as what Udaya picked: leave it on Auto, so a later change of the computer follows
+            run_quiet(LOOK_TOOL, "set", "auto" if want == auto_look else want)
+        self.speed_group.idClicked.connect(pick)
+        v.addLayout(brow)
+        v.addWidget(self.label("lk2_later", "note"))
+        return card
 
     @staticmethod
     def set_look(n):

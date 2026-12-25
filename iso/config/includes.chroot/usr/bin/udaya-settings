@@ -18,6 +18,11 @@ import subprocess
 import time
 import sys
 from pathlib import Path
+# the look helper (Full / Lite); the copy next to this file when run from the source tree
+COMPAT_TOOL = "/usr/lib/udaya/compat" if os.path.exists("/usr/lib/udaya/compat") else \
+    str(Path(__file__).resolve().parents[1] / "lib/udaya/compat")
+LOOK_TOOL = "/usr/lib/udaya/look" if os.path.exists("/usr/lib/udaya/look") else \
+    str(Path(__file__).resolve().parents[1] / "lib/udaya/look")
 
 sys.path.insert(0, "/usr/lib/udaya/python")
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib/udaya/python"))
@@ -1107,6 +1112,18 @@ class AppearancePage(Page):
         self.dark = switch(bool(U.palette().get("dark", True)))
         self.dark.clicked.connect(lambda on: detach("udaya-theme", "mode", "dark" if on else "light"))
         self.add(row_card(tr("dark"), tr("st_dark_sub"), self.dark))
+        # the look: Full, or Light for older computers (Auto picks; /usr/lib/udaya/look)
+        try:
+            lk = json.loads(subprocess.run([LOOK_TOOL, "get"], capture_output=True, text=True, timeout=10).stdout)
+        except (OSError, ValueError, subprocess.SubprocessError):
+            lk = {"choice": "auto", "auto": "full"}
+        self.look = QtWidgets.QComboBox()
+        self.look.addItem(tr("lk2_auto").replace("{look}", tr("lk2_" + lk.get("auto", "full"))), "auto")
+        self.look.addItem(tr("lk2_full"), "full")
+        self.look.addItem(tr("lk2_light"), "light")
+        self.look.setCurrentIndex(max(0, self.look.findData(lk.get("choice", "auto"))))
+        self.look.activated.connect(lambda _i: detach(LOOK_TOOL, "set", self.look.currentData()))
+        self.add(row_card(tr("lk2_title"), tr("lk2_sub"), self.look))
         self.add(self.icon_style())
         self.filter = QtWidgets.QButtonGroup(self)
         frow = T.FlowLayout()
@@ -1695,7 +1712,7 @@ class CompatPage(Page):
 
     def shown(self):
         try:
-            self.st = json.loads(subprocess.run(["/usr/lib/udaya/compat", "status"], capture_output=True,
+            self.st = json.loads(subprocess.run([COMPAT_TOOL, "status"], capture_output=True,
                                                 text=True, timeout=20).stdout)
         except (OSError, ValueError, subprocess.SubprocessError):
             self.st = {}

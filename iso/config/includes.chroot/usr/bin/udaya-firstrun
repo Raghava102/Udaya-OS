@@ -11,8 +11,6 @@ if [ ! -e "$STAMP" ]; then
     mkdir -p "$CONF/udaya"; touch "$STAMP"
 fi
 
-# Lite mode (less than ~3 GB RAM, see /usr/lib/udaya/lowmem-detect, or the
-# Control Center's Lite switch): no blur, no animations, no gaps
-if [ -e /run/udaya-lowmem ] || [ "$(cat "$CONF/udaya/lite" 2>/dev/null)" = 1 ]; then
-    hyprctl --batch "keyword animations:enabled 0; keyword decoration:blur:enabled 0; keyword general:gaps_in 2; keyword general:gaps_out 4" >/dev/null 2>&1
-fi
+# The look: Full, or Light on older computers (see /usr/lib/udaya/look; the choice is in
+# Settings › Appearance and the Control Center's Lite button)
+/usr/lib/udaya/look apply >/dev/null 2>&1 || true

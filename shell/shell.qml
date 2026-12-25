@@ -35,13 +35,17 @@ ShellRoot {
     function saveFlag(name, value) { sh("mkdir -p '" + conf + "' && printf '%s\\n' '" + value + "' > '" + conf + "/" + name + "'") }
 
     // ---- lite mode: low-memory boot, or switched on by the user ---------------
+    // ~/.config/udaya/lite is written at sign-in by /usr/lib/udaya/look (Auto picks Light on older
+    // computers); until it exists, a low-memory boot means Light
     property bool lowmem: false
     property bool userLite: false
-    readonly property bool lite: lowmem || userLite
+    property bool liteKnown: false
+    readonly property bool lite: liteKnown ? userLite : lowmem
     FileView { path: "/run/udaya-lowmem"; printErrors: false; onLoaded: root.lowmem = true; onLoadFailed: root.lowmem = false }
     FileView {
         path: root.conf + "/lite"; watchChanges: true; printErrors: false
-        onLoaded: root.userLite = text().trim() === "1"; onLoadFailed: root.userLite = false; onFileChanged: reload()
+        onLoaded: { root.userLite = text().trim() === "1"; root.liteKnown = true }
+        onLoadFailed: root.liteKnown = false; onFileChanged: reload()
     }
 
     // ---- theme + wallpaper ----------------------------------------------------
@@ -736,10 +740,9 @@ ShellRoot {
     }
     function setSilent(on) { root.silent = on; saveFlag("silent", on ? 1 : 0) }
     function setLite(on) {
-        root.userLite = on; saveFlag("lite", on ? 1 : 0)
-        // the windows too: no animations, blur or shadows when Lite is on
-        sh(on ? "hyprctl --batch 'keyword animations:enabled 0; keyword decoration:blur:enabled 0; keyword decoration:shadow:enabled 0' >/dev/null"
-              : "hyprctl reload >/dev/null")
+        root.userLite = on; root.liteKnown = true
+        // the same choice as Settings › Appearance › Look: it writes the lite file and sets the windows
+        Quickshell.execDetached(["/usr/lib/udaya/look", "set", on ? "light" : "full"])
     }
     // The switch shows the new state straight away and keeps it while Bluetooth is being
     // switched (it can take a second or two); then the real state is read back.

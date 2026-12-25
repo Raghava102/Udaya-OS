@@ -216,7 +216,7 @@ ipc menu desktop; sleep 1.2; shot menu-desktop; ipc menu close; sleep 0.5
 ipc menu widget; sleep 1.2; shot menu-widget; ipc menu close; sleep 0.5
 ipc menu pin foot; ipc menu pin org.udaya.welcome; sleep 1.5; shot dock-pinned
 if python3 -c 'import PyQt6' 2>/dev/null; then
-    for pg in bluetooth appearance widgets display safety power input notifications users apps privacy storage a11y lock screensaver; do
+    for pg in bluetooth appearance widgets display safety power input notifications users apps compat ai privacy storage a11y lock screensaver; do
         QT_QPA_PLATFORM=wayland python3 "$INC/usr/bin/udaya-settings" --page $pg >> "$OUT/settings.log" 2>&1 &
         SP=$!; sleep 4; shot "settings-light-$pg"; kill $SP; wait $SP 2>/dev/null
     done

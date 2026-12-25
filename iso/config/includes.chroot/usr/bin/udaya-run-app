@@ -118,6 +118,13 @@ def ready(layer, st):
     return bool(st.get(layer))
 
 
+def ram_gb():
+    try:
+        return int(re.search(r"MemTotal:\s+(\d+)", Path("/proc/meminfo").read_text()).group(1)) / 1048576
+    except (OSError, AttributeError):
+        return 8.0
+
+
 def notify(title, body=""):
     if shutil.which("notify-send"):
         subprocess.Popen(["notify-send", "-a", "Udaya", "-i", "application-x-executable", title, body])
@@ -249,6 +256,10 @@ class Runner(QtWidgets.QDialog):
         if not ready(self.layer, self.st):
             self.about.setText(t("ra_need_" + self.layer, ""))
             self.status.setText(t("ra_size_" + self.layer, ""))
+            if self.layer in ("windows", "android") and ram_gb() < 3.5:
+                # a 2-3 GB computer: it works, but say how it will feel before the download
+                self.status.setText(self.status.text() + "\n" + t("ra_lowram_" + self.layer, "")
+                                    .replace("{ram}", f"{ram_gb():.0f}"))
             if self.layer == "android" and self.st.get("android") and not self.st.get("android_image"):
                 self.status.setText(t("ra_android_image", "Android is set up but its system isn't downloaded yet (about 800 MB)."))
             self.set_go(t("ra_get", "Get it"), self.get_layer)

@@ -1,0 +1,10 @@
+[Unit]
+Description=Udaya AI: check for the model a few minutes after sign-in, then every hour
+
+[Timer]
+OnStartupSec=4min
+OnUnitActiveSec=1h
+RandomizedDelaySec=2min
+
+[Install]
+WantedBy=timers.target
