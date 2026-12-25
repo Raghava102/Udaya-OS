@@ -1,0 +1,90 @@
+{"step": "disk", "pct": 2, "msg": "Preparing the disk"}
+{"step": "disk", "pct": 5, "msg": "Making the file systems"}
+{"step": "disk", "pct": 9, "msg": "Mounting"}
+{"step": "copy", "pct": 10, "msg": "Copying Udaya OS"}
+{"step": "copy", "pct": 10.0, "msg": "Copying Udaya OS"}
+{"step": "copy", "pct": 10.7, "msg": "Copying Udaya OS"}
+{"step": "copy", "pct": 11.3, "msg": "Copying Udaya OS"}
+{"step": "copy", "pct": 11.9, "msg": "Copying Udaya OS"}
+{"step": "copy", "pct": 12.6, "msg": "Copying Udaya OS"}
+{"step": "copy", "pct": 13.2, "msg": "Copying Udaya OS"}
+{"step": "copy", "pct": 13.9, "msg": "Copying Udaya OS"}
+{"step": "copy", "pct": 14.6, "msg": "Copying Udaya OS"}
+{"step": "copy", "pct": 15.2, "msg": "Copying Udaya OS"}
+{"step": "copy", "pct": 15.9, "msg": "Copying Udaya OS"}
+{"step": "copy", "pct": 16.5, "msg": "Copying Udaya OS"}
+{"step": "copy", "pct": 17.1, "msg": "Copying Udaya OS"}
+{"step": "copy", "pct": 17.8, "msg": "Copying Udaya OS"}
+{"step": "copy", "pct": 18.5, "msg": "Copying Udaya OS"}
+{"step": "copy", "pct": 19.1, "msg": "Copying Udaya OS"}
+{"step": "copy", "pct": 19.8, "msg": "Copying Udaya OS"}
+{"step": "copy", "pct": 20.4, "msg": "Copying Udaya OS"}
+{"step": "copy", "pct": 21.1, "msg": "Copying Udaya OS"}
+{"step": "copy", "pct": 21.7, "msg": "Copying Udaya OS"}
+{"step": "copy", "pct": 22.4, "msg": "Copying Udaya OS"}
+{"step": "copy", "pct": 23.0, "msg": "Copying Udaya OS"}
+{"step": "copy", "pct": 23.6, "msg": "Copying Udaya OS"}
+{"step": "copy", "pct": 24.3, "msg": "Copying Udaya OS"}
+{"step": "copy", "pct": 25.0, "msg": "Copying Udaya OS"}
+{"step": "copy", "pct": 25.6, "msg": "Copying Udaya OS"}
+{"step": "copy", "pct": 26.2, "msg": "Copying Udaya OS"}
+{"step": "copy", "pct": 26.9, "msg": "Copying Udaya OS"}
+{"step": "copy", "pct": 27.6, "msg": "Copying Udaya OS"}
+{"step": "copy", "pct": 28.2, "msg": "Copying Udaya OS"}
+{"step": "copy", "pct": 28.9, "msg": "Copying Udaya OS"}
+{"step": "copy", "pct": 29.5, "msg": "Copying Udaya OS"}
+{"step": "copy", "pct": 30.2, "msg": "Copying Udaya OS"}
+{"step": "copy", "pct": 30.8, "msg": "Copying Udaya OS"}
+{"step": "copy", "pct": 31.4, "msg": "Copying Udaya OS"}
+{"step": "copy", "pct": 32.1, "msg": "Copying Udaya OS"}
+{"step": "copy", "pct": 33.4, "msg": "Copying Udaya OS"}
+{"step": "copy", "pct": 34.7, "msg": "Copying Udaya OS"}
+{"step": "copy", "pct": 36.0, "msg": "Copying Udaya OS"}
+{"step": "copy", "pct": 37.3, "msg": "Copying Udaya OS"}
+{"step": "copy", "pct": 38.0, "msg": "Copying Udaya OS"}
+{"step": "copy", "pct": 39.2, "msg": "Copying Udaya OS"}
+{"step": "copy", "pct": 40.5, "msg": "Copying Udaya OS"}
+{"step": "copy", "pct": 41.9, "msg": "Copying Udaya OS"}
+{"step": "copy", "pct": 43.1, "msg": "Copying Udaya OS"}
+{"step": "copy", "pct": 44.5, "msg": "Copying Udaya OS"}
+{"step": "copy", "pct": 45.1, "msg": "Copying Udaya OS"}
+{"step": "copy", "pct": 46.4, "msg": "Copying Udaya OS"}
+{"step": "copy", "pct": 47.7, "msg": "Copying Udaya OS"}
+{"step": "copy", "pct": 49.0, "msg": "Copying Udaya OS"}
+{"step": "copy", "pct": 49.6, "msg": "Copying Udaya OS"}
+{"step": "copy", "pct": 51.0, "msg": "Copying Udaya OS"}
+{"step": "copy", "pct": 52.2, "msg": "Copying Udaya OS"}
+{"step": "copy", "pct": 53.6, "msg": "Copying Udaya OS"}
+{"step": "copy", "pct": 54.2, "msg": "Copying Udaya OS"}
+{"step": "copy", "pct": 55.5, "msg": "Copying Udaya OS"}
+{"step": "copy", "pct": 56.8, "msg": "Copying Udaya OS"}
+{"step": "copy", "pct": 58.1, "msg": "Copying Udaya OS"}
+{"step": "copy", "pct": 59.4, "msg": "Copying Udaya OS"}
+{"step": "copy", "pct": 60.7, "msg": "Copying Udaya OS"}
+{"step": "copy", "pct": 61.4, "msg": "Copying Udaya OS"}
+{"step": "copy", "pct": 62.0, "msg": "Copying Udaya OS"}
+{"step": "copy", "pct": 62.6, "msg": "Copying Udaya OS"}
+{"step": "copy", "pct": 63.3, "msg": "Copying Udaya OS"}
+{"step": "copy", "pct": 64.0, "msg": "Copying Udaya OS"}
+{"step": "copy", "pct": 64.6, "msg": "Copying Udaya OS"}
+{"step": "copy", "pct": 65.2, "msg": "Copying Udaya OS"}
+{"step": "copy", "pct": 66.6, "msg": "Copying Udaya OS"}
+{"step": "copy", "pct": 67.8, "msg": "Copying Udaya OS"}
+{"step": "copy", "pct": 68.5, "msg": "Copying Udaya OS"}
+{"step": "copy", "pct": 69.2, "msg": "Copying Udaya OS"}
+{"step": "copy", "pct": 70.5, "msg": "Copying Udaya OS"}
+{"step": "copy", "pct": 71.1, "msg": "Copying Udaya OS"}
+{"step": "copy", "pct": 71.8, "msg": "Copying Udaya OS"}
+{"step": "copy", "pct": 72.4, "msg": "Copying Udaya OS"}
+{"step": "copy", "pct": 73.1, "msg": "Copying Udaya OS"}
+{"step": "copy", "pct": 74.4, "msg": "Copying Udaya OS"}
+{"step": "copy", "pct": 75.0, "msg": "Copying Udaya OS"}
+{"step": "setup", "pct": 76, "msg": "Setting up your system"}
+{"step": "setup", "pct": 78, "msg": "Language and keyboard"}
+{"step": "setup", "pct": 80, "msg": "Creating your account"}
+{"step": "setup", "pct": 82, "msg": "Removing the live-USB tools"}
+{"step": "boot", "pct": 85, "msg": "Making the disk start up"}
+{"step": "boot", "pct": 92, "msg": "Installing the boot menu"}
+{"step": "finish", "pct": 98, "msg": "Finishing"}
+{"step": "finish", "pct": 100, "msg": "Udaya OS is installed"}
+{"done": true}

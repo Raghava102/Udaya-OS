@@ -1,0 +1,58 @@
+  0.8s  Bluetooth Manager  (blueman-manager) 
+  0.4s  Fcitx 5 Configuration  (fcitx5-configtool) 
+  3.1s  Firefox ESR  (firefox-esr) 
+  0.4s  Foot  (foot) 
+  3.8s  LibreOffice Calc  (libreoffice-calc) 
+  2.1s  LibreOffice Draw  (libreoffice-draw) 
+  2.4s  LibreOffice Impress  (libreoffice-impress) 
+  1.3s  LibreOffice Math  (libreoffice-math) 
+  1.3s  LibreOffice  (libreoffice-startcenter) 
+  2.3s  LibreOffice Writer  (libreoffice-writer) 
+  0.7s  Archive  (org.udaya.archive) 
+  0.5s  Backups  (org.udaya.backups) 
+  0.4s  Calculator  (org.udaya.calculator) 
+  0.9s  Camera  (org.udaya.camera) 
+  0.5s  Clocks  (org.udaya.clocks) 
+  0.7s  Files  (org.udaya.files) 
+  0.5s  Help  (org.udaya.help) 
+  0.5s  System Monitor  (org.udaya.monitor) 
+  0.5s  Photos  (org.udaya.photos) 
+  0.5s  Reader  (org.udaya.reader) 
+  0.5s  Settings  (org.udaya.settings) 
+  0.6s  App Store  (org.udaya.store) 
+  0.4s  Text  (org.udaya.text) 
+  0.8s  Udaya Welcome  (org.udaya.welcome) 
+  0.4s  PulseAudio Volume Control  (pavucontrol-qt) 
+  1.7s  Print Settings  (system-config-printer) 
+ 40.1s  Timeshift  (timeshift-gtk) NO WINDOW
+  0.7s  VLC media player  (vlc) 
+
+slowest first:
+ 99.0s  Timeshift  (timeshift-gtk)  no window in 40 s
+  3.8s  LibreOffice Calc  (libreoffice-calc)  libreoffice-calc
+  3.1s  Firefox ESR  (firefox-esr)  firefox-esr
+  2.4s  LibreOffice Impress  (libreoffice-impress)  libreoffice-impress
+  2.3s  LibreOffice Writer  (libreoffice-writer)  libreoffice-writer
+  2.1s  LibreOffice Draw  (libreoffice-draw)  libreoffice-draw
+  1.7s  Print Settings  (system-config-printer)  system-config-printer
+  1.3s  LibreOffice Math  (libreoffice-math)  libreoffice-math
+  1.3s  LibreOffice  (libreoffice-startcenter)  libreoffice-startcenter
+  0.9s  Camera  (org.udaya.camera)  org.udaya.camera
+  0.8s  Udaya Welcome  (org.udaya.welcome)  org.udaya.welcome
+  0.8s  Bluetooth Manager  (blueman-manager)  blueman-manager
+  0.7s  Files  (org.udaya.files)  org.udaya.files
+  0.7s  VLC media player  (vlc)  vlc
+  0.7s  Archive  (org.udaya.archive)  org.udaya.archive
+  0.6s  App Store  (org.udaya.store)  org.udaya.store
+  0.5s  Clocks  (org.udaya.clocks)  org.udaya.clocks
+  0.5s  Help  (org.udaya.help)  org.udaya.help
+  0.5s  Reader  (org.udaya.reader)  org.udaya.reader
+  0.5s  Backups  (org.udaya.backups)  org.udaya.backups
+  0.5s  System Monitor  (org.udaya.monitor)  org.udaya.monitor
+  0.5s  Photos  (org.udaya.photos)  org.udaya.photos
+  0.5s  Settings  (org.udaya.settings)  org.udaya.settings
+  0.4s  Calculator  (org.udaya.calculator)  org.udaya.calculator
+  0.4s  Fcitx 5 Configuration  (fcitx5-configtool)  org.fcitx.fcitx5-config-qt
+  0.4s  Foot  (foot)  foot
+  0.4s  Text  (org.udaya.text)  org.udaya.text
+  0.4s  PulseAudio Volume Control  (pavucontrol-qt)  pavucontrol-qt

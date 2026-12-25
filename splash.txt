@@ -1,0 +1,147 @@
+== plymouthd.conf
+# Administrator customizations go in this file
+#[Daemon]
+#Theme=ceratopsian
+#ShowDelay=0
+[Daemon]
+Theme=udaya
+== /usr/share/plymouth
+total 16
+drwxr-xr-x 1 root root  122 Dec 25 11:41 .
+drwxr-xr-x 1 root root 3340 Dec 25 11:56 ..
+-rw-r--r-- 1 root root 2691 Dec 25 11:41 debian-logo.png
+-rw-r--r-- 1 root root 5834 May 27  2025 debian-logo.png.debian
+-rw-r--r-- 1 root root  141 May 27  2025 plymouthd.defaults
+drwxr-xr-x 1 root root  130 Dec 25 11:41 themes
+== themes/udaya
+total 216
+drwxr-xr-x 1 root root   386 Dec 25 11:41 .
+drwxr-xr-x 1 root root   130 Dec 25 11:41 ..
+-rw-r--r-- 1 root root  5937 Dec 25 11:41 box.png
+-rw-r--r-- 1 root root   294 Dec 25 11:41 bullet.png
+-rw-r--r-- 1 root root   185 Dec 25 11:41 fill.png
+-rw-r--r-- 1 root root 74262 Dec 25 11:41 glow.png
+-rw-r--r-- 1 root root 11811 Dec 25 11:41 hills.png
+-rw-r--r-- 1 root root  2916 Dec 25 11:41 pill.png
+-rw-r--r-- 1 root root  7279 Dec 25 11:41 prompt.png
+-rw-r--r-- 1 root root   695 Dec 25 11:41 sky-dawn.png
+-rw-r--r-- 1 root root   485 Dec 25 11:41 sky-night.png
+-rw-r--r-- 1 root root 18468 Dec 25 11:41 stars.png
+-rw-r--r-- 1 root root  2772 Dec 25 11:41 status-0.png
+-rw-r--r-- 1 root root  4503 Dec 25 11:41 status-1.png
+-rw-r--r-- 1 root root  6718 Dec 25 11:41 status-2.png
+-rw-r--r-- 1 root root  2654 Dec 25 11:41 status-3.png
+-rw-r--r-- 1 root root  4652 Dec 25 11:41 sun.png
+-rw-r--r-- 1 root root 21555 Dec 25 11:41 title.png
+-rw-r--r-- 1 root root   184 Dec 25 11:41 track.png
+-rw-r--r-- 1 root root   222 Dec 25 11:41 udaya.plymouth
+-rw-r--r-- 1 root root  5668 Dec 25 11:41 udaya.script
+== themes/spinner
+total 368
+drwxr-xr-x 1 root root  2484 Dec 25 11:41 .
+drwxr-xr-x 1 root root   130 Dec 25 11:41 ..
+-rw-r--r-- 1 root root  1579 Jan  4  2024 animation-0001.png
+-rw-r--r-- 1 root root  1573 Jan  4  2024 animation-0002.png
+-rw-r--r-- 1 root root  1591 Jan  4  2024 animation-0003.png
+-rw-r--r-- 1 root root  1594 Jan  4  2024 animation-0004.png
+-rw-r--r-- 1 root root  1624 Jan  4  2024 animation-0005.png
+-rw-r--r-- 1 root root  1646 Jan  4  2024 animation-0006.png
+-rw-r--r-- 1 root root  1666 Jan  4  2024 animation-0007.png
+-rw-r--r-- 1 root root  1634 Jan  4  2024 animation-0008.png
+-rw-r--r-- 1 root root  1640 Jan  4  2024 animation-0009.png
+-rw-r--r-- 1 root root  1613 Jan  4  2024 animation-0010.png
+-rw-r--r-- 1 root root  1621 Jan  4  2024 animation-0011.png
+-rw-r--r-- 1 root root  1619 Jan  4  2024 animation-0012.png
+-rw-r--r-- 1 root root  1617 Jan  4  2024 animation-0013.png
+-rw-r--r-- 1 root root  1618 Jan  4  2024 animation-0014.png
+-rw-r--r-- 1 root root  1615 Jan  4  2024 animation-0015.png
+-rw-r--r-- 1 root root  1605 Jan  4  2024 animation-0016.png
+-rw-r--r-- 1 root root  1581 Jan  4  2024 animation-0017.png
+-rw-r--r-- 1 root root  1582 Jan  4  2024 animation-0018.png
+-rw-r--r-- 1 root root  1578 Jan  4  2024 animation-0019.png
+-rw-r--r-- 1 root root  1558 Jan  4  2024 animation-0020.png
+-rw-r--r-- 1 root root  1545 Jan  4  2024 animation-0021.png
+-rw-r--r-- 1 root root  1541 Jan  4  2024 animation-0022.png
+-rw-r--r-- 1 root root  1481 Jan  4  2024 animation-0023.png
+-rw-r--r-- 1 root root  1492 Jan  4  2024 animation-0024.png
+-rw-r--r-- 1 root root  1455 Jan  4  2024 animation-0025.png
+-rw-r--r-- 1 root root  1427 Jan  4  2024 animation-0026.png
+-rw-r--r-- 1 root root  1407 Jan  4  2024 animation-0027.png
+-rw-r--r-- 1 root root  1385 Jan  4  2024 animation-0028.png
+-rw-r--r-- 1 root root  1348 Jan  4  2024 animation-0029.png
+-rw-r--r-- 1 root root  1316 Jan  4  2024 animation-0030.png
+-rw-r--r-- 1 root root  1245 Jan  4  2024 animation-0031.png
+-rw-r--r-- 1 root root  1185 Jan  4  2024 animation-0032.png
+-rw-r--r-- 1 root root  1111 Jan  4  2024 animation-0033.png
+-rw-r--r-- 1 root root  1061 Jan  4  2024 animation-0034.png
+-rw-r--r-- 1 root root   981 Jan  4  2024 animation-0035.png
+-rw-r--r-- 1 root root   989 Jan  4  2024 animation-0036.png
+-rw-r--r-- 1 root root   616 May 27  2025 bullet.png
+-rw-r--r-- 1 root root   960 May 27  2025 capslock.png
+-rw-r--r-- 1 root root  8999 May 27  2025 entry.png
+-rw-r--r-- 1 root root   946 May 27  2025 keyboard.png
+-rw-r--r-- 1 root root 71852 Jan  4  2024 keymap-render.png
+-rw-r--r-- 1 root root  1997 May 27  2025 lock.png
+-rw-r--r-- 1 root root  2097 May 27  2025 spinner.plymouth
+-rw-r--r-- 1 root root  1578 Jan  4  2024 throbber-0001.png
+-rw-r--r-- 1 root root  1568 Jan  4  2024 throbber-0002.png
+-rw-r--r-- 1 root root  1561 Jan  4  2024 throbber-0003.png
+-rw-r--r-- 1 root root  1570 Jan  4  2024 throbber-0004.png
+-rw-r--r-- 1 root root  1585 Jan  4  2024 throbber-0005.png
+-rw-r--r-- 1 root root  1597 Jan  4  2024 throbber-0006.png
+-rw-r--r-- 1 root root  1629 Jan  4  2024 throbber-0007.png
+-rw-r--r-- 1 root root  1604 Jan  4  2024 throbber-0008.png
+-rw-r--r-- 1 root root  1605 Jan  4  2024 throbber-0009.png
+-rw-r--r-- 1 root root  1601 Jan  4  2024 throbber-0010.png
+-rw-r--r-- 1 root root  1595 Jan  4  2024 throbber-0011.png
+-rw-r--r-- 1 root root  1602 Jan  4  2024 throbber-0012.png
+-rw-r--r-- 1 root root  1612 Jan  4  2024 throbber-0013.png
+-rw-r--r-- 1 root root  1601 Jan  4  2024 throbber-0014.png
+-rw-r--r-- 1 root root  1588 Jan  4  2024 throbber-0015.png
+-rw-r--r-- 1 root root  1577 Jan  4  2024 throbber-0016.png
+-rw-r--r-- 1 root root  1572 Jan  4  2024 throbber-0017.png
+-rw-r--r-- 1 root root  1601 Jan  4  2024 throbber-0018.png
+-rw-r--r-- 1 root root  1608 Jan  4  2024 throbber-0019.png
+-rw-r--r-- 1 root root  1583 Jan  4  2024 throbber-0020.png
+-rw-r--r-- 1 root root  1602 Jan  4  2024 throbber-0021.png
+-rw-r--r-- 1 root root  1595 Jan  4  2024 throbber-0022.png
+-rw-r--r-- 1 root root  1603 Jan  4  2024 throbber-0023.png
+-rw-r--r-- 1 root root  1605 Jan  4  2024 throbber-0024.png
+-rw-r--r-- 1 root root  1604 Jan  4  2024 throbber-0025.png
+-rw-r--r-- 1 root root  1605 Jan  4  2024 throbber-0026.png
+-rw-r--r-- 1 root root  1615 Jan  4  2024 throbber-0027.png
+-rw-r--r-- 1 root root  1614 Jan  4  2024 throbber-0028.png
+-rw-r--r-- 1 root root  1588 Jan  4  2024 throbber-0029.png
+-rw-r--r-- 1 root root  1580 Jan  4  2024 throbber-0030.png
+== default.plymouth
+ls: cannot access '/mnt/ur/usr/share/plymouth/themes/default.plymouth': No such file or directory
+== alternatives
+lrwxrwxrwx 1 root root   29 Dec 25 11:41 vendor-logos.dpkg-tmp -> /usr/share/udaya/vendor-logos
+== initrd
+/mnt/ub/initrd.img-6.12.122+deb13-amd64
+usr/share/plymouth/debian-logo.png
+usr/share/plymouth/themes
+usr/share/plymouth/themes/details
+usr/share/plymouth/themes/details/details.plymouth
+usr/share/plymouth/themes/text
+usr/share/plymouth/themes/text/text.plymouth
+usr/share/plymouth/themes/udaya
+usr/share/plymouth/themes/udaya/box.png
+usr/share/plymouth/themes/udaya/bullet.png
+usr/share/plymouth/themes/udaya/fill.png
+usr/share/plymouth/themes/udaya/glow.png
+usr/share/plymouth/themes/udaya/hills.png
+usr/share/plymouth/themes/udaya/pill.png
+usr/share/plymouth/themes/udaya/prompt.png
+usr/share/plymouth/themes/udaya/sky-dawn.png
+usr/share/plymouth/themes/udaya/sky-night.png
+usr/share/plymouth/themes/udaya/stars.png
+usr/share/plymouth/themes/udaya/status-0.png
+usr/share/plymouth/themes/udaya/status-1.png
+usr/share/plymouth/themes/udaya/status-2.png
+usr/share/plymouth/themes/udaya/status-3.png
+usr/share/plymouth/themes/udaya/sun.png
+usr/share/plymouth/themes/udaya/title.png
+usr/share/plymouth/themes/udaya/track.png
+usr/share/plymouth/themes/udaya/udaya.plymouth
+usr/share/plymouth/themes/udaya/udaya.script

@@ -1,0 +1,104 @@
+Startup finished in 2.974s (kernel) + 8.129s (userspace) = 11.104s 
+graphical.target reached after 8.127s in userspace.
+
+3.398s udaya-power-mode.service
+2.227s apparmor.service
+1.757s ldconfig.service
+1.009s console-setup.service
+ 710ms ufw.service
+ 588ms udisks2.service
+ 586ms dev-vda3.device
+ 537ms NetworkManager.service
+ 379ms systemd-hostnamed.service
+ 268ms networking.service
+ 246ms systemd-modules-load.service
+ 199ms user@1000.service
+ 168ms polkit.service
+ 165ms systemd-udev-trigger.service
+ 161ms systemd-logind.service
+ 159ms boot.mount
+ 152ms systemd-machine-id-commit.service
+ 146ms zramswap.service
+ 133ms preload.service
+ 125ms grub-common.service
+ 119ms systemd-journald.service
+ 113ms systemd-journal-catalog-update.service
+ 113ms systemd-fsck@dev-disk-by\x2duuid-17c9923b\x2d6f89\x2d44fe\x2daaa2\x2d09fe78252225.service
+ 105ms upower.service
+ 105ms systemd-timedated.service
+
+The time when unit became active or started is printed after the "@" character.
+The time the unit took to start is printed after the "+" character.
+
+graphical.target @8.127s
+└─power-profiles-daemon.service @4.726s +73ms
+  └─multi-user.target @4.721s
+    └─plymouth-quit.service @4.661s +58ms
+      └─systemd-user-sessions.service @4.618s +36ms
+        └─network.target @4.613s
+          └─NetworkManager.service @4.061s +537ms
+            └─dbus.service @3.993s +47ms
+              └─basic.target @3.987s
+                └─sockets.target @3.986s
+                  └─uuidd.socket @3.986s
+                    └─sysinit.target @3.983s
+                      └─apparmor.service @1.755s +2.227s
+                        └─local-fs.target @1.753s
+                          └─run-user-1000-doc.mount @6.228s
+                            └─run-user-1000.mount @4.860s
+                              └─local-fs-pre.target @722ms
+                                └─systemd-tmpfiles-setup-dev.service @702ms +18ms
+                                  └─systemd-sysusers.service @647ms +49ms
+                                    └─systemd-tmpfiles-setup-dev-early.service @612ms +31ms
+                                      └─kmod-static-nodes.service @478ms +50ms
+                                        └─systemd-journald.socket @457ms
+                                          └─system.slice @417ms
+                                            └─-.slice @416ms
+
+== login
+1 1000 test seat0 1177 user    tty1 no -
+2 1000 test -     1192 manager -    no -
+Dec 25 17:27:27 udaya-ci systemd[1]: Started greetd.service - Greeter daemon.
+Dec 25 17:27:27 udaya-ci greetd[1177]: pam_unix(greetd:session): session opened for user test(uid=1000) by test(uid=0)
+Dec 25 17:27:27 udaya-ci greetd[1177]: gkr-pam: couldn't unlock the login keyring.
+== /run/user/1000/hypr/39d7e209c79d451efab1b21151d5938289da838d_1798199848_2076321795/hyprland.log
+DEBUG from aquamarine ]: Creating CDRMRenderer on gpu /dev/dri/renderD128
+DEBUG from aquamarine ]: Using: OpenGL ES 3.2 Mesa 25.0.7-2+deb13u1
+DEBUG from aquamarine ]: Vendor: Mesa
+DEBUG from aquamarine ]: Renderer: llvmpipe (LLVM 19.1.7, 256 bits)
+DEBUG from aquamarine ]: Supported context extensions: (158) GL_EXT_blend_minmax GL_EXT_multi_draw_arrays GL_EXT_texture_filter_anisotropic GL_EXT_texture_compression_s3tc GL_EXT_texture_compression_dxt1 GL_EXT_texture_compression_rgtc GL_EXT_texture_format_BGRA8888 GL_OES_compressed_ETC1_RGB8_texture GL_OES_depth24 GL_OES_element_index_uint GL_OES_fbo_render_mipmap GL_OES_mapbuffer GL_OES_rgb8_rgba8 GL_OES_standard_derivatives GL_OES_stencil8 GL_OES_texture_3D GL_OES_texture_float GL_OES_texture_float_linear GL_OES_texture_half_float GL_OES_texture_half_float_linear GL_OES_texture_npot GL_OES_vertex_half_float GL_EXT_draw_instanced GL_EXT_texture_sRGB_decode GL_OES_EGL_image GL_OES_depth_texture GL_OES_packed_depth_stencil GL_EXT_texture_type_2_10_10_10_REV GL_NV_conditional_render GL_OES_get_program_binary GL_APPLE_texture_max_level GL_EXT_discard_framebuffer GL_EXT_read_format_bgra GL_EXT_texture_storage GL_NV_pack_subimage GL_NV_texture_barrier GL_EXT_frag_depth GL_NV_fbo_color_attachments GL_OES_EGL_image_external GL_OES_EGL_sync GL_OES_vertex_array_object GL_OES_viewport_array GL_ANGLE_pack_reverse_row_order GL_ANGLE_texture_compression_dxt3 GL_ANGLE_texture_compression_dxt5 GL_EXT_occlusion_query_boolean GL_EXT_robustness GL_EXT_texture_rg GL_EXT_unpack_subimage GL_NV_draw_buffers GL_NV_read_buffer GL_NV_read_depth GL_NV_read_depth_stencil GL_NV_read_stencil GL_APPLE_sync GL_EXT_draw_buffers GL_EXT_instanced_arrays GL_EXT_map_buffer_range GL_EXT_shadow_samplers GL_KHR_debug GL_KHR_robustness GL_KHR_texture_compression_astc_ldr GL_NV_generate_mipmap_sRGB GL_NV_pixel_buffer_object GL_OES_depth_texture_cube_map GL_OES_required_internalformat GL_OES_surfaceless_context GL_EXT_color_buffer_float GL_EXT_debug_label GL_EXT_sRGB_write_control GL_EXT_separate_shader_objects GL_EXT_shader_framebuffer_fetch GL_EXT_shader_group_vote GL_EXT_shader_implicit_conversions GL_EXT_shader_integer_mix GL_EXT_tessellation_point_size GL_EXT_tessellation_shader GL_ANDROID_extension_pack_es31a GL_ARM_shader_framebuffer_fetch_depth_stencil GL_EXT_base_instance GL_EXT_compressed_ETC1_RGB8_sub_texture GL_EXT_copy_image GL_EXT_draw_buffers_indexed GL_EXT_draw_elements_base_vertex GL_EXT_gpu_shader5 GL_EXT_multi_draw_indirect GL_EXT_polygon_offset_clamp GL_EXT_primitive_bounding_box GL_EXT_render_snorm GL_EXT_shader_io_blocks GL_EXT_texture_border_clamp GL_EXT_texture_buffer GL_EXT_texture_cube_map_array GL_EXT_texture_norm16 GL_EXT_texture_view GL_KHR_blend_equation_advanced GL_KHR_blend_equation_advanced_coherent GL_KHR_context_flush_control GL_KHR_robust_buffer_access_behavior GL_NV_image_formats GL_NV_shader_noperspective_interpolation GL_OES_copy_image GL_OES_draw_buffers_indexed GL_OES_draw_elements_base_vertex GL_OES_gpu_shader5 GL_OES_primitive_bounding_box GL_OES_sample_shading GL_OES_sample_variables GL_OES_shader_io_blocks GL_OES_shader_multisample_interpolation GL_OES_tessellation_point_size GL_OES_tessellation_shader GL_OES_texture_border_clamp GL_OES_texture_buffer GL_OES_texture_cube_map_array GL_OES_texture_stencil8 GL_OES_texture_storage_multisample_2d_array GL_OES_texture_view GL_EXT_blend_func_extended GL_EXT_buffer_storage GL_EXT_float_blend GL_EXT_geometry_point_size GL_EXT_geometry_shader GL_EXT_texture_filter_minmax GL_EXT_texture_sRGB_R8 GL_EXT_texture_sRGB_RG8 GL_KHR_no_error GL_KHR_texture_compression_astc_sliced_3d GL_OES_EGL_image_external_essl3 GL_OES_geometry_point_size GL_OES_geometry_shader GL_OES_shader_image_atomic GL_EXT_clear_texture GL_EXT_clip_cull_distance GL_EXT_conservative_depth GL_EXT_disjoint_timer_query GL_EXT_texture_compression_s3tc_srgb GL_MESA_shader_integer_functions GL_EXT_clip_control GL_EXT_color_buffer_half_float GL_EXT_memory_object GL_EXT_memory_object_fd GL_EXT_texture_compression_bptc GL_EXT_texture_mirror_clamp_to_edge GL_KHR_parallel_shader_compile GL_NV_alpha_to_coverage_dither_control GL_EXT_EGL_image_storage GL_EXT_shader_framebuffer_fetch_non_coherent GL_EXT_texture_shadow_lod GL_MESA_framebuffer_flip_y GL_OVR_multiview GL_OVR_multiview2 GL_EXT_depth_clamp GL_EXT_texture_query_lod GL_MESA_sampler_objects GL_EXT_EGL_image_storage_compression GL_EXT_texture_storage_compression GL_MESA_bgra 
+DEBUG from aquamarine ]: GBM: Allocated a new buffer with size [Vector2D: x: 1280, y: 800] and format XR24 with modifier 0x0 : LINEAR
+DEBUG from aquamarine ]: GBM: Allocated a new buffer with size [Vector2D: x: 1280, y: 800] and format XR24 with modifier 0x0 : LINEAR
+DEBUG from aquamarine ]: GBM: Allocated a new buffer with size [Vector2D: x: 1280, y: 800] and format XR24 with modifier 0x0 : LINEAR
+DEBUG from aquamarine ]: Swapchain: Reconfigured a swapchain to [Vector2D: x: 1280, y: 800] XR24 of length 3
+DEBUG from aquamarine ]: drm: Modesetting Virtual-1 with 1280x800@74.99Hz
+ERR from aquamarine ]: Couldn't get the gamma_size prop
+DEBUG from aquamarine ]: drm: Modesetting Virtual-1 with 1280x800@74.99Hz
+ERR from aquamarine ]: drm: Cannot commit when a page-flip is awaiting
+ERR from aquamarine ]: Couldn't get the gamma_size prop
+DEBUG from aquamarine ]: drm: Modesetting Virtual-1 with 1280x800@74.99Hz
+ERR from aquamarine ]: drm: Cannot commit when a page-flip is awaiting
+DEBUG from aquamarine ]: drm: Modesetting Virtual-1 with 1280x800@74.99Hz
+ERR from aquamarine ]: drm: Cannot commit when a page-flip is awaiting
+DEBUG from aquamarine ]: backend: poll fd 16 for implementation headless
+DEBUG from aquamarine ]: backend: poll fd 28 for implementation drm
+DEBUG from aquamarine ]: backend: poll fd 17 for session
+DEBUG from aquamarine ]: backend: poll fd 19 for session
+DEBUG from aquamarine ]: backend: poll fd 20 for session
+DEBUG from aquamarine ]: backend: poll fd 29 for idle
+DEBUG from aquamarine ]: udev: new udev change event for card0
+DEBUG from aquamarine ]: udev: DRM device card0 changed
+DEBUG from aquamarine ]: drm: Got a lease event for /dev/dri/card0
+DEBUG from aquamarine ]: libinput: New device Power Button: 0-1
+DEBUG from aquamarine ]: libinput: New device AT Translated Set 2 keyboard: 1-1
+DEBUG from aquamarine ]: libinput: New device VirtualPS/2 VMware VMMouse: 2-19
+DEBUG from aquamarine ]: libinput: New device VirtualPS/2 VMware VMMouse: 2-19
+DEBUG from aquamarine ]: drm: Modesetting Virtual-1 with 1280x800@74.99Hz
+ERR from aquamarine ]: Couldn't get the gamma_size prop
+ERR from aquamarine ]: drm: Cannot commit when a page-flip is awaiting
+ERR from aquamarine ]: drm: Cannot commit when a page-flip is awaiting
+DEBUG from aquamarine ]: drm: Modesetting Virtual-1 with 1280x800@74.99Hz
+ERR from aquamarine ]: Couldn't get the gamma_size prop
+ERR from aquamarine ]: drm: Cannot commit when a page-flip is awaiting
+ERR from aquamarine ]: drm: Cannot commit when a page-flip is awaiting
+DEBUG from aquamarine ]: drm: Modesetting Virtual-1 with 1280x800@74.99Hz
