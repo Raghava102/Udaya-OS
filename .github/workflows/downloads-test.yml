@@ -18,6 +18,7 @@ jobs:
       - run: apt-get update -q && apt-get install -y -q python3 ca-certificates pciutils libvulkan1 libgomp1 curl unzip
       - name: Udaya AI downloads by itself (smallest model) and answers
         run: |
+          set +e
           export HOME=/tmp/h UDAYA_AI_MODEL=qwen35-0.8b; mkdir -p $HOME
           AI=iso/config/includes.chroot/usr/lib/udaya/ai
           python3 $AI detect
@@ -27,6 +28,7 @@ jobs:
           ls -la $HOME/.local/share/udaya/ai $HOME/.local/share/udaya/ai/llama | head -30
           timeout 300 python3 $AI chat "Say hello in one short sentence." ; echo "chat exit $?"
       - name: Which model each kind of computer gets (all of them must exist)
+        if: always()
         run: |
           AI=iso/config/includes.chroot/usr/lib/udaya/ai
           python3 - "$AI" <<'PY'
@@ -76,10 +78,11 @@ jobs:
           find /lib/modules -name "binder*" | head
       - name: Set up ${{ matrix.layer }} the way a double-click does
         run: |
+          set +e +o pipefail
           export UDAYA_COMPAT_TEST=1
           start=$(date +%s)
           timeout 1500 python3 iso/config/includes.chroot/usr/lib/udaya/compat enable ${{ matrix.layer }} | grep -v "^PCT" ; echo "exit ${PIPESTATUS[0]}"
-          echo "took $(( $(date +%s) - start )) s"; echo "---- log"; tail -60 /var/log/udaya-compat.log || true
+          echo "took $(( $(date +%s) - start )) s"; echo "---- log"; grep -n -B8 -A4 -iE "error|warning|failed|dependency problems|depends on" /var/log/udaya-compat.log | grep -v "^.*dlstatus\|pmstatus" | head -150
           python3 iso/config/includes.chroot/usr/lib/udaya/compat status
           case ${{ matrix.layer }} in
             windows) wine --version || true; du -sh /usr/lib/wine /usr/lib/i386-linux-gnu/wine 2>/dev/null || true ;;
