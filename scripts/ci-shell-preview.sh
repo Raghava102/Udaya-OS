@@ -387,7 +387,10 @@ sys.exit(1)' "$mm" "$k" "$SHELL_DIR" >> "$OUT/keys-missing.log" 2>&1 || echo "FA
     s0=$(find "$HOME/Pictures" -newer /tmp/shot0 -name '*.png' 2>/dev/null | wc -l)
     press shift Print; sleep 1.5
     check "Shift+Print screenshot" "$(find "$HOME/Pictures" -newer /tmp/shot0 -name '*.png' 2>/dev/null | wc -l)" "$((s0 + 1))"
-    press logo Escape; sleep 2; grim "$OUT/keys-lock.png" 2>/dev/null; echo "see    Super+Escape lock: keys-lock.png" >> "$K"
+    # Super+Escape: read the bind, don't press it. A real lock stays on after the shell
+    # quits below, and Hyprland then shows its "lockscreen died" page for every later picture.
+    lockbind=$(hyprctl binds -j | python3 -c 'import json,sys; print(" ".join(b.get("arg","") for b in json.load(sys.stdin) if b.get("key") == "Escape" and b.get("modmask") == 64))')
+    check "Super+Escape is bound to lock" "$(printf '%s' "$lockbind" | grep -c 'lock')" "1"
     cat "$K"
 fi
 kill $QS; wait $QS 2>/dev/null
