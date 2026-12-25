@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Open app
+Comment=Open a Windows, Android or Mac app, or an .rpm package
+Exec=udaya-run-app %f
+Icon=org.udaya.store
+Categories=System;
+MimeType=application/x-ms-dos-executable;application/x-msdownload;application/x-msdos-program;application/vnd.microsoft.portable-executable;application/x-ms-ne-executable;application/x-msi;application/x-ms-installer;application/x-wine-extension-msi;application/x-bat;text/x-msdos-batch;application/vnd.android.package-archive;application/x-xapk;application/x-apple-diskimage;application/x-newton-compatible-pkg;application/x-xar;application/x-rpm;application/x-redhat-package-manager;
+NoDisplay=true
+Terminal=false

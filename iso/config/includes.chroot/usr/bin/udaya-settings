@@ -241,7 +241,7 @@ TILE = {"wifi": "#0a84ff", "bluetooth": "#0a84ff", "display2": "#0a84ff", "volum
         "keyboard": "#8e8e93", "storage": "#8e8e93", "dock": "#1c1c1e", "palette": "#bf5af2", "grid": "#5e5ce6", "lockscreen": "#1c1c1e",
         "saver": "#32ade6", "bell": "#ff453a", "lang": "#0a84ff", "a11y": "#0a84ff", "users": "#8e8e93",
         "apps": "#636366", "privacy": "#0a84ff", "shield": "#8e8e93", "info": "#8e8e93",
-        "sparkle": "#ff9f0a"}
+        "sparkle": "#ff9f0a", "winapp": "#0a84ff"}
 _tiles = {}
 
 
@@ -1666,6 +1666,68 @@ class AboutPage(Page):
         self.end()
 
 
+# ---------------------------------------------------------------- Other apps (Windows, Android, Mac, Linux)
+class CompatPage(Page):
+    """The four kinds of apps Udaya opens. Windows and Android are downloaded the first
+    time they're needed (udaya-run-app asks); here they can be set up ahead or removed.
+    With Windows on this computer too, "Restart into Windows once" is for games whose
+    anti-cheat won't run anywhere else."""
+    LAYERS = (("windows", "winapp", "#7aa2f7"), ("android", "android", "#9ece6a"),
+              ("mac", "laptop", "#bb9af7"), ("linux", "store", "#e0af68"))
+
+    def __init__(self):
+        super().__init__(tr("cp_title"), tr("cp_sub"))
+        self.rows = {}
+        for what, sign, colour in self.LAYERS:
+            btn = button("", cb=lambda _=False, w=what: self.act(w))
+            card = row_card(tr("cp_" + what), tr("cp_" + what + "_sub"), btn)
+            self.rows[what] = (btn, card.findChildren(QtWidgets.QLabel)[-1])   # its second line
+            ic = QtWidgets.QLabel()
+            ic.setPixmap(K.icon(sign, colour, 28).pixmap(28, 28))
+            card.lay.insertWidget(0, ic, 0, Qt.AlignmentFlag.AlignVCenter)
+            self.add(card)
+        self.add(label(tr("cp_note"), "note"))
+        self.once = button(tr("cp_once_btn"), cb=self.windows_once)
+        self.once_card = self.add(row_card(tr("cp_once"), tr("cp_once_sub"), self.once))
+        self.once_none = self.add(label(tr("cp_once_none"), "note"))
+        self.end()
+        self.st = {}
+
+    def shown(self):
+        try:
+            self.st = json.loads(subprocess.run(["/usr/lib/udaya/compat", "status"], capture_output=True,
+                                                text=True, timeout=20).stdout)
+        except (OSError, ValueError, subprocess.SubprocessError):
+            self.st = {}
+        for what, (btn, sub) in self.rows.items():
+            if what == "linux":
+                btn.setText(tr("cp_store"))
+                continue
+            on = self.st.get(what) and (what != "android" or self.st.get("android_image"))
+            btn.setText(tr("cp_remove") if on else tr("cp_setup"))
+            sub.setText(tr("cp_" + what + "_sub") + "\n" + (tr("cp_on") if on else tr("cp_off")))
+        has = bool(self.st.get("windows_boot"))
+        self.once_card.setVisible(has)
+        self.once_none.setVisible(not has)
+
+    def act(self, what):
+        if what == "linux":
+            detach("udaya-store")
+            return
+        on = self.st.get(what) and (what != "android" or self.st.get("android_image"))
+        if not on:
+            detach("udaya-run-app", "--setup", what)
+            return
+        sure = QtWidgets.QMessageBox.question(self, tr("cp_remove"), tr("cp_remove_q").replace("{what}", tr("cp_" + what)))
+        if sure == QtWidgets.QMessageBox.StandardButton.Yes:
+            self.job(["pkexec", "/usr/lib/udaya/compat", "remove", what], lambda *_: self.shown())
+
+    def windows_once(self):
+        sure = QtWidgets.QMessageBox.question(self, tr("cp_once"), tr("cp_once_q"))
+        if sure == QtWidgets.QMessageBox.StandardButton.Yes:
+            detach("pkexec", "/usr/lib/udaya/compat", "windows-once")
+
+
 # ---------------------------------------------------------------- the window
 import udaya_tiles as T  # noqa: E402
 import udaya_settings_more as M  # noqa: E402  (uses the helpers above)
@@ -1680,7 +1742,7 @@ PAGES = ["sx_g_connect", ("wifi", None, "wifi"), ("bluetooth", None, "bluetooth"
          ("lock", "sx_lockscr", "lockscreen"), ("screensaver", "sx_scrsaver", "saver"),
          ("notifications", "sx_notify", "bell"), ("language", "st_language", "lang"), ("a11y", "sx_a11y", "a11y"),
          ("ai", "ai_title", "sparkle"),
-         "sx_g_system", ("users", "sx_users", "users"), ("apps", "sx_defaults", "apps"), ("privacy", "sx_privacy", "privacy"),
+         "sx_g_system", ("users", "sx_users", "users"), ("apps", "sx_defaults", "apps"), ("compat", "cp_title", "winapp"), ("privacy", "sx_privacy", "privacy"),
          ("safety", "st_safety", "shield"), ("about", "st_about", "info")]
 PAGE_LIST = [x for x in PAGES if not isinstance(x, str)]
 
@@ -1689,7 +1751,7 @@ PAGE_LIST = [x for x in PAGES if not isinstance(x, str)]
 SEC_DOT = {"wifi": "#7aa2f7", "bluetooth": "#7dcfff", "display": "#e0af68", "sound": "#f7768e", "power": "#9ece6a",
            "input": "#a9b1d6", "storage": "#565f89", "dock": "#7aa2f7", "appearance": "#ff9e64", "widgets": "#e0af68",
            "lock": "#bb9af7", "screensaver": "#bb9af7", "notifications": "#f7768e", "language": "#73daca",
-           "a11y": "#7dcfff", "users": "#9ece6a", "apps": "#ff9e64", "privacy": "#73daca", "safety": "#9ece6a",
+           "a11y": "#7dcfff", "users": "#9ece6a", "apps": "#ff9e64", "privacy": "#73daca", "compat": "#7aa2f7", "safety": "#9ece6a",
            "about": "#565f89", "ai": "#ff9e64"}
 MONO = "JetBrains Mono"
 
@@ -1966,6 +2028,7 @@ class Settings(QtWidgets.QWidget):
                 "अक्षर छोटे बड़े எழுத்துகள் சிறியவை ಅಕ್ಷರಗಳು ಚಿಕ್ಕದಾಗಿವೆ അക്ഷരങ്ങൾ ചെറുതാണ് अक्षरे लहान লেখা ছোট",
         "users": "user account family guest name photo password యూజర్",
         "apps": "default apps browser open with",
+        "compat": "windows exe wine android apk waydroid mac dmg rpm games other apps",
         "privacy": "privacy camera mic location ప్రైవసీ",
         "safety": "safety update backup virus antivirus security",
         "about": "about version computer ram processor gurinchi",
@@ -2046,7 +2109,7 @@ class Settings(QtWidgets.QWidget):
                   "appearance": AppearancePage, "widgets": WidgetsPage, "lock": M.LockPage, "screensaver": M.SaverPage,
                   "notifications": M.NotifyPage, "dock": M.DockPage,
                   "language": lambda: LanguagePage(self.restyle), "a11y": M.A11yPage, "ai": M.AiPage,
-                  "users": M.UsersPage, "apps": M.AppsPage, "privacy": M.PrivacyPage,
+                  "users": M.UsersPage, "apps": M.AppsPage, "compat": CompatPage, "privacy": M.PrivacyPage,
                   "safety": SafetyPage, "about": AboutPage}
         for entry in PAGES:
             if isinstance(entry, str):

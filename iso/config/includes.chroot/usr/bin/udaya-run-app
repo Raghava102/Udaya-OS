@@ -1,0 +1,520 @@
+#!/usr/bin/python3
+"""Open an app made for another system: Windows (.exe .msi .bat), Android (.apk .xapk),
+Mac (.dmg .pkg .app) or another Linux (.rpm).
+
+The first time, it asks to get what Udaya needs for that kind of app (nothing is
+installed before then), shows the download, and then opens the app:
+  Windows   Wine 10 (about 600 MB, once). Installers put their app in your apps.
+  Android   Waydroid (about 1 GB, once). The app is added to your apps.
+  Mac       Mac apps with windows can't run on a PC. It opens the file, takes the
+            files out, offers command-line tools as a preview, and finds the
+            Linux, web or Windows version of the app.
+  .rpm      turned into a .deb and installed.
+
+  udaya-run-app FILE
+  udaya-run-app --setup windows|android|mac     (from Settings)
+"""
+import json
+import os
+import plistlib
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import zipfile
+from pathlib import Path
+
+sys.path.insert(0, "/usr/lib/udaya/python")
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib/udaya/python"))
+import udaya_app as K  # noqa: E402
+import udaya_ui as U  # noqa: E402
+from PyQt6 import QtCore, QtWidgets  # noqa: E402
+from PyQt6.QtCore import Qt  # noqa: E402
+
+t = K.t
+COMPAT = "/usr/lib/udaya/compat"
+HOME = Path.home()
+WINEPREFIX = HOME / ".local/share/udaya/windows"
+MAC_FILES = HOME / "Mac files"
+
+KINDS = {  # kind: (layer, line icon, colour)
+    "windows": ("windows", "winapp", "#7aa2f7"),
+    "android": ("android", "android", "#9ece6a"),
+    "mac": ("mac", "laptop", "#bb9af7"),
+    "rpm": ("rpm", "store", "#e0af68"),
+}
+
+# Mac apps people bring, and where to get them for Udaya: (name, how, what)
+#   how = "flatpak" (what = Flathub id), "web" (what = address), "udaya" (what = an Udaya app)
+ALTERNATIVES = {
+    "figma": [("Figma", "web", "https://www.figma.com"), ("Penpot", "flatpak", "app.penpot.Penpot")],
+    "sketch": [("Penpot", "flatpak", "app.penpot.Penpot"), ("Inkscape", "flatpak", "org.inkscape.Inkscape")],
+    "visual studio code": [("Visual Studio Code", "flatpak", "com.visualstudio.code")],
+    "code": [("Visual Studio Code", "flatpak", "com.visualstudio.code")],
+    "google chrome": [("Google Chrome", "flatpak", "com.google.Chrome")],
+    "firefox": [("Firefox", "flatpak", "org.mozilla.firefox")],
+    "safari": [("Firefox", "flatpak", "org.mozilla.firefox")],
+    "spotify": [("Spotify", "flatpak", "com.spotify.Client")],
+    "discord": [("Discord", "flatpak", "com.discordapp.Discord")],
+    "slack": [("Slack", "flatpak", "com.slack.Slack")],
+    "telegram": [("Telegram", "flatpak", "org.telegram.desktop")],
+    "whatsapp": [("WhatsApp Web", "web", "https://web.whatsapp.com")],
+    "zoom": [("Zoom", "flatpak", "us.zoom.Zoom")],
+    "notion": [("Notion", "web", "https://www.notion.so")],
+    "obsidian": [("Obsidian", "flatpak", "md.obsidian.Obsidian")],
+    "vlc": [("VLC", "flatpak", "org.videolan.VLC")],
+    "iina": [("VLC", "flatpak", "org.videolan.VLC"), ("Celluloid", "flatpak", "io.github.celluloid_player.Celluloid")],
+    "obs": [("OBS Studio", "flatpak", "com.obsproject.Studio")],
+    "blender": [("Blender", "flatpak", "org.blender.Blender")],
+    "gimp": [("GIMP", "flatpak", "org.gimp.GIMP")],
+    "audacity": [("Audacity", "flatpak", "org.audacityteam.Audacity")],
+    "imovie": [("Kdenlive", "flatpak", "org.kde.kdenlive"), ("Shotcut", "flatpak", "org.shotcut.Shotcut")],
+    "final cut pro": [("Kdenlive", "flatpak", "org.kde.kdenlive"), ("DaVinci Resolve (Linux)", "web", "https://www.blackmagicdesign.com/products/davinciresolve")],
+    "garageband": [("LMMS", "flatpak", "io.lmms.LMMS"), ("Ardour", "flatpak", "org.ardour.Ardour")],
+    "logic pro": [("Ardour", "flatpak", "org.ardour.Ardour"), ("Bitwig Studio", "flatpak", "com.bitwig.BitwigStudio")],
+    "photoshop": [("Photopea (web)", "web", "https://www.photopea.com"), ("GIMP", "flatpak", "org.gimp.GIMP")],
+    "lightroom": [("darktable", "flatpak", "org.darktable.Darktable")],
+    "pages": [("LibreOffice", "flatpak", "org.libreoffice.LibreOffice")],
+    "numbers": [("LibreOffice", "flatpak", "org.libreoffice.LibreOffice")],
+    "keynote": [("LibreOffice", "flatpak", "org.libreoffice.LibreOffice")],
+    "microsoft word": [("Word on the web", "web", "https://www.office.com"), ("LibreOffice", "flatpak", "org.libreoffice.LibreOffice")],
+    "microsoft excel": [("Excel on the web", "web", "https://www.office.com"), ("LibreOffice", "flatpak", "org.libreoffice.LibreOffice")],
+    "microsoft powerpoint": [("PowerPoint on the web", "web", "https://www.office.com"), ("LibreOffice", "flatpak", "org.libreoffice.LibreOffice")],
+    "keka": [("Udaya Archive", "udaya", "udaya-archive")],
+    "the unarchiver": [("Udaya Archive", "udaya", "udaya-archive")],
+    "coteditor": [("Udaya Text", "udaya", "udaya-text")],
+    "preview": [("Udaya Reader", "udaya", "udaya-reader")],
+    "xcode": [("Visual Studio Code", "flatpak", "com.visualstudio.code")],
+    "steam": [("Steam", "flatpak", "com.valvesoftware.Steam")],
+}
+
+
+def kind_of(path):
+    n = path.name.lower()
+    if n.endswith((".exe", ".msi", ".bat", ".cmd")):
+        return "windows"
+    if n.endswith((".apk", ".xapk", ".apks")):
+        return "android"
+    if n.endswith((".dmg", ".pkg", ".mpkg", ".app")) or (path.is_dir() and n.endswith(".app")):
+        return "mac"
+    if n.endswith(".rpm"):
+        return "rpm"
+    return ""
+
+
+def status():
+    try:
+        return json.loads(subprocess.run([COMPAT, "status"], capture_output=True, text=True, timeout=20).stdout)
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return {}
+
+
+def ready(layer, st):
+    if layer == "android":
+        return st.get("android") and st.get("android_image")
+    if layer == "rpm":
+        return True                        # the helper gets alien itself, once, with the install
+    return bool(st.get(layer))
+
+
+def notify(title, body=""):
+    if shutil.which("notify-send"):
+        subprocess.Popen(["notify-send", "-a", "Udaya", "-i", "application-x-executable", title, body])
+
+
+def sevenzip():
+    return shutil.which("7zz") or shutil.which("7z")
+
+
+# ---------------------------------------------------------------- Mac files
+def mac_open(path, out):
+    """Take a .dmg/.pkg/.app apart into `out`. Returns the .app folders and the tools found."""
+    z = sevenzip()
+    if path.is_dir():
+        shutil.copytree(path, out / path.name, symlinks=True, dirs_exist_ok=True)
+    elif z:
+        subprocess.run([z, "x", "-y", f"-o{out}", str(path)], capture_output=True, timeout=600)
+        # a .dmg can hold an HFS disk inside; a .pkg holds Payload archives: open those too
+        for _ in range(3):
+            inner = [p for p in out.rglob("*") if p.is_file() and
+                     (p.suffix.lower() in (".hfs", ".hfsx", ".apfs") or p.name in ("Payload", "Payload~"))]
+            if not inner:
+                break
+            for p in inner:
+                dest = p.parent / (p.name.replace("~", "") + ".d")
+                subprocess.run([z, "x", "-y", f"-o{dest}", str(p)], capture_output=True, timeout=600)
+                p.unlink(missing_ok=True)
+    apps = sorted({p for p in out.rglob("*.app") if p.is_dir() and (p / "Contents").exists()}, key=lambda p: len(str(p)))
+    tools = []
+    for p in out.rglob("*"):
+        if len(tools) >= 12:
+            break
+        if p.is_file() and not any(a in p.parents for a in apps) and p.parent.name in ("bin", "sbin"):
+            try:
+                with open(p, "rb") as f:
+                    head = f.read(4)
+            except OSError:
+                continue
+            if head in (b"\xcf\xfa\xed\xfe", b"\xca\xfe\xba\xbe", b"\xce\xfa\xed\xfe"):   # Mac programs (Mach-O)
+                tools.append(p)
+    return apps, tools
+
+
+def app_info(app):
+    try:
+        with open(app / "Contents/Info.plist", "rb") as f:
+            pl = plistlib.load(f)
+        return (pl.get("CFBundleDisplayName") or pl.get("CFBundleName") or app.stem,
+                pl.get("CFBundleShortVersionString", ""))
+    except (OSError, plistlib.InvalidFileException, ValueError):
+        return app.stem, ""
+
+
+def alternatives(name):
+    key = re.sub(r"\s+", " ", re.sub(r"[^a-z0-9 ]", " ", name.lower())).strip()
+    if key in ALTERNATIVES:
+        return ALTERNATIVES[key]
+    for k, v in ALTERNATIVES.items():
+        if len(k) > 3 and (key.startswith(k) or k in key.split(" ")):
+            return v
+    return []
+
+
+# ---------------------------------------------------------------- the window
+class Runner(QtWidgets.QDialog):
+    def __init__(self, path=None, setup=None):
+        super().__init__()
+        self.path = path
+        self.kind = setup or kind_of(path)
+        self.layer = KINDS.get(self.kind, ("", "apps", "#7aa2f7"))[0]
+        self.setWindowTitle(t("ra_title", "Open app"))
+        self.setMinimumWidth(500)
+        v = QtWidgets.QVBoxLayout(self)
+        v.setContentsMargins(28, 24, 28, 22)
+        v.setSpacing(10)
+        top = QtWidgets.QHBoxLayout()
+        _layer, sign, colour = KINDS.get(self.kind, ("", "apps", "#7aa2f7"))
+        ic = QtWidgets.QLabel()
+        ic.setPixmap(K.icon(sign, colour, 48).pixmap(48, 48))
+        top.addWidget(ic, 0, Qt.AlignmentFlag.AlignTop)
+        col = QtWidgets.QVBoxLayout()
+        self.name = QtWidgets.QLabel(path.name if path else t("ra_" + self.kind, self.kind))
+        self.name.setStyleSheet("font-size: 18px; font-weight: 700;")
+        self.name.setWordWrap(True)
+        col.addWidget(self.name)
+        self.about = QtWidgets.QLabel("")
+        self.about.setObjectName("note")
+        self.about.setWordWrap(True)
+        self.about.setTextFormat(Qt.TextFormat.PlainText)
+        col.addWidget(self.about)
+        top.addLayout(col, 1)
+        v.addLayout(top)
+        self.status = QtWidgets.QLabel("")
+        self.status.setWordWrap(True)
+        v.addWidget(self.status)
+        self.bar = QtWidgets.QProgressBar()
+        self.bar.setRange(0, 100)
+        self.bar.setTextVisible(False)
+        self.bar.setFixedHeight(6)
+        self.bar.hide()
+        v.addWidget(self.bar)
+        self.extra = QtWidgets.QVBoxLayout()   # Mac: what you can do instead
+        self.extra.setSpacing(8)
+        v.addLayout(self.extra)
+        self.row = QtWidgets.QHBoxLayout()
+        self.row.addStretch(1)
+        self.cancel = QtWidgets.QPushButton(t("ra_not_now", "Not now"))
+        self.cancel.clicked.connect(self.reject)
+        self.go = QtWidgets.QPushButton("")
+        self.go.setObjectName("primary")
+        self.row.addWidget(self.cancel)
+        self.row.addWidget(self.go)
+        v.addLayout(self.row)
+        self.proc = None
+        self.steps = 1
+        self.st = status()
+        QtCore.QTimer.singleShot(0, self.start)
+
+    # ---- the first screen
+    def start(self):
+        if not self.kind:
+            self.about.setText(t("ra_unknown", "Udaya doesn't know how to open this kind of file."))
+            self.go.hide()
+            return
+        if self.kind == "rpm":
+            self.about.setText(t("ra_rpm_about", "An app package from another Linux (.rpm). Udaya turns it into its own kind (.deb) and installs it. It asks for your password."))
+            self.set_go(t("ip_install", "Install"), self.get_layer)
+            return
+        if not ready(self.layer, self.st):
+            self.about.setText(t("ra_need_" + self.layer, ""))
+            self.status.setText(t("ra_size_" + self.layer, ""))
+            if self.layer == "android" and self.st.get("android") and not self.st.get("android_image"):
+                self.status.setText(t("ra_android_image", "Android is set up but its system isn't downloaded yet (about 800 MB)."))
+            self.set_go(t("ra_get", "Get it"), self.get_layer)
+            return
+        if self.path is None:                   # --setup for something already set up
+            self.about.setText(t("ra_already", "This is already set up."))
+            self.cancel.hide()
+            self.set_go(t("close", "Close"), self.accept)
+            return
+        self.show_ready()
+
+    def set_go(self, text, cb):
+        self.go.setText(text)
+        try:
+            self.go.clicked.disconnect()
+        except TypeError:
+            pass
+        self.go.clicked.connect(cb)
+        self.go.setEnabled(True)
+        self.go.show()
+
+    # ---- getting what this kind needs (as root, once)
+    def get_layer(self):
+        self.go.setEnabled(False)
+        self.cancel.setEnabled(False)
+        self.bar.setValue(0)
+        self.bar.show()
+        self.status.setText(t("ra_asking", "Asking for your password…"))
+        args = ["rpm", str(self.path.resolve())] if self.kind == "rpm" else ["enable", self.layer]
+        self.proc = QtCore.QProcess(self)
+        self.proc.setProcessChannelMode(QtCore.QProcess.ProcessChannelMode.MergedChannels)
+        self.proc.readyRead.connect(self.progress)
+        self.proc.finished.connect(self.got_layer)
+        self.why = ""
+        self.proc.start("pkexec", [COMPAT, *args])
+
+    def progress(self):
+        for line in bytes(self.proc.readAll()).decode(errors="replace").splitlines():
+            parts = line.strip().split(" ", 2)
+            if parts[0] == "STEP" and len(parts) == 3:
+                self.status.setText(t("ra_step_" + parts[2], parts[2].replace("_", " ").capitalize() + "…"))
+            elif parts[0] == "PCT" and len(parts) > 1 and parts[1].isdigit():
+                self.bar.setValue(int(parts[1]))
+            elif parts[0] == "FAIL":
+                self.why = line.strip()[5:]
+
+    def got_layer(self, code, _status):
+        self.bar.hide()
+        self.cancel.setEnabled(True)
+        if code != 0:
+            key = self.why.split(":")[0]
+            msg = t("ra_fail_" + key, "") if key in ("no_binder", "no_net", "android_image") else ""
+            self.status.setText(msg or (t("ra_failed", "It didn't work.") + (f"\n{self.why}" if self.why else "")))
+            self.set_go(t("ra_try_again", "Try again"), self.get_layer)
+            return
+        if self.kind == "rpm":
+            self.status.setText(t("ip_done", "Installed. You'll find it in your apps (Super)."))
+            self.finished_ok()
+            return
+        self.st = status()
+        notify(t("ra_ready_title", "Ready"), t("ra_ready_" + self.layer, ""))
+        if self.path is None:
+            self.status.setText(t("ra_ready_" + self.layer, ""))
+            self.finished_ok()
+        else:
+            self.show_ready()
+
+    def finished_ok(self):
+        self.cancel.hide()
+        self.set_go(t("close", "Close"), self.accept)
+
+    # ---- the layer is there: open the file
+    def show_ready(self):
+        self.status.setText("")
+        if self.kind == "windows":
+            self.about.setText(t("ra_win_ready", "A Windows app. It runs in Udaya's Windows layer (Wine). If it's an installer, the app is added to your apps when it finishes."))
+            self.status.setText(t("ra_trust", "Only open apps from places you trust."))
+            self.set_go(t("ra_open", "Open"), self.run_windows)
+        elif self.kind == "android":
+            self.about.setText(t("ra_and_ready", "An Android app. It is added to your apps and opens in its own window."))
+            self.status.setText(t("ra_trust", "Only open apps from places you trust."))
+            self.set_go(t("ip_install", "Install"), self.run_android)
+        elif self.kind == "mac":
+            self.cancel.setText(t("close", "Close"))
+            self.go.hide()
+            self.status.setText(t("ra_mac_opening", "Opening the Mac file…"))
+            QtCore.QTimer.singleShot(50, self.run_mac)
+
+    def run_windows(self):
+        WINEPREFIX.mkdir(parents=True, exist_ok=True)
+        env = {**os.environ, "WINEPREFIX": str(WINEPREFIX), "WINEDEBUG": "-all"}
+        p = str(self.path.resolve())
+        low = p.lower()
+        if low.endswith(".msi"):
+            cmd = ["wine", "msiexec", "/i", p]
+        elif low.endswith((".bat", ".cmd")):
+            cmd = ["wine", "cmd", "/c", p]
+        else:
+            cmd = ["wine", "start", "/unix", p]
+        if shutil.which("gamemoderun"):
+            cmd = ["gamemoderun", *cmd]
+        subprocess.Popen(cmd, env=env, cwd=str(self.path.parent), start_new_session=True,
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        notify(self.path.name, t("ra_win_started", "Opening in Windows mode. The first time takes a minute."))
+        self.accept()
+
+    def run_android(self):
+        self.go.setEnabled(False)
+        self.bar.setRange(0, 0)
+        self.bar.show()
+        self.status.setText(t("ra_and_starting", "Starting Android…"))
+        QtCore.QTimer.singleShot(50, self._android)
+
+    def _android(self):
+        ok, err = True, ""
+        try:
+            subprocess.Popen(["waydroid", "session", "start"], start_new_session=True,
+                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            for _ in range(60):                # up to a minute for Android to start
+                s = subprocess.run(["waydroid", "status"], capture_output=True, text=True).stdout
+                if re.search(r"Session:\s*RUNNING", s):
+                    break
+                QtCore.QThread.msleep(1000)
+                QtWidgets.QApplication.processEvents()
+            self.status.setText(t("ra_and_installing", "Adding the app…"))
+            QtWidgets.QApplication.processEvents()
+            apks = [self.path]
+            tmp = None
+            if self.path.suffix.lower() in (".xapk", ".apks"):
+                tmp = tempfile.TemporaryDirectory()
+                with zipfile.ZipFile(self.path) as zf:
+                    names = [n for n in zf.namelist() if n.lower().endswith(".apk") and "/" not in n.strip("/")]
+                    for n in names:
+                        zf.extract(n, tmp.name)
+                apks = sorted(Path(tmp.name).glob("*.apk"), key=lambda p: (p.name.startswith("config."), p.name))
+            if len(apks) == 1:
+                r = subprocess.run(["waydroid", "app", "install", str(apks[0])], capture_output=True, text=True, timeout=300)
+                ok, err = r.returncode == 0, (r.stderr or r.stdout).strip()
+            elif apks:
+                ip = re.search(r"IP address:\s*([\d.]+)", subprocess.run(["waydroid", "status"], capture_output=True, text=True).stdout)
+                if not ip:
+                    raise RuntimeError("no Android address")
+                subprocess.run(["adb", "connect", f"{ip.group(1)}:5555"], capture_output=True, timeout=30)
+                r = subprocess.run(["adb", "-s", f"{ip.group(1)}:5555", "install-multiple", *map(str, apks)],
+                                   capture_output=True, text=True, timeout=600)
+                ok, err = r.returncode == 0, (r.stderr or r.stdout).strip()
+            else:
+                ok, err = False, t("ra_no_apk", "There's no Android app inside this file.")
+            if tmp:
+                tmp.cleanup()
+        except (OSError, subprocess.SubprocessError, zipfile.BadZipFile, RuntimeError) as e:
+            ok, err = False, str(e)
+        self.bar.setRange(0, 100)
+        self.bar.hide()
+        if ok:
+            self.status.setText(t("ip_done", "Installed. You'll find it in your apps (Super)."))
+            self.finished_ok()
+        else:
+            self.status.setText(t("ra_failed", "It didn't work.") + f"\n{err[-300:]}")
+            self.set_go(t("ra_try_again", "Try again"), self.run_android)
+
+    def run_mac(self):
+        self.tmp = tempfile.TemporaryDirectory(prefix="udaya-mac-")
+        out = Path(self.tmp.name)
+        try:
+            apps, tools = mac_open(self.path, out)
+        except (OSError, subprocess.SubprocessError) as e:
+            self.status.setText(t("ra_failed", "It didn't work.") + f"\n{e}")
+            return
+        name, ver = app_info(apps[0]) if apps else (re.sub(r"[-_ ]?[\d.]+$", "", self.path.stem), "")
+        self.name.setText(f"{name} {ver}".strip())
+        self.about.setText(t("ra_mac_about", "A Mac app. Mac apps with windows can't run on a PC that isn't a Mac. Here is what you can do:"))
+        self.status.setText("")
+        self.out, self.found_name = out, name
+
+        def option(title, sub, label, cb):
+            card = QtWidgets.QFrame()
+            card.setObjectName("card")
+            h = QtWidgets.QHBoxLayout(card)
+            h.setContentsMargins(14, 10, 14, 10)
+            c = QtWidgets.QVBoxLayout()
+            a = QtWidgets.QLabel(title)
+            a.setStyleSheet("font-weight: 600;")
+            b = QtWidgets.QLabel(sub)
+            b.setObjectName("note")
+            b.setWordWrap(True)
+            c.addWidget(a)
+            c.addWidget(b)
+            h.addLayout(c, 1)
+            btn = QtWidgets.QPushButton(label)
+            btn.clicked.connect(cb)
+            h.addWidget(btn, 0, Qt.AlignmentFlag.AlignVCenter)
+            self.extra.addWidget(card)
+
+        for alt, how, what in alternatives(name):
+            sub = {"flatpak": t("ra_alt_flatpak", "The Linux version, from Flathub"),
+                   "web": t("ra_alt_web", "Works in your browser"),
+                   "udaya": t("ra_alt_udaya", "Already in Udaya")}[how]
+            option(alt, sub, t("ra_get_it", "Get") if how == "flatpak" else t("ra_open", "Open"),
+                   lambda _=False, h=how, w=what: self.get_alt(h, w))
+        if not alternatives(name):
+            option(t("ra_find", "Find the Udaya version"), t("ra_find_sub", "Search the Store for {name}").replace("{name}", name),
+                   t("ra_search", "Search"), lambda: subprocess.Popen(["udaya-store", "--search", name], start_new_session=True))
+        option(t("ra_take", "Take the files out"),
+               t("ra_take_sub", "Pictures, fonts, sounds and documents inside it go to your Mac files folder."),
+               t("ra_take_btn", "Take out"), self.take_out)
+        if tools:
+            if self.st.get("darling"):
+                option(t("ra_cli", "Try its command-line tools (preview)"),
+                       ", ".join(p.name for p in tools[:4]) + " · " + t("ra_cli_sub", "Some simple tools work, many don't."),
+                       t("ra_open", "Open"), lambda: self.try_cli(tools[0]))
+            else:
+                option(t("ra_cli", "Try its command-line tools (preview)"), t("ra_cli_get", "Needs the Mac preview from Settings → Other apps."),
+                       t("ra_get_it", "Get"), lambda: subprocess.Popen(["udaya-run-app", "--setup", "mac"], start_new_session=True))
+
+    def get_alt(self, how, what):
+        if how == "flatpak":
+            subprocess.Popen(["udaya-store", "--search", what], start_new_session=True)
+        elif how == "web":
+            subprocess.Popen(["xdg-open", what], start_new_session=True)
+        else:
+            subprocess.Popen([what], start_new_session=True)
+
+    def take_out(self):
+        dest = MAC_FILES / re.sub(r"[/\\]", "-", self.found_name)
+        dest.mkdir(parents=True, exist_ok=True)
+        keep = {".png", ".jpg", ".jpeg", ".gif", ".svg", ".pdf", ".ttf", ".otf", ".ttc", ".mp3", ".wav", ".aiff", ".m4a",
+                ".mp4", ".mov", ".txt", ".rtf", ".md", ".html", ".json", ".csv", ".icns", ".plist", ".zip"}
+        n = 0
+        for p in self.out.rglob("*"):
+            if p.is_file() and p.suffix.lower() in keep and n < 5000:
+                rel = p.relative_to(self.out)
+                target = dest / rel
+                target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(p, target)
+                n += 1
+        subprocess.Popen(["udaya-files", str(dest)], start_new_session=True)
+        notify(t("ra_take", "Take the files out"), t("ra_taken", "{n} files are in {dir}").replace("{n}", str(n)).replace("{dir}", str(dest)))
+
+    def try_cli(self, tool):
+        dest = MAC_FILES / "tools"
+        dest.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(tool, dest / tool.name)
+        (dest / tool.name).chmod(0o755)
+        subprocess.Popen(["foot", "--working-directory", str(dest), "darling", "shell", f"./{tool.name}"], start_new_session=True)
+
+
+def main():
+    app = QtWidgets.QApplication(sys.argv)
+    app.setDesktopFileName("org.udaya.run-app")
+    app.setStyleSheet(K.app_qss())
+    a = sys.argv[1:]
+    if len(a) == 2 and a[0] == "--setup" and a[1] in ("windows", "android", "mac"):
+        d = Runner(setup=a[1])
+    else:
+        arg = a[0] if a else ""
+        if arg.startswith("file://"):
+            arg = QtCore.QUrl(arg).toLocalFile()
+        p = Path(arg) if arg else None
+        if not p or not p.exists():
+            print(__doc__)
+            return 2
+        d = Runner(p)
+    d.show()
+    return app.exec()
+
+
+if __name__ == "__main__":
+    sys.exit(main())

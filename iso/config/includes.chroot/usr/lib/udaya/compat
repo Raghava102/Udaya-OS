@@ -1,0 +1,252 @@
+#!/usr/bin/python3
+"""Udaya's app layers: run Windows, Android and (a preview of) Mac apps.
+
+Nothing is installed until the first time it is needed; then udaya-run-app asks,
+and runs this helper as root with pkexec:
+
+  compat status                  JSON: which layers are set up (needs no root)
+  compat enable windows          Wine 10 (64- and 32-bit) + GameMode        ~600 MB
+  compat enable android          Waydroid + adb (Android image comes later) ~1 GB with the image
+  compat enable mac              7-Zip to open .dmg/.pkg, Darling (preview)  ~250 MB
+  compat remove  windows|android|mac
+  compat rpm FILE                turn a .rpm into a .deb (alien) and install it
+  compat windows-once            start Windows on the next restart only, then reboot
+
+While it works it prints lines for the window that started it:
+  STEP <n> <what>        PCT <0-100>        DONE        FAIL <why>
+"""
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import urllib.request
+from pathlib import Path
+
+APT_ENV = {**os.environ, "DEBIAN_FRONTEND": "noninteractive", "LC_ALL": "C.UTF-8"}
+WAYDROID_KEY = "https://repo.waydro.id/waydroid.gpg"
+WAYDROID_LIST = Path("/etc/apt/sources.list.d/waydroid.list")
+WAYDROID_KEYRING = Path("/usr/share/keyrings/waydroid.gpg")
+DARLING_API = "https://api.github.com/repos/darlinghq/darling/releases/latest"
+
+PACKAGES = {
+    "windows": ["wine", "wine64", "wine32:i386", "fonts-wine", "winbind", "gamemode"],
+    "android": ["waydroid", "adb"],
+    "mac": ["7zip", "cpio"],
+}
+
+
+def say(*parts):
+    print(*parts, flush=True)
+
+
+def fail(why):
+    say("FAIL", why)
+    sys.exit(1)
+
+
+def have(cmd):
+    return shutil.which(cmd) is not None
+
+
+def binder_ok():
+    """Waydroid needs the kernel's binder (Android's messaging)."""
+    if Path("/dev/binderfs").exists() or Path("/dev/binder").exists():
+        return True
+    for mod in ("binder_linux", "binder"):
+        if subprocess.run(["modprobe", mod], capture_output=True).returncode == 0:
+            return True
+    return Path("/proc/filesystems").read_text().find("binder") >= 0
+
+
+def windows_boot():
+    """The firmware's Windows Boot Manager entry, e.g. ('0001', 'Windows Boot Manager'), or None."""
+    if not have("efibootmgr") or not Path("/sys/firmware/efi").exists():
+        return None
+    out = subprocess.run(["efibootmgr"], capture_output=True, text=True).stdout
+    m = re.search(r"^Boot([0-9A-Fa-f]{4})\*?\s+(Windows Boot Manager[^\t\n]*)", out, re.M)
+    return (m.group(1), m.group(2).strip()) if m else None
+
+
+def status():
+    st = {
+        "windows": have("wine"),
+        "android": have("waydroid"),
+        "android_image": Path("/var/lib/waydroid/images/system.img").exists(),
+        "mac": have("7zz") or have("7z"),
+        "darling": have("darling"),
+        "rpm": have("alien"),
+        "windows_boot": bool(windows_boot()),
+    }
+    print(json.dumps(st))
+
+
+def apt(args, step):
+    """apt-get with its own progress turned into PCT lines."""
+    cmd = ["apt-get", "-y", "-o", "APT::Status-Fd=1", "-o", "Dpkg::Use-Pty=0", *args]
+    p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=APT_ENV)
+    last = ""
+    for line in p.stdout:
+        m = re.match(r"(dlstatus|pmstatus):[^:]*:([\d.]+):(.*)", line)
+        if m:
+            pct = float(m.group(2))
+            # downloading is the first half of the bar, unpacking the second
+            say("PCT", int(pct / 2 if m.group(1) == "dlstatus" else 50 + pct / 2))
+        elif line.strip():
+            last = line.strip()
+    if p.wait() != 0:
+        fail(f"{step}: {last[:200]}")
+
+
+def fetch(url, dest, accept=None):
+    req = urllib.request.Request(url, headers={"User-Agent": "udaya-compat", **({"Accept": accept} if accept else {})})
+    with urllib.request.urlopen(req, timeout=60) as r, open(dest, "wb") as f:
+        shutil.copyfileobj(r, f)
+
+
+def codename():
+    for line in Path("/etc/os-release").read_text().splitlines():
+        if line.startswith("VERSION_CODENAME="):
+            return line.split("=", 1)[1].strip('"') or "trixie"
+    return "trixie"
+
+
+def enable(what):
+    if what == "windows":
+        say("STEP 1 windows_arch")
+        subprocess.run(["dpkg", "--add-architecture", "i386"], check=True)
+        say("STEP 2 refresh")
+        apt(["update"], "update")
+        say("STEP 3 download")
+        apt(["install", "--no-install-recommends", *PACKAGES["windows"]], "install")
+    elif what == "android":
+        say("STEP 1 android_check")
+        if not binder_ok():
+            fail("no_binder")
+        say("STEP 2 android_repo")
+        try:
+            with tempfile.TemporaryDirectory() as tmp:
+                fetch(WAYDROID_KEY, Path(tmp) / "key")
+                shutil.copyfile(Path(tmp) / "key", WAYDROID_KEYRING)
+                WAYDROID_KEYRING.chmod(0o644)
+        except OSError as e:
+            fail(f"no_net: {e}")
+        WAYDROID_LIST.write_text(f"deb [signed-by={WAYDROID_KEYRING}] https://repo.waydro.id/ {codename()} main\n")
+        say("STEP 3 refresh")
+        apt(["update"], "update")
+        say("STEP 4 download")
+        apt(["install", "--no-install-recommends", *PACKAGES["android"]], "install")
+        say("STEP 5 android_image")
+        # the Android system itself (LineageOS, no Google apps): about 800 MB
+        p = subprocess.Popen(["waydroid", "init"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        for line in p.stdout:
+            m = re.search(r"(\d{1,3})%", line)
+            if m:
+                say("PCT", int(m.group(1)))
+        if p.wait() != 0:
+            fail("android_image")
+        subprocess.run(["systemctl", "enable", "--now", "waydroid-container"], capture_output=True)
+    elif what == "mac":
+        say("STEP 1 refresh")
+        apt(["update"], "update")
+        say("STEP 2 download")
+        apt(["install", "--no-install-recommends", *PACKAGES["mac"]], "install")
+        say("STEP 3 darling")
+        # Darling has no Debian package: its own release .deb, if one is published (preview only)
+        try:
+            with tempfile.TemporaryDirectory() as tmp:
+                api = Path(tmp) / "rel.json"
+                fetch(DARLING_API, api, "application/vnd.github+json")
+                rel = json.loads(api.read_text())
+                debs = [a for a in rel.get("assets", []) if a["name"].endswith("_amd64.deb")]
+                pick = next((a for a in debs if codename() in a["name"]), None) \
+                    or next((a for a in debs if "bookworm" in a["name"]), None) or (debs[0] if debs else None)
+                if pick:
+                    deb = Path(tmp) / pick["name"]
+                    fetch(pick["browser_download_url"], deb)
+                    os.chmod(tmp, 0o755)
+                    deb.chmod(0o644)
+                    apt(["install", "--no-install-recommends", str(deb)], "darling")
+        except (OSError, ValueError, KeyError):
+            pass                               # Mac files still open; the command-line preview stays off
+    else:
+        fail("unknown")
+    say("DONE")
+
+
+def remove(what):
+    if what not in PACKAGES:
+        fail("unknown")
+    say("STEP 1 removing")
+    pkgs = [p.split(":")[0] if what != "windows" else p for p in PACKAGES[what]]
+    if what == "android":
+        subprocess.run(["waydroid", "session", "stop"], capture_output=True)
+        subprocess.run(["systemctl", "disable", "--now", "waydroid-container"], capture_output=True)
+        shutil.rmtree("/var/lib/waydroid", ignore_errors=True)
+    if what == "mac" and have("darling"):
+        pkgs.append("darling")
+    installed = [p for p in pkgs if subprocess.run(["dpkg", "-s", p], capture_output=True).returncode == 0]
+    if installed:
+        apt(["purge", *installed], "remove")
+        apt(["autoremove", "--purge"], "autoremove")
+    if what == "android":
+        WAYDROID_LIST.unlink(missing_ok=True)
+        WAYDROID_KEYRING.unlink(missing_ok=True)
+    say("DONE")
+
+
+def rpm(path):
+    src = Path(path).resolve()
+    if not src.is_file() or src.suffix.lower() != ".rpm":
+        fail("not_rpm")
+    if not have("alien"):
+        say("STEP 1 download")
+        apt(["install", "--no-install-recommends", "alien"], "alien")
+    say("STEP 2 rpm_convert")
+    with tempfile.TemporaryDirectory() as tmp:
+        shutil.copyfile(src, Path(tmp) / src.name)
+        r = subprocess.run(["alien", "--to-deb", "--scripts", src.name], cwd=tmp, capture_output=True, text=True)
+        debs = list(Path(tmp).glob("*.deb"))
+        if r.returncode != 0 or not debs:
+            fail("rpm_convert: " + (r.stderr or r.stdout).strip()[-200:])
+        os.chmod(tmp, 0o755)
+        debs[0].chmod(0o644)
+        say("STEP 3 installing")
+        apt(["install", "--no-install-recommends", str(debs[0])], "install")
+    say("DONE")
+
+
+def windows_once():
+    entry = windows_boot()
+    if not entry:
+        fail("no_windows")
+    subprocess.run(["efibootmgr", "--bootnext", entry[0]], check=True, capture_output=True)
+    say("DONE")
+    subprocess.Popen(["systemctl", "reboot"])
+
+
+def main(argv):
+    if not argv or argv[0] in ("-h", "--help"):
+        print(__doc__)
+        return 0
+    cmd = argv[0]
+    if cmd == "status":
+        status()
+        return 0
+    if os.geteuid() != 0:
+        fail("needs root (run with pkexec)")
+    if cmd in ("enable", "remove") and len(argv) == 2:
+        (enable if cmd == "enable" else remove)(argv[1])
+    elif cmd == "rpm" and len(argv) == 2:
+        rpm(argv[1])
+    elif cmd == "windows-once":
+        windows_once()
+    else:
+        fail("usage")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
